@@ -16816,11 +16816,15 @@ async function sherCatch(fromPass){
 /* =====================================================================
    2. HOME TIME: THE 43, OR FAIR CITY
    ===================================================================== */
+let AS_OPEN=null;
 async function afterSchool(noStay){
  if(TEST&&!TEST.auto){busy=true;return endPeriod()}
+ /* one home-time prompt at a time, and never one left over from yesterday */
+ const stamp=cal()+':'+D.period;if(AS_OPEN===stamp||D.period!==7)return;AS_OPEN=stamp;
  busy=true;setPanel('talk');
  const opts=['Get on the 43 home.','Walk to Fair City Mall. (Get home later: the late bus, or a ride.)'];if(!noStay)opts.push('Not yet. Stay at the bus loop.');
- const c=await choose(opts,'Home time. The 43, or Fair City?');
+ const c=await choose(opts,'Home time. The 43, or Fair City?');AS_OPEN=null;
+ if(cal()+':'+D.period!==stamp)return;   /* stale: the day already moved on */
  if(c===0){busy=false;const bus=SPOTS.find(s=>s.label&&s.label.startsWith('Get on the 43'));if(bus)return useSpot(bus);busy=true;return boardBus()}
  if(c===1){D.f.mallToday=1;toast('Fair City Mall. Everyone’s going.');return endPeriod()}
  busy=false;roam();
@@ -28457,6 +28461,34 @@ window.classChaos=async function(c){
  let i=Math.floor(Math.random()*EV.length);for(let n=0;n<EV.length&&used.includes(i);n++)i=(i+1)%EV.length;used.push(i);
  try{await EV[i](c,ks,t)}catch(e){if(e===DEATH||(typeof ENDDAY!=='undefined'&&e===ENDDAY))throw e;console.error(e)}
  try{if(typeof cue==='function')cue(null)}catch(e){}};
+}
+
+/* =====================================================================
+   PLOT-HOLE PASS
+   1. Every spot/hook that advances a quest is tagged with it, so the
+      guidance, tracker and NOW line can see it (Tyler's Locker had no tag:
+      "no step open" while you were standing at the locker).
+   2. Either/or chapters drop out of their main quest once they can't
+      happen any more, so the arc can actually finish.
+   ===================================================================== */
+{
+for(const s of SPOTS.concat(HOOKS)){if(s.mis)continue;const m=String(s.run||'').match(/(?:complete|part)\('([a-z0-9_]+)'/);if(m&&MIS[m[1]])s.mis=m[1]}
+const DN=m=>D&&D.done&&D.done[m],MP=m=>D&&D.mp&&(D.mp[m]||0);
+const SKIP={
+ steptwelve:()=>(DN('darren')||DN('stepeleven'))&&!D.f.darMad&&!MP('steptwelve'),
+ smallhours:()=>DN('corey')&&DN('corey')!=='kiss'&&!MP('smallhours'),
+ striketwo:()=>DN('instella')==='no'&&!MP('striketwo'),firstfight:()=>DN('instella')==='no'&&!MP('firstfight'),
+ toby:()=>DN('instella')==='no'&&!MP('toby'),farewell:()=>DN('instella')==='no'&&!MP('farewell'),
+ steal_stella:()=>(DN('instella')==='no'||DN('farewell'))&&!MP('steal_stella'),
+ after_stella:()=>DN('steal_stella')!=='you'&&!MP('after_stella'),
+ hasanmia:()=>(DN('darren')||DN('stepeleven'))&&!MP('hasanmia')
+};
+window.SKIP_CH=SKIP;
+const ORIG=new Map();
+function prune(){if(!D||typeof ARCS==='undefined')return;try{for(const g of ARCS)for(const a of g[2]){if(!ORIG.has(a))ORIG.set(a,a[3].slice());const o=ORIG.get(a);
+ const keep=o.filter(m=>!(SKIP[m]&&SKIP[m]()));a[3].length=0;a[3].push(...(keep.length?keep:o))}}catch(e){}}
+{const _oq=openQuest;openQuest=function(){prune();return _oq.apply(this,arguments)}}
+{const _ul=updateLoc;updateLoc=function(){prune();return _ul.apply(this,arguments)}}
 }
 
 </script>

@@ -131,11 +131,15 @@ async function sherCatch(fromPass){
 /* =====================================================================
    2. HOME TIME: THE 43, OR FAIR CITY
    ===================================================================== */
+let AS_OPEN=null;
 async function afterSchool(noStay){
  if(TEST&&!TEST.auto){busy=true;return endPeriod()}
+ /* one home-time prompt at a time, and never one left over from yesterday */
+ const stamp=cal()+':'+D.period;if(AS_OPEN===stamp||D.period!==7)return;AS_OPEN=stamp;
  busy=true;setPanel('talk');
  const opts=['Get on the 43 home.','Walk to Fair City Mall. (Get home later: the late bus, or a ride.)'];if(!noStay)opts.push('Not yet. Stay at the bus loop.');
- const c=await choose(opts,'Home time. The 43, or Fair City?');
+ const c=await choose(opts,'Home time. The 43, or Fair City?');AS_OPEN=null;
+ if(cal()+':'+D.period!==stamp)return;   /* stale: the day already moved on */
  if(c===0){busy=false;const bus=SPOTS.find(s=>s.label&&s.label.startsWith('Get on the 43'));if(bus)return useSpot(bus);busy=true;return boardBus()}
  if(c===1){D.f.mallToday=1;toast('Fair City Mall. Everyone’s going.');return endPeriod()}
  busy=false;roam();
