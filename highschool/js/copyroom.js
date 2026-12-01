@@ -26,13 +26,13 @@ const day=()=>typeof cal==='function'?cal():1;
   /* the tiny sign: a seam line at the hairline that catches the light */
   if(Math.sin(T*3+(k.seed||1))>.85)R(Math.round(x)-3,hy+1,6,1,'rgba(255,255,255,.35)');
   /* a drip of dark brown oil from the nose, now and then */
-  if(k.drip||(C.wrong>0&&Math.sin(T*1.3+(k.seed||2))>.92)){const L=3+Math.floor((T*6)%5);R(nx,hy+G.hd-3,1,L,'#3a2412');R(nx,hy+G.hd-3+L,1,1,'#5a3a1e')}
+  if(k.drip||(C.wrong>0&&Math.sin(T*1.3+(k.seed||2))>.92)){const L=3+Math.floor((T*6)%5);R(nx,hy+G.hd-3,1,L,'#2a160a');R(nx,hy+G.hd-3+L,1,1,'#3b1f0e')}
   /* caught lying: the face slides and the oil runs */
   const s=C.slide[k.id];if(s){const p=Math.min(1,(T-s)/1.2),off=Math.round(p*4);
    R(Math.round(x)-G.hw/2+d*off,hy+2,G.hw-2,G.hd-3,k.skin);R(Math.round(x)-G.hw/2+d*off+2,hy+5,1,1,'#1a1a1a');R(Math.round(x)-G.hw/2+d*off+5,hy+5,1,1,'#1a1a1a');
    R(Math.round(x)-G.hw/2+d*off+2,hy+8,4,1,'#6a2a2a');R(Math.round(x)-d*2,hy+2,2,G.hd-2,'#8a8a94');R(Math.round(x)-d*2+1,hy+4,1,1,'#c8c8d0');
-   for(let i=0;i<4;i++){const L=Math.floor(p*(10+i*5));R(Math.round(x)-3+i*2,hy+G.hd-2,1,L,'#3a2412')}
-   R(Math.round(x)-6,Math.round(y),12,1,'rgba(58,36,18,'+(.4+p*.4)+')')}}}catch(e){}
+   for(let i=0;i<4;i++){const L=Math.floor(p*(10+i*5));R(Math.round(x)-3+i*2,hy+G.hd-2,1,L,'#2a160a')}
+   R(Math.round(x)-6,Math.round(y),12,1,'rgba(42,22,10,'+(.4+p*.4)+')')}}}catch(e){}
  return r}}
 /* the copy LOOKS slightly wrong: a faint grid and a hum of static */
 {const _do=HOOK.drawOver;HOOK.drawOver=(...x)=>{_do&&_do(...x);if(!C.on)return;
