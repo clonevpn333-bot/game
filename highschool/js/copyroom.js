@@ -64,6 +64,10 @@ async function copyLoop(){
   await tw(fxState,{dark:0},500);
   if(tries===0)await N('The Main Corridor. Same posters. Same smell. Nobody is walking anywhere. They’re all just standing, smiling, like they were waiting for you.');
   else await N('The corridor again. '+['The clock has no hands now.','The lockers are all number 217.','Your own name is on the MISSING poster.'][tries-1]);
+  if(!C.knife){await walk(ids.miss,A.you.x+16,50);face(ids.miss,'you');pose(ids.miss,'reach');
+   await say(ids.miss,'(pressing a kitchen knife into your hand, handle first) You’ll want this, sweetie. They don’t like being caught.','cold');
+   pose(ids.miss,null);hold('you','knife');C.knife=1;await walk(ids.miss,270,50);face(ids.miss,-1)}
+  else hold('you','knife');
   const heard=new Set();let out=null;
   while(!out){
    const opts=[],acts=[];
@@ -96,7 +100,7 @@ async function copyLoop(){
  C.on=false;C.wrong=0;scene('ict',{you:[190,1,{y:150,ex:'hurt'}]},true);await tw(fxState,{dark:0},400);
  await N('The headset cuts out on its own. You’re face down on Mrs. Byte’s keyboard. It’s typed a whole page of the letter W.');
  await complete('copyroom','wrong');return 'stay';
- }finally{C.on=false;C.slide={}}}
+ }finally{C.on=false;C.slide={};C.knife=0;C.kills=0;FG=null;PARTS.length=0;POOLS.length=0;HEADS.length=0;for(const i of Object.values(ids))if(i&&K[i]){K[i].turned=0;K[i].wreck=0;K[i].peel=0;K[i].drip=0}if(A.you)hold('you',null)}}
 
 /* who says what. Only the Other Miss tells the truth in here. */
 const LINES={
@@ -118,13 +122,85 @@ async function askCopy(a){
  if(c===0){
   await say('you','That’s a lie.');
   C.slide[id]=T;SFX.crunch&&SFX.crunch();shake(.4);A[id].ex='happy';
-  await N('Its face slides an inch to the side, like a mask nobody tied on. Dark brown oil runs out from underneath. It keeps smiling.');
+  await N('Its face slides an inch to the side, like a mask nobody tied on. Dark oil runs out from underneath. It keeps smiling.');
   await say(id,'(still smiling, oil dripping off its chin) No it isn’t. I would never lie to you.','happy');
-  K[id].drip=1;if(!D.mp.copyroom||D.mp.copyroom<2)part('copyroom',2)}
+  K[id].drip=1;if(!D.mp.copyroom||D.mp.copyroom<2)part('copyroom',2);
+  await turnAndFight(id)}
  if(a==='pat'){scene('corridor',{you:[40,1,{y:156}],[ids.corey]:[110,-1,{y:150}],[ids.aidan]:[160,-1,{y:150}],[ids.nivaan]:[210,-1,{y:150,pose:'phone'}],[ids.miss]:[270,-1,{y:146}]},true)}
 }
 async function pickExit(){
  const ex=[['Front doors.','front'],['The stairwell. Up.','stairs'],['The boiler hatch.','boiler'],['Through Pat’s kitchen.','kitchen'],['The woods behind the bus loop.','woods']];
  const c=await choose(ex.map(e=>e[0]),'WHICH WAY OUT?');
  return ex[c][1]}
+
+/* =====================================================================
+   WHEN A COPY IS CAUGHT, IT STOPS PRETENDING
+   The skin peels back off a chrome skull, the arms unfold too long, the
+   eyes go red, and it comes at you. Real time: W/S to dodge its swing
+   (it raises its arm first: the red "!"), X or E to stab when you're close.
+   Machine gore only: dark oil, sparks, chrome, a head that keeps talking.
+   ===================================================================== */
+DEATHS.copied={name:'Copied',desc:'The copy caught you. In the real ICT room, your body sits very still with the headset on. It’s smiling.',hint:'Lose a fight in the Copy Room.'};
+let FG=null;const OILC=['#2a160a','#3b1f0e','#1a0e06'];
+const PARTS=[],POOLS=[],HEADS=[];
+function spray(x,y,n,dir){for(let i=0;i<n;i++)PARTS.push({x,y,vx:(dir||1)*(20+Math.random()*70)*(Math.random()<.2?-1:1),vy:-30-Math.random()*60,c:Math.random()<.25?'#ffd27a':pick(OILC),spark:Math.random()<.25,life:1.2})}
+function turnAndFight(id){
+ const k=K[id],a=A[id];if(!k||!a)return Promise.resolve();
+ k.turned=1;a.ex='angry';SFX.scream&&SFX.scream();shake(1);
+ if(TEST){k.wreck=1;a.pose='lie';return Promise.resolve()}
+ return (async()=>{
+  await N('It stops pretending. The skin peels back off its face in one wet sheet. Under it: a chrome skull, two red lights, still smiling. Its arms unfold. They keep unfolding.');
+  return new Promise((res,rej)=>{FG={id,hp:4,you:3,st:'chase',t:0,cd:1,acd:0,res,rej};busy=false;if(typeof roam==='function')roam();else setPanel('roam')})})()}
+/* hold the room shut while you fight */
+{const _e=edge;edge=function(s){if(FG)return;return _e(s)}}
+{const _td=throughDoor;throughDoor=async function(d){if(FG)return;return _td(d)}}
+{const _act=INPUT.act;INPUT.act=function(){if(FG)return stab();return _act.apply(this,arguments)}}
+addEventListener('keydown',e=>{if(!FG)return;const k=e.key;if(k==='x'||k==='X'||k==='e'||k==='E'||k===' '){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)stab()}},true);
+function stab(){const f=FG;if(!f||f.acd>0||!A.you)return;const a=A[f.id];if(!a)return;f.acd=.35;
+ pose('you','punch');setTimeout(()=>{if(A.you&&A.you.pose==='punch')pose('you',null)},180);SFX.whoosh&&SFX.whoosh();
+ if(Math.abs(a.x-A.you.x)<20&&Math.abs(a.y-A.you.y)<10){f.hp--;const d=Math.sign(a.x-A.you.x)||1;a.x=clamp(a.x+d*10,10,310);
+  SFX.crunch&&SFX.crunch();shake(.35);spray(a.x,a.y-26,14,d);K[f.id].peel=(K[f.id].peel||0)+1;
+  if(f.hp<=0)return wreck(f)}}
+function wreck(f){const a=A[f.id],k=K[f.id];FG=null;busy=true;setPanel('talk');
+ (async()=>{C.kills=(C.kills||0)+1;a.pose='lie';k.wreck=1;SFX.thud&&SFX.thud();shake(.9);spray(a.x,a.y-10,30,1);
+  POOLS.push({x:a.x,y:a.y+1,r:2,max:16});
+  HEADS.push({x:a.x+6,y:a.y-4,vx:40,k,t0:T});
+  await wait(700);
+  await say(f.id,'(the head, rolling to a stop by your foot, still smiling) I would never lie to you.','happy');
+  await N('The body on the floor keeps reaching for you with one hand. Then the hand stops. Then the fingers keep going for a while on their own.');
+  hold('you','knife');f.res()})()}
+{const _hu=HOOK.update;HOOK.update=(dt,rdt)=>{_hu&&_hu(dt,rdt);const s=rdt||dt||.016;
+ for(const q of PARTS){q.vy+=200*s;q.x+=q.vx*s;q.y+=q.vy*s;q.life-=s;if(!q.spark&&q.y>150+Math.random()*20&&q.vy>0){q.life=0;if(Math.random()<.3)POOLS.push({x:q.x,y:q.y,r:1,max:3+Math.random()*4})}}
+ for(let i=PARTS.length-1;i>=0;i--)if(PARTS[i].life<=0)PARTS.splice(i,1);
+ for(const p of POOLS)if(p.r<p.max)p.r+=s*6;
+ for(const h of HEADS){h.vx*=.96;h.x+=h.vx*s}
+ const f=FG;if(!f||!A.you)return;const a=A[f.id],you=A.you;if(!a){FG=null;f.res();return}
+ f.acd=Math.max(0,f.acd-s);f.cd=Math.max(0,f.cd-s);
+ const dx=you.x-a.x,dy=you.y-a.y,dist=Math.abs(dx);a.dir=Math.sign(dx)||1;
+ if(f.st==='chase'){const sp=38+(C.kills||0)*8;if(dist>12){a.x+=Math.sign(dx)*sp*s;a.moving=true;a.walk=(a.walk||0)+s*10}else a.moving=false;
+  a.y+=Math.sign(dy)*Math.min(Math.abs(dy),22*s);
+  if(dist<18&&f.cd<=0){f.st='wind';f.t=.55;a.pose='up';SFX.blip&&SFX.blip(200)}}
+ else if(f.st==='wind'){a.moving=false;f.t-=s;if(f.t<=0){a.pose='punch';SFX.smack&&SFX.smack();
+  if(Math.abs(you.x-a.x)<20&&Math.abs(you.y-a.y)<7){f.you--;you.ex='hurt';you.hurt=Math.min(3,(you.hurt||0)+1);shake(.8);you.x=clamp(you.x+Math.sign(dx||1)*14,10,310);
+   if(f.you<=0){FG=null;busy=true;(async()=>{await N('Its hand closes over your face. It’s warm. It shouldn’t be warm.');try{await die('copied')}catch(e){f.rej(e)}})()}}
+  setTimeout(()=>{if(A[f.id]&&A[f.id].pose==='punch')A[f.id].pose=null},250);f.st='chase';f.cd=1.1}}}}
+{const _do=HOOK.drawOver;HOOK.drawOver=(...x)=>{_do&&_do(...x);if(!C.on&&!PARTS.length)return;
+ for(const p of POOLS){g.globalAlpha=.85;R(Math.round(p.x-p.r),Math.round(p.y),Math.round(p.r*2),2,'#1a0e06');R(Math.round(p.x-p.r+1),Math.round(p.y),Math.round(p.r*2-2),1,'#2a160a');g.globalAlpha=1}
+ for(const q of PARTS)R(Math.round(q.x),Math.round(q.y),q.spark?1:2,q.spark?1:2,q.c);
+ for(const h of HEADS){const x=Math.round(h.x),y=Math.round(h.y);R(x-4,y-7,8,7,h.k.skin);R(x-1,y-7,5,7,'#9aa0aa');R(x+1,y-5,1,1,'#ff3030');R(x-3,y-5,1,1,'#1a1a1a');R(x-3,y-2,5,1,'#6a2a2a');R(x-4,y,8,1,'#2a160a')}
+ const f=FG;if(!f)return;const a=A[f.id];
+ if(a&&f.st==='wind'&&Math.sin(T*30)>0){R(Math.round(a.x)-3,Math.round(a.y)-60,7,9,'#ff4040');pxc('!',Math.round(a.x),Math.round(a.y)-59,'#fff')}
+ R(8,150,74,22,'rgba(10,6,14,.8)');pxc('YOU',22,153,'#fff');for(let i=0;i<3;i++)R(40+i*10,153,8,6,i<f.you?'#ff5a6a':'#3a2a2a');
+ pxc('IT',22,163,'#fff');R(40,164,38,4,'#2a1a1a');R(40,164,Math.round(38*Math.max(0,f.hp)/4),4,'#c8c8d0');
+ pxc('X OR E: STAB  W OR S: DODGE',W/2,8,'#ffd27a')}}
+/* the turned form: skin peeled back off chrome, long arms, red eyes */
+{const _dk=drawKid;drawKid=function(k,x,y,o){const r=_dk(k,x,y,o);
+ try{if(k&&k.robot&&k.turned&&!k.wreck&&o){const G=kidGeom(k,o),X=Math.round(x),hy=Math.round(y)-G.legH-G.bodyH-G.hd+2,d=o.dir||1,pe=Math.min(4,k.peel||0);
+  R(X-3,hy+1,7,G.hd-2,'#9aa0aa');R(X-3,hy+1,7,1,'#d0d4da');R(X-2+d,hy+4,1,1,'#ff2020');R(X+1+d,hy+4,1,1,'#ff2020');R(X-2,hy+G.hd-4,5,1,'#e8e8e8');
+  R(X-4,hy+G.hd-2,2,3+pe,k.skin);R(X+3,hy+G.hd-2,2,4+pe,k.skin);R(X-1,hy+G.hd-1,2,2+pe,k.skin);
+  const by=Math.round(y)-G.legH-G.bodyH,bw=G.bw;for(const sx of[X-(bw>>1)-2,X+(bw>>1)])R(sx,by+2,2,G.bodyH+G.legH-2,'#8a909a');
+  if(pe>=2){R(X-(bw>>1)+1,by+2,bw-2,2+pe,'#9aa0aa');R(X-1,by+3,2,pe,'#5a6068')}}
+ if(k&&k.robot&&k.wreck&&o){const X=Math.round(x),Y=Math.round(y);R(X-8,Y-6,6,4,'#9aa0aa');R(X-9,Y-3,10,2,'#2a160a');if(Math.random()<.05)spray(X-6,Y-6,2,1)}}catch(e){}
+ return r}}
+
 }
