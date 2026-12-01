@@ -27,6 +27,8 @@ const hallsF=['corridor','hallb','upper','wing_sci','wing_arts','wing_sports'];
 function sherLoc(per){
  if(per==null)per=D&&D.period;if(!D||per==null)return'office';
  const t=TEACH[per]||{};for(const r in t)if(SHER.includes(t[r]))return r;
+ /* a quest needs her somewhere this period: that's where she is */
+ try{const hk=HOOKS.find(h=>(h.who==='shermian'||h.who==='sherman')&&h.room&&!NO_SHER.has(h.room)&&(h.period===per||(Array.isArray(h.period)&&h.period.includes(per)))&&(!h.day||h.day===(D.dayType||'odd'))&&(!h.cond||h.cond()));if(hk)return hk.room}catch(e){}
  const R0=(typeof ROSTER!=='undefined'&&ROSTER[per])||{};
  const rooms=Object.keys(R0).filter(r=>!NO_SHER.has(r)&&R0[r].some(e=>SHER.includes(e[0])));
  /* free time: ONE place, the same all period (seeded by day+period) */
@@ -60,7 +62,6 @@ function sherTidy(){
  if(!D||D.weekend||busy||panelMode!=='roam'||TEST)return;
  const a=A.shermian||A.sherman;if(!a||a.dead)return;
  const room=D.room;if(room===sherLoc()&&!NO_SHER.has(room))return;
- if(needsHer(room)&&!NO_SHER.has(room))return;
  if(typeof PAT!=='undefined'&&PAT&&SHER.includes(PAT.id))return;
  remove(A.shermian?'shermian':'sherman')}
 {const _er=enterRoom;enterRoom=async function(room){const r=await _er(room);try{sherTidy()}catch(e){}return r}}
@@ -169,7 +170,10 @@ if(typeof setTrack==='function'){const _st=setTrack;setTrack=function(m){
    ambience.js merges the two ids, but the real one could still be put as a
    separate actor next to the teaching one. Unless a scene stages both on
    purpose (realmiss), only one of her is drawn. */
-{const _da=drawActor;drawActor=function(a){if(a&&a.id!=='shermian'&&A.shermian&&A.shermian!==a&&!A.realmiss&&a.k&&(a.k===K.sherman||a.k===K.shermian||a.k.n==='Ms. Shermian'))return;return _da(a)}}
+{const isHer=a=>a&&a.k&&a.vis!==false&&!a.k.robot&&(a.k===K.sherman||a.k===K.shermian||a.k.n==='Ms. Shermian');
+ const _da=drawActor;drawActor=function(a){
+  if(isHer(a)&&!A.realmiss){const prim=A.shermian||A.sherman||Object.values(A).find(isHer);if(prim&&a!==prim)return}
+  return _da(a)}}
 /* ---------- 9. no stuck sprint: Shift is read from the real key state ---------- */
 for(const ev of['keydown','keyup'])addEventListener(ev,e=>{try{SPRINT=!!e.shiftKey}catch(_){}} ,true);
 addEventListener('blur',()=>{try{SPRINT=false}catch(_){}});
@@ -310,4 +314,19 @@ function prune(){if(!D||typeof ARCS==='undefined')return;try{for(const g of ARCS
  const keep=o.filter(m=>!(SKIP[m]&&SKIP[m]()));a[3].length=0;a[3].push(...(keep.length?keep:o))}}catch(e){}}
 {const _oq=openQuest;openQuest=function(){prune();return _oq.apply(this,arguments)}}
 {const _ul=updateLoc;updateLoc=function(){prune();return _ul.apply(this,arguments)}}
+}
+
+/* =====================================================================
+   PE / SWIM / SCIENCE CLOTHES WHEN YOU WALK IN THROUGH THE HALL DOOR
+   world.js doors set D.noDoor, which skipped transit.js's locker-room
+   change, so walking into the gym kept everyone in their normal clothes.
+   ===================================================================== */
+{
+if(typeof OUTFIT!=='undefined'){for(const k of['gym','pool'])Object.assign(OUTFIT[k],{tie:0,collar:0,apron:0,whistle:0,pearls:0})}
+{const _er=enterRoom;enterRoom=async function(room){
+ try{if(D&&!D.weekend&&D.noDoor&&typeof OUTFIT!=='undefined'&&OUTFIT[room]&&PERIODS[D.period]&&PERIODS[D.period].lesson&&D.outfit!==room){
+  D.outfit=room;if(!TEST&&(room==='gym'||room==='pool'))setTimeout(()=>{try{toast(room==='pool'?'You change into your swim stuff in the locker room.':'You change into your PE clothes in the locker room.')}catch(e){}},600)}}catch(e){}
+ const r=await _er(room);
+ try{if(D&&D.outfit&&OUTFIT[D.outfit]&&A.you&&ROOM===room)A.you.k=Object.assign({},K.you,OUTFIT[D.outfit])}catch(e){}
+ return r}}
 }

@@ -7,7 +7,7 @@
      screen (through a door, over the PA, on the phone, from far away)
      are left alone.
    ===================================================================== */
-const OFFSCREEN_RE=/^\((through|from|over|on the (phone|pa|speaker|walkie)|far away|offscreen|off-screen|behind the|muffled|on speaker|in the (hall|next)|outside)/i;
+const OFFSCREEN_RE=/^\((falling|still falling|from|down the|through|over|on the (phone|pa|speaker|walkie)|far away|offscreen|off-screen|behind the|muffled|on speaker|in the (hall|next)|outside)/i;
 {const _s=say;say=async function(id,t,ex){
  try{if(!TEST&&id&&id!=='$'&&id!=='you'&&K[id]&&ROOM&&ROOM!=='titlescreen'&&!OFFSCREEN_RE.test(String(t||'').trim())&&A.you){
   const a=A[id],on=a&&a.vis!==false&&!a.dead&&a.x>-4&&a.x<324&&(a.alpha==null||a.alpha>.2);
