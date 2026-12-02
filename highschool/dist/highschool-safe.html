@@ -29341,7 +29341,7 @@ wrap(hk(h=>String(h.run).includes("complete('toby','honest')")),async()=>{if(!al
  A.sean.ex='scared';pose('sean','cover');
  await say('toby','(over the PA) —I have memorized your schedule. I know your locker combination. Not in a creepy way. In a romantic way. They’re the same way if you love someone.','love');
  await say('sean','(through his hands) MAKE IT STOP. MAKE IT STOP.','cry');
- scene('office',{toby:[200,-1,{y:146,ex:'love'}],you:[30,1,{y:156}]},true);prop({t:'mic',x:214,y:140,layer:-1});
+ scene('office',{toby:[230,-1,{y:160,ex:'love',hold:'paper'}],you:[30,1,{y:160}]},true);prop({t:'mic',x:248,y:160,layer:5});
  await N('The VP office. Toby is at the PA desk in a bow tie with a printed speech. Page two of eleven.');
  await walk('you',170,150);
  const ok=await vgSimon(5,'KILL THE MIC ON THE MIXING DESK');
@@ -29385,12 +29385,13 @@ addEventListener('keydown',e=>{if(!BX.on)return;const k=e.key;if(k==='w'||k==='W
 DEATHS.sworded={name:'The Sword Trick',desc:'Mr. Kim pulled the swords out one by one and bowed. Nobody clapped. One kid clapped.',hint:'Move between the swords in the magic box.'};
 wrap(hk(h=>/Look inside Mr\. Kim’s magic box/.test(h.label||'')),async()=>{
  scene('stage',{you:[150,1,{y:156}]},true);cue('evil',true);
+ await walk('you',272,70);A.you.back=1;pose('you','reach');await wait(TEST?0:300);pose('you',null);A.you.vis=false;A.you.back=0;
  await N('You climb into the magic box to look. The lid drops. A latch clicks. Somewhere outside, very close, Mr. Kim starts humming circus music.');
  if(alive('kim'))await say('kim','(through the box, delighted) Oh! A VOLUNTEER! Nobody ever volunteers! Ladies and gentlemen, the SWORDS!','happy');
  const ok=await swords(8);
  if(!ok)await die('sworded');
  await N('Eight swords. You are in the only eight inches of box they didn’t go through. The latch is right by your face.');
- const lk=await vgLock();
+ const lk=await vgLock();A.you.vis=true;
  await N(lk?'The latch pops. You fall out of the side panel onto the stage like a magic trick nobody asked for.':'You kick the side panel until it splinters. Mr. Kim gasps like it’s part of the show.')});
 
 /* ---------- DARREN: the question comes by drone ---------- */
