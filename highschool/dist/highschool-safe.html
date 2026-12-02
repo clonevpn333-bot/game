@@ -29218,7 +29218,7 @@ DEATHS.roofedge={name:'The Roof Edge',desc:'You let go of the tie. Then the tie 
  await N('Sean is on top of the water tower. Thirty feet up. One hand on the railing, one hand on a paintbrush, and the wind is trying to take both.');
  await say('sean','(screaming into the wind) SHE SAID I’M ONLY FUNNY ON THE PHONE. WELL, IS THIS FUNNY? IS THIS ON THE PHONE?','cry');
  await walk('you',296,80);face('you',-1);pose('you','grab');
- if(alive('coach')){await say('coach','(far below, on the megaphone) GET DOWN OFF MY TOWER. THAT TOWER IS FOR WATER. YOU ARE NOT WATER.','yell')}
+ if(alive('coach')){await say('coach','(over the megaphone, from the field far below) GET DOWN OFF MY TOWER. THAT TOWER IS FOR WATER. YOU ARE NOT WATER.','yell')}
  for(let i=0;i<3;i++){shake(.8+i*.3);SFX.whoosh&&SFX.whoosh();
   const ok=await mash(['HOLD THE LADDER','HOLD IT','HOLD IT HOLD IT HOLD IT'][i],{need:14+i*3,time:3,info:'The wind is pulling the ladder off the tank. MASH!'});
   FX.paint=Math.min(1,FX.paint+.34);
