@@ -330,3 +330,12 @@ if(typeof OUTFIT!=='undefined'){for(const k of['gym','pool'])Object.assign(OUTFI
  try{if(D&&D.outfit&&OUTFIT[D.outfit]&&A.you&&ROOM===room)A.you.k=Object.assign({},K.you,OUTFIT[D.outfit])}catch(e){}
  return r}}
 }
+
+/* the stand-in "real Ms. Shermian" (realmiss) only exists inside THE HALL scene.
+   Anything else that put her in a room made two of her stand side by side. */
+{
+let HALL_ON=false;
+if(typeof window.theHall==='function'){const _th=window.theHall;window.theHall=async function(){HALL_ON=true;try{return await _th.apply(this,arguments)}finally{HALL_ON=false;if(A.realmiss&&!busy)try{remove('realmiss')}catch(e){}}}}
+{const _da=drawActor;drawActor=function(a){if(a&&a.id==='realmiss'&&!HALL_ON&&!busy&&A.shermian)return;return _da(a)}}
+{const _hu=HOOK.update;let acc=0;HOOK.update=(dt,rdt)=>{_hu&&_hu(dt,rdt);acc+=rdt||dt||0;if(acc<.5)return;acc=0;if(!HALL_ON&&A.realmiss&&!busy&&D&&!TEST)try{remove('realmiss')}catch(e){}}}
+}

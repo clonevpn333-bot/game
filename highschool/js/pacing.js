@@ -51,7 +51,7 @@ const LINES={
 {
 const VERB='(walks|is|looks|stands|runs|holds|grabs|turns|sits|comes|pulls|puts|throws|starts|picks|hands|shouts|screams|laughs|cries|steps|leans|drops|slams|kicks|punches|bursts|appears|waves|nods|smiles|stares|points|gives|takes|eats|writes)';
 let NAMES=null;
-const build=()=>{NAMES=[];for(const id of Object.keys(K)){const k=K[id];if(!k||!k.n||id==='you')continue;
+const build=()=>{NAMES=[];for(const id of Object.keys(K)){const k=K[id];if(!k||!k.n||id==='you'||id==='realmiss'||/^cp_/.test(id)||k.robot)continue;
  const n=k.n.replace(/\(.*\)/,'').trim();if(/^(Mr|Ms|Mrs|Miss|Dr)\.? /.test(n))NAMES.push([id,new RegExp('\\b'+n.replace('.','\\.')+' '+VERB+'\\b')]);
  else{const f=n.split(' ')[0];if(f.length>=3&&/^[A-Z]/.test(f)&&!/^(Lunch|Nurse|Big|The|Officer)$/.test(f))NAMES.push([id,new RegExp('(^|[.!?] )'+f+' '+VERB+'\\b')])}}};
 const MONTAGE=/^(In [A-Z][a-z]+,|By |Next |Later|Tomorrow|That night|Every |Somewhere)/;
@@ -60,6 +60,7 @@ const _say=say;say=async function(who,t){
   const bare=t.replace(/“[^”]*”/g,'');
   for(const [id,re] of NAMES){if(A[id]||(D.dead||{})[id]||!re.test(bare))continue;
    if((id==='sherman'&&A.shermian)||(id==='shermian'&&A.sherman))continue;
+   if(/^cp_|^realmiss$/.test(id)||(/sherm/.test(id)&&(A.shermian||A.sherman||A.realmiss)))continue;
    if(id==='sherman'&&K.shermian&&!/real/i.test(bare))continue; /* plain “Ms. Sherman” = the one in the halls */
    const fromLeft=A.you.x>160,x0=fromLeft?-14:334,x1=fromLeft?40:280;
    put(id,x0,fromLeft?1:-1,{y:148});await walk(id,x1,90);break}}}catch(e){}
