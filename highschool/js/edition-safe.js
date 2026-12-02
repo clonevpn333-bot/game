@@ -49,11 +49,12 @@ if(typeof DAYSET!=='undefined')for(const t in DAYSET)for(const i in DAYSET[t]){c
 if(typeof WHISPER!=='undefined')delete WHISPER.abby;
 
 /* no Hasan & Darren, and no Sean & Stella: they’re friends, that’s all */
-{const CUT=['darren','steptwelve','steal_stella','after_stella','gram_brielle','gram_destiny','gram_mackenzie','gram_willow','stepeleven','toby','instella','striketwo','firstfight','farewell'];
+{const CUT=['abbyarc','darren','steptwelve','steal_stella','after_stella','gram_brielle','gram_destiny','gram_mackenzie','gram_willow','stepeleven','toby','instella','striketwo','firstfight','farewell'];
  for(const m of CUT)delete MIS[m];
  for(const m in MIS){const w=MIS[m].who||[];if(w.includes('darren')||w.includes('toby'))delete MIS[m]}
  for(let i=HOOKS.length-1;i>=0;i--){const h=HOOKS[i];if(h.who==='darren'||h.who==='toby'||/A\.(darren|toby)\b/.test(String(h.run)))HOOKS.splice(i,1)}
  for(let i=HOOKS.length-1;i>=0;i--)if(HOOKS[i].mis&&!MIS[HOOKS[i].mis])HOOKS.splice(i,1);
+ for(let i=SPOTS.length-1;i>=0;i--)if(SPOTS[i].mis&&!MIS[SPOTS[i].mis])SPOTS.splice(i,1);
  for(let i=SPOTS.length-1;i>=0;i--)if(SPOTS[i].mis&&!MIS[SPOTS[i].mis])SPOTS.splice(i,1);
  /* the couples' main-story scenes are full-version only */
  for(let i=SPOTS.length-1;i>=0;i--)if(/^(Abby is drawing on the Trailer steps|Sean and Stella are sharing earbuds|Darren has a new laminated list|Corey is hiding in his hood)$/.test(SPOTS[i].label||''))SPOTS.splice(i,1);
