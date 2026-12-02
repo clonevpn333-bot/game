@@ -117,7 +117,7 @@ function bestFriend(){let b=null,bv=0;for(const k of FRIENDS)if(K[k]&&!D.dead[k]
 let SPC=null;
 function spEnd(){if(SPC){if(SPC.id&&A[SPC.id]&&SPC.spawned)walk(SPC.id,A[SPC.id].x<160?-30:350,60).then(()=>{if(A[SPC.id])remove(SPC.id)})}SPC=null;if(typeof PAT!=='undefined')PAT=null;if(typeof cue==='function')cue(ROOMS[D.room]&&ROOMS[D.room].music||'corridor',true)}
 function spPatrol(id,sp){if(!A[id]&&K[id]){const f=floorOf(D.room);put(id,A.you.x<160?280:40,A.you.x<160?-1:1,{y:f[0]+6});SPC.spawned=1}const a=A[id];if(a){a.noPush=1;a.ex='cold';a.pose=null}PAT={id,alert:0,state:'walk',pause:0,turnT:T+3,sp:sp||24,seen:false};cue('tension',true)}
-function setPiece(re,cfg){const s=SPOTS.find(s=>re.test(s.label||''));if(!s)return;const orig=s.run;
+function setPiece(re,cfg){const s=SPOTS.find(s=>re.test(s.label||''));if(!s)return;const orig=s.run;s._orig=orig;s._cfg=cfg;
  s.run=async function(){if(TEST)return orig.apply(this,arguments);
   if(!SPC||SPC.cfg!==cfg){SPC={cfg,x:s.x,room:s.room,id:cfg.patrol};await cfg.intro();if(SPC&&cfg.patrol)spPatrol(cfg.patrol,cfg.sp);if(cfg.during){const go=()=>{if(!SPC||SPC.cfg!==cfg||SPC.did)return;if(busy||panelMode!=='roam'||(PAT&&PAT.state==='chase'))return setTimeout(go,800);SPC.did=1;runHook({run:async()=>{await cfg.during();return 'stay'}})};setTimeout(go,cfg.duringAt||7000)}toast(cfg.obj);return 'stay'}
   if(typeof PAT!=='undefined'&&PAT&&PAT.state==='chase')return 'stay';const saved=PAT;if(PAT){PAT.state='script';const tt=A[PAT.id];if(tt){tt.dir=A.you.x>tt.x?-1:1;tt.moving=false;tt.pose=null}}

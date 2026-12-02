@@ -162,3 +162,4 @@ async function getaway(shed,burn){
 if(typeof OUTCOME_FIX!=='undefined'){OUTCOME_FIX['opbinbag:clean']='good';OUTCOME_FIX['opbinbag:burned']='good';OUTCOME_FIX['opbinbag:caught']='messy'}
 if(typeof EVL!=='undefined'){EVL.shedfire=EVL.shedfire||'The shed fire (Nivaan’s video)';EVL.lunchbox=EVL.lunchbox||'Ollie Finch’s lunchbox from Coach’s shed'}
 }
+
