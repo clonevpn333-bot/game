@@ -133,7 +133,7 @@ const GOSSIP=()=>{const g=['the vending machine ate my dollar AGAIN, fuck that m
  if(D&&D.f&&D.f.aidanStache)g.push('why does aidan have a mustache','aidan’s mustache is kind of working??');
  return g};
 function spawnExtras(room,walkIn){
- if(TEST||!D||D.weekend&&!['foodcourt','arcade','carpark'].includes(room))return;
+ if(TEST||!D||window.NOEXTRAS||D.weekend&&!['foodcourt','arcade','carpark'].includes(room))return;
  const n=EXTRA_SPOTS[room]||0;if(!n)return;
  const lesson=PERIODS[D.period]&&PERIODS[D.period].lesson&&TEACH[D.period]&&TEACH[D.period][room];if(lesson)return;
  const have=Object.keys(A).filter(k=>A[k].extra).length;
