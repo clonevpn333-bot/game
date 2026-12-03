@@ -60,8 +60,11 @@ spot({mis:'dopple',room:'toilets',period:[0,2,4,6],x:200,y:150,label:'Rip the mi
  m.face=1;await N('She stops. She’s looking at it. At a long grey thing with red lipstick and arms to the floor.');
  await say('dopple','(very small) …Is that Miss?','cry');
  SFX.glass&&SFX.glass();m.crack=1;m.face=0;shake(1);
- await tw(A.dopple,{alpha:0},1400);A.dopple.vis=false;remove('dopple');fxState.dark=0;pose('you',null);
- await N('The mirror cracks from the middle out. In the cracks, for a second, a woman in a 1987 cardigan walks away down a corridor that isn’t there.');
+ await N('The mirror cracks from the middle out. So does she. Every line in the glass opens on her at the same time, like she was only ever held together by not knowing.');
+ SFX.squelch&&SFX.squelch();shake(1.8);flash('#a00010',.5);for(let i=0;i<5;i++)blood(A.dopple.x,A.dopple.y-14-i*3,30,null,130,A.dopple.y+2);
+ pose('you',null);await tw(A.you,{x:A.you.x+16},200);await gHead('dopple',-1);if(A.dopple){A.dopple.poolMax=80;A.dopple.bleed=6}
+ for(let i=0;i<8;i++){const t_=prop({t:'toe',x:A.dopple.x,y:A.dopple.y-12,d:i%2?1:-1,skin:'#b8b8c0'});tw(t_,{x:A.dopple.x-40+i*11,y:A.dopple.y-2+(i%3)*3},400+i*40)}fxState.dark=0;
+ await N('She comes apart along the cracks. Pieces. Lots of them. In the biggest piece of mirror, for a second, a woman in a 1987 cardigan walks away down a corridor that isn’t there.');
  D.f.dp=6;await complete('dopple','mirror')}});
 
 /* CLEAVER */

@@ -16279,7 +16279,39 @@ if(RE('pjLast'))RE('pjLast').run=async()=>{
  const target=onBus('arjun')?'arjun':ridersToday().find(k=>onBus(k)&&k!=='pauljones');
  if(target)await say('pauljones','(to '+K[target].n+', shaking) You crossed me out. All of you. Every day. Every single day.','angry');
  const kind=pjKind();
- const c=await choose([{t:'“Paul. It’s me. Give it to me.”',dis:kind<2,why:'he doesn’t know you'},{t:'Grab for it.',tag:'!'},{t:'Get down behind the seat.'}],'Paul Jones has a gun on the 43.');
+ const c=await choose([{t:'“Paul. It’s me. Give it to me.”',dis:kind<2,why:'he doesn’t know you'},{t:'Grab for it.',tag:'!'},{t:'Get down behind the seat.'},{t:'Pull the emergency brake.'}],'Paul Jones has a gun on the 43.');
+ if(c===3){
+  await N('The red handle on the pole by your seat. EMERGENCY ONLY. Your hand is already on it.');
+  A.you.pose='reach';const ok=await mash('PULL THE BRAKE',{need:16,time:2.4,info:'All your weight. MASH!'});A.you.pose=null;
+  if(!ok){await N('It doesn’t move. Paul looks down at your hand on the handle. He doesn’t say anything. He doesn’t have to.');
+   A.pauljones.ex='cold';await N('Something in his face closes, like a door. He sits back down with the gun in his lap, facing you, all the way to his stop.');
+   await busMove('pauljones',{x:VPX,y:86},45);remove('pauljones');
+   await N('The police find him two streets from his house, sitting on the curb with the gun next to him. He asked them to call you. They didn’t.');
+   D.f.busStopped=0;return complete('pauljones','brakefail')}
+  SFX.crunch();shake(2.4);flash('#fff',.4);hold('pauljones',null);
+  for(const k in A){if(k==='driver')continue;const a=A[k];if(!a||a.dead)continue;a.blean=0;tw(a,{y:a.y-4},120).then(()=>tw(a,{y:a.y+4},160))}
+  const gp=prop({t:'gunfloor',x:A.pauljones.x,y:A.pauljones.y-14,layer:2});
+  await Promise.all([tw(A.pauljones,{y:BROWS[2].fy+6},300),tw(gp,{x:VPX-14,y:BROWS[2].fy+12},500)]);A.pauljones.pose='kneel';
+  await N('The 43 stops like it hit a wall. Paul goes down on his knees in the aisle. The gun goes out of his hand and skids under the seat in front of yours.');
+  const race=await vgRace('pauljones');
+  if(race){await busMove('you',{x:VPX-10,y:BROWS[2].fy+14});A.you.pose='kneel';gp.vis=false;hold('you','pistol');
+   await N('You get there first. You put both hands over it and you don’t move until you hear the sirens. Paul stays on his knees in the aisle where the brake put him.');
+   await say('pauljones','(on his knees, very quiet) Good. Good. I wanted someone to.','cry');
+   hold('you',null);D.f.busStopped=0;return complete('pauljones','brake')}
+  A.pauljones.pose='reach';await wait(300);gp.vis=false;A.pauljones.pose=null;hold('pauljones','pistol');
+  await N('He gets there first. He stands up with it in both hands and looks at it for a long time. Then he turns it round and holds it out, handle first.');
+  await busMove('you',{x:VPX-8,y:A.pauljones.y+4});
+  await say('pauljones','(very calm) Take it before I change my mind. I keep changing my mind.','sad');
+  hold('pauljones',null);hold('you','pistol');await N('You take it. The driver opens the doors and turns the engine off. Nobody gets off. Nobody wants to leave him on his own.');
+  hold('you',null);D.f.busStopped=0;return complete('pauljones','given')}
+ if(c===0&&Math.random()<.01){
+  A.you.pose=null;A.you.back=0;await say('you','Paul. Just Paul. It’s me. You can give it to me.');
+  hold('pauljones',null);hold('you','pistol');
+  await N('He gives it to you. It’s light. Too light. You check. There’s nothing in it. There’s never been anything in it.');
+  await say('pauljones','(staring at it, then laughing, then not) My dad sold the bullets. For beer. In like 2019. He doesn’t even have THAT.','cry');
+  A.pauljones.pose='sit';A.pauljones.y+=6;hold('you',null);
+  await N('He laughs until he’s crying and cries until the driver pulls over. You sit on the floor of the aisle with him until somebody comes. Nobody comes for a while.');
+  D.f.busStopped=0;return complete('pauljones','empty')}
  if(c===0){
   A.you.pose=null;A.you.back=0;await say('you','Paul. Just Paul. It’s me. You can give it to me.');
   await say('pauljones','(crying now) I wasn’t gonna— I didn’t know who it was for. I didn’t know if it was for them or for me. I just didn’t want to go home.','cry');
@@ -16355,6 +16387,10 @@ if(RE('raccoon'))RE('raccoon').run=async()=>{
 
 /* the hint: you’re on the bus */
 if(ROOMS.busride)ROOMS.busride.name='The 43 (home)';
+
+/* the gun on the floor of the 43 (emergency-brake path) */
+{const _dp=drawProp;drawProp=function(p){if(p.t==='gunfloor'){if(p.vis===false)return;const x=Math.round(p.x),y=Math.round(p.y);R(x,y,12,3,'#1a1a20');R(x,y+3,4,4,'#3a2a22');R(x+1,y,10,1,'#6a6a72');return}return _dp(p)}}
+if(typeof MIS!=='undefined'&&MIS.pauljones)Object.assign(MIS.pauljones.variants,{brake:'The emergency brake',brakefail:'The brake didn’t move',empty:'It was never loaded'});
 
 </script>
 <script>
@@ -23679,6 +23715,8 @@ K.y87b=Object.assign({},K.ghost2||K.kid3,{id:'y87b',ghost:0,n:'Year 7'});
 K.y87c=Object.assign({},K.ghost3||K.kid2,{id:'y87c',ghost:0,n:'Boy with a bowl cut',hs:'bowl'});
 K.sher87=Object.assign({},K.sherman||K.shermian,{id:'sher87',n:'Miss Sherman',hs:'perm',hair:'#5a3424',top:'#c86aa0',old:0,glasses:0,wide:0});
 K.oliver=Object.assign({},K.ollie,{id:'oliver',ghost:0,n:'Oliver Finch',adult:1,h:0,hair:'#7a6a5a',top:'#5a6a5a',tie:0,coat:1});
+K.coach87=Object.assign({},K.coach,{id:'coach87',n:'Young Mr. Dunmore',hair:'#3a2a1a',wide:0,seed:(K.coach&&K.coach.seed||1)+87});
+DEATHS.thrown87={name:'Down the Chute',desc:'Young Mr. Dunmore was a county wrestler in 1986. He threw you down the coal chute like a sack. Then he locked it.',hint:'Win the fight for the padlock.'};
 DEATHS.class87={name:'Class of ’87',desc:'3:15. The boiler. They put up a photo afterwards. You’re in it now: back row, end, half out of frame.',hint:'Locker 217. Every minute counts. Get out before 3:15.'};
 const Y87={on:false,min:5,log:[]};
 function y87Dress(){prop({t:'disco',x:15,y:52,layer:-60});prop({t:'disco',x:248,y:52,layer:-60});prop({t:'clock87',x:290,y:26,layer:-60});document.body.classList.add('y87')}
@@ -23705,7 +23743,7 @@ spot({room:'corridor',period:[0,2,4],x:18,y:140,label:'Locker 217 (it’s froste
 /* ---------------- 1987 ---------------- */
 async function y87Go(){
  SFX.whoosh&&SFX.whoosh();await tw(fxState,{dark:1},500);
- Y87.on=true;Y87.min=5;Y87.sherGone=false;Y87.ollieOK=false;Y87.sherStay=false;Y87.down=false;
+ Y87.on=true;Y87.min=5;Y87.chute=false;Y87.valve=false;Y87.sherGone=false;Y87.ollieOK=false;Y87.sherStay=false;Y87.down=false;
  scene('corridor',{you:[30,1,{y:154}],ollie87:[150,1,{y:146,ex:'scared'}],y87a:[176,1,{y:146}],y87b:[198,1,{y:148}],y87c:[222,-1,{y:146,ex:'cold'}],sher87:[262,-1,{y:146,hold:'mug',ex:'cold'}]},true);
  for(const id in A)if(!['you','ollie87','y87a','y87b','y87c','sher87'].includes(id))remove(id);
  prop({t:'boiler87',x:290,y:112,layer:-60});y87Dress();
@@ -23721,6 +23759,7 @@ async function y87Go(){
    {t:'Talk to the boy with the bowl cut. (1 min)',k:'bowl'},
    {t:'Go after Miss Sherman. (2 min)',k:'sher',dis:Y87.sherStay},
    {t:'Pull the fire alarm. (1 min)',k:'alarm'},
+   {t:'Go round the outside to the coal chute. (2 min)',k:'chute',dis:Y87.chute},
    {t:'Go down to the boiler room. (2 min)',k:'down'},
    {t:'Back through locker 217. Now.',k:'out'}];
   const c=await choose(opts.map(o=>({t:o.t,dis:o.dis,why:o.why})),'3:'+String(Y87.min).padStart(2,'0')+' PM. '+left+' minute'+(left===1?'':'s')+' left.');const k=opts[c].k;
@@ -23742,18 +23781,41 @@ async function y87Go(){
    else await N('She drinks the coffee in six slow sips. You watch the clock. She watches the clock. Neither of you moves.');
    scene('corridor',{you:[60,1,{y:154}]},true);for(const id in A)if(id!=='you')remove(id);fxState.tint='#8a6030';fxState.tintA=.32;prop({t:'boiler87',x:290,y:112,layer:-60});y87Dress();
    await N('Back in the corridor. The four of them are gone. The stairs door is swinging.')}
+  if(k==='chute'){Y87.min+=2;scene('field',{you:[60,1,{y:156}],coach87:[200,-1,{y:150,hold:'key'}]},true);fxState.tint='#8a6030';fxState.tintA=.32;
+   await N('Round the back of the school. The coal chute hatch, at ground level. A young man in a tracksuit is kneeling on it, threading a padlock through the handles.');
+   await say('coach87','(not looking up) Caretaker said lock the chute, I lock the chute. Kids keep using it to bunk off. Not on my watch.','cold');
+   await say('you','There are kids DOWN there. The boiler—');await say('coach87','(standing up, very big) Then they can come up the stairs like everyone else. Who are you?','angry');
+   await walk('you',184,120);pose('you','grab');pose('coach87','grab');const won=await mash('GET THE PADLOCK',{need:22,time:3.2,info:'He’s twice your size. MASH!'});pose('you',null);pose('coach87',null);
+   if(!won){await tw(A.you,{x:200,y:166},300);SFX.thud&&SFX.thud();shake(1.6);A.you.vis=false;await N('He picks you up by the hood like a bag of coal. The hatch opens. You go down it head first. The padlock clicks.');Y87.on=false;fxState.tint=null;fxState.tintA=0;document.body.classList.remove('y87');await die('thrown87')}
+   SFX.crunch&&SFX.crunch();shake(1.4);blood(A.coach87.x,A.coach87.y-24,26,1,90,A.coach87.y+2);A.coach87.pose='lie';
+   await N('You get the padlock. Then you hit him with it, because he’s getting up. Twice. He stays down. Young Mr. Dunmore, bleeding into the grass, twenty-two years old.');
+   await N('You throw the padlock over the fence. The chute is open. You never find out if you remember his face because of today or because of every day after.');
+   Y87.chute=true;scene('corridor',{you:[60,1,{y:154}]},true);for(const id in A)if(id!=='you')remove(id);fxState.tint='#8a6030';fxState.tintA=.32;prop({t:'boiler87',x:290,y:112,layer:-60});y87Dress()}
   if(k==='down'){Y87.min+=2;Y87.down=true;await walk('you',300,110);await tw(fxState,{dark:.6},400);await N('The boiler room, so hot the air bends. The boiler ticks like it’s counting. Four kids in a row on the coal chute steps, swinging their legs.');
    if(Y87.sherStay){put('sher87',330,-1,{y:146,ex:'scared'});await walk('sher87',250,160);await say('sher87','Up. UP. Everyone up the chute, out, NOW—','scream');await N('She gets them moving. She’s pushing the last one up when the clock over the door says 3:14.');Y87.min=Math.max(Y87.min,14)}
    else await N('The boy with the bowl cut looks at you and shakes his head. Go, he mouths. Go.');
+   if(!Y87.valve&&Y87.min<14&&await choose(['Open the pressure valve. (1 min)','Get back upstairs.'],'THE BOILER IS TICKING')===0){Y87.min+=1;Y87.valve=true;
+    pose('you','grab');const ok=await mash('OPEN THE VALVE',{need:18,time:2.6,info:'It’s red hot. MASH!'});pose('you',null);
+    if(!ok){Y87.min=15;await N('It won’t turn. Your palms stay on it when you let go.')}
+    else{SFX.whoosh&&SFX.whoosh();shake(1.8);flash('#ffffff',.7);
+     await N('Steam comes out of the valve in a white bar as hard as a pipe. The boy with the bowl cut is sitting right in front of it.');
+     await N('It takes his face off. Not burns it. Takes it. He doesn’t even get to scream. The needle on the boiler drops out of the red.');
+     Y87.saved=true}}
    await tw(fxState,{dark:0},300)}
  }
  /* 3:15 */
- shake(2);SFX.crunch&&SFX.crunch();fxState.flash=1;fxState.flashC='#fff';await wait(600);
+ if(Y87.saved){await N('3:15. The boiler coughs. The pipes bang once, twice. Nothing else happens. Below you, a girl is screaming about her friend’s face, and Miss Sherman is running down the stairs.');return y87Out()}
+ SFX.rumble&&SFX.rumble();shake(1.2);await N('3:15. The floor comes up under your feet like a wave. The stairs door blows off its hinges and goes down the corridor end over end.');
+ const fb=prop({t:'fire',x:290,y:150,w:60,n:30,big:1,layer:30});SFX.fire&&SFX.fire();flash('#ffb050',1);shake(2.4);
+ for(const id of['ollie87','y87a','y87b','y87c'])if(A[id]){await tw(A[id],{x:A[id].x-60},180);kill(id,'lie',{pool:30,bleed:3,spray:30})}
+ await tw(fb,{x:120},700);blood(A.you.x,A.you.y-20,30,null,90,A.you.y+2);
+ await N('The fire comes up the stairs and along the ceiling, and then it comes along the floor, and then it comes for you.');
+ fxState.flash=1;fxState.flashC='#fff';await wait(600);
  Y87.on=false;fxState.tint=null;fxState.tintA=0;document.body.classList.remove('y87');await die('class87')}
 async function y87Out(){
  await walk('you',18,140);SFX.whoosh&&SFX.whoosh();await tw(fxState,{dark:1},400);
  Y87.on=false;fxState.tint=null;fxState.tintA=0;document.body.classList.remove('y87');
- if(Y87.ollieOK)P.ollie87=1;if(Y87.sherStay)P.sher87=1;save&&save();
+ if(Y87.ollieOK)P.ollie87=1;if(Y87.sherStay)P.sher87=1;if(Y87.saved||(Y87.chute&&Y87.sherStay)){P.all87=1;try{const cr=crew();cr.ev=cr.ev||{};cr.ev.boiler87=1;toast('🎁 EVIDENCE: the 1987 photo has one less face in it. The file gets thicker.')}catch(e){}}save&&save();
  buildRoom('corridor');D.room='corridor';put('you',22,1,{y:154});await tw(fxState,{dark:0},500);
  await N('You fall out of locker 217 onto the floor of the main corridor. It’s now. It’s loud. Frost on your eyelashes. Your phone says you’ve been gone four seconds.');
  if(Y87.ollieOK||Y87.sherStay)await N('Something feels different. Like a song you know with one note changed.');
@@ -28794,14 +28856,17 @@ async function landIt(mis){
 
 mission('opbinbag',{name:'Operation Bin Bag',icon:'🔥',who:['david','nivaan','kayden'],
  goal:'Get into Coach’s shed and find out what’s in the bin bags. Then get out alive.',
- blurb:'Every day at 3:20 Coach carries black bin bags to the shed on the field. Cheeks got it on camera. David has a plan. David always has a plan. This one has a flood in it.',
- parts:['The plan','The flood','The shed','The getaway'],
- tips:['Break, the Library. David has a map.','Lunch, the Boys’ Bathroom. Jam every sink.','The Playing Field, straight after the flood: the shed.','Get to the crowd before Coach gets you.'],
- variants:{clean:'Out clean',burned:'Burned it down',caught:'Caught on the field'}});
+ blurb:'Every day at 3:20 Coach carries black bin bags to the shed on the field. Cheeks got it on camera. David has a plan. Coach has hedge shears.',
+ parts:['The plan','The distraction','The shed','Coach'],
+ tips:['Break, the Library. David has a map.','Lunch. Wherever the plan sends you (check the tracker).','The Playing Field, straight after: the shed.','He knows you’re in there.'],
+ variants:{clean:'Out clean',burned:'Burned it down',caught:'Caught on the field',torched:'Coach on fire',shears:'The shears',ollie:'Ollie (1%)'}});
 if(typeof FEATURED!=='undefined'&&FEATURED.add)FEATURED.add('opbinbag');
 try{if(typeof ARCS!=='undefined'&&ARCS[0]&&ARCS[0][2])ARCS[0][2].push(['opbin','Operation Bin Bag','🔥',['opbinbag']])}catch(e){}
+DEATHS.bagged={name:'Bagged',desc:'Coach doesn’t look in the bags. He just adds one. You were in it.',hint:'Hold your breath in the pile, or don’t hide in it.'};
+DEATHS.sheared={name:'Hedge Trimming',desc:'Coach has been doing the hedges at Highgate since 1981. He’s good at it.',hint:'Grab the shears on the beat, or use the gas can.'};
 
 const crewOK=()=>alive('david')||alive('nivaan');
+const OP=()=>D.f.opPath||'flood';
 /* THE PLAN */
 spot({mis:'opbinbag',room:'library',period:[2],x:160,y:150,label:'David has a map spread over three tables',short:'PLAN',
  cond:()=>D&&!D.weekend&&day()>=3&&!D.mp.opbinbag&&!D.done.opbinbag&&crewOK(),run:async()=>{
@@ -28809,37 +28874,76 @@ spot({mis:'opbinbag',room:'library',period:[2],x:160,y:150,label:'David has a ma
  scene('library',cast,true);cue('fight');
  const d=alive('david')?'david':'nivaan';
  await say(d,'Three-twenty. Every day. Black bin bags. Coach’s shed. Nobody has ever been inside it.','cold');
- await say(d,'Today we go inside it.','cold');
- if(alive('nivaan'))await say('nivaan','I’ve got the drone. It’s got one propeller left but it’s VERY loyal.','smirk');
- if(alive('kayden'))await say('kayden','And I’ve got the bathroom. I was born for the bathroom.','happy');
- await say(d,'Step one: flood the boys’ bathroom at lunch. Coach is on hall duty. He’ll have to deal with it. Step two: the shed. Step three: we don’t get caught.','cold');
- const c=await choose(['“I’m on sinks.”','“I’m on the padlock.”','“Why is there always a flood with you guys.”']);
- D.f.opRole=['sinks','lock','sinks'][c];
- if(c===2&&alive('nivaan'))await say('nivaan','Because floods work, bro. Nobody has ever said no to a flood.','smirk');
- part('opbinbag',1);toast('LUNCH: the Boys’ Bathroom. Flood it.');return 'stay'}});
+ await say(d,'Today we go inside it. Step one: get Coach off the field at lunch. Step two: the shed. Step three: we don’t get caught.','cold');
+ const opts=[['“Flood the boys’ bathroom. He’s on hall duty.”','flood']];
+ if(alive('kayden'))opts.push(['“Kayden starts a fight in the cafeteria. A real one.”','fight']);
+ if(alive('nivaan'))opts.push(['“Nivaan flies the drone into his face.”','drone']);
+ const c=await choose(opts.map(o=>o[0]),'HOW DO WE GET COACH OFF THE FIELD');D.f.opPath=opts[c][1];
+ if(OP()==='fight')await say('kayden','(cracking his knuckles, delighted) I’ve been waiting for somebody to ASK.','happy');
+ if(OP()==='drone')await say('nivaan','It’s got one propeller left. The propeller is VERY sharp. I sharpened it.','smirk');
+ part('opbinbag',1);toast('LUNCH: '+({flood:'the Boys’ Bathroom. Flood it.',fight:'the Cafeteria. Kayden starts it.',drone:'the Main Corridor. Nivaan flies.'}[OP()]));return 'stay'}});
 
-/* THE FLOOD → THE SHED → THE GETAWAY (one long run) */
+/* DISTRACTION: FLOOD */
 spot({mis:'opbinbag',room:'toilets',period:[4],x:150,y:150,label:'Jam the sinks (Operation Bin Bag)',short:'FLOOD',
- cond:()=>D&&!D.weekend&&D.mp.opbinbag===1&&!D.done.opbinbag,run:async()=>{
+ cond:()=>D&&!D.weekend&&D.mp.opbinbag===1&&!D.done.opbinbag&&OP()==='flood',run:async()=>{
  const cast={you:[120,1,{y:154}]};if(alive('kayden'))cast.kayden=[180,-1,{y:150}];
  scene('toilets',cast,true);cue('fight');
  await N('Six sinks. Two rolls of paper towels. One plan.');
  pose('you','reach');if(A.kayden)pose('kayden','reach');
  const ok=await mash('TWIST EVERY TAP',{need:20,time:5,info:'Mash! Every tap, all the way.'});
  pose('you',null);if(A.kayden)pose('kayden',null);
- SFX.splash?SFX.splash():SFX.whoosh&&SFX.whoosh();const w=prop({t:'water',x:0,y:0,layer:-5});prop({t:'flood',x:0,y:0,layer:-6});shake(.6);
- await N(ok?'Water comes over the edge of every sink at once. It sounds like applause. It hits the floor, the hall, and a sixth grader’s shoes in that order.':'Four sinks. Close enough. It sounds like applause anyway.');
- if(alive('kayden')){await say('kayden','(sliding past the door on his stomach) BEST. DAY. OF MY. LIFE.','laugh')}
+ SFX.splash?SFX.splash():SFX.whoosh&&SFX.whoosh();prop({t:'water',x:0,y:0,layer:-5});prop({t:'flood',x:0,y:0,layer:-6});shake(.6);
+ await N(ok?'Water comes over the edge of every sink at once. It hits the floor, the hall, and a sixth grader’s shoes in that order.':'Four sinks. Close enough.');
  part('opbinbag',2);
- /* Coach gets dragged to the flood */
  scene('corridor',{you:[60,1,{y:156}],coach:[300,-1,{y:146,ex:'angry'}]},true);prop({t:'flood',x:0,y:0,layer:-6,t0:T-2});
- await say('coach','(over the PA, then in person, running) WHO FLOODED MY HALLWAY. WHO. FLOODED. MY. HALLWAY.','yell');
- await walk('coach',190,140);A.coach.pose='lie';SFX.thud&&SFX.thud();shake(.8);
- await N('He slips. Two hundred and forty pounds, flat on his back, spinning slowly in a quarter inch of water.');
- if(alive('nivaan')){put('nivaan',-14,1,{y:152});await walk('nivaan',40,120);await say('nivaan','(filming) The shed. GO. I’ll keep him spinning.','laugh')}
- await N('Out the side door. Across the field. Nobody is watching the shed for the first time in forty years.');
+ await say('coach','(running) WHO FLOODED MY HALLWAY. WHO. FLOODED. MY. HALLWAY.','yell');
+ await walk('coach',190,140);A.coach.pose='lie';SFX.thud&&SFX.thud();shake(1.2);blood(190,140,16,null,60,146);
+ await N('He slips. Two hundred and forty pounds, flat on his back. The back of his head finds the radiator on the way down. He gets up anyway. He’s bleeding into the water and he gets up anyway.');
  return theShed()}});
 
+/* DISTRACTION: FIGHT */
+spot({mis:'opbinbag',room:'canteen',period:[4],x:150,y:150,label:'Kayden is about to start something',short:'FIGHT',
+ cond:()=>D&&!D.weekend&&D.mp.opbinbag===1&&!D.done.opbinbag&&OP()==='fight'&&alive('kayden'),run:async()=>{
+ window.NOEXTRAS=1;for(const k of Object.keys(A))if(A[k]&&A[k].extra)delete A[k];
+ try{
+ scene('canteen',{you:[70,1,{y:156}],kayden:[150,1,{y:150}],kid5:[200,-1,{y:150,hold:'tray'}],kid1:[250,-1,{y:150}],kid2:[290,-1,{y:150}]},true);cue('fight',true);
+ await say('kayden','(to the biggest ninth grader in the room) You. You look like you’ve never been hit with a chair.','smirk');
+ await say('kid5','…What?','shock');
+ pose('kayden','overhead');await wait(TEST?0:300);SFX.crunch&&SFX.crunch();shake(1.6);flash('#a00010',.3);
+ blood(A.kid5.x,A.kid5.y-24,30,1,100,A.kid5.y+2);pose('kayden',null);A.kid5.pose='lie';
+ for(let i=0;i<3;i++){const t_=prop({t:'tooth',x:A.kid5.x,y:A.kid5.y-20});tw(t_,{x:A.kid5.x+12+i*7,y:A.kid5.y+1},380)}
+ await N('He has. Now. The chair is one of the metal ones. The ninth grader goes down and the whole cafeteria stands up.');
+ await N('It spreads table to table in about four seconds. Trays. Chairs. Somebody’s glasses go across the room with the face still in them, almost.');
+ const h=await choose(['Get in it.','Get out. The shed.'],'IT’S A RIOT');
+ if(h===0){await walk('you',A.kid1.x-12,140);face('you',1);pose('you','punch');SFX.punch&&SFX.punch();shake(1);blood(A.kid1.x,A.kid1.y-22,16,1,80,A.kid1.y+2);A.kid1.pose='lie';pose('you',null);
+  await N('You put the first kid you see on the floor and he stays there. It feels incredible for about one second. Then it feels like your hand is broken.');A.you.hurt=Math.min(3,(A.you.hurt||0)+1)}
+ put('coach',334,-1,{y:146,ex:'angry'});await walk('coach',240,160);await say('coach','(wading in) BREAK IT UP. BREAK IT UP OR I BREAK IT UP.','yell');
+ pose('kayden','overhead');await walk('coach',A.kayden.x+10,160);pose('coach','grab');pose('kayden',null);
+ await N('Kayden is still swinging the chair when Coach gets him by the neck. Out the side door. Coach is off the field for at least twenty minutes.');
+ walk('kayden',-30,150);await walk('coach',-20,150);
+ part('opbinbag',2);
+ }finally{window.NOEXTRAS=0}
+ return theShed()}});
+
+/* DISTRACTION: DRONE */
+spot({mis:'opbinbag',room:'corridor',period:[4],x:150,y:150,label:'Nivaan’s drone is ready',short:'DRONE',
+ cond:()=>D&&!D.weekend&&D.mp.opbinbag===1&&!D.done.opbinbag&&OP()==='drone'&&alive('nivaan'),run:async()=>{
+ scene('corridor',{you:[60,1,{y:156}],nivaan:[90,1,{y:150,pose:'phone'}],coach:[270,-1,{y:146,hold:'whistle'}],kid3:[200,-1,{y:150}]},true);cue('fight',true);
+ const dr=prop({t:'drone',x:100,y:110,layer:40});
+ await say('nivaan','(thumbs on the controller) One propeller. Sharpened. For the culture.','smirk');
+ await tw(dr,{x:180,y:116},500);
+ const ok=await meter('STEER IT INTO HIS FACE',{speed:1.5,zone:.22,info:'Stop it on Coach. Not the kid.'});
+ if(ok){await tw(dr,{x:A.coach.x,y:A.coach.y-26},300);SFX.crunch&&SFX.crunch();shake(1.6);flash('#a00010',.4);blood(A.coach.x,A.coach.y-26,34,-1,110,A.coach.y+2);dr.hide=1;
+  await N('The drone hits Coach in the side of the head and the propeller keeps going. When it stops, so has most of his ear.');
+  await say('coach','(holding the side of his head, blood through his fingers) MY. EAR.','yell');}
+ else{await tw(dr,{x:A.kid3.x,y:A.kid3.y-26},300);SFX.crunch&&SFX.crunch();shake(1.4);flash('#a00010',.4);blood(A.kid3.x,A.kid3.y-26,34,1,110,A.kid3.y+2);A.kid3.pose='lie';dr.hide=1;
+  await N('The drone goes into a sixth grader instead. Scalp first. The propeller keeps going. The sixth grader stops screaming before the propeller does.');
+  await say('nivaan','(very pale) …that was a different face.','scared');}
+ await say('coach','NIVAAN. SAMI. I SEE YOU.','yell');await walk('nivaan',-30,150);walk('coach',-30,140);
+ await N('Nivaan runs. Coach runs after him, the wrong way, away from the field. Twenty minutes, minimum.');
+ part('opbinbag',2);return theShed()}});
+
+/* THE SHED */
 async function theShed(){
  scene('field',{you:[60,1,{y:156}]},true);cue('fight');
  const shed=prop({t:'shed',x:210,y:146,layer:-20});
@@ -28851,16 +28955,62 @@ async function theShed(){
  await camZoom(205,118,1.6,500);
  await N('Bin bags. Floor to ceiling. Forty years of them. On top of the pile: a red 1987 lunchbox with a name scratched into the lid. O. FINCH.');
  await camZoom();
- const c=await choose(['Grab the lunchbox and photograph everything.','Burn it. All of it. Right now.','Open one of the bags.']);
- if(c===2){pose('you','reach');await wait(TEST?0:300);pose('you',null);
-  await N('You open one. Inside: sneakers. Dozens of pairs. Kids’ sizes. The newest pair still has a Highgate lanyard tied to it. You close the bag.');
-  const c2=await choose(['Grab the lunchbox and photograph everything.','Burn it. All of it.']);return getaway(shed,c2===1)}
- return getaway(shed,c===1)}
+ const ollie=!TEST&&Math.random()<.01;
+ if(await choose(['Open one of the bags.','Don’t. Take the lunchbox, take photos.'])===0){pose('you','reach');await wait(TEST?0:300);pose('you',null);
+  if(ollie){await N('You open the one at the very bottom. A Highgate blazer, 1987 cut. Inside the blazer, all of a boy, very small and very dry. His name is sewn into the collar. O. FINCH.');
+   await N('Behind you, very quietly, the shed door closes. Nobody is there. The padlock clicks shut from the outside. Somewhere on the field, a boy’s voice says: “Thanks for finding me.”');
+   await N('The door opens again at 3:15 exactly. Nobody ever finds out how you got out. You never tell anyone about the blazer.');
+   (typeof crew==='function'?crew():{}).ev=Object.assign((crew().ev||{}),{lunchbox:1});return await complete('opbinbag','ollie')}
+  await N('Sneakers. Dozens of pairs. Kids’ sizes. One still has a foot in it. The newest pair has a Highgate lanyard tied to the laces. You close the bag.')}
+ /* COACH */
+ SFX.door&&SFX.door();put('coach',334,-1,{y:150,ex:'angry',hold:'cutters'});
+ if(OP()==='drone')A.coach.k=Object.assign({},A.coach.k||K.coach,{ear:1});
+ await walk('coach',250,90);
+ await say('coach','(hedge shears in one hand, very calm) Forty years. Forty years and nobody has ever opened my shed.','cold');
+ part('opbinbag',4);
+ const opts=['Dive into the bags. Don’t breathe.','Go for the shears.'];const gas=true;opts.splice(1,0,'The gas can by the mower. The lighter in your pocket.');
+ const c=await choose(opts,'HE’S IN THE DOORWAY');
+ if(c===0){pose('you','crouch');A.you.vis=false;
+  await N('You go into the pile. Bags on top of you. Something inside one of them is soft. Coach comes in. He stands right next to you.');
+  const held=await vgSimon(5,'HOLD YOUR BREATH');
+  if(!held){A.you.vis=true;await N('You breathe. A bag rustles. Coach doesn’t even look. He takes a fresh bin bag off the roll and shakes it open.');await die('bagged')}
+  await N('He puts a new bag on the pile. On you. Then he leaves, and locks the door, and you wait in the dark until 3:15 for Nivaan to cut the lock.');
+  A.you.vis=true;pose('you',null);
+  const b=await choose(['Burn it on your way out.','Photos. Lunchbox. Go.']);return getaway(shed,b===0,true)}
+ if(c===1){await walk('you',150,120);pose('you','hold');A.you.hold='can';
+  await N('You get the cap off with your teeth. Coach comes at you with the shears open.');
+  const ok=await mash('THROW IT',{need:14,time:2,info:'Before he closes the distance. MASH!'});
+  if(!ok){await walk('coach',A.you.x+10,150);SFX.squelch&&SFX.squelch();blood(A.you.x,A.you.y-22,40,-1,120,A.you.y+2);await die('sheared')}
+  pose('you','throw');A.you.hold=null;SFX.splash&&SFX.splash();await wait(TEST?0:200);
+  await N('Most of it goes on him. Then the lighter. Then it’s all him.');
+  SFX.fire&&SFX.fire();flash('#ffb050',.8);shake(1.8);pose('you',null);
+  const fl=prop({t:'fire',x:A.coach.x,y:A.coach.y-6,w:12,n:14,big:1,layer:40});
+  for(let i=0;i<5;i++){const nx=A.coach.x-30+((i*53)%60);await walk('coach',nx,180);fl.x=A.coach.x;flash('#ff8030',.2)}
+  await say('coach','(on fire, running in circles, screaming at the grass) MY FIELD. MY FIELD.','scream');
+  kill('coach','lie',{pool:10,bleed:0,spray:10});fl.x=A.coach.x;
+  await N('He makes it to the halfway line. He drops on the center spot. Behind him the shed catches from the trail he left, and forty years of bin bags go up black, then green.');
+  shed.burn=1;prop({t:'smoke',x:210,y:96});
+  if(alive('nivaan')){put('nivaan',-14,1,{y:152,pose:'film'});await walk('nivaan',40,120);await say('nivaan','(filming, very quietly) …I’m not posting this one.','scared')}
+  (typeof crew==='function'?crew():{}).ev=Object.assign((crew().ev||{}),{shedfire:1});
+  fl.hide=1;return await complete('opbinbag','torched')}
+ /* the shears */
+ await walk('you',A.coach.x-14,130);pose('you','grab');pose('coach','overhead');
+ const g1=await meter('GRAB THE SHEARS',{speed:1.7,zone:.2,info:'When they open.'});
+ if(!g1){SFX.squelch&&SFX.squelch();shake(2);blood(A.you.x,A.you.y-22,50,-1,130,A.you.y+2);await die('sheared')}
+ pose('coach',null);A.coach.hold=null;A.you.hold='cutters';pose('you','hold');
+ await N('You get them by the handles. He lets go to grab you by the throat instead. That’s his mistake. The blades are already open, and his neck is right there.');
+ pose('you','slam');SFX.crunch&&SFX.crunch();
+ const hd=await gHead('coach',1);pose('you',null);
+ await N('It takes two goes. Forty years of hedges, and the shears are still sharp.');
+ if(hd)await liftHead('you',hd,'You pick it up by the cap. The whistle is still in his mouth. Forty years of three-twenty, and it ends at twelve-forty.');
+ if(alive('nivaan')){put('nivaan',-14,1,{y:152,pose:'film'});await walk('nivaan',40,120);await say('nivaan','(filming, then lowering the phone) …Bro.','shock')}
+ (typeof crew==='function'?crew():{}).ev=Object.assign((crew().ev||{}),{lunchbox:1});
+ return await complete('opbinbag','shears')}
 
 async function getaway(shed,burn){
  const cr=typeof crew==='function'?crew():{};cr.ev=cr.ev||{};
  if(burn){
-  await N('There’s a gas can by the mower. There’s a lighter in your pocket you don’t remember putting there.');
+  await N('There’s a gas can by the mower. There’s a lighter in your pocket.');
   await walk('you',140,90);face('you',1);pose('you','throw');SFX.fire&&SFX.fire();flash('#ffb050',.5);await wait(TEST?0:200);pose('you',null);
   for(let i=0;i<6;i++){prop({t:'fire',x:186+i*9,y:140-(i%2)*14,w:10,n:12,layer:30});await wait(TEST?0:90)}
   prop({t:'smoke',x:210,y:96});prop({t:'smoke',x:196,y:90});
@@ -28872,32 +29022,28 @@ async function getaway(shed,burn){
   await N('Click. Click. Click. Forty years of bin bags, in focus. The lunchbox goes under your hoodie.');
   cr.ev.lunchbox=1;
  }
- /* the getaway */
- put('coach',-20,1,{y:150,ex:'angry',hold:'whistle'});
- await say('coach','(dripping, from across the field, on his golf cart) YOU. YOU’RE DEAD. YOU’RE DEAD AND THEN YOU’RE IN DETENTION.','yell');
+ put('coach',-20,1,{y:150,ex:'angry',hold:'cutters'});
+ await say('coach','(from across the field, on his golf cart, the shears across his lap) YOU. I SAW YOUR SHOES.','yell');
  await N('He floors it. A golf cart’s top speed is eleven miles an hour. He is getting all eleven.');
- part('opbinbag',4);
  const won=await vgRace('coach');
  if(won){
   await walk('you',340,150);
   scene('bus',{you:[160,1,{y:156}]},true);
   const kids=['hasan','arjun','dheva','marcus','omer'].filter(alive).slice(0,4);kids.forEach((k,i)=>put(k,90+i*40,i%2?-1:1,{y:150,pose:i%2?'film':'point',ex:'shock'}));
   await N(burn?'You walk out into the bus loop like nothing happened. Behind you, half the school is filming the smoke.':'You walk out into the bus loop like nothing happened. Behind you, Coach is still circling the field on the golf cart, screaming at the grass.');
-  if(alive('nivaan')){put('nivaan',340,-1,{y:152});await walk('nivaan',186,130);await say('nivaan','(out of breath) Bro. BRO. Forty thousand views. In eleven minutes.','laugh')}
   await complete('opbinbag',burn?'burned':'clean');
  }else{
-  A.you.ex='hurt';shake(1);SFX.smack&&SFX.smack();
-  await N('He clips you with the golf cart at eleven miles an hour. It hurts more than it should. He picks you up by the hood.');
+  A.you.ex='hurt';shake(1.4);SFX.smack&&SFX.smack();blood(A.you.x,A.you.y-10,24,null,80,A.you.y+2);
+  await N('He clips you with the golf cart and runs over your hand on purpose. Two fingers point the wrong way. He picks you up by the hood.');
   await say('coach','Detention. Every day. Until you die. Which might be soon.','evil');
   D.apples=Math.max(0,(D.apples||0)-1);updateLoc&&updateLoc();
-  await N(burn?'Over his shoulder, the shed is still burning. He never once looks back at it. That’s the scariest part.':'He doesn’t check your hoodie. The lunchbox is still under it.');
   await complete('opbinbag','caught');
  }
  return 'stay'}
-if(typeof OUTCOME_FIX!=='undefined'){OUTCOME_FIX['opbinbag:clean']='good';OUTCOME_FIX['opbinbag:burned']='good';OUTCOME_FIX['opbinbag:caught']='messy'}
+if(typeof OUTCOME_FIX!=='undefined'){OUTCOME_FIX['opbinbag:clean']='good';OUTCOME_FIX['opbinbag:burned']='good';OUTCOME_FIX['opbinbag:caught']='messy';OUTCOME_FIX['opbinbag:torched']='messy';OUTCOME_FIX['opbinbag:shears']='messy';OUTCOME_FIX['opbinbag:ollie']='good'}
 if(typeof EVL!=='undefined'){EVL.shedfire=EVL.shedfire||'The shed fire (Nivaan’s video)';EVL.lunchbox=EVL.lunchbox||'Ollie Finch’s lunchbox from Coach’s shed'}
+if(typeof tipsFrom==='function')tipsFrom('opbinbag',()=>!D.mp.opbinbag?'Break, the Library. David has a map.':D.mp.opbinbag===1?({flood:'Lunch, the Boys’ Bathroom: jam the sinks.',fight:'Lunch, the Cafeteria: Kayden starts it.',drone:'Lunch, the Main Corridor: Nivaan flies.'}[OP()]):null);
 }
-
 
 </script>
 <script>
@@ -30372,8 +30518,8 @@ const hookBy=f=>HOOKS.find(f);
 if(MIS.headcase){Object.assign(MIS.headcase,{
  parts:['Break: find out what’s wrong with Mr. Adam','Stop the arrangements','The box'],
  tips:['Break, main corridor. He’s talking to the trophies.','Wherever the plan sends you. Check the tracker.','Home time, bus loop. Know which wire. (Or bring something cold.)'],
- variants:Object.assign({},MIS.headcase.variants,{rehearsal:'You did alright',boiler:'The valve',copier:'The copier (1%)'})});
- if(typeof OUTCOME_FIX!=='undefined')for(const v of['rehearsal','boiler','copier'])OUTCOME_FIX['headcase:'+v]='good'}
+ variants:Object.assign({},MIS.headcase.variants,{rehearsal:'You did alright',boiler:'The valve',furnace:'The firebox',copier:'The copier (1%)'})});
+ if(typeof OUTCOME_FIX!=='undefined')OUTCOME_FIX['headcase:furnace']='messy';for(const v of['rehearsal','boiler','copier'])OUTCOME_FIX['headcase:'+v]='good'}
 DEATHS.boilerbomb={name:'Pressure',desc:'The box was strapped to the boiler. The boiler had opinions about it.',hint:'Turn the valve before you cut.'};
 
 {const h=hookBy(h=>h.mis==='headcase'&&/Ask Mr\. Adam if he’s okay/.test(h.label||''));
@@ -30425,7 +30571,20 @@ spot({mis:'headcase',room:'boiler',period:[2,4,6],x:180,y:150,label:'Mr. Adam’
   if(!ok){bomb.secs=0;SFX.rumble&&SFX.rumble();flash('#ffffff',1);shake(2);await die('boilerbomb')}
   SFX.ding&&SFX.ding();await N('The timer stops. The gauge drops back into the green. The boiler sighs like an old dog.');
   await walk('adam',214,40);await say('adam','(looking at the dead timer) …You did that? I couldn’t do that. I watched the video nine times.','cry');
-  await say('adam','Don’t tell anyone. Tell everyone. I don’t know. I’m going to eat some noodles.','sad');
+  await say('adam','(standing up, eyes on the valve) …No. No, they’ll come anyway. They ALWAYS come.','evil');
+  await walk('adam',168,120);pose('adam','grab');vv.ang=(vv.ang||0)-2;gg.v=.8;SFX.rumble&&SFX.rumble();shake(1.4);
+  await N('He’s opening the valve back up with both hands. The needle swings into the red. Behind you the firebox door is open, and it is white inside.');
+  const f=await choose(['Pull him off the valve.','Put him in the firebox.'],'THE NEEDLE IS IN THE RED');
+  if(f===1){await walk('you',A.adam.x-10,140);pose('you','grab');const sh=await mash('SHOVE',{need:16,time:2.4,info:'He’s twice your size. MASH!'});
+   if(!sh){gg.v=1;SFX.rumble&&SFX.rumble();flash('#ffffff',1);shake(2);await die('boilerbomb')}
+   pose('you',null);pose('adam','reach');await tw(A.adam,{x:150,y:104},320);SFX.fire&&SFX.fire();flash('#ffb050',.8);shake(1.8);
+   const fb=prop({t:'fire',x:150,y:76,w:34,n:18,big:1,layer:-1});kill('adam','lie',{pool:0,bleed:0,spray:16});A.adam.vis=false;
+   for(let i=0;i<5;i++){flash('#ff8030',.3);await wait(TEST?0:160)}
+   await N('He goes in head and shoulders first. The firebox was built in 1961 for coal. It doesn’t care what you feed it.');
+   vv.ang=(vv.ang||0)+3;gg.v=.3;await N('You close the valve. The boiler sighs like an old dog. It smells like Sunday dinner down here for the rest of the year.');
+   fb.hide=1;D.f.adam2=1;part('headcase',2);await complete('headcase','furnace');return}
+  pose('you','grab');await mash('PULL HIM OFF',{need:14,time:2.4,info:'MASH!'});pose('you',null);pose('adam',null);vv.ang=(vv.ang||0)+2;gg.v=.3;
+  await tw(A.adam,{x:200},200);pose('adam','sit');await say('adam','(on the coal, crying) Don’t tell anyone. Tell everyone. I don’t know.','cry');
   D.f.adam2=1;part('headcase',2);await complete('headcase','boiler')}
  finally{clearInterval(timer);fxState.red=0}}});
 
@@ -30538,8 +30697,11 @@ spot({mis:'dopple',room:'toilets',period:[0,2,4,6],x:200,y:150,label:'Rip the mi
  m.face=1;await N('She stops. She’s looking at it. At a long grey thing with red lipstick and arms to the floor.');
  await say('dopple','(very small) …Is that Miss?','cry');
  SFX.glass&&SFX.glass();m.crack=1;m.face=0;shake(1);
- await tw(A.dopple,{alpha:0},1400);A.dopple.vis=false;remove('dopple');fxState.dark=0;pose('you',null);
- await N('The mirror cracks from the middle out. In the cracks, for a second, a woman in a 1987 cardigan walks away down a corridor that isn’t there.');
+ await N('The mirror cracks from the middle out. So does she. Every line in the glass opens on her at the same time, like she was only ever held together by not knowing.');
+ SFX.squelch&&SFX.squelch();shake(1.8);flash('#a00010',.5);for(let i=0;i<5;i++)blood(A.dopple.x,A.dopple.y-14-i*3,30,null,130,A.dopple.y+2);
+ pose('you',null);await tw(A.you,{x:A.you.x+16},200);await gHead('dopple',-1);if(A.dopple){A.dopple.poolMax=80;A.dopple.bleed=6}
+ for(let i=0;i<8;i++){const t_=prop({t:'toe',x:A.dopple.x,y:A.dopple.y-12,d:i%2?1:-1,skin:'#b8b8c0'});tw(t_,{x:A.dopple.x-40+i*11,y:A.dopple.y-2+(i%3)*3},400+i*40)}fxState.dark=0;
+ await N('She comes apart along the cracks. Pieces. Lots of them. In the biggest piece of mirror, for a second, a woman in a 1987 cardigan walks away down a corridor that isn’t there.');
  D.f.dp=6;await complete('dopple','mirror')}});
 
 /* CLEAVER */
@@ -31211,6 +31373,147 @@ async function bsJob(){
 
 if(typeof tipsFrom==='function')tipsFrom('bigscore',()=>{const c=BS();if(c.s===0)return'After school, Fair City Mall rooftop parking (from day 3): Kayden has a plan.';if(c.s===1)return'After school, rooftop parking: the Pigs’ black van. Do the job.';return null});
 }
+
+</script>
+<script>
+/* js/crew2.js */
+'use strict';
+/* =====================================================================
+   HIGHSCHOOL — THE CREW, REBUILT FOR BLOOD
+   Inspection Day boss fights end with a FINISH IT choice. Every teacher
+   has their own way to die, and every one of them is in front of the
+   whole school.
+   The ending branches too:
+     exposed + Ms. Sherman kills the inspector → you take her head off with
+       the fire axe (headsman), or you let the police have her (exposed)
+     not enough evidence → the doors lock, and you choose: fight for the
+       doors (fought), hide under the stage (hid), or the window (window).
+       Each can kill you.
+   ===================================================================== */
+if(typeof OUTCOME_FIX!=='undefined'){OUTCOME_FIX['pauljones:brake']='good';OUTCOME_FIX['pauljones:brakefail']='bad';OUTCOME_FIX['pauljones:empty']='good'}
+if(MIS.crew){Object.assign(MIS.crew.variants,{headsman:'Finished them',fought:'Fought for the doors',hid:'Under the stage',window:'Out the window'});
+ if(typeof OUTCOME_FIX!=='undefined'){OUTCOME_FIX['crew:headsman']='messy';OUTCOME_FIX['crew:fought']='messy';OUTCOME_FIX['crew:hid']='bad';OUTCOME_FIX['crew:window']='messy'}}
+DEATHS.stagehide={name:'Under the Stage',desc:'Ms. Sherman knows every inch of that hall. She’s been hiding things under that stage since 1987.',hint:'Hold your breath. Don’t move. Or don’t hide.'};
+DEATHS.hallglass={name:'The Hall Window',desc:'The hall windows are from 1962. They don’t break clean.',hint:'Hit the glass harder, or pick a different way out.'};
+DEATHS.hallfight={name:'Not This One',desc:'You picked a fight with a teacher in a locked room. The teacher won.',hint:'Swing faster. Or don’t swing.'};
+
+async function crewFinish(t){
+ const a=A[t];if(!a)return;const d=a.x>A.you.x?1:-1;
+ window.NOEXTRAS=1;
+ try{
+ await Promise.all([walk('you',a.x-d*12,90),tw(A.you,{y:a.y+2},Math.max(200,Math.abs(A.you.x-a.x)*10))]);face('you',d);
+ if(t==='shermian'){
+  hold('you','mic');await N('The mic stand from the stage. Heavy. Cast iron base. You pick it up by the wrong end.');
+  for(let i=0;i<3;i++){pose('you','overhead');await wait(260);pose('you','slam');SFX.crunch();shake(1.2+i*.4);blood(a.x,a.y-10,22,d,90,a.y+2);await wait(240)}
+  kill(t,'crush',{pool:50,bleed:5,spray:60});pose('you',null);hold('you',null);
+  await N('The first time, she says “sweetie”. The second time she doesn’t say anything. The third time there isn’t a face left to say it with.');
+ }else if(t==='coach'){
+  pose('you','kick');SFX.punch();shake(1);
+  for(let i=0;i<5;i++){const tp=prop({t:'tooth',x:a.x,y:a.y-22});tw(tp,{x:a.x+d*(14+i*7)},400);tw(tp,{y:a.y-30},200,'out').then(()=>tw(tp,{y:a.y+1+(i%2)},200,'in'))}
+  blood(a.x,a.y-22,20,d,90,a.y+2);await wait(400);pose('you',null);
+  await N('You kick him in the mouth. Teeth go across the hall floor like dice.');
+  pose('you','stomp');for(let i=0;i<3;i++){await wait(220);SFX.crunch();shake(1.4)}
+  kill(t,'crush',{pool:46,bleed:4,spray:50});pose('you',null);
+  await N('Then you stand on his head until it stops being a head. Somebody in the front row throws up. Nobody looks away.');
+ }else if(t==='voss'){
+  pose('you','grab');await N('A jar rolls out of his coat pocket. The label says VOSS. Whatever was in the other fourteen, he made one for himself. For emergencies.');
+  const ok=await mash('MAKE HIM DRINK IT',{need:18,time:3,info:'Hold his jaw. MASH!'});
+  if(ok){SFX.squelch&&SFX.squelch();await N('Most of it goes in. He’s still swallowing when it starts.');
+   for(let i=0;i<4;i++){shake(.8);blood(a.x,a.y-22,14,null,70,a.y+2);await wait(200)}
+   kill(t,'lie',{pool:40,bleed:4,spray:40});
+   await N('He drowns from the inside, on his back, in front of the inspectors, writing in the air with one finger. Fifteen jars. Fifteen names.')}
+  else{await hit(t,'you',{blood:8});await N('He spits it in your face. It burns like bleach. He crawls for the fire exit and you let him, because you can’t see.')}
+  pose('you',null);
+ }else if(t==='kim'){
+  hold('you','knife');await N('One of his magic swords is on the floor by the pile. You test the edge with your thumb. Not a trick sword. It never was.');
+  await say('kim','(pinned, still smiling) And for my final trick, a volunteer!','happy');
+  pose('you','overhead');await wait(350);pose('you','slam');hold('you',null);
+  const h=await gHead(t,d);pose('you',null);
+  await N('The head rolls to a stop against the front row. It’s still smiling. It will be smiling in the evidence photos.');
+ }else{
+  pose('you','stomp');for(let i=0;i<3;i++){await wait(220);SFX.crunch();shake(1.2)}
+  kill(t,'crush',{pool:44,bleed:4,spray:50});pose('you',null);
+  await N(K[t].n+' stops moving. You don’t.');
+ }
+ }finally{window.NOEXTRAS=0}
+}
+
+/* ---- the endings (finale3's finEnd calls complete('crew',v) with the hall still up) ---- */
+async function crewPinned(){
+ const ts=['shermian','coach','voss','kim'].filter(t=>A[t]&&!A[t].dead);let any=0;
+ if(!ts.length)return 0;
+ await tw(fxState,{dark:1},250);ts.forEach((t,i)=>{const a=A[t];a.x=135+i*48;a.y=i%2?162:140;a.dir=-1;a.pose='lie';a.ex='hurt'});await tw(fxState,{dark:0},350);
+ await N('The pile comes apart. '+ts.map(t=>K[t].n).join(', ')+', flat on the floor of the hall. Nobody is letting them up.');
+ for(const t of ts){
+  if(t==='shermian'){if(await crewHeadsman())any=1;continue}
+  const c=await choose(['Finish '+K[t].n+'.','Leave '+K[t].n+' for the police.'],K[t].n.toUpperCase()+' IS DOWN');
+  if(c===0){await crewFinish(t);any=1}
+ }
+ if(any){P.stats.teacherKills=(P.stats.teacherKills||0)+1;await N('When the police come in, they have to step over them. One of the officers takes his hat off. Nobody can tell if it’s respect.')}
+ return any;
+}
+async function crewHeadsman(){
+ if(!A.shermian||A.shermian.dead)return false;
+ const c=await choose(['Get the fire axe off the wall. Finish her.','Let the police have her.'],'MS. SHERMIAN IS DOWN');
+ if(c!==0)return false;
+ window.NOEXTRAS=1;
+ try{
+  await walk('you',30,120);hold('you','cleaver');SFX.glass&&SFX.glass();
+  await N('The glass case by the hall doors says IN CASE OF FIRE. You break it with your elbow.');
+  await Promise.all([walk('you',A.shermian.x-14,110),tw(A.you,{y:A.shermian.y+2},600)]);face('you',1);
+  await say('shermian','(face down on the floor, very calm) Sweetie. Put that back where you found it.','evil');
+  pose('you','overhead');await wait(400);pose('you','slam');hold('you',null);
+  const h=await gHead('shermian',1);pose('you',null);
+  await N('It takes two. The second one goes into the floor.');
+  if(h)await liftHead('you',h,'You hold her up by the hair. Her eyes are still open. The hall is silent. Then someone at the back starts clapping, and then the whole school is.');
+ }finally{window.NOEXTRAS=0}
+ return true;
+}
+async function crewDoors(){
+ const t=['shermian','coach','voss','kim'].find(x=>A[x]&&!A[x].dead);
+ const opts=['Get under the stage.','Go through the window.'];if(t)opts.unshift('Grab a chair. Go at '+K[t].n+'.');
+ let c=await choose(opts,'YOU’RE STILL INSIDE');if(!t)c++;
+ window.NOEXTRAS=1;
+ try{
+ if(c===0){
+  hold('you','chair');await walk(t,A.you.x+26,120);face(t,'you');face('you',t);
+  const ok=await mash('SWING THE CHAIR',{need:22,time:3.4,info:K[t].n+' is coming. MASH!'});
+  if(!ok){hold('you',null);await hit(t,'you',{blood:14});kill('you','lie',{pool:40});await N(K[t].n+' takes the chair off you like it’s a toy and uses it.');await die('hallfight');return null}
+  for(let i=0;i<3;i++){pose('you','overhead');await wait(200);pose('you','slam');SFX.crunch();shake(1.2+i*.3);blood(A[t].x,A[t].y-24,18,1,80,A[t].y+2);await wait(200)}
+  hold('you',null);pose('you',null);kill(t,'crush',{pool:44,bleed:4,spray:50});
+  await N('A school chair has four metal legs. By the end, one of them is inside '+K[t].n+'.');
+  const rest=['shermian','coach','voss','kim'].filter(x=>A[x]&&!A[x].dead);
+  await N('The others stop. They look at it. Then at you.');
+  if(rest.length){await Promise.all(rest.map(x=>walk(x,350,70)));rest.forEach(x=>remove(x));await N('Then they back out of the hall the way they came.')}
+  return 'fought';
+ }
+ if(c===1){
+  await walk('you',150,110);A.you.vis=false;
+  await N('There’s a gap under the stage, behind the steps. You get in it. It smells of dust and something older than dust.');
+  const held=await vgSimon(5,'HOLD YOUR BREATH');
+  if(!held){A.you.vis=true;await N('You breathe. A hand comes into the gap. Long nails. It finds your ankle.');await die('stagehide');return null}
+  await N('You don’t breathe. Above you, through the boards, you hear every single thing.');
+  await N('Next to your face, there’s a shoe. A 1987 shoe. Somebody else hid here once.');
+  A.you.vis=true;
+  return 'hid';
+ }
+ await walk('you',20,120);
+ const ok=await mash('BREAK THE GLASS',{need:20,time:3,info:'1962 glass. MASH!'});
+ if(!ok){SFX.glass&&SFX.glass();blood(A.you.x,A.you.y-26,40,null,90,A.you.y+2);kill('you','lie',{pool:44,spray:40});await N('The glass breaks the wrong way. A long piece of it comes down like a guillotine.');await die('hallglass');return null}
+ SFX.glass&&SFX.glass();shake(1.2);blood(A.you.x,A.you.y-20,14,null,80,A.you.y+2);await walk('you',-20,160);
+ await N('You go through it shoulder first. You land on the bins with glass in your face and run to the road and stop the first car.');
+ await N('It’s a police car. Inspector Okafor called them from the toilets twenty minutes ago, when she saw Ms. Shermian lock the doors.');
+ return 'window';
+ }finally{window.NOEXTRAS=0}
+}
+
+{const _cp=complete;complete=async function(m,v,...x){
+ if(m==='crew'&&!TEST&&typeof crew==='function'&&ROOM==='hall'){
+  const c=crew();
+  if(v==='exposed'){if(await crewPinned()){v='headsman';c.finale='headsman';save&&save()}}
+  else if(v==='bloodbath'){const r=await crewDoors();if(!r)return;v=r;c.finale=r;save&&save()}
+ }
+ return _cp(m,v,...x)}}
 
 </script>
 <script>

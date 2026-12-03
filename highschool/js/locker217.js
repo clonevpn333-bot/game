@@ -19,6 +19,8 @@ K.y87b=Object.assign({},K.ghost2||K.kid3,{id:'y87b',ghost:0,n:'Year 7'});
 K.y87c=Object.assign({},K.ghost3||K.kid2,{id:'y87c',ghost:0,n:'Boy with a bowl cut',hs:'bowl'});
 K.sher87=Object.assign({},K.sherman||K.shermian,{id:'sher87',n:'Miss Sherman',hs:'perm',hair:'#5a3424',top:'#c86aa0',old:0,glasses:0,wide:0});
 K.oliver=Object.assign({},K.ollie,{id:'oliver',ghost:0,n:'Oliver Finch',adult:1,h:0,hair:'#7a6a5a',top:'#5a6a5a',tie:0,coat:1});
+K.coach87=Object.assign({},K.coach,{id:'coach87',n:'Young Mr. Dunmore',hair:'#3a2a1a',wide:0,seed:(K.coach&&K.coach.seed||1)+87});
+DEATHS.thrown87={name:'Down the Chute',desc:'Young Mr. Dunmore was a county wrestler in 1986. He threw you down the coal chute like a sack. Then he locked it.',hint:'Win the fight for the padlock.'};
 DEATHS.class87={name:'Class of ’87',desc:'3:15. The boiler. They put up a photo afterwards. You’re in it now: back row, end, half out of frame.',hint:'Locker 217. Every minute counts. Get out before 3:15.'};
 const Y87={on:false,min:5,log:[]};
 function y87Dress(){prop({t:'disco',x:15,y:52,layer:-60});prop({t:'disco',x:248,y:52,layer:-60});prop({t:'clock87',x:290,y:26,layer:-60});document.body.classList.add('y87')}
@@ -45,7 +47,7 @@ spot({room:'corridor',period:[0,2,4],x:18,y:140,label:'Locker 217 (it’s froste
 /* ---------------- 1987 ---------------- */
 async function y87Go(){
  SFX.whoosh&&SFX.whoosh();await tw(fxState,{dark:1},500);
- Y87.on=true;Y87.min=5;Y87.sherGone=false;Y87.ollieOK=false;Y87.sherStay=false;Y87.down=false;
+ Y87.on=true;Y87.min=5;Y87.chute=false;Y87.valve=false;Y87.sherGone=false;Y87.ollieOK=false;Y87.sherStay=false;Y87.down=false;
  scene('corridor',{you:[30,1,{y:154}],ollie87:[150,1,{y:146,ex:'scared'}],y87a:[176,1,{y:146}],y87b:[198,1,{y:148}],y87c:[222,-1,{y:146,ex:'cold'}],sher87:[262,-1,{y:146,hold:'mug',ex:'cold'}]},true);
  for(const id in A)if(!['you','ollie87','y87a','y87b','y87c','sher87'].includes(id))remove(id);
  prop({t:'boiler87',x:290,y:112,layer:-60});y87Dress();
@@ -61,6 +63,7 @@ async function y87Go(){
    {t:'Talk to the boy with the bowl cut. (1 min)',k:'bowl'},
    {t:'Go after Miss Sherman. (2 min)',k:'sher',dis:Y87.sherStay},
    {t:'Pull the fire alarm. (1 min)',k:'alarm'},
+   {t:'Go round the outside to the coal chute. (2 min)',k:'chute',dis:Y87.chute},
    {t:'Go down to the boiler room. (2 min)',k:'down'},
    {t:'Back through locker 217. Now.',k:'out'}];
   const c=await choose(opts.map(o=>({t:o.t,dis:o.dis,why:o.why})),'3:'+String(Y87.min).padStart(2,'0')+' PM. '+left+' minute'+(left===1?'':'s')+' left.');const k=opts[c].k;
@@ -82,18 +85,41 @@ async function y87Go(){
    else await N('She drinks the coffee in six slow sips. You watch the clock. She watches the clock. Neither of you moves.');
    scene('corridor',{you:[60,1,{y:154}]},true);for(const id in A)if(id!=='you')remove(id);fxState.tint='#8a6030';fxState.tintA=.32;prop({t:'boiler87',x:290,y:112,layer:-60});y87Dress();
    await N('Back in the corridor. The four of them are gone. The stairs door is swinging.')}
+  if(k==='chute'){Y87.min+=2;scene('field',{you:[60,1,{y:156}],coach87:[200,-1,{y:150,hold:'key'}]},true);fxState.tint='#8a6030';fxState.tintA=.32;
+   await N('Round the back of the school. The coal chute hatch, at ground level. A young man in a tracksuit is kneeling on it, threading a padlock through the handles.');
+   await say('coach87','(not looking up) Caretaker said lock the chute, I lock the chute. Kids keep using it to bunk off. Not on my watch.','cold');
+   await say('you','There are kids DOWN there. The boiler—');await say('coach87','(standing up, very big) Then they can come up the stairs like everyone else. Who are you?','angry');
+   await walk('you',184,120);pose('you','grab');pose('coach87','grab');const won=await mash('GET THE PADLOCK',{need:22,time:3.2,info:'He’s twice your size. MASH!'});pose('you',null);pose('coach87',null);
+   if(!won){await tw(A.you,{x:200,y:166},300);SFX.thud&&SFX.thud();shake(1.6);A.you.vis=false;await N('He picks you up by the hood like a bag of coal. The hatch opens. You go down it head first. The padlock clicks.');Y87.on=false;fxState.tint=null;fxState.tintA=0;document.body.classList.remove('y87');await die('thrown87')}
+   SFX.crunch&&SFX.crunch();shake(1.4);blood(A.coach87.x,A.coach87.y-24,26,1,90,A.coach87.y+2);A.coach87.pose='lie';
+   await N('You get the padlock. Then you hit him with it, because he’s getting up. Twice. He stays down. Young Mr. Dunmore, bleeding into the grass, twenty-two years old.');
+   await N('You throw the padlock over the fence. The chute is open. You never find out if you remember his face because of today or because of every day after.');
+   Y87.chute=true;scene('corridor',{you:[60,1,{y:154}]},true);for(const id in A)if(id!=='you')remove(id);fxState.tint='#8a6030';fxState.tintA=.32;prop({t:'boiler87',x:290,y:112,layer:-60});y87Dress()}
   if(k==='down'){Y87.min+=2;Y87.down=true;await walk('you',300,110);await tw(fxState,{dark:.6},400);await N('The boiler room, so hot the air bends. The boiler ticks like it’s counting. Four kids in a row on the coal chute steps, swinging their legs.');
    if(Y87.sherStay){put('sher87',330,-1,{y:146,ex:'scared'});await walk('sher87',250,160);await say('sher87','Up. UP. Everyone up the chute, out, NOW—','scream');await N('She gets them moving. She’s pushing the last one up when the clock over the door says 3:14.');Y87.min=Math.max(Y87.min,14)}
    else await N('The boy with the bowl cut looks at you and shakes his head. Go, he mouths. Go.');
+   if(!Y87.valve&&Y87.min<14&&await choose(['Open the pressure valve. (1 min)','Get back upstairs.'],'THE BOILER IS TICKING')===0){Y87.min+=1;Y87.valve=true;
+    pose('you','grab');const ok=await mash('OPEN THE VALVE',{need:18,time:2.6,info:'It’s red hot. MASH!'});pose('you',null);
+    if(!ok){Y87.min=15;await N('It won’t turn. Your palms stay on it when you let go.')}
+    else{SFX.whoosh&&SFX.whoosh();shake(1.8);flash('#ffffff',.7);
+     await N('Steam comes out of the valve in a white bar as hard as a pipe. The boy with the bowl cut is sitting right in front of it.');
+     await N('It takes his face off. Not burns it. Takes it. He doesn’t even get to scream. The needle on the boiler drops out of the red.');
+     Y87.saved=true}}
    await tw(fxState,{dark:0},300)}
  }
  /* 3:15 */
- shake(2);SFX.crunch&&SFX.crunch();fxState.flash=1;fxState.flashC='#fff';await wait(600);
+ if(Y87.saved){await N('3:15. The boiler coughs. The pipes bang once, twice. Nothing else happens. Below you, a girl is screaming about her friend’s face, and Miss Sherman is running down the stairs.');return y87Out()}
+ SFX.rumble&&SFX.rumble();shake(1.2);await N('3:15. The floor comes up under your feet like a wave. The stairs door blows off its hinges and goes down the corridor end over end.');
+ const fb=prop({t:'fire',x:290,y:150,w:60,n:30,big:1,layer:30});SFX.fire&&SFX.fire();flash('#ffb050',1);shake(2.4);
+ for(const id of['ollie87','y87a','y87b','y87c'])if(A[id]){await tw(A[id],{x:A[id].x-60},180);kill(id,'lie',{pool:30,bleed:3,spray:30})}
+ await tw(fb,{x:120},700);blood(A.you.x,A.you.y-20,30,null,90,A.you.y+2);
+ await N('The fire comes up the stairs and along the ceiling, and then it comes along the floor, and then it comes for you.');
+ fxState.flash=1;fxState.flashC='#fff';await wait(600);
  Y87.on=false;fxState.tint=null;fxState.tintA=0;document.body.classList.remove('y87');await die('class87')}
 async function y87Out(){
  await walk('you',18,140);SFX.whoosh&&SFX.whoosh();await tw(fxState,{dark:1},400);
  Y87.on=false;fxState.tint=null;fxState.tintA=0;document.body.classList.remove('y87');
- if(Y87.ollieOK)P.ollie87=1;if(Y87.sherStay)P.sher87=1;save&&save();
+ if(Y87.ollieOK)P.ollie87=1;if(Y87.sherStay)P.sher87=1;if(Y87.saved||(Y87.chute&&Y87.sherStay)){P.all87=1;try{const cr=crew();cr.ev=cr.ev||{};cr.ev.boiler87=1;toast('🎁 EVIDENCE: the 1987 photo has one less face in it. The file gets thicker.')}catch(e){}}save&&save();
  buildRoom('corridor');D.room='corridor';put('you',22,1,{y:154});await tw(fxState,{dark:0},500);
  await N('You fall out of locker 217 onto the floor of the main corridor. It’s now. It’s loud. Frost on your eyelashes. Your phone says you’ve been gone four seconds.');
  if(Y87.ollieOK||Y87.sherStay)await N('Something feels different. Like a song you know with one note changed.');

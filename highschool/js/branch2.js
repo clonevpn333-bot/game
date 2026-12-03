@@ -39,8 +39,8 @@ const hookBy=f=>HOOKS.find(f);
 if(MIS.headcase){Object.assign(MIS.headcase,{
  parts:['Break: find out what’s wrong with Mr. Adam','Stop the arrangements','The box'],
  tips:['Break, main corridor. He’s talking to the trophies.','Wherever the plan sends you. Check the tracker.','Home time, bus loop. Know which wire. (Or bring something cold.)'],
- variants:Object.assign({},MIS.headcase.variants,{rehearsal:'You did alright',boiler:'The valve',copier:'The copier (1%)'})});
- if(typeof OUTCOME_FIX!=='undefined')for(const v of['rehearsal','boiler','copier'])OUTCOME_FIX['headcase:'+v]='good'}
+ variants:Object.assign({},MIS.headcase.variants,{rehearsal:'You did alright',boiler:'The valve',furnace:'The firebox',copier:'The copier (1%)'})});
+ if(typeof OUTCOME_FIX!=='undefined')OUTCOME_FIX['headcase:furnace']='messy';for(const v of['rehearsal','boiler','copier'])OUTCOME_FIX['headcase:'+v]='good'}
 DEATHS.boilerbomb={name:'Pressure',desc:'The box was strapped to the boiler. The boiler had opinions about it.',hint:'Turn the valve before you cut.'};
 
 {const h=hookBy(h=>h.mis==='headcase'&&/Ask Mr\. Adam if he’s okay/.test(h.label||''));
@@ -92,7 +92,20 @@ spot({mis:'headcase',room:'boiler',period:[2,4,6],x:180,y:150,label:'Mr. Adam’
   if(!ok){bomb.secs=0;SFX.rumble&&SFX.rumble();flash('#ffffff',1);shake(2);await die('boilerbomb')}
   SFX.ding&&SFX.ding();await N('The timer stops. The gauge drops back into the green. The boiler sighs like an old dog.');
   await walk('adam',214,40);await say('adam','(looking at the dead timer) …You did that? I couldn’t do that. I watched the video nine times.','cry');
-  await say('adam','Don’t tell anyone. Tell everyone. I don’t know. I’m going to eat some noodles.','sad');
+  await say('adam','(standing up, eyes on the valve) …No. No, they’ll come anyway. They ALWAYS come.','evil');
+  await walk('adam',168,120);pose('adam','grab');vv.ang=(vv.ang||0)-2;gg.v=.8;SFX.rumble&&SFX.rumble();shake(1.4);
+  await N('He’s opening the valve back up with both hands. The needle swings into the red. Behind you the firebox door is open, and it is white inside.');
+  const f=await choose(['Pull him off the valve.','Put him in the firebox.'],'THE NEEDLE IS IN THE RED');
+  if(f===1){await walk('you',A.adam.x-10,140);pose('you','grab');const sh=await mash('SHOVE',{need:16,time:2.4,info:'He’s twice your size. MASH!'});
+   if(!sh){gg.v=1;SFX.rumble&&SFX.rumble();flash('#ffffff',1);shake(2);await die('boilerbomb')}
+   pose('you',null);pose('adam','reach');await tw(A.adam,{x:150,y:104},320);SFX.fire&&SFX.fire();flash('#ffb050',.8);shake(1.8);
+   const fb=prop({t:'fire',x:150,y:76,w:34,n:18,big:1,layer:-1});kill('adam','lie',{pool:0,bleed:0,spray:16});A.adam.vis=false;
+   for(let i=0;i<5;i++){flash('#ff8030',.3);await wait(TEST?0:160)}
+   await N('He goes in head and shoulders first. The firebox was built in 1961 for coal. It doesn’t care what you feed it.');
+   vv.ang=(vv.ang||0)+3;gg.v=.3;await N('You close the valve. The boiler sighs like an old dog. It smells like Sunday dinner down here for the rest of the year.');
+   fb.hide=1;D.f.adam2=1;part('headcase',2);await complete('headcase','furnace');return}
+  pose('you','grab');await mash('PULL HIM OFF',{need:14,time:2.4,info:'MASH!'});pose('you',null);pose('adam',null);vv.ang=(vv.ang||0)+2;gg.v=.3;
+  await tw(A.adam,{x:200},200);pose('adam','sit');await say('adam','(on the coal, crying) Don’t tell anyone. Tell everyone. I don’t know.','cry');
   D.f.adam2=1;part('headcase',2);await complete('headcase','boiler')}
  finally{clearInterval(timer);fxState.red=0}}});
 

@@ -171,7 +171,39 @@ if(RE('pjLast'))RE('pjLast').run=async()=>{
  const target=onBus('arjun')?'arjun':ridersToday().find(k=>onBus(k)&&k!=='pauljones');
  if(target)await say('pauljones','(to '+K[target].n+', shaking) You crossed me out. All of you. Every day. Every single day.','angry');
  const kind=pjKind();
- const c=await choose([{t:'“Paul. It’s me. Give it to me.”',dis:kind<2,why:'he doesn’t know you'},{t:'Grab for it.',tag:'!'},{t:'Get down behind the seat.'}],'Paul Jones has a gun on the 43.');
+ const c=await choose([{t:'“Paul. It’s me. Give it to me.”',dis:kind<2,why:'he doesn’t know you'},{t:'Grab for it.',tag:'!'},{t:'Get down behind the seat.'},{t:'Pull the emergency brake.'}],'Paul Jones has a gun on the 43.');
+ if(c===3){
+  await N('The red handle on the pole by your seat. EMERGENCY ONLY. Your hand is already on it.');
+  A.you.pose='reach';const ok=await mash('PULL THE BRAKE',{need:16,time:2.4,info:'All your weight. MASH!'});A.you.pose=null;
+  if(!ok){await N('It doesn’t move. Paul looks down at your hand on the handle. He doesn’t say anything. He doesn’t have to.');
+   A.pauljones.ex='cold';await N('Something in his face closes, like a door. He sits back down with the gun in his lap, facing you, all the way to his stop.');
+   await busMove('pauljones',{x:VPX,y:86},45);remove('pauljones');
+   await N('The police find him two streets from his house, sitting on the curb with the gun next to him. He asked them to call you. They didn’t.');
+   D.f.busStopped=0;return complete('pauljones','brakefail')}
+  SFX.crunch();shake(2.4);flash('#fff',.4);hold('pauljones',null);
+  for(const k in A){if(k==='driver')continue;const a=A[k];if(!a||a.dead)continue;a.blean=0;tw(a,{y:a.y-4},120).then(()=>tw(a,{y:a.y+4},160))}
+  const gp=prop({t:'gunfloor',x:A.pauljones.x,y:A.pauljones.y-14,layer:2});
+  await Promise.all([tw(A.pauljones,{y:BROWS[2].fy+6},300),tw(gp,{x:VPX-14,y:BROWS[2].fy+12},500)]);A.pauljones.pose='kneel';
+  await N('The 43 stops like it hit a wall. Paul goes down on his knees in the aisle. The gun goes out of his hand and skids under the seat in front of yours.');
+  const race=await vgRace('pauljones');
+  if(race){await busMove('you',{x:VPX-10,y:BROWS[2].fy+14});A.you.pose='kneel';gp.vis=false;hold('you','pistol');
+   await N('You get there first. You put both hands over it and you don’t move until you hear the sirens. Paul stays on his knees in the aisle where the brake put him.');
+   await say('pauljones','(on his knees, very quiet) Good. Good. I wanted someone to.','cry');
+   hold('you',null);D.f.busStopped=0;return complete('pauljones','brake')}
+  A.pauljones.pose='reach';await wait(300);gp.vis=false;A.pauljones.pose=null;hold('pauljones','pistol');
+  await N('He gets there first. He stands up with it in both hands and looks at it for a long time. Then he turns it round and holds it out, handle first.');
+  await busMove('you',{x:VPX-8,y:A.pauljones.y+4});
+  await say('pauljones','(very calm) Take it before I change my mind. I keep changing my mind.','sad');
+  hold('pauljones',null);hold('you','pistol');await N('You take it. The driver opens the doors and turns the engine off. Nobody gets off. Nobody wants to leave him on his own.');
+  hold('you',null);D.f.busStopped=0;return complete('pauljones','given')}
+ if(c===0&&Math.random()<.01){
+  A.you.pose=null;A.you.back=0;await say('you','Paul. Just Paul. It’s me. You can give it to me.');
+  hold('pauljones',null);hold('you','pistol');
+  await N('He gives it to you. It’s light. Too light. You check. There’s nothing in it. There’s never been anything in it.');
+  await say('pauljones','(staring at it, then laughing, then not) My dad sold the bullets. For beer. In like 2019. He doesn’t even have THAT.','cry');
+  A.pauljones.pose='sit';A.pauljones.y+=6;hold('you',null);
+  await N('He laughs until he’s crying and cries until the driver pulls over. You sit on the floor of the aisle with him until somebody comes. Nobody comes for a while.');
+  D.f.busStopped=0;return complete('pauljones','empty')}
  if(c===0){
   A.you.pose=null;A.you.back=0;await say('you','Paul. Just Paul. It’s me. You can give it to me.');
   await say('pauljones','(crying now) I wasn’t gonna— I didn’t know who it was for. I didn’t know if it was for them or for me. I just didn’t want to go home.','cry');
@@ -247,3 +279,7 @@ if(RE('raccoon'))RE('raccoon').run=async()=>{
 
 /* the hint: you’re on the bus */
 if(ROOMS.busride)ROOMS.busride.name='The 43 (home)';
+
+/* the gun on the floor of the 43 (emergency-brake path) */
+{const _dp=drawProp;drawProp=function(p){if(p.t==='gunfloor'){if(p.vis===false)return;const x=Math.round(p.x),y=Math.round(p.y);R(x,y,12,3,'#1a1a20');R(x,y+3,4,4,'#3a2a22');R(x+1,y,10,1,'#6a6a72');return}return _dp(p)}}
+if(typeof MIS!=='undefined'&&MIS.pauljones)Object.assign(MIS.pauljones.variants,{brake:'The emergency brake',brakefail:'The brake didn’t move',empty:'It was never loaded'});
