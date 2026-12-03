@@ -20,7 +20,7 @@ ITEMS.nose='A red clown nose (from the bottom of Mr. Kim’s magic box)';
   if(o>0){R(x-9,y-33,Math.round(18*o),32,'#0a0a14')}
   R(x-12,y,24,2,'#6a6a72');R(x-10,y+2,3,3,'#3a3a3a');R(x+7,y+2,3,3,'#3a3a3a');
   pxc('MATH',x,y-42,'#f0d050');pxc('MAGIC',x,y-50+0,'#f0d050');return}
- if(p.t==='van'){const x=Math.round(p.x),y=Math.round(p.y);R(x,y-28,88,26,'#e8e0d0');R(x+64,y-22,24,12,'#9ac0d8');R(x,y-28,88,2,'#c8c0b0');
+ if(p.t==='kimvan'){const x=Math.round(p.x),y=Math.round(p.y);R(x,y-28,88,26,'#e8e0d0');R(x+64,y-22,24,12,'#9ac0d8');R(x,y-28,88,2,'#c8c0b0');
   for(let i=0;i<6;i++)R(x+4+i*9,y-24,6,6,['#e04060','#40a0e0','#e0c040','#60c060'][i%4]);
   px('KIM’S KIDDIE PARTIES',x+3,y-16,'#c03050');px('MAGIC·MATH·BALLOONS',x+3,y-9,'#3a3a6a');
   R(x+8,y-3,12,6,'#1a1a1a');R(x+64,y-3,12,6,'#1a1a1a');if(p.rock)R(x,y-29,88,1,Math.sin(T*20)>0?'#c03050':'#e8e0d0');return}
@@ -104,7 +104,7 @@ spot({room:'hall',x:286,y:120,label:'Look inside Mr. Kim’s magic box',short:'B
 }});
 /* 4 — the van */
 hook({mis:'kim',period:8,room:'carpark',who:'auto',cond:()=>D.f.kim3&&!D.f.kim4,run:async()=>{
- scene('carpark',{you:[30,1,{y:156}]},true);const v=pprop({t:'van',x:180,y:160,layer:5,rock:1});cue('tension');
+ scene('carpark',{you:[30,1,{y:156}]},true);const v=pprop({t:'kimvan',x:180,y:160,layer:5,rock:1});cue('tension');
  await N('Rooftop parking. In the corner, under a broken light, a white van with balloons painted on it. KIM’S KIDDIE PARTIES. MAGIC · MATH · BALLOONS.');
  await walk('you',170,50);
  await N('It’s rocking. Just a little. From inside, every few seconds: honk. Honk. And somebody humming the times tables.');
@@ -144,7 +144,7 @@ CHAT.alex=(CHAT.alex||[]).slice();
 /* 6 — Mr. Kim */
 hook({mis:'kim',period:8,room:'carpark',who:'auto',cond:()=>D.f.alexBack&&D.f.alexBack<=cal()&&!D.done.kim&&!D.dead.alex&&(D.mp.kim||0)>=5,run:async()=>{
  const cast={you:[40,1,{y:156}],alex:[70,1,{y:150}]};if(!D.dead.dheva)cast.dheva=[20,1,{y:150}];
- scene('carpark',cast,true);const v=pprop({t:'van',x:180,y:160,layer:5});cue('tension');
+ scene('carpark',cast,true);const v=pprop({t:'kimvan',x:180,y:160,layer:5});cue('tension');
  await N('Rooftop parking, after school. Alex walked here without saying a word. You and Dheva followed him. He’s still got the paint on.');
  put('kim',214,-1,{y:150});A.kim.ex='happy';
  await say('kim','(at the back of the van, unloading balloons) Alex! My best volunteer! You came back for an encore!','happy');
