@@ -40,15 +40,15 @@ mission('catfish',{name:'Jess from Fair City',icon:'🎣',who:['kenneth','arjun'
  blurb:'Kenneth has texted “Jess, 16, Fair City” every night for three months. She has never once sent a voice note.',
  parts:['The messages','Find out who Jess is','The arcade'],
  tips:['Break, the gym (or lunch, the cafeteria / field from day 2). Kenneth has his phone out.','Wherever your plan sends you.','After school, the Fair City arcade.'],
- variants:{turned:'Kenneth ran it',chips:'Fries with Arjun',claw:'The claw machine',dance:'Dance-off',bleachers:'The bleachers',real:'She’s real',kayden:'It was Kayden',ollie:'Nobody (1%)'}});
-if(typeof OUTCOME_FIX!=='undefined'){for(const v of['turned','chips','claw','dance','real','kayden','bleachers'])OUTCOME_FIX['catfish:'+v]='good';OUTCOME_FIX['catfish:ollie']='messy'}
+ variants:{turned:'Face into the glass',chips:'Kenneth knew',mercy:'You pulled him off',claw:'The claw machine',dance:'Live wire',fried:'Kenneth, fried',bleachers:'The bleachers',real:'She’s real',kayden:'It was Kayden',ollie:'Nobody (1%)'}});
+if(typeof OUTCOME_FIX!=='undefined'){for(const v of['turned','chips','mercy','claw','dance','fried','real','kayden','bleachers'])OUTCOME_FIX['catfish:'+v]='good';OUTCOME_FIX['catfish:ollie']='messy'}
 try{if(typeof FEATURED!=='undefined')FEATURED.add('catfish')}catch(e){}
 DEATHS.bleachers={name:'Folded',desc:'The gym bleachers close at eleven inches a second. You found out how much of you fits in eleven inches.',hint:'Pull Arjun out faster, or don’t chase him into the gym.'};
-DEATHS.dancepad={name:'Perfect Combo',desc:'The dance machine at the Fair City arcade has not been grounded since 1998. Neither have you, now.',hint:'Pull Kenneth off the pad before it shorts.'};
+DEATHS.dancepad={name:'Live Wire',desc:'The dance machine at the Fair City arcade has not been grounded since 1998. You grabbed its power cable with both hands. Your fillings lit up.',hint:'Mash harder when you go for the cable. Or let Kenneth have it.'};
 
 K.jessfake=Object.assign({},K.arjun,{n:'Jess',hs:'long',hair:'#b82818',girl:1,top:'#c8202c',pimples:0});
 K.jessreal={n:'Jess',col:'#c8202c',skin:'#d8a880',hair:'#3a2010',hs:'ponytail',top:'#c8202c',pants:'#2a2a3a',girl:1,glasses:1,h:-3,seed:221,v:520};
-function rollWho(){const r=Math.random();if(r<.01)return'ollie';if(r<.73)return'arjun';if(r<.90)return'real';return'kayden'}
+function rollWho(){const r=Math.random();if(r<.01)return'ollie';if(r<.86)return'arjun';if(r<.90)return'real';return'kayden'}
 const who=()=>{const c=JF();if(!c.who)c.who=rollWho();if(c.who==='arjun'&&!alive('arjun'))c.who='real';if(c.who==='kayden'&&!alive('kayden'))c.who='arjun';return c.who};
 
 /* props: the video-call screen, the dance pad, the payphone, a lunchbox */
@@ -58,6 +58,9 @@ const who=()=>{const c=JF();if(!c.who)c.who=rollWho();if(c.who==='arjun'&&!alive
  if(p.t==='callframe'){const x=p.x,y=p.y;R(x-34,y-12,68,8,'#1a1a1a');R(x-34,y+80,68,12,'#1a1a1a');R(x-34,y-4,4,84,'#1a1a1a');R(x+30,y-4,4,84,'#1a1a1a');
   px(p.ghost?'NO CALLER ID':'JESS',x-28,y-10,'#ffffff');R(x-6,y+83,12,6,'#e03030');
   if(p.glitch&&Math.random()<.12){R(x-30,y+20+Math.random()*40|0,60,3,'#40ff80');R(x-30,y+10+Math.random()*60|0,60,2,'#ff40c0')}return}
+ if(p.t==='livecable'){const k=A[p.who];if(!k||k.dead){if(!p.drop)return}const hx=p.drop?p.dx:Math.round(k.x+k.dir*6),hy=p.drop?p.dy:Math.round(k.y-14),x0=p.x,y0=p.y;
+  for(let i=0;i<=20;i++){const t=i/20,x=Math.round(x0+(hx-x0)*t),y=Math.round(y0+(hy-y0)*t+Math.sin(t*Math.PI)*10);R(x,y,2,2,'#141418')}
+  for(let i=0;i<5;i++)R(hx-3+Math.random()*6|0,hy-3+Math.random()*6|0,1,1,Math.random()<.5?'#a0d8ff':'#ffffff');R(hx-1,hy-1,3,3,'#c0c0c8');return}
  if(p.t==='dancepad'){const x=p.x,y=p.y;R(x-20,y-5,40,9,'#2a2a34');
   for(let i=0;i<4;i++)R(x-18+i*10,y-3,8,5,(p.sparks&&Math.random()<.5)||Math.floor(T*4+i)%4===0?'#ffffff':['#ff4060','#40c0ff','#40ff80','#ffe040'][i]);
   if(p.sparks){for(let i=0;i<14;i++)R(x-16+Math.random()*32|0,y-74+Math.random()*34|0,2,2,Math.random()<.5?'#ffffff':'#ffe040');for(let i=0;i<10;i++)R(x-22+Math.random()*44|0,y-14+Math.random()*12|0,2,2,'#fff8a0')}return}
@@ -173,7 +176,8 @@ spot({mis:'catfish',room:'canteen',period:[4],x:150,y:150,label:'Watch whose pho
  c.s=2;part('catfish',2);await complete('catfish','bleachers')}});
 
 /* ---------- S1: THE ARCADE ---------- */
-hook({mis:'catfish',period:8,room:'arcade',who:'kenneth',label:'Wait for Jess with Kenneth',cond:()=>ok()&&(JF().s===2||(JF().s===1&&JF().f.ride)),run:async()=>{
+hook({mis:'catfish',period:8,room:'arcade',who:'kenneth',label:'Wait for Jess with Kenneth',cond:()=>ok()&&(JF().s===2||(JF().s===1&&JF().f.ride)),run:async()=>{window.NOEXTRAS=1;for(const k of Object.keys(A))if(A[k]&&A[k].extra)delete A[k];try{await jfArcade()}finally{window.NOEXTRAS=0}}});
+async function jfArcade(){
  const c=JF(),w=who();const cast={kenneth:[200,1,{y:150,topC:'#c8202c'}],you:[176,1,{y:156}]};if(alive('jacob'))cast.jacob=[284,-1,{y:150}];if(alive('nivaan')&&c.f.proof)cast.nivaan=[60,1,{y:150,pose:'film'}];
  scene('arcade',cast,true);cue('tension',true);
  await say('kenneth','(in a brand-new red hoodie by the claw machine) Do I look tall? Be honest. Lie.','scared');
@@ -186,40 +190,68 @@ hook({mis:'catfish',period:8,room:'arcade',who:'kenneth',label:'Wait for Jess wi
   await say('jess','(smiling with all the braces) I know. You told me. Twice. …Air hockey?','happy');
   await N('She beats him seven–nothing. He has never been happier in his life.');c.s=3;part('catfish',2);await complete('catfish','real');return}
  if(w==='kayden'){put('kayden',330,-1,{y:150,topC:'#c8202c'});await walk('kayden',230,50);await say('kayden','(in a red puffer) Surprise. It’s me. I was practicing for FANS.','happy');
-  await say('kenneth','…You’re paying for air hockey for a year.','cold');await say('kayden','Bet.','happy');c.s=3;part('catfish',2);await complete('catfish','kayden');return}
+  await say('kenneth','(very quiet) Three months.','cold');pose('kenneth','throw');SFX.punch&&SFX.punch();shake(1.2);SFX.crunch&&SFX.crunch();
+  blood(A.kayden.x,A.kayden.y-24,22,-1,90,A.kayden.y+2);for(let i=0;i<4;i++){const t_=prop({t:'tooth',x:A.kayden.x,y:A.kayden.y-24});tw(t_,{x:A.kayden.x+10+i*7,y:A.kayden.y+1},380)}
+  pose('kenneth',null);pose('kayden','hurt');await N('Kenneth throws the brass claw-machine token he has been holding for an hour. It goes into Kayden’s mouth at a speed tokens are not meant to go. Four teeth come out to meet it.');
+  await say('kayden','(spitting) …Fair. That’s fair.','hurt');c.s=3;part('catfish',2);await complete('catfish','kayden');return}
  /* Arjun */
  if(!c.f.proof&&c.path!=='ride'){const t=await choose(['Tell Kenneth what you know before she “arrives”.','Let it play out.']);if(t===0){
   await say('you','Ken. Jess is a perfume model from Spain. The account’s Arjun’s.');
   put('arjun',330,-1,{y:150,pose:'film'});await walk('arjun',236,60);await say('arjun','(filming) KEN! Jess couldn’t make it, she’s in SPAIN—','laugh');
-  await say('kenneth','I know.','sad');pose('arjun',null);ex('arjun','shock');
-  await say('arjun','…The three a.m. ones. About your mom. I meant those.','cry');await say('kenneth','Do you want to get fries?','sad');
+  await say('kenneth','I know. I’ve known for a month. I wanted you to come in person.','cold');pose('arjun',null);ex('arjun','shock');
+  await walk('kenneth',226,110);pose('kenneth','punch');SFX.punch&&SFX.punch();shake(1.4);blood(A.arjun.x,A.arjun.y-24,24,1,90,A.arjun.y+2);
+  await tw(A.arjun,{x:252},200);pose('arjun','lie');await N('One punch. Arjun goes down on the carpet and his phone skids under the claw machine, still filming.');
+  for(let i=0;i<3;i++){await walk('kenneth',A.arjun.x-6,90);pose('kenneth','stomp');await wait(TEST?0:180);SFX.crunch&&SFX.crunch();shake(1);blood(A.arjun.x,A.arjun.y-4,16,null,60,A.arjun.y+2);pose('kenneth',null);await wait(TEST?0:220)}
+  await say('arjun','(on the floor) …the three a.m. ones… I meant those…','cry');
+  const m=await choose(['Pull Kenneth off.','Let him finish.'],'He’s not stopping.');
+  if(m===0){pose('you','grab');const pulled=await mash('PULL HIM OFF',{need:16,time:2.6,info:'MASH!'});pose('you',null);
+   if(pulled){await tw(A.kenneth,{x:A.kenneth.x-18},240);await N('You get Kenneth off him. Arjun crawls out of the arcade on his elbows, leaving a red line on the carpet all the way to the escalator.');
+    c.s=3;part('catfish',2);await complete('catfish','mercy');return}
+   await N('You can’t. Kenneth weighs ninety pounds and all of it is in his heels right now.')}
+  pose('kenneth','stomp');SFX.crunch&&SFX.crunch();shake(1.6);flash('#a00010',.4);kill('arjun','lie',{pool:44,bleed:5,spray:30});pose('kenneth',null);
+  await N('Arjun stops saying anything. Kenneth stands there in his brand-new red hoodie, which is now redder.');
+  await say('kenneth','(not looking at you) She was going to be five foot two.','cry');
   c.s=3;part('catfish',2);await complete('catfish','chips');return}}
  put('arjun',330,-1,{y:150,pose:'film',topC:'#c8202c'});await walk('arjun',236,60);
  if(c.f.proof){await say('arjun','(filming, in red) HIIII KEN. It’s me! Jess from—','laugh');
   await say('kenneth','(holding up his phone) “how did u know it was me.”','cold');pose('arjun',null);ex('arjun','shock');SFX.cheer&&SFX.cheer();
-  if(A.nivaan)await N('Nivaan zooms in on Arjun’s face from behind the air hockey table.');
-  await say('kenneth','You’re buying everyone in this arcade fries. Everyone.','smirk');await say('arjun','…That’s like forty people.','shock');if(A.jacob)await say('jacob','Forty-one.','cold');
+  if(A.nivaan)await N('Nivaan zooms in on Arjun’s face from behind the PAC machine.');
+  await say('kenneth','Come here.','cold');await walk('kenneth',A.arjun.x-8,110);pose('kenneth','grab');
+  for(let i=0;i<3;i++){await tw(A.arjun,{x:252,y:140},140);SFX.glass&&SFX.glass();SFX.crunch&&SFX.crunch();shake(1.3);blood(252,116,20,1,90,150);await tw(A.arjun,{x:240,y:150},160)}
+  pose('kenneth',null);pose('arjun','hurt');await N('Kenneth puts Arjun’s face into the claw machine glass three times. The third time the glass gives up. So does Arjun’s nose.');
+  if(A.nivaan)await say('nivaan','(still filming) That’s going on everything.','smirk');if(A.jacob)await say('jacob','Again.','cold');
   c.s=3;part('catfish',2);await complete('catfish','turned');return}
  await say('arjun','(filming, in red) HIIII KEN. It’s me! JESS! I love your HAIRLINE—','laugh');ex('kenneth','cry');await say('kenneth','…Three months.','cry');
  const opts=['Let Kenneth handle it.'];if(A.jacob)opts.unshift('Look at Jacob.');
  const ch=opts[await choose(opts)];
  if(ch==='Look at Jacob.'){await say('jacob','Stop.','angry');await walk('jacob',248,90);pose('jacob','hold');await hop('arjun',16,400);
-  await tw(A.arjun,{x:246,y:110},300);SFX.glass&&SFX.glass();shake(1.2);A.arjun.vis=false;
-  await N('Jacob posts Arjun through the top of the claw machine. The claw comes down and gently takes his phone.');
-  await say('arjun','(from inside the claw machine) …That’s fair.','hurt');c.s=3;part('catfish',2);await complete('catfish','claw');return}
+  await tw(A.arjun,{x:246,y:150},300);SFX.glass&&SFX.glass();shake(1.4);
+  await N('Jacob throws Arjun head-first through the front of the claw machine. The glass breaks in one big sheet, and the sheet comes down.');
+  const hd=await gHead('arjun',1);
+  if(hd){hd.layer=30;await tw(hd,{x:258,y:84},700);SFX.whir&&SFX.whir();await wait(TEST?0:500);await tw(hd,{x:250,y:104},500,'in');SFX.thud&&SFX.thud();await N('The claw comes down on its own, closes on Arjun’s head, and drops it in the prize chute. The machine plays its winning song.')}
+  await say('jacob','(wiping his hands) Prize.','cold');ex('kenneth','shock');c.s=3;part('catfish',2);await complete('catfish','claw');return}
  const pad=prop({t:'dancepad',x:200,y:150});
- await say('kenneth','(pointing at the dance machine) You. Me. Dance-off. Loser deletes their whole life.','angry');
- await walk('kenneth',192,80);walk('arjun',210,80);await wait(TEST?0:500);face('kenneth',1);face('arjun',-1);pose('kenneth','dance');pose('arjun','dance');
- const won=await vgSimon(5,'DANCE-OFF');
- pad.sparks=1;SFX.crash&&SFX.crash();shake(1);flash('#fff8a0',.6);
- await N(won?'Kenneth gets a perfect combo. So does the machine. It starts throwing sparks.':'Arjun gets a perfect combo. The machine celebrates by throwing sparks.');
- pose('arjun',null);await walk('arjun',250,90);
- pose('you','grab');const safe=await mash('PULL KENNETH OFF THE PAD',{need:16,time:2.6,info:'MASH!'});pose('you',null);
- if(!safe){await die('dancepad')}
- pose('kenneth',null);await walk('kenneth',160,90);pad.sparks=0;
- await say('arjun','(hair standing straight up) …I’ll delete it. I’ll delete Jess. The three a.m. ones were real though.','cry');
- await say('kenneth',won?'I know. I won. Fries are on you.':'I know. You won. Fries are still on you.','smirk');
- c.s=3;part('catfish',2);await complete('catfish','dance')}});
+ await walk('kenneth',196,80);pose('kenneth','grab');await wait(TEST?0:300);pad.sparks=1;SFX.crash&&SFX.crash();shake(1.2);flash('#fff8a0',.6);pose('kenneth','hold');const cab=prop({t:'livecable',who:'kenneth',x:224,y:128,layer:12});
+ await N('Kenneth rips the power cable out of the back of the dance machine. The end of it is spitting blue. The floor around the pad is wet from somebody’s slushie.');
+ await say('kenneth','(holding it out at Arjun) Three months. Hold him.','angry');ex('arjun','shock');
+ const h=await choose(['Hold Arjun.','Go for the cable.'],'The cable is buzzing.');
+ if(h===0){await walk('you',A.arjun.x+8,100);face('you',-1);pose('you','grab');const held=await mash('HOLD HIM',{need:14,time:2.4,info:'MASH!'});
+  if(!held){await N('Arjun twists out of your hands and runs straight across the wet floor.')}
+  await walk('kenneth',A.arjun.x-10,110);pose('you',null);SFX.crash&&SFX.crash();flash('#a0d0ff',.8);shake(2);
+  for(let i=0;i<4;i++){flash('#ffffff',.5);blood(A.arjun.x,A.arjun.y-20,8,null,40,A.arjun.y+2);await wait(TEST?0:120)}
+  kill('arjun','lie',{pool:20,bleed:1,spray:10});pad.sparks=0;cab.drop=1;cab.dx=A.kenneth.x+A.kenneth.dir*8;cab.dy=A.kenneth.y;
+  await N('Arjun lights up from the inside. His hair stands straight up and then catches fire. The arcade smells like burnt pennies for a week.');
+  await say('kenneth','(dropping the cable) …Delete your account.','cold');
+  c.s=3;part('catfish',2);await complete('catfish','dance');return}
+ await walk('you',184,110);pose('you','grab');const got=await mash('GRAB THE CABLE BY THE RUBBER',{need:18,time:2.6,info:'MASH! Not the metal part.'});pose('you',null);
+ if(!got){SFX.crash&&SFX.crash();flash('#a0d0ff',.9);shake(2);await die('dancepad');return}
+ await N('You get it by the rubber and yank. Kenneth doesn’t let go. Kenneth is standing in the slushie.');
+ SFX.crash&&SFX.crash();flash('#a0d0ff',.8);shake(2);for(let i=0;i<4;i++){flash('#ffffff',.5);await wait(TEST?0:120)}
+ cab.drop=1;cab.dx=A.kenneth.x+8;cab.dy=A.kenneth.y;kill('kenneth','lie',{pool:18,bleed:1,spray:8});pad.sparks=0;
+ await say('arjun','(hair standing straight up, backing away) …I’ll delete it. I’ll delete Jess.','cry');
+ pose('arjun',null);await walk('arjun',340,120);delete A.arjun;
+ await N('He runs. Kenneth is lying on the dance pad in his brand-new red hoodie. The machine says PERFECT.');
+ c.s=3;part('catfish',2);await complete('catfish','fried')}
 
 if(typeof tipsFrom==='function')tipsFrom('catfish',()=>{const c=JF();if(c.s===0)return'Break, the gym (or lunch, cafeteria/field from day 2): Kenneth has his phone out.';
  if(c.s===2||c.f.ride)return'After school, the Fair City arcade.';if(c.s!==1)return null;

@@ -69,10 +69,10 @@ spot({mis:'kim',room:'bus',period:[7],x:240,y:150,label:'Mr. Kim’s van is leav
  await N('The 43 does sixty in a forty. Mr. Kim’s van takes every turn like he knows he’s being followed. He does.');
  const won=await vgRace('kim');
  if(!won){toast('You lost him. He’ll leave again tomorrow at home time.');return 'stay'}
- scene('carpark',{you:[40,1,{y:156}]},true);const v2=pprop({t:'kimvan',x:150,y:160,layer:5,rock:1});
+ scene('carpark',{you:[40,1,{y:156}]},true);const v2=pprop({t:'kimvan',x:92,y:160,layer:5,rock:1});
  if(alive('dheva'))put('dheva',20,1,{y:152,ex:'scared'});
  await N('Rooftop parking. The van stops under the broken light. The back doors are open an inch. Inside: a lightbulb mirror.');
- put('alex',200,-1,{y:150,pose:'sit',ex:'n'});A.alex.k=Object.assign({},A.alex.k||K.alex,{clown:1,ripped:1});
+ put('alex',206,-1,{y:150,pose:'sit',ex:'n'});A.alex.k=Object.assign({},A.alex.k||K.alex,{clown:1,ripped:1});
  await walk('you',190,70);await N('Alex, in a folding chair, painted white. The red smile is still wet. He was halfway through being someone else.');
  await say('alex','(very slowly turning his head) …You came on a BUS?','shock');
  put('kim',260,-1,{y:150,hold:'brush'});await say('kim','(holding a makeup brush) Little number. You interrupted a work in progress. I HATE that.','evil');
@@ -82,11 +82,13 @@ spot({mis:'kim',room:'bus',period:[7],x:240,y:150,label:'Mr. Kim’s van is leav
  for(let i=0;i<3;i++){t.vx=i%2?1:-1;await tw(t,{x:[90,260,170][i],y:[120,110,128][i]},360,'io');
   const ok=await mash(['DUCK','DUCK','GET ALEX DOWN'][i],{need:10+i*3,time:1.8,info:'The tank is flying round the roof. MASH!'});
   if(!ok&&i===2){await die('helium')}else if(!ok)A.you.hurt=Math.min(3,(A.you.hurt||0)+1)}
- t.fly=0;await tw(t,{x:330,y:60},500,'in');t.hide=1;prop({t:'confetti',x:200,y:140,layer:40});
- await N('The tank goes off the roof. It takes the van’s balloon sign with it. Confetti everywhere, from nowhere.');
- await walk('kim',360,90);remove('kim');
- if(alive('dheva')){await walk('dheva',186,110);pose('dheva','hug');pose('alex','hug');await say('dheva','(wiping the white off with his sleeve) It’s still wet. It comes off. It COMES OFF.','cry');pose('dheva',null);pose('alex',null)}
- await N('Down the ramp, the van, honking. Two police cars pass it going the other way. Nobody stops it.');
+ t.vx=1;await say('kim','(laughing, conducting it with the brush) Round and round and round she—','happy');
+ await tw(t,{x:A.kim.x,y:A.kim.y-24},260,'in');SFX.crunch&&SFX.crunch();
+ t.fly=0;const kh=await gHead('kim',1);await tw(t,{x:330,y:60},500,'in');t.hide=1;prop({t:'confetti',x:200,y:140,layer:40});
+ await N('The tank comes round one last time at exactly neck height. Mr. Kim’s head comes off and rolls across two parking spaces. Confetti everywhere, from nowhere.');
+ if(kh&&alive('alex')){pose('alex',null);await liftHead('alex',kh,'Alex gets out of the chair and picks it up by the hair. Mr. Kim is still smiling. Alex puts the red nose on it.')}
+ if(alive('dheva')){await walk('dheva',A.alex.x-10,110);face('dheva',1);pose('dheva','hug');pose('alex','hug');await say('dheva','(wiping the white off with his sleeve) It’s still wet. It comes off. It COMES OFF.','cry');pose('dheva',null);pose('alex',null)}
+ await N('The van sits there with its engine running and nobody in it. Something in the back starts banging on the walls. Then a lot of voices, all honking.');
  D.f.kim3=1;D.f.kim4=1;D.f.alexBack=cal();delete D.f.alexGone;part('kim',3);part('kim',4);part('kim',5);
  await complete('kim','early')}});
 

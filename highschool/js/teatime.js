@@ -37,8 +37,8 @@ mission('tea',{name:'@highgate.tea',icon:'☕',who:['nivaan','kaylee','pat'],
  blurb:'@highgate.tea posts everyone’s worst secrets. It just DM’d you: “ur next. 3:15 tomorrow.”',
  parts:['The drop','The plan','The reveal'],
  tips:['Break or lunch, the Cafeteria. Every phone is about to go off.','Wherever the plan sends you. Check the tracker.','Lunch, the Cafeteria. Face them.'],
- variants:{deleted:'Deleted',fried:'Deep fried',takeover:'You are the tea',roast:'Roast of Highgate',riot:'The riot',shermian:'Miss sees everything (1%)',exposedyou:'Too slow'}});
-if(typeof OUTCOME_FIX!=='undefined'){for(const v of['deleted','takeover','roast','fried'])OUTCOME_FIX['tea:'+v]='good';OUTCOME_FIX['tea:riot']='messy';OUTCOME_FIX['tea:shermian']='bad';OUTCOME_FIX['tea:exposedyou']='bad'}
+ variants:{deleted:'Deleted',fried:'Deep fried',takeover:'You are the tea',roast:'Roast of Highgate',riot:'The riot',mob:'Let them have it',shermian:'Miss sees everything (1%)',exposedyou:'Too slow'}});
+if(typeof OUTCOME_FIX!=='undefined'){for(const v of['deleted','takeover','roast','fried'])OUTCOME_FIX['tea:'+v]='good';OUTCOME_FIX['tea:riot']='messy';OUTCOME_FIX['tea:mob']='messy';OUTCOME_FIX['tea:shermian']='bad';OUTCOME_FIX['tea:exposedyou']='bad'}
 try{if(typeof FEATURED!=='undefined')FEATURED.add('tea')}catch(e){}
 DEATHS.fryer={name:'Extra Crispy',desc:'The phone went in the fryer. The fryer went up. You were standing next to the fryer.',hint:'Win the tug of war, or get away from Pat’s fryer.'};
 DEATHS.piled={name:'Dog Pile',desc:'Everyone @highgate.tea ever posted about landed on the same table. You were under it.',hint:'Hold the crowd back, or don’t read it out on a table.'};
@@ -110,7 +110,8 @@ if(typeof ITEMS!=='undefined')ITEMS.burner='A burner phone, logged in to @highga
 
 /* ---------- THE REVEAL ---------- */
 spot({mis:'tea',room:'canteen',period:[4],x:150,y:150,label:'Face whoever runs @highgate.tea',short:'TEA',cond:()=>{const c=TE();if(!ready()||c.s!==1)return false;
- if(c.path==='trap')return !!c.f.told&&c.f.told!==day()*10+D.period;if(c.path==='trace')return !!c.f.traced;return !!c.f.burner},run:async()=>{
+ if(c.path==='trap')return !!c.f.told&&c.f.told!==day()*10+D.period;if(c.path==='trace')return !!c.f.traced;return !!c.f.burner},run:async()=>{window.NOEXTRAS=1;for(const k of Object.keys(A))if(A[k]&&A[k].extra)delete A[k];try{await teaReveal()}finally{window.NOEXTRAS=0}}});
+async function teaReveal(){
  const c=TE(),w=culprit();
  const cast={you:[80,1,{y:156}]};if(w!=='shermian')cast[w]=[200,-1,{y:w==='pat'?140:148,pose:'phone'}];else cast.shermian=[200,-1,{y:146}];
  for(const [k,x] of[['arjun',250],['kid1',280],['kid2',120],['kid3',40]])if(alive(k)&&k!==w)cast[k]=[x,x<150?1:-1,{y:150}];
@@ -127,30 +128,53 @@ spot({mis:'tea',room:'canteen',period:[4],x:150,y:150,label:'Face whoever runs @
  const ch=await choose(['Delete the account. Right now.','Take it over. One post. Yours.','Stand on the table and read out who it is.'],'@HIGHGATE.TEA IS '+WHO[w].toUpperCase());
  c.s=2;part('tea',2);
  if(ch===0){pose('you','grab');pose(w,'grab');const ok=await mash('TUG OF WAR',{need:20,time:3,info:'Get the phone. MASH!'});pose('you',null);pose(w,null);
-  if(ok){SFX.ding&&SFX.ding();await N('Settings. Delete account. Are you sure? Yes. Are you REALLY sure? YES.');await say(w,'(watching it go) …That was two years of work.','sad');await complete('tea','deleted');return}
+  if(ok){SFX.ding&&SFX.ding();await N('Settings. Delete account. Are you sure? Yes. Are you REALLY sure? YES.');await say(w,'(watching it go) …That was two years of work.','sad');
+   await say(w,'(picking a fork up off the nearest tray) TWO. YEARS.','angry');pose(w,'stab');
+   const dodge=await meter('DODGE THE FORK',{speed:1.6,zone:.24,info:'Move when it comes down.'});pose(w,null);
+   if(dodge){await tw(A[w],{x:A.you.x-4},180);await N(WHO[w]+' misses, goes straight past you, and puts both hands flat into the hot-food counter. The tray of stew is at a rolling boil.');
+    SFX.squelch&&SFX.squelch();shake(1.4);pose(w,'hurt');blood(A[w].x,A[w].y-12,14,null,60,A[w].y+2);
+    await N('The sound '+WHO[w]+' makes clears the whole cafeteria. The skin on both hands stays on the counter when the hands come off it.')}
+   else{SFX.squelch&&SFX.squelch();shake(1.6);flash('#a00010',.4);pose('you','hurt');blood(A.you.x+4,A.you.y-14,20,-1,70,A.you.y+2);
+    await N('The fork goes through the back of your hand and into the table. All four prongs. '+WHO[w]+' leaves it there.');pose('you',null)}
+   await complete('tea','deleted');return}
   const fp=prop({t:'teaphone',x:A.you.x+10,y:120,layer:30});tw(fp,{x:70,y:100},TEST?1:700);
   await N('The phone flies out of both your hands. Over the counter. Into Pat’s fryer.');fp.hide=1;SFX.fire&&SFX.fire();const fl=prop({t:'fire',x:70,y:112,n:12,big:1,layer:20});shake(1.4);
   const run=await mash('GET AWAY FROM THE FRYER',{need:16,time:2.4,info:'MASH!'});if(!run)await die('fryer');
-  if(alive('pat')){put('pat',40,1,{y:140});await say('pat','(throwing a fire blanket on it, completely calm) That’s the third phone this year.','cold')}fl.hide=1;
-  await N('The account never posts again. Its last post is a photo of the inside of a deep fryer.');await complete('tea','fried');return}
+  await say(w,'MY PHONE—','scream');await walk(w,74,140);pose(w,'reach');await tw(A[w],{y:118},200);SFX.fire&&SFX.fire();flash('#ffb050',.6);shake(2);
+  await N(WHO[w]+' goes over the counter after it, arms first, into four gallons of oil at three hundred and fifty degrees.');
+  kill(w,'lie',{pool:16,bleed:1,spray:12});A[w].y=140;
+  for(let i=0;i<4;i++){flash('#ff8030',.3);await wait(TEST?0:150)}
+  await N('By the time the fire blanket is on, '+WHO[w]+' has stopped screaming. The fryer is still holding the phone. The phone posts one last photo: the inside of the fryer, from very close.');
+  fl.hide=1;await complete('tea','fried');return}
  if(ch===1){const p=await choose(['Post Coach’s shed: forty years of bin bags.','Roast the entire school. Everyone. Even you.']);
   pose('you','phone');SFX.beep&&SFX.beep();
   if(p===0){const pst=prop({t:'teapost',x:160,y:38,layer:90,txt:'WHAT IS IN COACHS SHED. FORTY YEARS OF BIN BAGS. ASK HIM.',likes:'31K'});await N('Thirty-one thousand likes by the end of lunch. The local news shares it.');await wait(TEST?0:900);pst.hide=1;
    try{const cr=crew();cr.ev=cr.ev||{};cr.ev.teapost=1;if(typeof EVL!=='undefined')EVL.teapost='The @highgate.tea post about Coach’s shed'}catch(e){}
    pose('you',null);await complete('tea','takeover');return}
-  const pst=prop({t:'teapost',x:160,y:38,layer:90,txt:'EVERY SINGLE PERSON AT THIS SCHOOL IS A LOSER. INCLUDING ME. HAVE A GOOD WEEKEND',likes:'9K'});
-  await N('The cafeteria reads it. Somebody laughs. Then everybody does. Arjun laughs so hard he has to lie down on his own table.');await wait(TEST?0:900);pst.hide=1;pose('you',null);
+  const pst=prop({t:'teapost',x:160,y:38,layer:90,txt:'THE DRAFTS FOLDER. ALL OF IT. EVERY SECRET THIS ACCOUNT NEVER POSTED. ENJOY LUNCH',likes:'9K'});
+  await N('Two hundred unposted secrets go up at once. The cafeteria reads them. Then the cafeteria looks at itself.');await wait(TEST?0:900);pst.hide=1;pose('you',null);
+  const a1=A.kid1?'kid1':null,a2=A.kid2?'kid2':null;
+  if(a1&&a2){await say(a1,'(reading) …“who she REALLY texts at night.” …YOU?','angry');await walk(a1,A[a2].x+10,140);pose(a1,'stab');SFX.squelch&&SFX.squelch();
+   kill(a2,'lie',{pool:40,bleed:6,spray:44});await N('A lunch tray is not sharp. It turns out the edge of one is sharp enough, if you mean it.');pose(a1,null)}
+  if(A.arjun){pose('arjun','punch');SFX.punch&&SFX.punch();shake(1);await N('Somewhere behind you Arjun is hitting somebody with a chair. The chair is winning.');pose('arjun',null)}
+  await N('It takes nine teachers to empty the cafeteria. One of them leaves in an ambulance. One of the kids leaves under a sheet.');
   if(typeof repAdd==='function')repAdd('legend',1);await complete('tea','roast');return}
  /* the riot */
  await tw(A.you,{y:134},TEST?1:300);pose('you','point');await say('you','(standing on the table) HEY. EVERYBODY. @HIGHGATE.TEA IS '+WHO[w].toUpperCase()+'.','yell');pose('you',null);
  await N('Silence. Then every kid it ever posted about stands up at the same time.');
  const crowd=Object.keys(cast).filter(k=>k!=='you'&&k!==w&&A[k]);for(const k of crowd)walk(k,A[w].x+(Math.random()*30-15),140);
- A.you.y=156;await walk('you',A[w].x-10,120);pose('you','grab');
+ A.you.y=156;const side=await choose(['Get between them and '+WHO[w]+'.','Step off the table. Let them.'],'They’re coming.');
+ if(side===1){await walk('you',40,120);await wait(TEST?0:500);SFX.punch&&SFX.punch();shake(1.6);
+  for(let i=0;i<5;i++){SFX.crunch&&SFX.crunch();blood(A[w].x,A[w].y-10,14,null,70,A[w].y+2);shake(1);await wait(TEST?0:200)}
+  kill(w,'lie',{pool:56,bleed:7,spray:40});for(const k of crowd)if(A[k])walk(k,A[k].x+(Math.random()<.5?-30:30),90);
+  await N('When they step back, '+WHO[w]+' is not a person you could identify from a photo. Which is funny, for an account that was all photos.');
+  await complete('tea','mob');return}
+ await walk('you',A[w].x-10,120);pose('you','grab');
  const ok=await mash('HOLD THEM BACK',{need:22,time:3,info:'MASH!'});pose('you',null);
  if(!ok){shake(2);await die('piled')}
  await N('You hold the line long enough for '+WHO[w]+' to get out the side door. Somebody throws a pudding. Then everybody throws everything.');
  if(typeof spew==='function')try{spew(A[w]?A[w].x:200,120,'milk')}catch(e){}
- await complete('tea','riot')}});
+ await complete('tea','riot')}
 
 /* ---------- TOO SLOW ---------- */
 hook({mis:'tea',period:7,room:'bus',who:'auto',cond:()=>ready()&&TE().s===1&&TE().due&&day()>=TE().due,run:async()=>{
