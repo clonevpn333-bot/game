@@ -225,7 +225,7 @@ async function artShow(){
 /* the jumpscare: the wrong tab */
 async function jumpscare(){
  const c=CA();
- scene('pool',{corey:[160,1,{y:150,pose:'phone',ex:'scared'}],you:[110,1,{y:156}]},true);cue('fight',true);
+ scene('pool',{corey:[160,1,{y:150,pose:'phone',ex:'scared'}],you:[110,1,{y:112}]},true);cue('fight',true);
  await say('corey','(staring at his phone) She removed me. She REMOVED me. I’m not on it. I’m NOT ON IT.','cry');
  await say('corey','(walking to the edge of the deep end) If I’m not on her account, I don’t need a phone. I don’t need ANYTHING.','cry');
  pose('corey','throw');SFX.whoosh&&SFX.whoosh();await wait(TEST?0:300);
