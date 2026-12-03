@@ -33,6 +33,8 @@ const hookBy=f=>HOOKS.find(f);
  if(p.t==='curltub'){R(x-4,y-6,8,6,'#e8a0c0');R(x-4,y-7,8,2,'#c07090');px('CURL',x-8,y-14,'#c07090');return}
  return _dp(p)}}
 
+/* lost-and-found lanyards, hung from the neck (body top from drawKid) */
+{const _dk=drawKid;drawKid=function(k,x,y,o){const r=_dk(k,x,y,o);if(k&&k.lanyard&&r&&r.by!=null&&!(o&&o.pose==='lie')){const cx=Math.round(x),by=r.by;R(cx-2,by,1,4,'#2a6ad8');R(cx+2,by,1,4,'#2a6ad8');R(cx-2,by+4,5,4,'#ffffff');R(cx-1,by+5,3,1,'#2a6ad8')}return r}}
 /* =================== HEAD CASE =================== */
 if(MIS.headcase){Object.assign(MIS.headcase,{
  parts:['Break: find out what’s wrong with Mr. Adam','Stop the arrangements','The box'],
@@ -61,7 +63,7 @@ DEATHS.boilerbomb={name:'Pressure',desc:'The box was strapped to the boiler. The
 /* REHEARSAL */
 spot({mis:'headcase',room:'hallb',period:[4],x:170,y:150,label:'Fake inspectors (Nivaan and David in lanyards)',short:'INSPECT',cond:()=>D&&!D.weekend&&D.f.adam1&&D.f.hcPath==='rehearsal'&&!D.done.headcase&&alive('adam'),run:async()=>{
  const cast={you:[120,1,{y:156,hold:'paper'}],adam:[230,-1,{y:148,ex:'scared'}]};if(alive('nivaan'))cast.nivaan=[90,1,{y:150,hold:'paper'}];if(alive('david'))cast.david=[150,1,{y:150,hold:'paper'}];
- scene('hallb',cast,true);cue('tension',true);for(const [id] of Object.entries(cast))if(id!=='adam'&&A[id])prop({t:'lanyards',follow:id,x:A[id].x,y:A[id].y,layer:5});
+ scene('hallb',cast,true);cue('tension',true);for(const [id] of Object.entries(cast))if(id!=='adam'&&A[id])A[id].k=Object.assign({},A[id].k||K[id],{lanyard:1});
  await N('Three lanyards from the lost and found. A clipboard each. Nivaan has written INSPECTOR on his in pen, twice, in case.');
  await say('adam','(straightening his tie with both hands) The inspectors. You’re early. You’re— you’re very short.','scared');
  const lines=['“We’ve heard great things about the trophy cabinet.”','“Your hallways are the cleanest in the county.”','“Twenty-two years. That’s a career, sir.”'];

@@ -28921,6 +28921,7 @@ if(typeof EVL!=='undefined'){EVL.shedfire=EVL.shedfire||'The shed fire (Nivaan�
 if(!K.maddie){K.maddie=Object.assign({},K.kid4||K.kid1,{n:'Maddie',girl:1,hs:'ponytail',hair:'#c88a4a',skin:'#f4d0b8',top:'#f4a8c8',pants:'#6a7ab8',h:-7,seed:311});K.maddie.id='maddie'}
 if(!K.nurse){K.nurse=Object.assign({},K.pat||K.adam,{n:'Nurse Okoye',adult:1,top:'#e8eef4',pants:'#5a7a9a',hair:'#1a1210',hs:'bun',skin:'#8a5a3a',seed:312});K.nurse.id='nurse'}
 
+DEATHS.golfcart={name:'Eleven Miles an Hour',desc:'A golf cart versus a logging truck. The golf cart lost. So did you.',hint:'Go for the ditch when the truck comes.'};
 /* ---------- rooms ---------- */
 ROOMS.road={name:'Route 9',music:'gym',bg(){
  const sp=(T*260)%40;
@@ -28954,7 +28955,10 @@ function drawCar(x,y,body,hz,people){x=Math.round(x);y=Math.round(y);
  for(const o of CAR.obs){if(o.k==='cone'){R(Math.round(o.x)-3,LANES[o.lane]-8,6,8,'#ff7a20');R(Math.round(o.x)-3,LANES[o.lane]-5,6,2,'#fff')}
   else if(o.k==='bus'){const x=Math.round(o.x),y=LANES[o.lane];R(x-34,y-22,68,20,'#f0c020');R(x-30,y-18,60,6,'#a8c8e0');px('SCHOOL BUS',x-26,y-9,'#1a1a1a');R(x-26,y-3,8,5,'#1a1a1a');R(x+18,y-3,8,5,'#1a1a1a')}
   else drawCar(o.x,LANES[o.lane],o.c,false,false)}
- const py=LANES[CAR.lane];drawCar(70,py+(CAR.bump>0?Math.sin(T*40)*2:0),'#3a4a6a',true,true);
+ const py=LANES[CAR.lane],by=py+(CAR.bump>0?Math.sin(T*40)*2:0);
+ if(CAR.kind==='cart'){const x=70,y=Math.round(by);R(x-14,y-22,28,2,'#e8e8e8');R(x-12,y-20,1,10,'#9a9aa0');R(x+11,y-20,1,10,'#9a9aa0');R(x-14,y-10,28,8,'#e8e8e0');R(x-14,y-10,28,1,'#c8c8c0');px('COACH',x-10,y-8,'#c02020');R(x-11,y-3,6,4,'#1a1a1a');R(x+5,y-3,6,4,'#1a1a1a')}
+ else if(CAR.kind==='van'){const x=70,y=Math.round(by);R(x-30,y-24,60,22,'#5a3a6a');R(x+12,y-20,16,9,'#a8c8e0');px('CHEEKS',x-26,y-12,'#f0d050');R(x-24,y-3,8,5,'#1a1a1a');R(x+14,y-3,8,5,'#1a1a1a')}
+ else drawCar(70,by,'#3a4a6a',true,true);
  R(80,8,160,8,'#1a1420');R(81,9,Math.round(158*Math.min(1,CAR.prog)),6,'#9ad09a');pxc('FERNHILL ELEMENTARY',160,18,'#fff');
  pxc('W S: CHANGE LANE   HITS '+CAR.hits,160,26,'#ffd27a')}}
 {const _hu=HOOK.update;HOOK.update=(dt,rdt)=>{_hu&&_hu(dt,rdt);if(!CAR.on)return;const s=rdt||dt||.016;
@@ -28968,7 +28972,7 @@ addEventListener('keydown',e=>{if(!CAR.on)return;const k=e.key;
  if(k==='w'||k==='W'||k==='ArrowUp'){CAR.lane=Math.max(0,CAR.lane-1);e.preventDefault();e.stopImmediatePropagation()}
  else if(k==='s'||k==='S'||k==='ArrowDown'){CAR.lane=Math.min(2,CAR.lane+1);e.preventDefault();e.stopImmediatePropagation()}},true);
 {const c=$('c');if(c)c.addEventListener('pointerdown',e=>{if(!CAR.on)return;const r=c.getBoundingClientRect(),fy=(e.clientY-r.top)/r.height;CAR.lane=clamp(CAR.lane+(fy<.5?-1:1),0,2)},true)}
-function drive(){if(TEST)return Promise.resolve(0);Object.assign(CAR,{on:true,lane:1,hits:0,prog:0,obs:[],spawn:1,bump:0});return new Promise(r=>{CAR.res=r})}
+function drive(kind){if(TEST)return Promise.resolve(0);Object.assign(CAR,{kind:kind||'car',on:true,lane:1,hits:0,prog:0,obs:[],spawn:1,bump:0});return new Promise(r=>{CAR.res=r})}
 
 /* ---------- THE CALL → THE SPRINT → THE RIDE → THE NURSE ---------- */
 const h2=HOOKS.find(h=>h.mis==='giant'&&h.period===4);
@@ -28984,6 +28988,28 @@ if(held){await walk('you',248,140);face('you',1);pose('you','grab');A.jacob.x=26
   await say('jacob','(very still, breathing hard) …Okay. Okay. Go. GO.','scared')}
  else{await walk('jacob',340,140);remove('jacob');await N('He’s gone. Out the cafeteria doors at a run. Two hours on foot. Unless you get there first.')}
  D.f.gi2=1;part('giant',2);
+ let hits=0;
+ const ropts=[['Mr. Adam has a car. Run for his office.','adam'],['Coach’s golf cart. The keys are always in it.','cart']];
+ if(typeof crew==='function'&&crew().cheeksIn&&K.cheeks)ropts.push(['Cheeks and Cheek-Clapper. The van.','cheeks']);
+ const rc=TEST?'adam':ropts[await choose(ropts.map(o=>o[0]),'HOW DO YOU GET HIM THERE')][1];
+ if(rc==='cart'){
+  scene('field',{you:[60,1,{y:154}],coach:[290,-1,{y:146,ex:'angry'}]},true);cue('fight');
+  await N('Coach’s golf cart, by the shed. Keys in it. Coach at the far end of the field, blowing a whistle at nobody.');
+  await say('coach','(spotting you) HEY. HEY! THAT IS A GOVERNMENT VEHICLE.','yell');
+  scene('road',{},true);await card('ROUTE 9','ELEVEN MILES AN HOUR',1400);
+  if(!held)await N('You pick Jacob up half a mile out. He gets in a golf cart without asking a single question.');
+  hits=await drive('cart');
+  if(Math.random()<.4&&!TEST){await N('A logging truck. Both lanes. The golf cart does not have the horsepower for this conversation.');shake(1.6);const ok=await mash('INTO THE DITCH',{need:16,time:2.2,info:'MASH!'});if(!ok)await die('golfcart');await N('You go through a hedge, a birthday party and a kiddie pool. You come out the other side at eleven miles an hour, wet.')}
+  await N('Coach’s golf cart arrives at Fernhill Elementary with a hedge in it.')}
+ else if(rc==='cheeks'){
+  scene('carpark',{cheeks:[140,1,{y:150}],clapper:[180,-1,{y:150}],you:[90,1,{y:156}]},true);
+  await say('cheeks','(already starting the van) A sick kid, a brother and a deadline? That’s a MOVIE. Clapper, film everything.','happy');
+  await say('clapper','(climbing in the back) I can’t film and drive. I’m driving. You film.','angry');
+  scene('road',{},true);await card('ROUTE 9','CHEEK-CLAPPER IS DRIVING',1400);
+  if(!held)await N('You pick Jacob up on the side of the road. Cheeks films him getting in. Jacob doesn’t even notice.');
+  hits=await drive('van');
+  await N('Cheek-Clapper reverses into the Fernhill sign on the way in. Everyone in the van agrees it was on purpose.')}
+ else{
  /* the sprint */
  scene('hallb',{you:[20,1,{y:154}]},true);cue('fight');
  await N('The Front Hall. Mr. Adam’s office is at the far end. Every second Jacob is getting further away.');
@@ -28997,14 +29023,17 @@ if(held){await walk('you',248,140);face('you',1);pose('you','grab');A.jacob.x=26
  scene('road',{},true);
  await card('ROUTE 9','FIFTY IN A THIRTY',1400);
  if(!held)await N('You catch Jacob on the side of the road, half a mile out, walking fast with his hood up. Mr. Adam doesn’t even stop the car properly. Jacob just gets in.');
- const hits=await drive();
+ hits=await drive();
  await N(hits===0?'Not a scratch. Mr. Adam drives like he’s finally doing the thing he got into this job for.':hits<4?'A mirror, a mailbox, something that might have been a garden gnome. Mr. Adam doesn’t slow down for any of it.':'The car sounds wrong now. Something is dragging. Mr. Adam is crying a little and does not slow down.');
+ }
  /* the nurse */
  scene('nurse',{maddie:[196,-1,{y:126,pose:'sit',ex:'happy',hold:'cookie'}],nurse:[250,-1,{y:146}],you:[60,1,{y:156}]},true);cue('sad');
  put('jacob',-14,1,{y:154});await walk('jacob',172,150);pose('jacob','hug');pose('maddie','hug');
  await say('maddie','(muffled, still holding the pudding) You came in a PRINCIPAL CAR.','happy');
  await say('jacob','(not letting go) Yeah. Yeah, I did.','cry');
- if(alive('adam')){put('adam',-14,1,{y:150});await walk('adam',90,60);await say('adam','(in the doorway, quietly, to you) I was supposed to be at a district meeting. (pause) Don’t tell anyone this was the best afternoon I’ve had in nine years.','sad')}
+ if(rc==='cheeks'&&K.cheeks){put('cheeks',-14,1,{y:150,hold:'camera'});await walk('cheeks',90,60);await say('cheeks','(lowering the camera, very quietly) We’re not posting this one. Some stuff you just keep.','sad')}
+ if(rc==='cart'){SFX.beep&&SFX.beep();await N('Your phone buzzes. A voicemail from Coach. It just says “…is she okay”. Then, louder, “BRING BACK MY CART.”')}
+ if(rc==='adam'&&alive('adam')){put('adam',-14,1,{y:150});await walk('adam',90,60);await say('adam','(in the doorway, quietly, to you) I was supposed to be at a district meeting. (pause) Don’t tell anyone this was the best afternoon I’ve had in nine years.','sad')}
  pose('jacob',null);pose('maddie','sit');
  await say('maddie','(pointing at you with the spoon) Is that your friend?','happy');
  await say('jacob','(wiping his face) …Yeah. That’s my friend.','happy');
@@ -30335,6 +30364,8 @@ const hookBy=f=>HOOKS.find(f);
  if(p.t==='curltub'){R(x-4,y-6,8,6,'#e8a0c0');R(x-4,y-7,8,2,'#c07090');px('CURL',x-8,y-14,'#c07090');return}
  return _dp(p)}}
 
+/* lost-and-found lanyards, hung from the neck (body top from drawKid) */
+{const _dk=drawKid;drawKid=function(k,x,y,o){const r=_dk(k,x,y,o);if(k&&k.lanyard&&r&&r.by!=null&&!(o&&o.pose==='lie')){const cx=Math.round(x),by=r.by;R(cx-2,by,1,4,'#2a6ad8');R(cx+2,by,1,4,'#2a6ad8');R(cx-2,by+4,5,4,'#ffffff');R(cx-1,by+5,3,1,'#2a6ad8')}return r}}
 /* =================== HEAD CASE =================== */
 if(MIS.headcase){Object.assign(MIS.headcase,{
  parts:['Break: find out what’s wrong with Mr. Adam','Stop the arrangements','The box'],
@@ -30363,7 +30394,7 @@ DEATHS.boilerbomb={name:'Pressure',desc:'The box was strapped to the boiler. The
 /* REHEARSAL */
 spot({mis:'headcase',room:'hallb',period:[4],x:170,y:150,label:'Fake inspectors (Nivaan and David in lanyards)',short:'INSPECT',cond:()=>D&&!D.weekend&&D.f.adam1&&D.f.hcPath==='rehearsal'&&!D.done.headcase&&alive('adam'),run:async()=>{
  const cast={you:[120,1,{y:156,hold:'paper'}],adam:[230,-1,{y:148,ex:'scared'}]};if(alive('nivaan'))cast.nivaan=[90,1,{y:150,hold:'paper'}];if(alive('david'))cast.david=[150,1,{y:150,hold:'paper'}];
- scene('hallb',cast,true);cue('tension',true);for(const [id] of Object.entries(cast))if(id!=='adam'&&A[id])prop({t:'lanyards',follow:id,x:A[id].x,y:A[id].y,layer:5});
+ scene('hallb',cast,true);cue('tension',true);for(const [id] of Object.entries(cast))if(id!=='adam'&&A[id])A[id].k=Object.assign({},A[id].k||K[id],{lanyard:1});
  await N('Three lanyards from the lost and found. A clipboard each. Nivaan has written INSPECTOR on his in pen, twice, in case.');
  await say('adam','(straightening his tie with both hands) The inspectors. You’re early. You’re— you’re very short.','scared');
  const lines=['“We’ve heard great things about the trophy cabinet.”','“Your hallways are the cleanest in the county.”','“Twenty-two years. That’s a career, sir.”'];
