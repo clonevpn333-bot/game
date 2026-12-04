@@ -166,7 +166,7 @@ function drawOMBody(p){
  const arml=(side)=>{const sx_=nx+side*7,sy2=top+18,ext=arm*30,ex=sx_+d*ext+side*(4-arm*3),ey=sy2+22-arm*16+Math.sin(t*3+side)*2;
   for(let k=0;k<=12;k++){const q=k/12;R(Math.round(sx_+(ex-sx_)*q),Math.round(sy2+(ey-sy2)*q+Math.sin(q*3.14)*4*(1-arm)),2,2,'#e3a9bd')}
   for(let f=0;f<4;f++){R(Math.round(ex+d*(2+f*0)),Math.round(ey-2+f*2),Math.round(4+arm*3)*1,1,'#efd2bc');R(Math.round(ex+d*(6+arm*3)),Math.round(ey-2+f*2),1,1,'#1a1010')}};
- arml(-1);arml(1);
+ if(p.stumps){for(const side of[-1,1]){const sx_=nx+side*7,sy2=top+18;R(sx_-1,sy2,3,6,'#e3a9bd');R(sx_-1,sy2+6,3,2,'#8a0a0a');if(Math.sin(t*9+side)>0)R(sx_,sy2+8+((t*20)%6|0),1,2,'#c01010')}}else{arml(-1);arml(1)}
  /* the head: bun, face that is still smiling while the jaw drops */
  const hx=nx+d*3,hy=top;
  R(hx-6,hy,12,14,'#efd2bc');R(hx-6,hy,12,4,'#3a2418');R(hx-4,hy-5,8,6,'#3a2418');R(hx-3,hy-4,6,1,'#5a3a28');
