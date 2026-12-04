@@ -127,9 +127,9 @@ const VKILL={
  bus:{t:'Push them in front of the 43.',run:async id=>{SFX.rumble();await N('The 43 is pulling in. It is not slowing down. It never slows down.');pose('you','grab');await wait(200);pose('you',null);SFX.crunch();shake(1.6);flash('#a00010',.4);kill(id,'lie',{pool:46,bleed:5,spray:70});await N('The driver doesn’t stop. He opens the doors at the stop like nothing happened, and says “Morning,” to everybody.')}},
  carpark:{t:'Tip them over the barrier.',run:async id=>{await walk('you',A[id].x-10,90);pose('you','grab');await wait(200);pose('you',null);SFX.scream();await tw(A[id],{y:200},600,'in');D.dead[id]=1;P.stats.kills++;A[id].vis=false;await wait(500);SFX.crunch();await N('Six floors. Then the sound of a car alarm, far below. It goes on for a long time.')}}
 };
-function vapeScore(how){P.vape=P.vape||{kill:0,clean:0,run:{}};const k=cal()+'_'+how;P.vape[how==='kill'?'kill':'clean']++;save();
- const n=P.vape.kill+P.vape.clean;if(n>=1)part('vapes',1);
- if(n>=3&&!D.done.vapes){complete('vapes',P.vape.clean===0?'killer':P.vape.kill===0?'clean':'mixed')}
+function vapeScore(how){const V=D.f.vape=D.f.vape||{kill:0,clean:0};V[how==='kill'?'kill':'clean']++;
+ const n=V.kill+V.clean;if(n>=1)part('vapes',1);
+ if(n>=3&&!D.done.vapes){complete('vapes',V.clean===0?'killer':V.kill===0?'clean':'mixed')}
 }
 for(const id of['brayden','kaylee','jaxon'])for(const room of['toilets','field','corridor','bus','carpark'])
  hook({mis:'vapes',period:[0,2,4,8],room,who:id,label:'Walk up to '+K[id].n+' (vaping)',look:{hold:'vape'},cond:()=>vaperHere(id),run:async()=>{

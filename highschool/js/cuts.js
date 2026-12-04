@@ -12,7 +12,7 @@
 const CUT_MIS=[
  /* mid one-offs */
  'seat','group','beep','alex','dheva','marcus','paul','kenneth','bully','alone','pits','phone','flimbus','inhaler',
- 'ladle','shorts','vapes','emergency','roast','cheeks','kaivibes','groupchat','leaked','beef',
+ 'ladle','shorts','emergency','roast','cheeks','kaivibes','groupchat','leaked','beef',
  /* fringe characters */
  'jade','stall','ringing','stain','steal_mia','bayonet','closet','ditch','lunchrun','hotsub','swipe','nursecal','gains','rave',
  /* family */
