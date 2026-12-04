@@ -339,3 +339,15 @@ if(typeof window.theHall==='function'){const _th=window.theHall;window.theHall=a
 {const _da=drawActor;drawActor=function(a){if(a&&a.id==='realmiss'&&!HALL_ON&&!busy&&A.shermian)return;return _da(a)}}
 {const _hu=HOOK.update;let acc=0;HOOK.update=(dt,rdt)=>{_hu&&_hu(dt,rdt);acc+=rdt||dt||0;if(acc<.5)return;acc=0;if(!HALL_ON&&A.realmiss&&!busy&&D&&!TEST)try{remove('realmiss')}catch(e){}}}
 }
+
+/* main-story spots had no quest tag, so Do Now / NOW / tracking said "nothing to do" while you stood at one */
+{for(const s of SPOTS){if(s.mis)continue;if(/^(Search Ms\. Sherm\w*’s desk and bin|Photograph the back fridge|Pick the lock on Ms\. Sherm\w*’s office|Wipe the phones in Ms\. Sherm\w*’s drawer|Go down the old hatch)/.test(s.label||''))s.mis='crew'}}
+
+/* a crew meeting that's due fires the moment you're free at school (not only at the bell):
+   the HUD says "next time you've got a free minute", so make that true */
+{const _hu=HOOK.update;let acc=0;HOOK.update=(dt,rdt)=>{_hu&&_hu(dt,rdt);acc+=rdt||dt||0;if(acc<1)return;acc=0;
+ if(TEST||!D||D.weekend||busy||panelMode!=='roam'||cal()>=12||crew().finale||![0,2,4].includes(D.period))return;
+ if((typeof atHome==='function'&&atHome())||(typeof PAT!=='undefined'&&PAT)||(typeof SNK!=='undefined'&&SNK.on)||(D.pass&&T<D.pass.end)||(typeof DL!=='undefined'&&DL)||(typeof CH!=='undefined'&&CH))return;
+ const d=nextBeat();if(d==null||(crew().lastBeatDay===cal()&&crew().lastBeatP===D.period))return;
+ crew()['beat'+d]=1;crew().lastBeatDay=cal();crew().lastBeatP=D.period;save();
+ busy=true;(async()=>{try{await cutscene(BEATS[d])}catch(e){console.error(e)}busy=false})()}}
