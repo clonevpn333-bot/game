@@ -7,7 +7,7 @@
    ===================================================================== */
 /* ---------- helpers ---------- */
 const GU={};
-function guCache(id,key,draw){const k=id+'|'+key;if(!GU[k]){const c=document.createElement('canvas');c.width=W;c.height=H;const og=g;g=c.getContext('2d');g.imageSmoothingEnabled=false;try{draw()}finally{g=og}GU[k]=c}g.drawImage(GU[k],0,0)}
+function guCache(id,key,draw){const k=id+'|'+key;if(!GU[k]){const S_=window.HIRES||1,c=document.createElement('canvas');c.width=W*S_;c.height=H*S_;const og=g;g=c.getContext('2d');if(window.hiCtx)hiCtx(g);g.imageSmoothingEnabled=false;try{draw()}finally{g=og}GU[k]=c}g.drawImage(GU[k],0,0,W,H)}
 function guRGB(h){const n=parseInt(h.slice(1),16);return[n>>16,(n>>8)&255,n&255]}
 function guGrad(y0,y1,c0,c1,x0,w){const a=guRGB(c0),b=guRGB(c1),n=Math.max(1,y1-y0);for(let y=y0;y<y1;y++){const t=(y-y0)/n;R(x0||0,y,w||W,1,`rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`)}}
 function guSpeck(x0,y0,w,h,n,cols,seed){for(let i=0;i<n;i++)R(x0+hsh(seed+i)*w,y0+hsh(seed+i+.5)*h,1,1,cols[i%cols.length])}
