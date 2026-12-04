@@ -146,6 +146,29 @@ function drawOtherMiss(p){
  drawOMBody(p)}
 /* a thick pixel line */
 function omSeg(x1,y1,x2,y2,w,c){const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let i=0;i<=n;i++){const q=i/n;R(Math.round(x1+(x2-x1)*q-w/2),Math.round(y1+(y2-y1)*q-w/2),w,w,c)}}
+/* her head on its own (the crawl uses it too) */
+function omHead(nkX,nkY,d,jaw,rot){const t=T,SK='#cfc6b4',SKD='#8e8576',SKL='#e6dfd0';
+ g.save();g.translate(nkX,nkY);g.rotate(rot);
+ const hx=-6,hy=-15;
+ /* hair: the bun, strands hanging over the face */
+ const HR='#6a6662',HRD='#3a3836';[[4,-7],[8,-6],[10,-5],[10,-4],[8,-3],[12,-2],[12,-1]].forEach(([w,o])=>R(hx+6-w/2,hy+o,w,1,HR));R(hx+3,hy-6,3,1,'#8a8682');R(hx+7,hy-4,3,1,HRD);
+ R(hx,hy,12,15,SK);R(hx,hy,12,3,HR);R(d>0?hx:hx+9,hy,3,15,SKD);R(d>0?hx+10:hx,hy+3,2,8,SKL);
+ for(let i=0;i<4;i++){const sw=Math.sin(t*1.4+i)*1.5;for(let k=0;k<6+i*3;k++)R(Math.round(hx+1+i*3+sw*k/10),hy+2+k,1,1,HRD)}
+ /* eyes: deep sockets, pinprick pupils, one a pixel low */
+ R(hx+2,hy+5,3,3,'#0a0606');R(hx+7,hy+6,3,3,'#0a0606');
+ const blink=Math.sin(t*5)>.6;R(hx+3+(d>0?1:0),hy+6,1,1,blink?'#ff2a1a':'#f0e8d8');R(hx+8+(d>0?1:0),hy+7,1,1,blink?'#ff2a1a':'#f0e8d8');
+ /* the smile: a thin line, far too wide, corners pulled up into the cheeks; it opens down */
+ const jh=Math.round(jaw*18);
+ R(hx-1,hy+11,14,1,'#2a0608');R(hx-2,hy+9,1,2,'#2a0608');R(hx+13,hy+9,1,2,'#2a0608');
+ if(jh>0){R(hx+1,hy+12,10,jh,'#140204');for(let i=0;i<5;i++){R(hx+1+i*2,hy+12,1,2+(i%2),'#efe6d4');R(hx+1+i*2,hy+10+jh,1,2+((i+1)%2),'#efe6d4')}
+  R(hx,hy+12+jh,12,3,SK);R(hx,hy+12,1,jh,SKD);R(hx+11,hy+12,1,jh,SK);
+  if(jaw>.4){g.globalAlpha=.8;R(hx+5,hy+14+jh,2,3+Math.sin(t*4)*2,'#7a0a12');g.globalAlpha=1}}
+ else R(hx+1,hy+12,10,3,SK);
+ /* lipstick, the tell */
+ R(hx+3,hy+11,6,1,'#a01020');
+ g.restore();
+}
+window.omHead=omHead;
 function drawOMBody(p){
  const x=Math.round(p.x),y=Math.round(p.y),d=p.dir||-1,t=T,tall=p.tall==null?1:p.tall,jaw=p.jaw||0,arm=p.arm||0,burn=p.burn||0;
  const H_=Math.round(30+50*tall),br=Math.sin(t*1.6)*1.2;
@@ -189,25 +212,7 @@ function drawOMBody(p){
    const fx=hx2+d*Math.cos(fa)*L*(arm>.5?1:.35),fy=hy2+Math.sin(fa)*L;omSeg(hx2,hy2,fx,fy,1,SKL);R(Math.round(fx),Math.round(fy),1,1,'#3a1010')}};
  armL(-1,0);armL(1,1.6);
  /* the head: tilted, a face a size too small, smiling */
- g.save();g.translate(nkX,nkY);g.rotate(d*(.22+tw_)+Math.sin(t*.7)*.05);
- const hx=-6,hy=-15;
- /* hair: the bun, strands hanging over the face */
- const HR='#6a6662',HRD='#3a3836';[[4,-7],[8,-6],[10,-5],[10,-4],[8,-3],[12,-2],[12,-1]].forEach(([w,o])=>R(hx+6-w/2,hy+o,w,1,HR));R(hx+3,hy-6,3,1,'#8a8682');R(hx+7,hy-4,3,1,HRD);
- R(hx,hy,12,15,SK);R(hx,hy,12,3,HR);R(d>0?hx:hx+9,hy,3,15,SKD);R(d>0?hx+10:hx,hy+3,2,8,SKL);
- for(let i=0;i<4;i++){const sw=Math.sin(t*1.4+i)*1.5;for(let k=0;k<6+i*3;k++)R(Math.round(hx+1+i*3+sw*k/10),hy+2+k,1,1,HRD)}
- /* eyes: deep sockets, pinprick pupils, one a pixel low */
- R(hx+2,hy+5,3,3,'#0a0606');R(hx+7,hy+6,3,3,'#0a0606');
- const blink=Math.sin(t*5)>.6;R(hx+3+(d>0?1:0),hy+6,1,1,blink?'#ff2a1a':'#f0e8d8');R(hx+8+(d>0?1:0),hy+7,1,1,blink?'#ff2a1a':'#f0e8d8');
- /* the smile: a thin line, far too wide, corners pulled up into the cheeks; it opens down */
- const jh=Math.round(jaw*18);
- R(hx-1,hy+11,14,1,'#2a0608');R(hx-2,hy+9,1,2,'#2a0608');R(hx+13,hy+9,1,2,'#2a0608');
- if(jh>0){R(hx+1,hy+12,10,jh,'#140204');for(let i=0;i<5;i++){R(hx+1+i*2,hy+12,1,2+(i%2),'#efe6d4');R(hx+1+i*2,hy+10+jh,1,2+((i+1)%2),'#efe6d4')}
-  R(hx,hy+12+jh,12,3,SK);R(hx,hy+12,1,jh,SKD);R(hx+11,hy+12,1,jh,SK);
-  if(jaw>.4){g.globalAlpha=.8;R(hx+5,hy+14+jh,2,3+Math.sin(t*4)*2,'#7a0a12');g.globalAlpha=1}}
- else R(hx+1,hy+12,10,3,SK);
- /* lipstick, the tell */
- R(hx+3,hy+11,6,1,'#a01020');
- g.restore();
+ omHead(nkX,nkY,d,jaw,d*(.22+tw_)+Math.sin(t*.7)*.05);
  /* blood down the front when she's fed */
  if(p.fed){for(let i=0;i<p.fed*12;i++)R(sxS-3+(i*3)%7+d,shY+2+i*2,2,2,i%3?'#7a0a12':'#a01018')}
  /* burning */

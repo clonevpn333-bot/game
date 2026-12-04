@@ -13,42 +13,39 @@ Object.assign(ITEMS,{meat:'A bucket of raw ground beef from Pat’s walk-in'});
 
 /* ---------- what it looks like ---------- */
 function drawDopple(a){
- const k=K.dopple,x0=Math.round(a.x),y=Math.round(a.y-(a.z||0)),d=a.dir||1;
+ /* the same body as the finale's Other Miss (actfx.js drawOMBody): grey skin, a dark torn
+    cardigan, knees that bend backwards, a too-wide smile under a grey bun */
+ const x0=Math.round(a.x),y=Math.round(a.y-(a.z||0)),d=a.dir||1;
  const jit=Math.random()<.06?Math.round(Math.random()*4-2):0,x=x0+jit;
- const st=Math.sin(T*1.3)*3+(a.stretch||0),crawl=a.pose==='crawl';
- const sk=k.skin,top=k.top,dark='#2a2030';
- g.globalAlpha=.25;R(x-14,y,28,2,'#000');g.globalAlpha=1;
- if(a.dead){R(x-18,y-4,36,4,top);R(x-22,y-2,8,2,sk);R(x+14,y-3,10,2,sk);R(x-26,y-5,6,6,sk);R(x-25,y-3,4,2,'#100008');R(x-20,y,40,2,BLOOD[1]);return}
+ const stx=Math.min(14,a.stretch||0)+(D&&D.f&&D.f.missFed?Math.min(4,D.f.missFed*2):0),crawl=a.pose==='crawl';
+ const SK='#cfc6b4',SKD='#8e8576',CA='#5e4e5c',CAL='#7e6a7a',ST='#16121a';
+ const chew=Math.sin(T*10)>0?1:0;
+ if(a.dead){g.globalAlpha=.4;R(x-24,y,48,2,'#000');g.globalAlpha=1;
+  omSeg(x-18,y-3,x+8,y-3,6,CA);omSeg(x+8,y-2,x+24,y-6,2,ST);omSeg(x+8,y-1,x+26,y-1,2,ST);
+  omSeg(x-12,y-6,x+2,y-14,2,SKD);omSeg(x-6,y-1,x+14,y+1,2,SK);
+  omHead(x-22,y-4,-1,.5,-1.5);R(x-30,y,52,2,BLOOD[1]);return}
  if(crawl){
-  /* on all fours like a spider: knees high above the body, hands flat on the floor */
-  const by=y-12-st*.3;
-  const legs=[[-10,-24,0],[-6,-14,1.7],[8,16,.9],[12,26,2.6]];
-  const seg=(x0,y0,x1,y1,c)=>{const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)));for(let i=0;i<=n;i++){const t=i/n;R(Math.round(x0+(x1-x0)*t),Math.round(y0+(y1-y0)*t),2,2,c)}};
-  for(const [sx,fx,ph] of legs){const lift=Math.max(0,Math.sin(T*10+ph))*3,kx=x+sx+(fx-sx)*.35,ky=by-16-st-lift*1.5;seg(x+sx,by,kx,ky,sk);R(kx-1,ky-1,3,3,'#c8a090');seg(kx,ky,x+fx,y-lift,sk);R(x+fx-2,y-1-lift,5,1,sk);R(x+fx-1,y-lift,1,1,BLOOD[1])}
-  R(x-11,by-4,24,6,top);R(x-11,by-4,24,1,'#f0c8d4');for(let i=0;i<5;i++)R(x-6+i*3,by-3,1,1,'#fff');R(x-13*d-2,by-3,5,5,k.pants);
-  const hx=x+d*15,hy=by-4;g.save();g.translate(hx,hy);g.rotate(d*(1.1+Math.sin(T*7)*.12));drawHead(k,0,-6,d,{ex:'evil'});const jaw=3+Math.round(Math.abs(Math.sin(T*6))*3);R(-3,3,7,jaw,'#100008');for(let i=-2;i<4;i+=2)R(i,3,1,1,'#f4f0e6');R(-3,3+jaw,7,1,BLOOD[1]);g.restore();
-  for(let i=0;i<3;i++){const q=(T*1.4+i/3)%1;R(hx+d*3,hy+6+q*(y-hy-6),1,2,BLOOD[1])}
-  return;
- }
- const legH=30+st,bodyH=20+st*.5,bt=y-legH-bodyH;
- /* legs: too long, knees backwards */
- R(x-4,y-legH,2,legH/2,dark);R(x-6,y-legH/2,2,legH/2,dark);R(x+3,y-legH,2,legH/2,dark);R(x+5,y-legH/2,2,legH/2,dark);
- R(x-8,y-1,4,1,'#1a1418');R(x+5,y-1,4,1,'#1a1418');
- /* skirt and cardigan, stretched thin */
- R(x-5,y-legH-4,11,6,k.pants);R(x-4,bt,9,bodyH,top);R(x-4,bt,1,bodyH,'rgba(0,0,0,.2)');for(let i=0;i<5;i++)R(x-3+i*1.5,bt+1+(i===2?1:0),1,1,'#fff');
- /* one arm hangs to the floor, fingers dragging */
- const ax=x+(d>0?-6:6);R(ax,bt+2,2,bodyH+legH-6,sk);for(let i=0;i<3;i++)R(ax-2+i*2,y-4+(i%2),1,4,sk);
- /* the other arm is in its mouth. It’s eating it. */
- const mx=x+d*7,chew=Math.sin(T*10)>0?1:0;
- R(x+(d>0?5:-7),bt+2,2,7,sk);R(x+(d>0?5:-9),bt-4+chew,6,2,sk);
- R(x+(d>0?6:-9),bt-1,4,2,BLOOD[1]);R(x+(d>0?7:-8),bt-2,2,1,'#f4f0e6');
- for(let i=0;i<3;i++){const q=(T*1.1+i/3)%1;R(x+(d>0?7:-8),bt+q*(bodyH+legH),1,2,BLOOD[1])}
- /* neck, too long; head on one side */
- R(x,bt-10-st,2,11+st,sk);
- const hy=bt-22-st;g.save();g.translate(x+1,hy+6);g.rotate(d*(.45+Math.sin(T*.9)*.15)+(Math.random()<.04?(Math.random()-.5)*.8:0));
- drawHead(k,0,-6,d,{ex:'evil'});
- R(-3,3,7,4+chew*2,'#100008');R(-2,3,1,1,'#f4f0e6');R(0,3,1,1,'#f4f0e6');R(2,3,1,1,'#f4f0e6');R(-3,7+chew*2,7,1,BLOOD[1]);
- g.restore();
+  g.globalAlpha=.4;R(x-22,y,44,2,'#000');g.globalAlpha=1;
+  if(!TEST&&!a._ol){a._ol=1;g.save();g.filter='brightness(0)';g.globalAlpha=.85;for(const [ox,oy] of[[-1,0],[1,0],[0,-1],[0,1]]){g.save();g.translate(ox,oy);try{drawDopple(a)}finally{g.restore()}}g.restore();a._ol=0}
+  /* on all fours like a spider: knees high above the back, hands flat on the floor */
+  const by=y-14-stx*.3,st=Math.sin(T*1.3)*2+stx;
+  const legs=[[-10,-26,0,ST],[-6,-14,1.7,ST],[8,18,.9,SKD],[12,28,2.6,SKD]];
+  for(const [sx,fx,ph,c] of legs){const lift=Math.max(0,Math.sin(T*10+ph))*3,kx=x+sx+(fx-sx)*.35,ky=by-18-st-lift*1.5;
+   omSeg(x+sx,by,kx,ky,c===ST?3:2,c);R(kx-1,ky-1,3,3,c===ST?'#2c2634':SK);omSeg(kx,ky,x+fx,y-1-lift,2,c);
+   for(let f=0;f<3;f++)omSeg(x+fx,y-1-lift,x+fx+(f-1)*3+d*2,y-lift,1,'#e6dfd0');R(x+fx,y-lift,1,1,BLOOD[1])}
+  /* the back: a torn cardigan stretched over a spine you can count */
+  for(let i=0;i<26;i++){const yy=by-4+Math.round(Math.sin(i/25*Math.PI)*-3);R(x-12+i,yy,1,7,CA);R(x-12+i,yy,1,1,CAL)}
+  for(let i=0;i<6;i++)R(x-8+i*4,by-6+Math.round(Math.sin((i*4+4)/25*Math.PI)*-3),2,2,'#b8ab98');
+  R(x-2,by-1,6,4,'#120a0e');R(x-1,by,4,1,'#b8ab98');R(x+1,by+2,4,1,'#b8ab98');
+  for(let i=0;i<5;i++)R(x+d*8-2+i*1.5,by+3+Math.abs(i-2)*.6,1,1,'#e8e2d4');
+  /* the neck reaches out and the head hangs upside down-ish, still smiling */
+  const nkX=x+d*18,nkY=by-2;omSeg(x+d*10,by-2,nkX,nkY,3,SKD);
+  omHead(nkX,nkY+4,d,.25+chew*.2,d*(.7+Math.sin(T*7)*.12));
+  for(let i=0;i<3;i++){const q=(T*1.4+i/3)%1;R(nkX+d*6,nkY+8+q*(y-nkY-8),1,2,BLOOD[1])}
+  return}
+ /* standing: grows with every stretch */
+ const p={t:'othermiss',x,y,dir:d,tall:Math.min(1,.42+stx*.04+Math.sin(T*1.3)*.03),jaw:.12+chew*.16,arm:0,fed:.6};
+ drawOtherMiss(p);
 }
 {const _da=drawActor;drawActor=function(a){if(a&&a.id==='dopple'&&a.vis!==false){if(a.alpha<1)g.globalAlpha=Math.max(0,a.alpha);drawDopple(a);g.globalAlpha=1;return}return _da(a)}}
 /* the lights go wrong when it’s close */
