@@ -15,7 +15,7 @@
      Mia, from Tez
    ===================================================================== */
 const STEAL={
- stella:{bf:'sean',name:'Stella',icon:'🥎',title:'Strike Three',friend:1,
+ stella:{bf:'sean',name:'Stella',icon:'🥎',title:'Stolen Base',friend:1,
   places:{a:[[2,'field'],[4,'field']],b:[[4,'library'],[2,'library']],d:[[2,'corridor'],[4,'corridor']],e:[8,'arcade']},
   blurb:'Sean calls Stella forty times a day. She moved schools for him. She’s starting to look at the exits. And at you.',
   l1:['He called me eleven times during third period. ELEVEN. I was in a test. He left a voicemail that was just him breathing and saying “babe”.','I moved schools for him. I moved my whole life two hours east for a boy who can’t let me pee without a status update.'],

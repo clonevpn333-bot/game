@@ -153,7 +153,21 @@ function drawKid(k,x,y,o){
  else if(p==='stomp'){const up=Math.sin(T*9)>0;R(bx+(d>0?1:bw-1-lw),y-legH,lw,legH,k.pants);R(bx+(d>0?1:bw-1-lw)-(d<0?1:0),y-1,lw+1,1,shoe);const kx=bx+(d>0?bw-1-lw:1);if(up){R(kx,y-legH,lw,legH-4,k.pants);R(kx+d*2,y-legH+legH-6,lw,3,k.pants);R(kx+d*2-(d<0?1:0),y-5,lw+1,2,shoe)}else{R(kx,y-legH,lw,legH,k.pants);R(kx-(d<0?1:0),y-1,lw+2,1,shoe)}}
  else if(p==='drag'){R(bx+1-d,y-legH,lw,legH,k.pants);R(bx-d,y-1,lw+1,1,shoe);R(bx+bw-1-lw-d*2,y-legH+1,lw,legH-1,k.pants);R(bx+bw-1-lw-d*3,y-1,lw+1,1,shoe)}
  else if(p==='lean'){R(bx+2,y-legH,lw,legH,k.pants);R(bx+1,y-1,lw+1,1,shoe);R(bx+4,y-legH,lw,legH-3,k.pants);R(bx+1+d,y-3,lw,2,k.pants);R(bx+d,y-2,lw+1,1,shoe)}
- else{const sx=Math.round(st*(run?3:2))*d,lf=[ct>.3?(run?-3:-2):0,ct<-.3?(run?-3:-2):0],lxs=[bx+1+sx,bx+bw-1-lw-sx];for(let i=0;i<2;i++)leg(lxs[i],0,legH,lf[i])}
+ else if(!mv){const lxs=[bx+1,bx+bw-1-lw];for(let i=0;i<2;i++)leg(lxs[i],0,legH,0)}
+ else{/* walk/run cycle: hip, knee, foot. The swinging foot lifts and its shin folds back; the planted
+     foot trails and rolls onto its toe; the far leg sits a shade darker. */
+  const P=k.pants,kh=Math.ceil(legH/2),lsc=Math.min(1,legH/10),str=(run?3.6:2.6)*lsc;
+  for(const i of[0,1]){const s_=Math.sin(ph+i*Math.PI),c_=Math.cos(ph+i*Math.PI),hip=i?bx+bw-1-lw:bx+1;
+   const fx=Math.round(s_*str)*d,kx=Math.round(s_*str*.55)*d,lift=c_>.15?Math.round(c_*(run?3.2:1.8)*Math.max(.6,lsc)):0,toe=!lift&&s_<-.55;
+   const ky=y-kh-(lift>1?1:0),sx_=hip+fx-(lift?d:0),fy=y-1-lift-(toe?1:0);
+   /* one row at a time along a smooth hip→knee→foot line, so no stair-step zigzag */
+   const top0=y-legH,ox=fx-(lift?d:0),dk=Math.max(1,ky-top0),ds=Math.max(1,fy-ky);
+   for(let yy=top0;yy<fy;yy++){const rel=yy-top0,off=Math.round(yy<ky?kx*(rel/dk):kx+(ox-kx)*((yy-ky)/ds)),cx=hip+off;
+    R(cx,yy,lw,1,P);if(k.shorts&&rel>=3)R(cx,yy,lw,1,sk);if(k.skirt&&rel>=4)R(cx,yy,lw-1,1,'#d9b49a');
+    if(k.stripe)R(cx+(d>0?0:lw-1),yy,1,1,'#e8e8e8');R(cx+(d>0?lw-1:0),yy,1,1,'rgba(255,255,255,.1)');R(cx+(d>0?0:lw-1),yy,1,1,'rgba(0,0,0,.12)');
+    if(i===0)R(cx,yy,lw,1,'rgba(0,0,0,.14)')}
+   if(k.cuff)R(sx_,fy-1,lw,1,'#a8c8ff');
+   if(toe)R(sx_+(d>0?1:-1),fy,lw,1,shoe);else R(sx_-(d<0?1:0),fy,lw+1,1,shoe)}}
  /* body */
  const by=y-legH-bodyH+bob+(p==='hurt'?1:0),bh=bodyH-bob;
  if(k.coat){R(bx-1,by,bw+2,bh+5,top);R(x+lean,by+3,1,bh+2,'#c8c6bc');R(bx-1,by+bh+4,bw+2,1,'#c8c6bc')}
@@ -227,6 +241,10 @@ function drawKid(k,x,y,o){
   case'kneel':R(bx-2,by+1,2,6,sl);R(bx-2,by+7,2,2,sk);R(fs,by+2,2,4,sl);R(fs+d*2,by+5,2,2,sk);hx=fs+d*2;hy=by+5;break;
   default:
    if(run){const s2=Math.round(st*3);R(bx-2+s2,by+1,2,4,top);R(bx-2+s2+d,by+5,2,2,sl);R(bx-2+s2+d,by+6,2,2,sk);R(bx+bw-s2,by+1,2,4,top);R(bx+bw-s2+d,by+5,2,2,sl);R(bx+bw-s2+d,by+6,2,2,sk);hx=-99;break}
+   if(mv&&!o.torch){/* arms swing from the shoulder, opposite the leg on their side */
+    const sa=[0,1].map(j=>-Math.round(Math.sin(ph+j*Math.PI)*2.4)*d),ax=[bx-2,bx+bw];
+    for(const j of[0,1]){const w_=sa[j],h_=Math.round(w_/2);R(ax[j],by+1,2,2,top);R(ax[j]+h_,by+3,2,2,sl);R(ax[j]+w_,by+5,2,2,sl);R(ax[j]+w_,by+7,2,2,sk)}
+    const fj=d>0?1:0;hx=ax[fj]+sa[fj];hy=by+7;break}
    if(o.torch){if(d>0)arm(bx-2+sw,by+1,6);else arm(bx+bw-sw,by+1,6)}else{arm(bx-2+sw,by+1,6);arm(bx+bw-sw,by+1,6)}hx=d>0?bx+bw-sw:bx-2+sw;hy=by+7;
  }
  /* a flashlight or lantern gripped in the front hand */

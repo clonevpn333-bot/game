@@ -98,7 +98,8 @@ ON_PERIOD.push(async(i,res)=>{if(!res&&i===0&&D&&!D.weekend&&PERK('hustler')){D.
 const HEADLINERS=['kim','dopple','headcase','brett','window','pauljones','darren','steptwelve','jade','steal_stella','beef','hotmic','codebrown','eatit','replyall','speeddate','pickupline','dungeon','keybowl','nursecal','swipe','bayonet','giant','grandad'];
 function headlinersToday(){if(!D||D.weekend)return[];if(D.f.heads&&D.f.headsDay===cal())return D.f.heads;
  const started=Object.keys(D.mp||{}).filter(m=>MIS[m]&&!D.done[m]&&D.mp[m]>0&&HEADLINERS.includes(m));
- const avail=HEADLINERS.filter(m=>MIS[m]&&!D.done[m]&&!started.includes(m)&&!(typeof FILTHY!=='undefined'&&FILTHY.includes(m)&&typeof filthyOn==='function'&&!filthyOn()));
+ const openToday=m=>{try{for(let p=0;p<=8;p++)if(thingsAt(p).some(t=>t.mis===m))return true}catch(e){}return false};
+ const avail=HEADLINERS.filter(m=>MIS[m]&&!D.done[m]&&!started.includes(m)&&openToday(m)&&!(typeof FILTHY!=='undefined'&&FILTHY.includes(m)&&typeof filthyOn==='function'&&!filthyOn()));
  const pickN=started.concat(avail.sort(()=>Math.random()-.5)).slice(0,2);D.f.heads=pickN;D.f.headsDay=cal();return pickN}
 if(typeof DAILY_F!=='undefined')DAILY_F.push('heads','headsDay');
 {const _qn=qlNow;qlNow=function(body){_qn(body);if(!D||D.weekend)return;

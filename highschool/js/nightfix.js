@@ -351,3 +351,42 @@ if(typeof window.theHall==='function'){const _th=window.theHall;window.theHall=a
  const d=nextBeat();if(d==null||(crew().lastBeatDay===cal()&&crew().lastBeatP===D.period))return;
  crew()['beat'+d]=1;crew().lastBeatDay=cal();crew().lastBeatP=D.period;save();
  busy=true;(async()=>{try{await cutscene(BEATS[d])}catch(e){console.error(e)}busy=false})()}}
+
+/* Class of ’87 step 2 needs the overdue book, a collectible: tag it so tracking/Do Now point at it */
+{const o=typeof COLL!=='undefined'&&COLL.overdue;const s_=o&&SPOTS.find(s=>!s.mis&&s.sparkle&&s.room===o.room&&s.x===o.x);if(s_){s_.mis='register';const c=s_.cond;s_.cond=()=>(!c||c())&&!!(D&&D.f&&D.f.ollie1)}}
+
+/* MAIN-QUEST PEOPLE SHOW UP: a main-quest step whose person isn't on today's roster used to vanish
+   (Mr. Kim's "Ask Dheva" on days Dheva eats elsewhere), so tracking said "no step open". Now the
+   person is put in the room whenever their main-quest step is open, and guidance counts them. */
+{const NOSUM=new Set(['shermian','sherman','realmiss','auto','you']);
+ const mainH=h=>h&&h.who&&!NOSUM.has(h.who)&&K[h.who]&&typeof isMainQ==='function'&&(isMainQ(h.mis)||(typeof FEATURED!=='undefined'&&FEATURED.has(h.mis)));
+ const okWho=id=>!(D.dead&&D.dead[id])&&!(id==='alex'&&typeof alexGone==='function'&&alexGone());
+ const _hp=hookPresent;hookPresent=function(h,per){if(_hp(h,per))return true;return mainH(h)&&okWho(h.who)};
+ const _br=buildRoom;buildRoom=function(room){const r=_br.apply(this,arguments);
+  try{if(D&&!D.weekend&&!(typeof atHome==='function'&&atHome())&&!(typeof FIN!=='undefined'&&FIN.on)){let n=0;
+   for(const h of HOOKS){if(h.room!==room||!mainH(h)||A[h.who]||!okWho(h.who))continue;
+    if(!(h.period===D.period||(Array.isArray(h.period)&&h.period.includes(D.period))))continue;
+    if(h.day&&h.day!==(D.dayType||'odd'))continue;
+    let c=false;try{c=!h.cond||h.cond()}catch(e){}if(!c)continue;
+    const xs=Object.values(A).filter(a=>a&&a.x!=null).map(a=>a.x);let x=210+n*34;for(let t=0;t<8&&xs.some(v=>Math.abs(v-x)<18);t++)x=60+((x+37)%220);
+    put(h.who,x,-1,{y:146});if(h.look){if(h.look.pose)A[h.who].pose=h.look.pose;if(h.look.hold)A[h.who].hold=h.look.hold;if(h.look.ex)A[h.who].ex=h.look.ex}n++}}}catch(e){console.error(e)}
+  return r}}
+
+/* why a tracked quest has nothing today: name the thing it's waiting on */
+window.trackWhy=function(m){try{
+ if(m==='steal_stella'&&!(D.done&&D.done.instella))return 'Sean and Stella have to be together first (Strike Three).';
+ if(m==='after_stella')return 'This only happens if you stole Stella.';
+ if(m==='pauljones')return 'It happens on the 43 home. Take the bus after school and sit near the back, where Paul is.';
+ if(m==='voss'&&!(D.f&&D.f.vossKey)&&!(typeof crew==='function'&&crew().ev&&crew().ev.jars))return 'It opens through the main story: the crew sends you to Mr. Voss’s back fridge.';
+ const nx=[1,2,3,4,5,6,7,8].map(k=>{const p=D.period+k;return p<=8?thingsAt(p).find(t=>t.mis===m):null}).find(Boolean);
+ if(nx)return 'Next: '+(nx.label||'')+' ('+shortName(nx.room)+')';
+ /* nothing left today: the earliest period it's open on a school day, said as tomorrow */
+ for(let p=0;p<=8;p++){const t=thingsAt(p).find(t=>t.mis===m);if(t)return 'Tomorrow, '+PERIODS[p].name+': '+(t.label||'')+' ('+shortName(t.room)+')'}
+}catch(e){}return ''};
+
+/* the rebuilt arcs replace old missions inside ARCS after MAINQ was built: count them as main */
+try{for(const m of['seanarc','abbyarc','stepsarc','opbinbag'])if(MIS[m])MAINQ.add(m)}catch(e){}
+
+/* "later steps at every sensible time": go-find-someone steps that were break-only or lunch-only */
+for(const [m,re,ps] of[['seanarc',/lucky ball back off Arjun/,[2,4]],['dopple',/Aidan is waiting at locker 217/,[0,2,4]],['opbinbag',/David has a map/,[2,4]],['headcase',/Fake inspectors/,[2,4]]]){
+ for(const s of SPOTS.concat(HOOKS))if(s.mis===m&&re.test(s.label||''))s.period=ps}

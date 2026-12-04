@@ -150,5 +150,5 @@ spot({mis:'voss',room:'chem',period:[4],x:200,y:150,label:'Corey, the curl cream
  put('voss',334,-1,{y:146,ex:'shock'});await walk('voss',290,60);await say('voss','(in the doorway, looking at his floating jars) My… volunteers.','cry');
  foam.h=0;take('key');D.f.fridgeOpen=1;await complete('voss','foam')}});
 
-if(typeof tipsFrom==='function')tipsFrom('voss',()=>{if(!has('key')||D.done.voss)return null;if(D.f.vossPath==='cream')return D.f.creamTested?'Lunch, the chem lab: Corey and the vat.':'Any free time, Nurse Pam’s office: test the curl cream.';return'Period 7, chem lab.'});
+if(typeof tipsFrom==='function')tipsFrom('voss',()=>{if(!has('key')||D.done.voss)return null;if(D.f.vossPath==='cream')return D.f.creamTested?'Lunch, the chem lab: Corey and the vat.':'Any free time, Nurse Pam’s office: test the curl cream.';return'Period 7, chem lab. Bring texture powder or a compass shiv if you can. If not, bite, and don’t let go.'});
 }

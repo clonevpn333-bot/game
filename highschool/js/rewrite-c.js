@@ -160,9 +160,13 @@ hook({mis:'voss',period:6,room:'chem',who:'auto',cond:()=>has('key'),run:async()
  pose('voss','choke');A.you.ex='scared';
  await walk('voss',236,70);await walk('you',250,70);
  const has_=has('spare')||has('powder');
- const ch=await choose([{t:'Throw texture powder in his eyes.',dis:!has_,why:'you need powder',tag:'💇'},{t:'Stab him with the compass shiv.',dis:!has('compass'),why:'Tez sells those',tag:'🗡️'},{t:'Bite his hand.'},{t:'Scream for David.'}],'He’s lifting you over the vat.');
- if(ch<=1){
-  if(ch===0){take('spare');take('powder');pose('you','throw');for(let i=0;i<16;i++)parts.push({x:A.voss.x,y:A.voss.y-24,vx:rand(-20,20),vy:rand(-30,0),c:'#e8e8e8',s:1,fy:150,life:1});SFX.whoosh();await say('voss','MY EYES— it’s so… MATTE—','yell')}
+ let ch=await choose([{t:'Throw texture powder in his eyes.',dis:!has_,why:'you need powder',tag:'💇'},{t:'Stab him with the compass shiv.',dis:!has('compass'),why:'Tez sells those',tag:'🗡️'},{t:'Bite his hand. Hard. Don’t let go.'},{t:'Scream for David.'}],'He’s lifting you over the vat.');
+ if(ch===2){SFX.crunch();await say('voss','Ah! Biting! A FRESH one.','evil');
+  const won=await mash('BITE DOWN',{need:18,time:3.4,info:'Don’t let go. MASH!'});
+  if(won){SFX.crunch();blood(A.voss.x-6,A.voss.y-26,24,1,80,A.voss.y+2);A.voss.ex='angry';pose('voss',null);pose('you',null);A.you.ex='angry';
+   await say('voss','(staggering back, clutching his hand) You— you took the TIP off— that’s my STIRRING hand!','yell');ch=9}}
+ if(ch<=1||ch===9){
+  if(ch===9){}else if(ch===0){take('spare');take('powder');pose('you','throw');for(let i=0;i<16;i++)parts.push({x:A.voss.x,y:A.voss.y-24,vx:rand(-20,20),vy:rand(-30,0),c:'#e8e8e8',s:1,fy:150,life:1});SFX.whoosh();await say('voss','MY EYES— it’s so… MATTE—','yell')}
   else{take('compass');pose('you','punch');A.you.punchT=T+.4;SFX.squelch();blood(A.voss.x,A.voss.y-20,30,1,80,A.voss.y+2);await say('voss','You STABBED me. With GEOMETRY.','yell')}
   pose('voss',null);pose('you',null);A.voss.shake=1;await walk('voss',268,60);
   SFX.squelch();SFX.fire();await tw(A.voss,{y:128},300);prop({t:'smoke',x:268,y:114});SFX.scream();
@@ -173,7 +177,7 @@ hook({mis:'voss',period:6,room:'chem',who:'auto',cond:()=>has('key'),run:async()
   if(A.david)await say('david','We should tell someone. We’re not going to tell anyone, are we.','shock');
   await complete('voss');return;
  }
- if(ch===2){SFX.crunch();await say('voss','Ah! Biting! A FRESH one.','evil')}
+ if(ch===2){}
  else{await say('you','DAVID!');if(A.david)await say('david','I— I— (he doesn’t move a single muscle)','scared')}
  SFX.squelch();await tw(A.you,{y:126},250);A.you.vis=false;prop({t:'smoke',x:266,y:116});SFX.fire();
  await say('voss','Fifteen jars. A lovely round number. Well. Not round. Not anymore.','happy');
