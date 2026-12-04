@@ -144,43 +144,75 @@ window.axLunge=axLunge;window.axImpact=axImpact;window.axDown=axDown;window.axUp
 function drawOtherMiss(p){
  if(!TEST&&!p._ol){p._ol=1;g.save();g.filter='brightness(0)';g.globalAlpha=.85;for(const [ox,oy] of[[-1,0],[1,0],[0,-1],[0,1]]){g.save();g.translate(ox,oy);try{drawOtherMiss(p)}finally{g.restore()}}g.restore();p._ol=0}
  drawOMBody(p)}
+/* a thick pixel line */
+function omSeg(x1,y1,x2,y2,w,c){const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let i=0;i<=n;i++){const q=i/n;R(Math.round(x1+(x2-x1)*q-w/2),Math.round(y1+(y2-y1)*q-w/2),w,w,c)}}
 function drawOMBody(p){
- const x=Math.round(p.x),y=Math.round(p.y),d=p.dir||-1,t=T,b=Math.sin(t*2.2),tall=p.tall==null?1:p.tall,jaw=p.jaw||0,arm=p.arm||0,burn=p.burn||0;
- const H_=Math.round(36+40*tall),sway=Math.round(Math.sin(t*1.3)*2*tall);
+ const x=Math.round(p.x),y=Math.round(p.y),d=p.dir||-1,t=T,tall=p.tall==null?1:p.tall,jaw=p.jaw||0,arm=p.arm||0,burn=p.burn||0;
+ const H_=Math.round(30+50*tall),br=Math.sin(t*1.6)*1.2;
+ /* a twitch every few seconds: the head snaps a few degrees and back */
+ const tw_=Math.sin(t*.9)>.96?Math.sin(t*60)*.25:0;
  if(p.white>0){g.save();g.filter='brightness('+(1+p.white*3)+')'}
+ const SK='#cfc6b4',SKD='#8e8576',SKL='#e6dfd0',CA='#5e4e5c',CAD='#2e2430',CAL='#7e6a7a',ST='#16121a';
  /* shadow */
- g.globalAlpha=.35;R(x-14,y,28,2,'#000');g.globalAlpha=1;
- /* legs: too long, knees the wrong way */
- const kx=x+d*-4,ky=y-Math.round(H_*.32);
- const leg=(lx,ph)=>{const s=Math.sin(t*2+ph)*1;for(let i=0;i<10;i++){const k=i/10;R(Math.round(lx+(kx-lx)*k*1.4+s),Math.round(y-(y-ky)*k),2,Math.ceil((y-ky)/10)+1,'#2f2f3a')}R(lx-2,y-1,5,2,'#1a1418')};
- leg(x-4,0);leg(x+4,1.5);
- /* skirt and cardigan, torn; the body leans over you */
- const sy=ky-4,top=y-H_;
- R(x-8+sway,sy-6,16,10,'#2f2f3a');for(let i=0;i<5;i++)R(x-8+sway+i*3,sy+3+(i%2),2,2,'#2f2f3a');
- for(let i=0;i<(sy-6-(top+14));i++){const yy=sy-6-i,w=Math.round(12+4*Math.sin(i*.2)+b*.5);const sx_=x+sway+Math.round(d*i*.12*tall);R(sx_-w/2,yy,w,1,i%7===3?'#b07a8e':'#e3a9bd');if(i%5===0)R(sx_-w/2,yy,1,1,'#7a3a4e')}
- const nx=x+sway+Math.round(d*(sy-6-(top+14))*.12*tall);
- /* ribs showing through the tears, the pearls */
- for(let i=0;i<4;i++)R(nx-4,top+24+i*4,8,1,'#efd2bc');
- for(let i=0;i<7;i++)R(nx-5+i*1.6,top+14+Math.abs(i-3)*.6,1,1,'#f8f4ec');
- /* arms: they reach */
- const arml=(side)=>{const sx_=nx+side*7,sy2=top+18,ext=arm*30,ex=sx_+d*ext+side*(4-arm*3),ey=sy2+22-arm*16+Math.sin(t*3+side)*2;
-  for(let k=0;k<=12;k++){const q=k/12;R(Math.round(sx_+(ex-sx_)*q),Math.round(sy2+(ey-sy2)*q+Math.sin(q*3.14)*4*(1-arm)),2,2,'#e3a9bd')}
-  for(let f=0;f<4;f++){R(Math.round(ex+d*(2+f*0)),Math.round(ey-2+f*2),Math.round(4+arm*3)*1,1,'#efd2bc');R(Math.round(ex+d*(6+arm*3)),Math.round(ey-2+f*2),1,1,'#1a1010')}};
- if(p.stumps){for(const side of[-1,1]){const sx_=nx+side*7,sy2=top+18;R(sx_-1,sy2,3,6,'#e3a9bd');R(sx_-1,sy2+6,3,2,'#8a0a0a');if(Math.sin(t*9+side)>0)R(sx_,sy2+8+((t*20)%6|0),1,2,'#c01010')}}else{arml(-1);arml(1)}
- /* the head: bun, face that is still smiling while the jaw drops */
- const hx=nx+d*3,hy=top;
- R(hx-6,hy,12,14,'#efd2bc');R(hx-6,hy,12,4,'#3a2418');R(hx-4,hy-5,8,6,'#3a2418');R(hx-3,hy-4,6,1,'#5a3a28');
- R(hx-6,hy,3,14,'#d8b8a4');R(hx+3,hy+8,3,2,'#e8b0a8');
- for(let i=0;i<5;i++){const sw=Math.sin(t*1.7+i)*2;for(let k=0;k<8+i*2;k++)R(hx-6+i*3+Math.round(sw*k/12),hy+1+k,1,1,'#3a2418')}
- R(hx-4+d,hy+5,2,2,'#0a0404');R(hx+1+d,hy+5,2,2,'#0a0404');if(Math.sin(t*5)>.7){R(hx-4+d,hy+5,1,1,'#ff3020');R(hx+1+d,hy+5,1,1,'#ff3020')}
- const jh=Math.round(2+jaw*16);R(hx-4,hy+10,8,jh,'#3a0408');R(hx-4,hy+10,8,1,'#f8f4ec');for(let i=0;i<4;i++){R(hx-4+i*2,hy+10,1,2,'#f8f4ec');R(hx-4+i*2,hy+8+jh,1,2,'#f8f4ec')}
- R(hx-6,hy+8+jh+2,12,3,'#efd2bc');R(hx-5,hy+8,1,jh,'#efd2bc');R(hx+4,hy+8,1,jh,'#efd2bc');
- if(jaw>.4){g.globalAlpha=.7;R(hx-1,hy+10+jh,2,4+Math.sin(t*4)*2,'#8a0a14');g.globalAlpha=1}
- /* blood down the cardigan from the mouth */
- if(p.fed){for(let i=0;i<p.fed*10;i++)R(nx-3+(i*3)%7,top+16+i*2,2,2,'#8a0a14')}
+ g.globalAlpha=.4;R(x-16,y,32,2,'#000');g.globalAlpha=1;
+ /* legs: long, knees bending BACKWARDS, toes too long */
+ const hipY=y-Math.round(H_*.44),kneeY=y-Math.round(H_*.22);
+ for(const [lx,ph] of[[-3,0],[3,1.7]]){const sh=Math.sin(t*1.4+ph)*.8;
+  const hx_=x+lx,kx=x+lx-d*7,ax_=x+lx+d*1+sh;
+  omSeg(hx_,hipY,kx,kneeY,3,ST);omSeg(kx,kneeY,ax_,y-3,2,ST);omSeg(hx_+d,hipY,kx+d,kneeY,1,'#2c2634');
+  omSeg(ax_,y-2,ax_+d*7,y,2,ST);R(ax_+d*7,y-1,1,1,'#3a3040')}
+ /* skirt: a torn wedge */
+ const swy=Math.round(Math.sin(t*1.2)*1);
+ for(let i=0;i<8;i++){const w=10+i;R(x-w/2+swy,hipY-6+i,w,1,i<2?'#2a2430':'#1e1a24')}
+ for(let i=0;i<6;i++)R(x-9+i*3+swy,hipY+2+((i*7)%3),2,2+(i%2),'#1e1a24');
+ /* torso: hunched, the spine curves forward over you */
+ const top=y-H_,shY=top+14+Math.round(br),lean=Math.round(d*9*tall);
+ const sx0=x+swy,sxS=x+lean;
+ for(let yy=hipY-6;yy>=shY;yy--){const q=(hipY-6-yy)/Math.max(1,hipY-6-shY),cx=Math.round(sx0+(sxS-sx0)*q*q),w=Math.round(8+q*7);
+  R(cx-w/2,yy,w,1,CA);R(d>0?cx-w/2:cx+w/2-2,yy,2,1,CAD);R(d>0?cx+w/2-2:cx-w/2,yy,1,1,CAL)}
+ /* tears in the cardigan: dark holes with ribs in them */
+ const mid=Math.round((hipY-6+shY)/2),mx=Math.round(sx0+(sxS-sx0)*.3);
+ R(mx-3,mid-5,6,9,'#120a0e');for(let i=0;i<4;i++)R(mx-3,mid-4+i*2,5,1,'#b8ab98');R(mx+d*3,mid+2,2,3,'#120a0e');
+ /* the hump of the shoulders, pearls */
+ R(sxS-8,shY-1,16,3,CA);R(sxS-8,shY-1,16,1,CAL);
+ for(let i=0;i<6;i++)R(sxS-4+i*1.5+d,shY+2+Math.abs(i-2.5)*.8,1,1,'#e8e2d4');
+ /* neck: too long, forward */
+ const nkX=sxS+d*4,nkY=shY-10;omSeg(sxS+d,shY,nkX,nkY,3,SKD);omSeg(sxS+d*1.5,shY,nkX+d*.5,nkY,1,SK);
+ /* arms: thin, to the knees; reaching = straight out at you */
+ const armL=(side,ph)=>{if(p.stumps){const ax=sxS+side*6;R(ax-1,shY,3,7,CA);R(ax-1,shY+7,3,2,'#7a0a0a');if(Math.sin(t*9+side)>0)R(ax,shY+9+((t*20)%7|0),1,2,'#b00808');return}
+  const ax=sxS+side*6,ay=shY+1,sw=Math.sin(t*1.3+ph)*1.5;
+  const ex=ax+d*(2+arm*12)+sw*.5,ey=ay+Math.round(14-arm*12);
+  const hx2=ax+d*(3+arm*30)+sw,hy2=ay+Math.round(30-arm*28);
+  omSeg(ax,ay,ex,ey,3,side*d<0?CAD:CA);omSeg(ex,ey,hx2,hy2,2,side*d<0?SKD:SK);
+  /* long fingers, curling */
+  for(let f=0;f<4;f++){const fa=(arm>.5?0:1.3)+(f-1.5)*.22+Math.sin(t*2+f)*.06;const L=7+(f===1||f===2?2:0);
+   const fx=hx2+d*Math.cos(fa)*L*(arm>.5?1:.35),fy=hy2+Math.sin(fa)*L;omSeg(hx2,hy2,fx,fy,1,SKL);R(Math.round(fx),Math.round(fy),1,1,'#3a1010')}};
+ armL(-1,0);armL(1,1.6);
+ /* the head: tilted, a face a size too small, smiling */
+ g.save();g.translate(nkX,nkY);g.rotate(d*(.22+tw_)+Math.sin(t*.7)*.05);
+ const hx=-6,hy=-15;
+ /* hair: the bun, strands hanging over the face */
+ const HR='#6a6662',HRD='#3a3836';[[4,-7],[8,-6],[10,-5],[10,-4],[8,-3],[12,-2],[12,-1]].forEach(([w,o])=>R(hx+6-w/2,hy+o,w,1,HR));R(hx+3,hy-6,3,1,'#8a8682');R(hx+7,hy-4,3,1,HRD);
+ R(hx,hy,12,15,SK);R(hx,hy,12,3,HR);R(d>0?hx:hx+9,hy,3,15,SKD);R(d>0?hx+10:hx,hy+3,2,8,SKL);
+ for(let i=0;i<4;i++){const sw=Math.sin(t*1.4+i)*1.5;for(let k=0;k<6+i*3;k++)R(Math.round(hx+1+i*3+sw*k/10),hy+2+k,1,1,HRD)}
+ /* eyes: deep sockets, pinprick pupils, one a pixel low */
+ R(hx+2,hy+5,3,3,'#0a0606');R(hx+7,hy+6,3,3,'#0a0606');
+ const blink=Math.sin(t*5)>.6;R(hx+3+(d>0?1:0),hy+6,1,1,blink?'#ff2a1a':'#f0e8d8');R(hx+8+(d>0?1:0),hy+7,1,1,blink?'#ff2a1a':'#f0e8d8');
+ /* the smile: a thin line, far too wide, corners pulled up into the cheeks; it opens down */
+ const jh=Math.round(jaw*18);
+ R(hx-1,hy+11,14,1,'#2a0608');R(hx-2,hy+9,1,2,'#2a0608');R(hx+13,hy+9,1,2,'#2a0608');
+ if(jh>0){R(hx+1,hy+12,10,jh,'#140204');for(let i=0;i<5;i++){R(hx+1+i*2,hy+12,1,2+(i%2),'#efe6d4');R(hx+1+i*2,hy+10+jh,1,2+((i+1)%2),'#efe6d4')}
+  R(hx,hy+12+jh,12,3,SK);R(hx,hy+12,1,jh,SKD);R(hx+11,hy+12,1,jh,SK);
+  if(jaw>.4){g.globalAlpha=.8;R(hx+5,hy+14+jh,2,3+Math.sin(t*4)*2,'#7a0a12');g.globalAlpha=1}}
+ else R(hx+1,hy+12,10,3,SK);
+ /* lipstick, the tell */
+ R(hx+3,hy+11,6,1,'#a01020');
+ g.restore();
+ /* blood down the front when she's fed */
+ if(p.fed){for(let i=0;i<p.fed*12;i++)R(sxS-3+(i*3)%7+d,shY+2+i*2,2,2,i%3?'#7a0a12':'#a01018')}
  /* burning */
- if(burn>0){for(let i=0;i<Math.round(burn*7);i++){const fx=nx-8+i*3,fy=top+12+((i*13)%(H_-14));for(let k=0;k<8;k++){const q=k/8;R(fx+Math.sin(t*12+i+k)*2,fy-q*10,Math.max(1,3-q*3),2,['#fff0a0','#ffb030','#ff5010','#8a1008'][Math.min(3,(q*4)|0)])}}
-  g.globalAlpha=burn*.4;R(nx-10,top,20,H_,'#1a0804');g.globalAlpha=1}
+ if(burn>0){for(let i=0;i<Math.round(burn*7);i++){const fx=sxS-8+i*3,fy=top+16+((i*13)%(H_-18));for(let k=0;k<8;k++){const q=k/8;R(fx+Math.sin(t*12+i+k)*2,fy-q*10,Math.max(1,3-q*3),2,['#fff0a0','#ffb030','#ff5010','#8a1008'][Math.min(3,(q*4)|0)])}}
+  g.globalAlpha=burn*.4;R(sxS-10,top,20,H_,'#1a0804');g.globalAlpha=1}
  if(p.white>0)g.restore()}
 window.drawOtherMiss=drawOtherMiss;
 /* her movement helpers */
