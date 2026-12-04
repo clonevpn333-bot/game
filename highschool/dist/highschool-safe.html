@@ -33536,7 +33536,7 @@ Object.assign(EXTRA_SPOTS,{hallb:4,upper:4,wing_sci:3,wing_sports:3,wing_arts:3,
 
 const sfx=n=>{try{(SFX[n]||SFX.punch)()}catch(e){}};
 const KILLERS=['coach','voss','kim','shermian'];
-const HALLS=['corridor','hallb','upper','wing_sci','wing_sports','wing_arts'];
+const HALLS=['corridor','upper'];/* the halls with lockers */
 
 /* a dead background kid gets their own id so the walker slot can be reused */
 function claim(id){
@@ -33649,14 +33649,14 @@ async function messWith(id){
  await say(id,pick(['what','…can I help you?','bro why are you standing so close','(taking out one earbud) huh?','I didn’t do anything']),'shock');
  const menu=punishMenu(id);
  const c=await choose(menu.map(o=>({t:o.t,tag:o.k?'🩸':''})).concat([{t:'“Nice shoes.” Leave them alone.'}]),'Some kid.');
- if(c===menu.length){A[id].ex='blush';await say(id,'…thanks?','blush');A[id].extra=1;return 'stay'}
- const o=menu[c];
+ if(c===menu.length){A[id].ex='blush';await say(id,'…thanks?','blush');A[id].extra=1;A[id].talking=0;return 'stay'}
+ const o=menu[c];if(!A[id]||!A.you)return 'stay';
  if(o.k&&await fightsBack(id)){}
  const r=await o.run(id);
  D.f.bgHits=(D.f.bgHits||0)+1;
  if(o.k&&r!=='escaped'){D.f.bgKills=(D.f.bgKills||0)+1;await scatter(id);if(typeof repAdd==='function')repAdd('feared',1,'Some kid');await teacherReacts(true)}
  else if(!o.k){if(D.f.bgHits%3===0&&typeof repAdd==='function')repAdd('feared',1);await teacherReacts(false)}
-if(A[id]&&!A[id].dead&&!o.k)A[id].extra=1;
+if(A[id]&&!A[id].dead&&!o.k){A[id].extra=1;A[id].talking=0}
  return 'stay'}
 
 /* the menu as an interactable: any background kid in roam */
