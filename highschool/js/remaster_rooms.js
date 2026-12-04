@@ -538,7 +538,6 @@ const ENR={
 function enrichPaint(r){
  const sd=r.length*977;
  /* wall grain + ceiling shadow */
- for(let i=0;i<420;i++){const x=hsh(sd+i)*W,y=hsh(sd+i+.5)*110;g.globalAlpha=.06;R(x,y,1,1,hsh(sd+i*3)>.5?'#ffffff':'#000000')}g.globalAlpha=1;
  g.globalAlpha=.22;guGrad(0,14,'#000000','#000000');for(let y=0;y<14;y++){g.globalAlpha=.2*(1-y/14);R(0,y,W,1,'#000')}g.globalAlpha=1;
  /* baseboard shadow + floor depth */
  for(let y=112;y<118;y++){g.globalAlpha=.28*(1-(y-112)/6);R(0,y,W,1,'#000')}

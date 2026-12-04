@@ -126,7 +126,7 @@ function post(){
  g.globalCompositeOperation='soft-light';g.drawImage(TONE,0,0);g.globalCompositeOperation='source-over';
  const ex=autoEx(),dim=ex>1.1;
  setGrade('brightness('+ex.toFixed(2)+') saturate(1.16) contrast(1.06)');
- if(dim)g.globalAlpha=.5;g.drawImage(VG,0,0);g.globalAlpha=1;grain();
+ if(dim)g.globalAlpha=.5;g.drawImage(VG,0,0);g.globalAlpha=1;
  g.restore();
 }
 {const _dl=typeof drawLighting==='function'?drawLighting:null;window.drawLighting=drawLighting=function(){_dl&&_dl();if(!ON())return;try{post()}catch(e){g.restore&&g.restore()}}}
@@ -141,24 +141,10 @@ let prevImg=null,prevKey='',unstable=null;
 function buildDetail(key){
  const im=cv.getContext('2d').getImageData(0,0,W,H),d=im.data,n=W*H;
  let mean=0;for(let i=0;i<d.length;i+=16)mean+=d[i]+d[i+1]+d[i+2];mean/=(d.length/16);
- if(key!==prevKey){prevKey=key;prevImg=null;unstable=new Uint8Array(n)}
- if(prevImg&&Math.abs(prevImg.mean-mean)<mean*.03){const q=prevImg.d;for(let i=0,j=0;j<n;i+=4,j++)if(Math.abs(q[i]-d[i])+Math.abs(q[i+1]-d[i+1])+Math.abs(q[i+2]-d[i+2])>24)unstable[j]=1}
- prevImg={d:d.slice(),mean};
  {let r=0,g2=0,b=0,c=0;for(let i=0;i<d.length;i+=32){r+=d[i];g2+=d[i+1];b+=d[i+2];c++}r/=c;g2/=c;b/=c;const m=Math.max(r,g2,b,1);AMB[key]=[r/m*255|0,g2/m*255|0,b/m*255|0].join(',')}
  LUM[key]=mean;
  if(mean<60){DET[key]=null;return}
- const out=detc.createImageData(W,H),o=out.data,T_=54;
- const df=(a,b)=>Math.abs(d[a]-d[b])+Math.abs(d[a+1]-d[b+1])+Math.abs(d[a+2]-d[b+2]);
- const seed=[...ROOM].reduce((h,c)=>h*31+c.charCodeAt(0)|0,7);
- for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const j=y*W+x;if(unstable[j]||unstable[j-1]||unstable[j+1]||unstable[j-W]||unstable[j+W])continue;
-  const i=j*4,up=df(i,i-W*4)>T_,dn=df(i,i+W*4)>T_,lf=df(i,i-4)>T_,rt=df(i,i+4)>T_,L=(d[i]+d[i+1]+d[i+2])/3;
-  let v=0,a=0;
-  if(up&&!dn){v=255;a=L>200?14:30}else if(dn&&!up){v=0;a=40}
-  else if(lf&&!rt){v=255;a=L>200?10:20}else if(rt&&!lf){v=0;a=26}
-  else if(!up&&!dn&&!lf&&!rt){/* flat: material grain in 2x1 flecks */let h=((x>>1)*374761393+y*668265263+seed)|0;h=(h^(h>>>13))*1274126177|0;h=((h^(h>>>16))>>>0)/4294967296;
-   if(h<.18){v=255;a=9}else if(h>.8){v=0;a=12}}
-  if(a){o[i]=o[i+1]=o[i+2]=v;o[i+3]=a}}
- const c=document.createElement('canvas');c.width=W;c.height=H;const cx_=c.getContext('2d');cx_.putImageData(out,0,0);try{depth(cx_,key)}catch(e){}DET[key]=c;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const cx_=c.getContext('2d');try{depth(cx_,key)}catch(e){}DET[key]=c;
 }
 /* characters take the room's light: a wash of its colour, and a rim of light on the top-left edge */
 const RIM=document.createElement('canvas');const rim=RIM.getContext('2d');
@@ -171,6 +157,7 @@ if(typeof bufferKid==='function'&&typeof abg!=='undefined'){const _bk=bufferKid;
 function detail(){const c=DET[ROOM+':'+(D&&D.period)];if(c)g.drawImage(c,0,0)}
 /* ---------- depth: shadow where wall meets floor, a sheen across shiny floors ---------- */
 function depth(x,key){
+ if(window.RP_ROOMS&&RP_ROOMS.has(ROOM))return;
  const sy=SEAM[key];if(sy==null||DARKROOMS.has(ROOM))return;
  let gr=x.createLinearGradient(0,sy-14,0,sy);gr.addColorStop(0,'rgba(10,8,20,0)');gr.addColorStop(1,'rgba(10,8,20,.22)');x.fillStyle=gr;x.fillRect(0,sy-14,W,14);
  gr=x.createLinearGradient(0,sy,0,sy+10);gr.addColorStop(0,'rgba(10,8,20,.28)');gr.addColorStop(1,'rgba(10,8,20,0)');x.fillStyle=gr;x.fillRect(0,sy,W,10);
