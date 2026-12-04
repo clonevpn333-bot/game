@@ -112,7 +112,7 @@ setInterval(()=>{try{const m=$('menu');if(m&&!m.hidden&&!m.querySelector('.defed
 
 /* ---------------- sprites: a rim of light on the top-left edge ---------------- */
 {const RIM=document.createElement('canvas');RIM.width=ABW;RIM.height=ABH;const rg=RIM.getContext('2d');
- const _bkb=bufferKid;bufferKid=function(k,o){_bkb(k,o);if(!RM())return;
+ const _bkb=bufferKid;bufferKid=function(k,o){_bkb(k,o);if(!RM()||window.CROWD)return;
   rg.globalCompositeOperation='source-over';rg.clearRect(0,0,ABW,ABH);rg.drawImage(AB,0,0);
   rg.globalCompositeOperation='destination-out';rg.drawImage(AB,1,1);
   rg.globalCompositeOperation='source-in';rg.fillStyle='rgba(255,236,210,.55)';rg.fillRect(0,0,ABW,ABH);

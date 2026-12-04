@@ -21445,7 +21445,7 @@ setInterval(()=>{try{const m=$('menu');if(m&&!m.hidden&&!m.querySelector('.defed
 
 /* ---------------- sprites: a rim of light on the top-left edge ---------------- */
 {const RIM=document.createElement('canvas');RIM.width=ABW;RIM.height=ABH;const rg=RIM.getContext('2d');
- const _bkb=bufferKid;bufferKid=function(k,o){_bkb(k,o);if(!RM())return;
+ const _bkb=bufferKid;bufferKid=function(k,o){_bkb(k,o);if(!RM()||window.CROWD)return;
   rg.globalCompositeOperation='source-over';rg.clearRect(0,0,ABW,ABH);rg.drawImage(AB,0,0);
   rg.globalCompositeOperation='destination-out';rg.drawImage(AB,1,1);
   rg.globalCompositeOperation='source-in';rg.fillStyle='rgba(255,236,210,.55)';rg.fillRect(0,0,ABW,ABH);
@@ -33666,7 +33666,7 @@ function reflectable(a){return a&&a.vis&&a.k&&!a.dead&&a.pose!=='lie'&&a.pose!==
 if(HAS_AB){
  {const _da=drawActor;drawActor=function(a){const p=CUR;CUR=a;try{return _da(a)}finally{CUR=p}}}
  {const _bl=blitKid;blitKid=function(dx,dy,al){_bl(dx,dy,al);
-  const a=CUR;if(!a||!shineOf(ROOM)||!ON()||!reflectable(a))return;
+  const a=CUR;if(!a||window.CROWD||!shineOf(ROOM)||!ON()||!reflectable(a))return;
   let r=RFL.get(a);if(!r){const c=document.createElement('canvas');c.width=AB.width;c.height=AB.height;r={c,x:c.getContext('2d')};RFL.set(a,r)}
   const x=r.x;x.globalCompositeOperation='copy';x.drawImage(AB,0,0);x.globalCompositeOperation='destination-in';x.drawImage(FADE,0,0);x.globalCompositeOperation='source-over';
   r.dx=dx;r.dy=dy;r.ax=Math.round(a.x);r.fy=Math.round(a.y);r.T=T}}
@@ -33676,15 +33676,15 @@ function drawReflections(){
  for(const id in A){const a=A[id];if(!reflectable(a))continue;
   const z=a.z||0,w=(a.k.adult?26:20)*(1-Math.min(.5,z/40));
   g.globalAlpha=Math.max(.15,.6-z/60);g.drawImage(SH,Math.round(a.x-w/2),Math.round(a.y-2),Math.round(w),5);g.globalAlpha=1;
-  if(!sh)continue;const r=RFL.get(a);if(!r||T-r.T>.2)continue;
+  if(!sh||window.CROWD)continue;const r=RFL.get(a);if(!r||T-r.T>.2)continue;
   const mx=Math.round(a.x)-r.ax,fy=Math.round(a.y);   /* follow where they are this frame */
   g.save();g.translate(0,2*fy+1);g.scale(1,-1);g.globalAlpha=sh;g.drawImage(r.c,r.dx+mx,r.dy+(fy-r.fy));g.restore();
  }
 }
-{const _du=HOOK.drawUnder;HOOK.drawUnder=(...x)=>{_du&&_du(...x);if(!ON())return;try{scanRoom()}catch(e){}try{detail()}catch(e){}try{drawReflections()}catch(e){}}}
+{const _du=HOOK.drawUnder;HOOK.drawUnder=(...x)=>{let n=0;for(const id in A){const a=A[id];if(a&&a.vis&&a.x>-20&&a.x<340)n++}window.CROWD=n>12;_du&&_du(...x);if(!ON())return;try{scanRoom()}catch(e){}try{detail()}catch(e){}try{drawReflections()}catch(e){}}}
 
 /* ---------- bloom + grade (after the room's lightmap, before the story overlays) ---------- */
-const BL=document.createElement('canvas');BL.width=80;BL.height=45;const bl=BL.getContext('2d');
+const BL=document.createElement('canvas');BL.width=40;BL.height=23;const bl=BL.getContext('2d');
 /* ---------- light shafts: find the windows in the room's own art, pour light out of them ---------- */
 const DARKROOMS=new Set(['boiler','boiler87','boilerfin','closet','basement','underhall','heart']);
 const BEAMS={},SEAM={};
@@ -33751,8 +33751,8 @@ function post(){
  g.save();g.setTransform(1,0,0,1,0,0);
  shafts();
  /* bloom: brights only, at quarter size, refreshed every other frame */
- if((bloomN++&1)===0){bl.clearRect(0,0,80,45);bl.filter='brightness(.62) contrast(2.6) saturate(1.3) blur(1.5px)';bl.drawImage(cv,0,0,80,45);bl.filter='none'}
- g.globalCompositeOperation='lighter';g.globalAlpha=DARKROOMS.has(ROOM)?.5:.34;g.imageSmoothingEnabled=true;g.drawImage(BL,0,0,W,H);g.imageSmoothingEnabled=false;
+ if(bloomN++%3===0){bl.globalCompositeOperation='copy';bl.imageSmoothingEnabled=true;bl.drawImage(cv,0,0,40,23);bl.globalCompositeOperation='multiply';bl.drawImage(BL,0,0);bl.drawImage(BL,0,0);bl.globalCompositeOperation='source-over'}
+ g.globalCompositeOperation='lighter';g.globalAlpha=DARKROOMS.has(ROOM)?.55:.4;g.imageSmoothingEnabled=true;g.drawImage(BL,0,0,W,H);g.imageSmoothingEnabled=false;
  g.globalAlpha=1;
  g.globalCompositeOperation='soft-light';g.drawImage(TONE,0,0);g.globalCompositeOperation='source-over';
  const ex=autoEx(),dim=ex>1.1;
@@ -33778,13 +33778,10 @@ function buildDetail(key){
  const c=document.createElement('canvas');c.width=W;c.height=H;const cx_=c.getContext('2d');try{depth(cx_,key)}catch(e){}DET[key]=c;
 }
 /* characters take the room's light: a wash of its colour, and a rim of light on the top-left edge */
-const RIM=document.createElement('canvas');const rim=RIM.getContext('2d');
 if(typeof bufferKid==='function'&&typeof abg!=='undefined'){const _bk=bufferKid;bufferKid=function(k,o){_bk(k,o);if(!ON())return;try{
- if(RIM.width!==AB.width){RIM.width=AB.width;RIM.height=AB.height}rim.globalCompositeOperation="source-over";rim.clearRect(0,0,RIM.width,RIM.height);const key=ROOM+':'+(D&&D.period),amb=AMB[key];
+ const key=ROOM+':'+(D&&D.period),amb=AMB[key];
  if(amb){abg.globalCompositeOperation='source-atop';abg.fillStyle='rgba('+amb+',.12)';abg.fillRect(0,0,AB.width,AB.height)}
- rim.globalCompositeOperation='source-over';rim.drawImage(AB,0,0);rim.globalCompositeOperation='destination-out';rim.drawImage(AB,1,1);
- rim.globalCompositeOperation='source-in';rim.fillStyle='rgb('+((BEAMS[key]||[]).length?SUN():'255,240,220')+')';rim.fillRect(0,0,RIM.width,RIM.height);
- abg.globalCompositeOperation='source-atop';abg.globalAlpha=DARKROOMS.has(ROOM)?.18:.34;abg.drawImage(RIM,0,0);abg.globalAlpha=1;abg.globalCompositeOperation='source-over'}catch(e){abg.globalAlpha=1;abg.globalCompositeOperation='source-over'}}}
+ abg.globalCompositeOperation='source-over';}catch(e){abg.globalAlpha=1;abg.globalCompositeOperation='source-over'}}}
 function detail(){const c=DET[ROOM+':'+(D&&D.period)];if(c)g.drawImage(c,0,0)}
 /* ---------- depth: shadow where wall meets floor, a sheen across shiny floors ---------- */
 function depth(x,key){
