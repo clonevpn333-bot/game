@@ -37,12 +37,12 @@ function vgChase(id,what){const a=A[id],you=A.you;if(!a||!you)return Promise.res
    if(Math.abs(a.x-you.x)<8){you.moving=false;you.fast=false;return vgEnd(true)}if(a.x<-20||a.x>340||t>9){you.moving=false;you.fast=false;return vgEnd(false)}},
   draw(){vgPanel('CHASE! GET '+(what||'YOUR STUFF').toUpperCase()+' BACK','LEFT / RIGHT TO RUN · CATCH THEM',1-(T-this.t0)/9)}})}
 /* ---------- LOCKPICK ---------- */
-function vgLock(){let ang=0,notch=Math.random()*6.28,hits=0,spd=2.6;
- return vgRun({tick(rdt){ang=(ang+spd*rdt)%(Math.PI*2);if(T-this.t0>12)vgEnd(false)},
-  key(k){if(k!=='E')return;let d=Math.abs(((ang-notch+Math.PI*3)%(Math.PI*2))-Math.PI);if(d<((typeof PERK==="function"&&PERK("lockpro"))||(typeof has==="function"&&D&&has("lockpick"))?.5:.32)){hits++;SFX.click&&SFX.click();shake(.15);notch=Math.random()*6.28;spd*=1.3;if(hits>=3)vgEnd(true)}else{SFX.bad&&SFX.bad();spd*=1.05;hits=Math.max(0,hits-1)}},
-  draw(){vgPanel('LOCKPICK','PRESS E WHEN THE PICK IS IN THE NOTCH · '+hits+'/3',1-(T-this.t0)/12);const cx=W/2,cy=86,r=22;
+function vgLock(){let ang=0,notch=Math.random()*6.28,hits=0,spd=1.9,cool=0;
+ return vgRun({tick(rdt){ang=(ang+spd*rdt)%(Math.PI*2);cool=Math.max(0,cool-rdt);if(T-this.t0>16)vgEnd(false)},
+  key(k){if(k!=='E'||cool>0)return;cool=.25;let d=Math.abs(((ang-notch+Math.PI*3)%(Math.PI*2))-Math.PI);if(d<((typeof PERK==="function"&&PERK("lockpro"))||(typeof has==="function"&&D&&has("lockpick"))?.7:.5)){hits++;SFX.click&&SFX.click();shake(.15);notch=Math.random()*6.28;spd*=1.12;if(hits>=3)vgEnd(true)}else{SFX.bad&&SFX.bad()}},
+  draw(){vgPanel('LOCKPICK','PRESS E WHEN THE PICK IS IN THE GREEN NOTCH · '+hits+'/3',1-(T-this.t0)/16);const cx=W/2,cy=86,r=22;
    for(let i=0;i<48;i++){const a=i/48*6.28;R(cx+Math.cos(a)*r,cy+Math.sin(a)*r,2,2,'#5a4a6e')}
-   for(let i=-2;i<=2;i++){const a=notch+i*.08;R(cx+Math.cos(a)*r-1,cy+Math.sin(a)*r-1,4,4,'#9ad09a')}
+   for(let i=-5;i<=5;i++){const a=notch+i*.09;R(cx+Math.cos(a)*r-1,cy+Math.sin(a)*r-1,4,4,'#9ad09a')}
    for(let i=0;i<r;i+=2)R(cx+Math.cos(ang)*i,cy+Math.sin(ang)*i,2,2,'#ffd27a');R(cx-3,cy-3,6,6,'#2a2a30')}})}
 /* ---------- SIMON ---------- */
 function vgSimon(len,label){const DIRS=['LEFT','RIGHT','UP','DOWN'],seq=Array.from({length:len||4},()=>DIRS[Math.random()*4|0]);let shown=-1,i=0,phase='show',st=T,flash=null;

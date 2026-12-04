@@ -366,7 +366,7 @@ function meter(title,o){
 }
 /* Mash: fill the bar before time runs out. */
 function mash(title,o){
- o=Object.assign({need:22,time:5,decay:2.2,info:'Tap fast / mash Space!'},o||{});
+ o=Object.assign({need:22,time:5,decay:2.2,info:'Tap fast / mash Space!'},o||{});o.need=Math.max(6,Math.round(o.need*.75));o.decay*=.6;o.time*=1.15;
  if(TEST)return Promise.resolve(TEST.mash?TEST.mash(title):Math.random()<.6);
  setSkip(false);
  return new Promise(res=>{
