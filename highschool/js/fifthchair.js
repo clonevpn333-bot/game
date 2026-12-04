@@ -50,6 +50,7 @@ Object.assign(DEATHS,{
 /* folder prop + the empty chair highlight */
 {const _dp=drawProp;drawProp=function(p){const x=Math.round(p.x||0),y=Math.round(p.y||0);
  if(p.t==='folder87'){R(x-6,y-4,12,8,'#2a2a33');R(x-5,y-3,10,6,'#e8e0c8');R(x-5,y-3,10,1,'#c02020');return}
+ if(p.t==='fcslide'){R(110,34,100,44,'#f4f0e4');pxc('GOOD MORNING',160,40,'#2a2a5a');pxc('HIGHGATE',160,50,'#2456c8');pxc('IT IS MONDAY',160,64,'#c86a20');return}
  if(p.t==='chairglow'){g.globalAlpha=.25+Math.sin(T*3)*.15;R(x-7,y-20,14,22,'#ff8a40');g.globalAlpha=1;return}
  if(p.t==='photo87'){R(x-14,y-11,28,22,'#d8c8a0');R(x-12,y-9,24,16,'#5a6a5a');for(let i=0;i<5;i++)R(x-10+i*5,y-6,3,8,i===4?'#2456c8':'#e8e0d0');R(x+10,y-8,3,2,'#4a2f1a');return}
  return _dp(p)}}
@@ -425,7 +426,7 @@ async function fcMonday(){
  if(okF('adam'))hall.adam=[160,1,{y:118,hold:'cupcake'}];if(K.sherman&&!D.dead.sherman)hall.sherman=[134,1,{y:118,hold:'mug',ex:'happy'}];
  if(okF('coach'))hall.coach=[210,-1,{y:118,ex:'happy'}];if(okF('voss'))hall.voss=[232,-1,{y:118,ex:'happy'}];if(okF('kim'))hall.kim=[112,1,{y:118,ex:'happy'}];if(okF('insp2'))hall.insp2=[186,-1,{y:118,hold:'paper'}];
  FC.team.forEach((n,i)=>hall[n]=[100+i*18,1,{y:150+(i%2)*6}]);
- sc5('hall',hall,true);crowd={n:14,cheer:true,phones:false,front:0,gap:[120,200]};cue('dawn',true);
+ sc5('hall',hall,true);crowd={n:14,cheer:true,phones:false,front:0,gap:[120,200]};prop({t:'fcslide',x:160,y:20,layer:-200});cue('dawn',true);
  await N('Monday assembly. Fourteen hundred kids. Nobody is crying. Nobody is filming anything they’ll need for evidence.');
  if(A.adam){FCPAY('adam');await say('adam','(at the lectern, a cupcake in one hand, a lanyard that says HEAD on it) Good morning, Highgate! I don’t know why, but I woke up this morning and I felt… eleven! In a GOOD way!','happy');
   await N('He keeps rubbing his glasses. When he looks at Aidan he stops halfway through a word, and smiles, and doesn’t know why.')}
