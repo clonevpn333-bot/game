@@ -103,6 +103,12 @@ function shafts(){
 }
 /* soft vignette, baked once */
 const VG=(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),gr=x.createRadialGradient(W/2,H*.48,H*.42,W/2,H*.5,W*.62);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(6,4,14,.3)');x.fillStyle=gr;x.fillRect(0,0,W,H);return c})();
+/* auto-exposure: measure the lit frame, ease toward a comfortable level (eyes adjusting) */
+const AE=document.createElement('canvas');AE.width=16;AE.height=9;const ae=AE.getContext('2d',{willReadFrequently:true});let aeN=0,aeEx=1.05,aeT=1.05;
+function autoEx(){
+ if(aeN++%15===0){try{ae.drawImage(cv,0,0,16,9);const d=ae.getImageData(0,0,16,9).data;let m=0;for(let i=0;i<d.length;i+=4)m+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;m/=144;
+  aeT=DARKROOMS.has(ROOM)?1.05:Math.max(1.0,Math.min(1.3,112/Math.max(40,m)))}catch(e){}}
+ aeEx+=(aeT-aeEx)*.06;return aeEx}
 function post(){
  if(!HAS_FILTER)return;
  g.save();g.setTransform(1,0,0,1,0,0);
@@ -113,8 +119,8 @@ function post(){
  g.globalCompositeOperation='lighter';g.globalAlpha=DARKROOMS.has(ROOM)?.5:.34;g.imageSmoothingEnabled=true;g.drawImage(B2,0,0,W,H);g.imageSmoothingEnabled=false;
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
  /* grade: richer, a touch of contrast */
- const lm=LUM[ROOM+':'+(D&&D.period)],dim=lm!=null&&lm<110&&!DARKROOMS.has(ROOM);
- cp.clearRect(0,0,W,H);cp.filter='brightness('+(dim?1.2:1.05)+') saturate(1.16) contrast(1.06)';cp.drawImage(cv,0,0);cp.filter='none';g.drawImage(CP,0,0);
+ const ex=autoEx(),dim=ex>1.1;
+ cp.clearRect(0,0,W,H);cp.filter='brightness('+ex.toFixed(2)+') saturate(1.16) contrast(1.06)';cp.drawImage(cv,0,0);cp.filter='none';g.drawImage(CP,0,0);
  /* split tone: warm from above, cool in the low shadows */
  const gt=g.createLinearGradient(0,0,0,H);gt.addColorStop(0,'rgba(255,196,130,.07)');gt.addColorStop(.55,'rgba(255,255,255,0)');gt.addColorStop(1,'rgba(40,60,120,.09)');
  g.globalCompositeOperation='soft-light';g.fillStyle=gt;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';
