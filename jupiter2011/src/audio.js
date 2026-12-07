@@ -1,0 +1,259 @@
+// Procedural WebAudio: every sound in the game is synthesized here.
+import { G, clamp, rand, THREE } from './core.js';
+
+let ctx = null, master, sfx, music, amb, noiseBuf, comp;
+const tmp = new THREE.Vector3();
+
+function env(g, t, a, peak, d, end = 0.0001) {
+  g.gain.cancelScheduledValues(t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
+  g.gain.exponentialRampToValueAtTime(end, t + a + d);
+}
+function out(vol, pan, bus) {
+  const g = ctx.createGain(); g.gain.value = vol;
+  if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); p.connect(bus || sfx); }
+  else g.connect(bus || sfx);
+  return g;
+}
+function noise(t, dur, dest, rate = 1) {
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = rate; s.loop = true;
+  s.connect(dest); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05); return s;
+}
+function osc(type, f, t, dur, dest) {
+  const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+  o.connect(dest); o.start(t); o.stop(t + dur + 0.05); return o;
+}
+function filt(type, f, q = 1) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+
+const S = {
+  rifle(t, o) {
+    const g = ctx.createGain(); env(g, t, 0.002, 1, 0.14); g.connect(o);
+    const bp = filt('bandpass', 1400, 0.6); bp.connect(g); noise(t, 0.2, bp, 1.2);
+    const g2 = ctx.createGain(); env(g2, t, 0.002, 0.9, 0.12); g2.connect(o);
+    const os = osc('sine', 160, t, 0.15, g2); os.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    const g3 = ctx.createGain(); env(g3, t, 0.001, 0.4, 0.03); g3.connect(o);
+    const hp = filt('highpass', 4000); hp.connect(g3); noise(t, 0.05, hp);
+  },
+  shotgun(t, o) {
+    const g = ctx.createGain(); env(g, t, 0.002, 1.2, 0.38); g.connect(o);
+    const lp = filt('lowpass', 2600); lp.connect(g); noise(t, 0.45, lp, 0.8);
+    const g2 = ctx.createGain(); env(g2, t, 0.002, 1.2, 0.3); g2.connect(o);
+    const os = osc('sine', 110, t, 0.35, g2); os.frequency.exponentialRampToValueAtTime(30, t + 0.3);
+    S.pump(t + 0.32, o, 0.5);
+  },
+  pump(t, o, v = 1) {
+    for (const [dt, f] of [[0, 1800], [0.14, 1200]]) {
+      const g = ctx.createGain(); env(g, t + dt, 0.001, 0.35 * v, 0.05); g.connect(o);
+      const bp = filt('bandpass', f, 3); bp.connect(g); noise(t + dt, 0.08, bp);
+    }
+  },
+  click(t, o) { const g = ctx.createGain(); env(g, t, 0.001, 0.3, 0.03); g.connect(o); osc('square', 2200, t, 0.04, g); },
+  magout(t, o) { const g = ctx.createGain(); env(g, t, 0.001, 0.4, 0.08); g.connect(o); const bp = filt('bandpass', 2600, 4); bp.connect(g); noise(t, 0.1, bp); },
+  magin(t, o) {
+    const g = ctx.createGain(); env(g, t, 0.001, 0.6, 0.1); g.connect(o); const bp = filt('bandpass', 900, 3); bp.connect(g); noise(t, 0.12, bp);
+    const g2 = ctx.createGain(); env(g2, t + 0.05, 0.001, 0.3, 0.04); g2.connect(o); osc('square', 1600, t + 0.05, 0.05, g2);
+  },
+  bolt(t, o) { S.pump(t, o, 0.9); },
+  jingle(t, o, n = 6) {
+    for (let i = 0; i < n; i++) {
+      const tt = t + Math.random() * 0.28;
+      const f = rand(2300, 5600);
+      const g = ctx.createGain(); env(g, tt, 0.002, rand(0.05, 0.16), rand(0.12, 0.4)); g.connect(o);
+      osc('sine', f, tt, 0.45, g); osc('sine', f * 2.76, tt, 0.2, g);
+    }
+  },
+  keydie(t, o) {
+    const f0 = rand(420, 700);
+    for (const [m, v, d] of [[1, 0.35, 0.9], [2.41, 0.22, 0.6], [3.93, 0.15, 0.45], [5.4, 0.1, 0.3]]) {
+      const g = ctx.createGain(); env(g, t, 0.002, v, d); g.connect(o); osc('sine', f0 * m, t, d + 0.1, g);
+    }
+    const g = ctx.createGain(); env(g, t, 0.001, 0.5, 0.18); g.connect(o); const hp = filt('highpass', 2500); hp.connect(g); noise(t, 0.2, hp);
+    S.jingle(t + 0.05, o, 8);
+  },
+  whoosh(t, o) {
+    const g = ctx.createGain(); env(g, t, 0.08, 0.35, 0.25); g.connect(o);
+    const bp = filt('bandpass', 400, 2); bp.frequency.exponentialRampToValueAtTime(2200, t + 0.3); bp.connect(g); noise(t, 0.4, bp);
+  },
+  hit(t, o) { const g = ctx.createGain(); env(g, t, 0.001, 0.22, 0.05); g.connect(o); osc('triangle', 2600, t, 0.06, g); },
+  crit(t, o) { const g = ctx.createGain(); env(g, t, 0.001, 0.25, 0.09); g.connect(o); osc('triangle', 3400, t, 0.1, g); osc('sine', 5100, t, 0.08, g); },
+  ping(t, o) { const g = ctx.createGain(); env(g, t, 0.001, 0.18, 0.12); g.connect(o); const b = filt('bandpass', 3000, 6); b.connect(g); noise(t, 0.1, b); },
+  hurt(t, o) {
+    const g = ctx.createGain(); env(g, t, 0.003, 0.9, 0.25); g.connect(o); const lp = filt('lowpass', 500); lp.connect(g); noise(t, 0.3, lp);
+    const g2 = ctx.createGain(); env(g2, t, 0.003, 0.6, 0.2); g2.connect(o); const os = osc('sine', 120, t, 0.25, g2); os.frequency.exponentialRampToValueAtTime(50, t + 0.2);
+  },
+  step(t, o, kind = 'metal') {
+    const g = ctx.createGain(); env(g, t, 0.002, kind === 'ice' ? 0.16 : 0.2, kind === 'ice' ? 0.12 : 0.07); g.connect(o);
+    const f = kind === 'ice' ? filt('highpass', 2200) : filt('bandpass', rand(700, 1000), 2.5); f.connect(g); noise(t, 0.14, f, kind === 'ice' ? 0.7 : 1);
+    if (kind !== 'ice') { const g2 = ctx.createGain(); env(g2, t, 0.002, 0.15, 0.05); g2.connect(o); const lp = filt('lowpass', 220); lp.connect(g2); noise(t, 0.08, lp); }
+  },
+  door(t, o) {
+    const g = ctx.createGain(); env(g, t, 0.05, 0.3, 0.4); g.connect(o); const bp = filt('bandpass', 600, 1); bp.frequency.exponentialRampToValueAtTime(250, t + 0.45); bp.connect(g); noise(t, 0.5, bp);
+    const g2 = ctx.createGain(); env(g2, t + 0.42, 0.002, 0.35, 0.12); g2.connect(o); const lp = filt('lowpass', 300); lp.connect(g2); noise(t + 0.42, 0.15, lp);
+  },
+  pickup(t, o) {
+    [660, 880, 1320].forEach((f, i) => { const g = ctx.createGain(); env(g, t + i * 0.06, 0.003, 0.2, 0.15); g.connect(o); osc('triangle', f, t + i * 0.06, 0.2, g); });
+  },
+  radio(t, o) {
+    const g = ctx.createGain(); env(g, t, 0.001, 0.1, 0.07); g.connect(o); osc('sine', 1300, t, 0.08, g);
+    const g2 = ctx.createGain(); env(g2, t, 0.005, 0.12, 0.18); g2.connect(o); const bp = filt('bandpass', 2000, 0.8); bp.connect(g2); noise(t, 0.22, bp);
+  },
+  beep(t, o) { const g = ctx.createGain(); env(g, t, 0.002, 0.15, 0.1); g.connect(o); osc('square', 880, t, 0.12, g); },
+  ui(t, o) { const g = ctx.createGain(); env(g, t, 0.001, 0.12, 0.06); g.connect(o); osc('triangle', 1200, t, 0.07, g); },
+  boom(t, o, big = 1) {
+    const g = ctx.createGain(); env(g, t, 0.005, 1.4 * big, 1.6 * big); g.connect(o);
+    const lp = filt('lowpass', 900); lp.frequency.exponentialRampToValueAtTime(80, t + 1.5); lp.connect(g); noise(t, 2.2 * big, lp, 0.6);
+    const g2 = ctx.createGain(); env(g2, t, 0.005, 1.2 * big, 1.1 * big); g2.connect(o); const os = osc('sine', 70, t, 1.3 * big, g2); os.frequency.exponentialRampToValueAtTime(25, t + 1.2);
+  },
+  bolt_fire(t, o) {
+    const g = ctx.createGain(); env(g, t, 0.002, 0.25, 0.2); g.connect(o);
+    const os = osc('sawtooth', 900, t, 0.22, g); os.frequency.exponentialRampToValueAtTime(300, t + 0.2);
+    S.jingle(t, o, 3);
+  },
+  roar(t, o) {
+    // the Master Key's metallic bellow
+    for (let i = 0; i < 5; i++) {
+      const g = ctx.createGain(); env(g, t + i * 0.03, 0.15, 0.25, 1.6); g.connect(o);
+      const os = osc('sawtooth', 70 + i * 23, t, 1.9, g); os.frequency.exponentialRampToValueAtTime(40 + i * 11, t + 1.8);
+      const lp = filt('lowpass', 900); os.disconnect(); os.connect(lp); lp.connect(g);
+    }
+    S.jingle(t, o, 18);
+    S.jingle(t + 0.4, o, 14);
+  },
+  heartbeat(t, o) {
+    for (const dt of [0, 0.22]) { const g = ctx.createGain(); env(g, t + dt, 0.005, 0.5, 0.15); g.connect(o); const os = osc('sine', 55, t + dt, 0.2, g); os.frequency.exponentialRampToValueAtTime(35, t + dt + 0.15); }
+  },
+  glitch(t, o) {
+    for (let i = 0; i < 6; i++) { const g = ctx.createGain(); env(g, t + i * 0.04, 0.001, 0.18, 0.03); g.connect(o); osc('square', rand(200, 3000), t + i * 0.04, 0.04, g); }
+  },
+};
+
+// ---- loops ----
+const loops = {};
+function startLoop(name) {
+  if (!ctx || loops[name]) return;
+  const t = ctx.currentTime;
+  const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(amb);
+  const nodes = [];
+  if (name === 'hum') {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const lp = filt('lowpass', 180); s.connect(lp); lp.connect(g); s.start(); nodes.push(s);
+    for (const [f, v] of [[55, 0.35], [110, 0.12], [165.5, 0.05]]) { const o = ctx.createOscillator(); o.frequency.value = f; const og = ctx.createGain(); og.gain.value = v; o.connect(og); og.connect(g); o.start(); nodes.push(o); }
+    g.gain.setTargetAtTime(0.18, t, 1);
+  } else if (name === 'wind') {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const bp = filt('bandpass', 350, 0.7); s.connect(bp); bp.connect(g); s.start(); nodes.push(s);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13; const lg = ctx.createGain(); lg.gain.value = 180; lfo.connect(lg); lg.connect(bp.frequency); lfo.start(); nodes.push(lfo);
+    const o = ctx.createOscillator(); o.frequency.value = 41; const og = ctx.createGain(); og.gain.value = 0.25; o.connect(og); og.connect(g); o.start(); nodes.push(o);
+    g.gain.setTargetAtTime(0.3, t, 1.5);
+  } else if (name === 'alarm') {
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; const lp = filt('lowpass', 1500); o.connect(lp); lp.connect(g); o.start(); nodes.push(o);
+    for (let i = 0; i < 400; i++) o.frequency.setValueAtTime(i % 2 ? 620 : 830, t + i * 0.45);
+    g.gain.setTargetAtTime(0.05, t, 0.1);
+  } else if (name === 'rumble') {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = 0.5; const lp = filt('lowpass', 160); s.connect(lp); lp.connect(g); s.start(); nodes.push(s);
+    const s2 = ctx.createBufferSource(); s2.buffer = noiseBuf; s2.loop = true; const bp = filt('bandpass', 700, 0.5); const g2 = ctx.createGain(); g2.gain.value = 0.25; s2.connect(bp); bp.connect(g2); g2.connect(g); s2.start(); nodes.push(s2);
+    g.gain.setTargetAtTime(1.0, t, 1.2);
+  }
+  loops[name] = { g, nodes };
+}
+function stopLoop(name, fade = 0.6) {
+  const l = loops[name]; if (!l) return;
+  delete loops[name];
+  const t = ctx.currentTime;
+  l.g.gain.setTargetAtTime(0.0001, t, fade / 3);
+  setTimeout(() => { l.nodes.forEach((n) => { try { n.stop(); } catch (e) { } }); l.g.disconnect(); }, fade * 1000 + 300);
+}
+
+// ---- adaptive music ----
+const M = { on: false, intensity: 0, target: 0, nextT: 0, step: 0, bpm: 100, chordIdx: 0, pads: [], padGain: null, style: 'ambient' };
+const CHORDS = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]]; // Am F Dm E
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function musicStart() {
+  if (M.on) return; M.on = true;
+  M.padGain = ctx.createGain(); M.padGain.gain.value = 0.0001; M.padLp = filt('lowpass', 900, 0.5);
+  M.padLp.connect(M.padGain); M.padGain.connect(music);
+  for (let i = 0; i < 6; i++) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = (i % 2 ? 7 : -7); o.connect(M.padLp); o.start(); M.pads.push(o); }
+  setChord(0, ctx.currentTime);
+  M.padGain.gain.setTargetAtTime(0.05, ctx.currentTime, 2);
+  M.nextT = ctx.currentTime + 0.1;
+}
+function setChord(i, t) {
+  const ch = CHORDS[i % CHORDS.length];
+  M.pads.forEach((o, k) => o.frequency.setTargetAtTime(mtof(ch[k % 3] - (k >= 3 ? 12 : 0)), t, 0.4));
+}
+function musicTick() {
+  if (!M.on) return;
+  M.intensity += (M.target - M.intensity) * 0.02;
+  const I = M.intensity;
+  M.padLp.frequency.setTargetAtTime(500 + I * 1600, ctx.currentTime, 0.5);
+  const spb = 60 / M.bpm / 4; // 16ths
+  while (M.nextT < ctx.currentTime + 0.15) {
+    const t = M.nextT, s = M.step % 64;
+    if (s % 16 === 0) { M.chordIdx = Math.floor(M.step / 16) % 4; setChord(M.chordIdx, t); }
+    const root = CHORDS[M.chordIdx][0] - 24;
+    if (I > 0.25 && s % 2 === 0) { // bass
+      const g = ctx.createGain(); env(g, t, 0.005, 0.22 * I, spb * 1.6); g.connect(music);
+      const lp = filt('lowpass', 300 + I * 500, 4); lp.connect(g);
+      osc('sawtooth', mtof(root + (s % 8 === 6 ? 7 : 0)), t, spb * 2, lp);
+    }
+    if (I > 0.45 && s % 4 === 0) { // kick
+      const g = ctx.createGain(); env(g, t, 0.002, 0.7 * I, 0.25); g.connect(music);
+      const o = osc('sine', 120, t, 0.3, g); o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+    }
+    if (I > 0.6 && s % 8 === 4) { // snare-ish clank
+      const g = ctx.createGain(); env(g, t, 0.002, 0.25 * I, 0.16); g.connect(music);
+      const bp = filt('bandpass', 1800, 1); bp.connect(g); noise(t, 0.2, bp);
+    }
+    if (I > 0.7 && s % 2 === 1) { // hats
+      const g = ctx.createGain(); env(g, t, 0.001, 0.05 * I, 0.04); g.connect(music);
+      const hp = filt('highpass', 7000); hp.connect(g); noise(t, 0.05, hp);
+    }
+    if (I < 0.5 && s % 8 === 0 && Math.random() < 0.6) { // sparse bell arpeggio (eerie, like distant keys)
+      const n = CHORDS[M.chordIdx][Math.floor(Math.random() * 3)] + 12;
+      const g = ctx.createGain(); env(g, t, 0.003, 0.05, 1.4); g.connect(music);
+      osc('sine', mtof(n), t, 1.5, g); osc('sine', mtof(n) * 2.76, t, 0.5, g);
+    }
+    M.nextT += spb; M.step++;
+  }
+}
+
+export const A = {
+  get ready() { return !!ctx; },
+  init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    master = ctx.createGain(); master.gain.value = G.settings.vol;
+    master.connect(comp); comp.connect(ctx.destination);
+    sfx = ctx.createGain(); sfx.connect(master);
+    amb = ctx.createGain(); amb.connect(master);
+    music = ctx.createGain(); music.gain.value = G.settings.music; music.connect(master);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  },
+  setVolume(v) { if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
+  setMusicVolume(v) { if (music) music.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
+  play(name, vol = 1, pan = 0, delay = 0, arg) {
+    if (!ctx || !S[name]) return;
+    S[name](ctx.currentTime + delay, out(vol, pan), arg);
+  },
+  // positional: attenuate + pan relative to the listener camera
+  at(name, pos, vol = 1, arg) {
+    if (!ctx || !G.camera) return;
+    const cam = G.camera;
+    tmp.copy(pos).sub(cam.position);
+    const d = tmp.length();
+    const v = vol / (1 + d * d * 0.012);
+    if (v < 0.01) return;
+    tmp.normalize();
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+    this.play(name, v, tmp.dot(right) * 0.8, 0, arg);
+  },
+  loop(name, on) { if (!ctx) return; on ? startLoop(name) : stopLoop(name); },
+  stopAllLoops() { Object.keys(loops).forEach((k) => stopLoop(k, 0.3)); },
+  music(on) { if (!ctx) return; if (on) musicStart(); },
+  musicIntensity(v) { M.target = v; },
+  musicBpm(b) { M.bpm = b; },
+  update() { if (ctx) musicTick(); },
+};

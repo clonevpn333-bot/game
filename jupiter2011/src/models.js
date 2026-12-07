@@ -1,0 +1,759 @@
+import { THREE, rand, damp, clamp } from './core.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as TX from './textures.js';
+
+const PI = Math.PI;
+const V3 = THREE.Vector3;
+const std = (color, roughness = 0.7, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+
+export const MAT = {
+  suit: std(0xe8e6e0, 0.86),
+  suitDark: std(0x6f747b, 0.6, 0.3),
+  joint: std(0x9aa0a6, 0.5, 0.6),
+  glove: std(0xf2f0ea, 0.8),
+  boot: std(0xcfcdc7, 0.7),
+  metal: std(0xa7adb3, 0.35, 0.85),
+  darkMetal: std(0x2e3238, 0.45, 0.7),
+  black: std(0x111214, 0.6),
+  mouth: std(0x4a1f1a, 0.8),
+  eyeWhite: std(0xf4efe6, 0.3),
+  pupil: std(0x1b130e, 0.3),
+  gunDark: std(0x24272c, 0.45, 0.6),
+  gunMid: std(0x3b4048, 0.5, 0.5),
+  gunPoly: std(0x2a2d31, 0.8, 0.1),
+  orange: std(0xff6a1a, 0.5, 0.1),
+  redDot: new THREE.MeshBasicMaterial({ color: 0xff2020 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x9fc4ff, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.22, depthWrite: false }),
+  visor: new THREE.MeshStandardMaterial({ color: 0xd9a54a, roughness: 0.08, metalness: 1, transparent: true, opacity: 0.6 }),
+  white: std(0xf1f1ee, 0.55),
+  etOrange: std(0xb8622a, 0.85),
+  rust: std(0x8a3a22, 0.7, 0.3),
+  concrete: std(0x6a6a68, 0.95),
+  ice: new THREE.MeshStandardMaterial({ color: 0xb9d6e6, roughness: 0.3, metalness: 0.05, flatShading: true }),
+  iceDark: new THREE.MeshStandardMaterial({ color: 0x6f93ab, roughness: 0.25, metalness: 0.1, flatShading: true }),
+  foil: std(0xc99a3a, 0.45, 1),
+};
+export const HAIR = { black: 0x15110f, brown: 0x4b2e1c, blonde: 0xd6b25e, ginger: 0xa9582a, grey: 0x5b5f66 };
+export const SKIN = { light: 0xf0c4a2, fair: 0xf3cfb3, tan: 0xd39a70, brown: 0x9a6440, dark: 0x5c3a25 };
+
+function mk(geo, mat, x = 0, y = 0, z = 0, parent, o = {}) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  if (o.rx || o.ry || o.rz) m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0);
+  if (o.sx || o.sy || o.sz) m.scale.set(o.sx || 1, o.sy || 1, o.sz || 1);
+  m.castShadow = o.shadow !== false; m.receiveShadow = true;
+  if (parent) parent.add(m);
+  return m;
+}
+const Sph = (r, w = 16, h = 12) => new THREE.SphereGeometry(r, w, h);
+const Cap = (r, l, c = 6, s = 12) => new THREE.CapsuleGeometry(r, l, c, s);
+const Box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+const Cyl = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
+const Tor = (r, t, a = 8, b = 20, arc = PI * 2) => new THREE.TorusGeometry(r, t, a, b, arc);
+function xf(geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(sx, sy, sz));
+  return geo.applyMatrix4(m);
+}
+function limb(p0, p1, r, mat, parent) {
+  const d = new V3().subVectors(p1, p0), len = d.length();
+  const m = mk(Cap(r, Math.max(0.01, len - r * 2), 4, 10), mat, 0, 0, 0, parent);
+  m.position.copy(p0).add(p1).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
+  return m;
+}
+
+// =====================================================================
+// ASTRONAUT – fully rigged procedural crew member
+// =====================================================================
+export function makeAstronaut(o = {}) {
+  const bulk = o.bulk || 1, belly = !!o.belly;
+  const root = new THREE.Group();
+  const rig = new THREE.Group(); rig.scale.setScalar(o.height || 1); root.add(rig);
+  const hips = new THREE.Group(); hips.position.y = 0.98; rig.add(hips);
+  const torso = new THREE.Group(); hips.add(torso);
+  const skinM = std(o.skin || SKIN.light, 0.6);
+  const hairM = std(o.hairColor || HAIR.brown, 0.85);
+  const pupilM = MAT.pupil.clone();
+  const S = MAT.suit;
+
+  mk(Sph(0.2), S, 0, 0.02, 0, hips, { sx: bulk * 1.05, sy: 0.7, sz: 0.85 });
+  const front = 0.205 * (belly ? 1.18 : 1);
+  mk(Cap(0.25, 0.34, 8, 16), S, 0, 0.36, 0, torso, { sx: bulk, sz: 0.82 * (belly ? 1.18 : 1) });
+  if (belly) mk(Sph(0.25), S, 0, 0.22, 0.05, torso, { sx: bulk * 0.95, sy: 0.85, sz: 0.95 });
+  mk(Tor(0.15, 0.045, 8, 20), MAT.joint, 0, 0.7, 0, torso, { rx: PI / 2 });
+  // chest control unit
+  mk(Box(0.26, 0.15, 0.07), MAT.suitDark, 0, 0.42, front, torso);
+  [[0xff3b2f, -0.07], [0x3b8bff, 0], [0xffd23b, 0.07]].forEach(([c, x]) => mk(Box(0.035, 0.035, 0.02), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.6 }), x, 0.44, front + 0.04, torso, { shadow: false }));
+  // mission patch + name tape
+  const patch = mk(new THREE.CircleGeometry(0.055, 24), new THREE.MeshStandardMaterial({ map: TX.patchTex(), roughness: 0.7 }), 0.12 * bulk, 0.55, front - 0.012, torso, { shadow: false });
+  patch.rotation.y = 0.25;
+  mk(Box(0.12, 0.03, 0.01), MAT.suitDark, -0.12 * bulk, 0.56, front - 0.01, torso, { ry: -0.25, shadow: false });
+  // hoses
+  mk(Tor(0.09, 0.016, 6, 12, PI), MAT.joint, -0.12, 0.3, front + 0.01, torso, { rz: PI / 2 });
+  // backpack PLSS
+  mk(Box(0.44, 0.56, 0.2), S, 0, 0.38, -0.27, torso);
+  mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, 0.15, 0.38, -0.39, torso);
+  mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, -0.15, 0.38, -0.39, torso);
+
+  // head
+  const head = new THREE.Group(); head.position.y = 0.74; torso.add(head);
+  mk(Cyl(0.06, 0.065, 0.12, 10), skinM, 0, 0.03, 0, head);
+  mk(Sph(0.125, 24, 16), skinM, 0, 0.14, 0, head, { sx: 0.92, sy: 1.08, sz: 1 });
+  const eyes = new THREE.Group(); eyes.position.set(0, 0.16, 0); head.add(eyes);
+  for (const s of [-1, 1]) {
+    mk(Sph(0.02, 10, 8), MAT.eyeWhite, s * 0.042, 0, 0.103, eyes, { shadow: false });
+    mk(Sph(0.011, 8, 6), pupilM, s * 0.042, 0, 0.12, eyes, { shadow: false });
+    mk(Box(0.045, 0.01, 0.012), hairM, s * 0.045, 0.036, 0.112, head, { rz: s * -0.08, shadow: false }).position.y = 0.196;
+    mk(Sph(0.025, 8, 8), skinM, s * 0.118, 0.14, 0, head, { sx: 0.5, sz: 0.8 });
+  }
+  mk(Sph(0.022, 10, 8), skinM, 0, 0.125, 0.125, head, { sy: 1.2 });
+  const mouth = mk(Box(0.055, 0.01, 0.012), MAT.mouth, 0, 0.078, 0.112, head, { shadow: false });
+
+  // hair styles
+  const h = o.hair || 'short';
+  const cap = (r, th, col = hairM) => mk(new THREE.SphereGeometry(r, 24, 12, 0, PI * 2, 0, th), col, 0, 0.15, -0.005, head, { sx: 0.95, sz: 1.02 });
+  if (h === 'short') { cap(0.133, PI * 0.42); }
+  else if (h === 'curly' || h === 'curlyRed') {
+    cap(0.13, PI * 0.45);
+    for (let i = 0; i < 46; i++) {
+      const th = Math.acos(rand(0.05, 1)), ph = rand(0, PI * 2);
+      if (Math.cos(ph) > 0.85 && th > 1.1) continue;
+      const r = 0.135;
+      mk(Sph(rand(0.03, 0.045), 8, 6), hairM, Math.sin(th) * Math.cos(ph) * r * 0.95, 0.15 + Math.cos(th) * r * (h === 'curly' ? 1.18 : 1.05), Math.sin(th) * Math.sin(ph) * r - 0.005, head, { shadow: false });
+    }
+  } else if (h === 'shaggy') {
+    cap(0.137, PI * 0.5);
+    for (let i = 0; i < 14; i++) {
+      const a = -PI * 0.35 + (i / 13) * PI * 0.7;
+      mk(Sph(0.04, 8, 6), hairM, Math.sin(a) * 0.12, 0.21 - Math.abs(Math.sin(a)) * 0.08, Math.cos(a) * 0.1, head, { sy: 1.6, shadow: false });
+    }
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) mk(Sph(0.045, 8, 6), hairM, s * 0.12, 0.12 - i * 0.025, -0.04 - i * 0.02, head, { sy: 1.8, shadow: false });
+  } else if (h === 'beanie') {
+    mk(new THREE.SphereGeometry(0.145, 24, 12, 0, PI * 2, 0, PI * 0.46), std(0x5d6168, 0.95), 0, 0.16, -0.01, head, { sy: 1.15 });
+    mk(Tor(0.135, 0.022, 8, 24), std(0x4d5158, 0.95), 0, 0.185, -0.01, head, { rx: PI / 2 - 0.12 });
+    cap(0.13, PI * 0.55);
+  }
+  if (o.beard) {
+    mk(new THREE.SphereGeometry(0.13, 20, 12, 0, PI * 2, PI * 0.45, PI * 0.55), hairM, 0, 0.13, 0.012, head, { sx: 0.98, sy: 1.15, sz: 1.05 });
+    mk(Cap(0.018, 0.05, 4, 8), hairM, 0, 0.09, 0.118, head, { rz: PI / 2, shadow: false });
+    for (const s of [-1, 1]) mk(Box(0.03, 0.08, 0.1), hairM, s * 0.1, 0.12, 0.04, head, { shadow: false });
+  }
+  if (o.glasses) {
+    const gm = MAT.black;
+    for (const s of [-1, 1]) mk(Tor(0.026, 0.004, 6, 18), gm, s * 0.044, 0.16, 0.13, head, { shadow: false });
+    mk(Box(0.025, 0.006, 0.006), gm, 0, 0.165, 0.132, head, { shadow: false });
+    for (const s of [-1, 1]) mk(Box(0.005, 0.006, 0.12), gm, s * 0.115, 0.165, 0.07, head, { shadow: false });
+  }
+
+  // helmet (Europa)
+  const helmet = new THREE.Group(); helmet.position.y = 0.12; head.add(helmet);
+  mk(Sph(0.235, 28, 20), MAT.glass, 0, 0.03, 0.01, helmet, { shadow: false });
+  mk(new THREE.SphereGeometry(0.24, 28, 16, -PI * 0.38, PI * 0.76, PI * 0.15, PI * 0.42), MAT.visor, 0, 0.03, 0.01, helmet, { shadow: false });
+  mk(Tor(0.17, 0.035, 8, 24), MAT.joint, 0, -0.15, 0, helmet, { rx: PI / 2 });
+  helmet.visible = !!o.helmet;
+
+  // arms
+  function arm(side) {
+    const sh = new THREE.Group(); sh.position.set(side * (0.29 * bulk + 0.02), 0.58, 0); torso.add(sh);
+    mk(Sph(0.095), S, 0, 0, 0, sh);
+    mk(Cap(0.082, 0.2), S, 0, -0.17, 0, sh, { sx: bulk > 1.15 ? 1.15 : 1, sz: bulk > 1.15 ? 1.15 : 1 });
+    if (side < 0) { const f = mk(new THREE.PlaneGeometry(0.1, 0.055), new THREE.MeshStandardMaterial({ map: TX.flagTex(), roughness: 0.8, side: THREE.DoubleSide }), side * 0.088, -0.08, 0, sh, { ry: -PI / 2, shadow: false }); f.rotation.y = side * PI / 2; }
+    const el = new THREE.Group(); el.position.y = -0.35; sh.add(el);
+    mk(Tor(0.074, 0.024), MAT.joint, 0, 0, 0, el, { rx: PI / 2 });
+    mk(Cap(0.073, 0.18), S, 0, -0.14, 0, el);
+    mk(Tor(0.07, 0.026), MAT.joint, 0, -0.27, 0, el, { rx: PI / 2 });
+    const hand = new THREE.Group(); hand.position.y = -0.33; el.add(hand);
+    mk(Sph(0.068), MAT.glove, 0, -0.03, 0, hand, { sy: 1.15, sz: 0.75 });
+    mk(Cap(0.022, 0.05, 4, 8), MAT.glove, -side * 0.055, 0.0, 0.03, hand, { rz: side * 0.6 });
+    return { sh, el, hand };
+  }
+  function leg(side) {
+    const hp = new THREE.Group(); hp.position.set(side * 0.12 * bulk, 0, 0); hips.add(hp);
+    mk(Cap(0.105, 0.28), S, 0, -0.22, 0, hp, { sx: bulk, sz: Math.min(1.2, bulk) });
+    const kn = new THREE.Group(); kn.position.y = -0.46; hp.add(kn);
+    mk(Tor(0.097, 0.028), MAT.joint, 0, 0, 0, kn, { rx: PI / 2 });
+    mk(Cap(0.096, 0.26), S, 0, -0.2, 0, kn);
+    mk(Box(0.17, 0.15, 0.3), MAT.boot, 0, -0.43, 0.04, kn);
+    mk(Box(0.175, 0.04, 0.31), MAT.darkMetal, 0, -0.49, 0.04, kn);
+    return { hp, kn };
+  }
+  const L = arm(1), R = arm(-1), LL = leg(1), RL = leg(-1);
+
+  root.traverse((m) => { if (m.isMesh) m.userData.astro = true; });
+
+  const J = ['hipY', 'hipRX', 'tX', 'tY', 'tZ', 'hX', 'hY', 'hZ', 'lsX', 'lsZ', 'lsY', 'lE', 'rsX', 'rsZ', 'rsY', 'rE', 'lhX', 'rhX', 'lhZ', 'rhZ', 'lK', 'rK', 'lwX', 'rwX', 'rwZ'];
+  const cur = {}, tg = {};
+  J.forEach((k) => { cur[k] = 0; tg[k] = 0; }); cur.hipY = tg.hipY = 0.98;
+
+  const a = {
+    root, rig, head, torso, hips, helmet, mouth, eyes, pupilM, L, R, LL, RL,
+    state: o.state || 'idle', phase: 0, t: rand(0, 10), lookTarget: null, talk: 0, blink: rand(1, 4),
+    stiffness: 10, name: o.name || '',
+    setHelmet(v) { helmet.visible = v; },
+    setGlowEyes(on) {
+      pupilM.emissive.set(on ? 0xffb000 : 0x000000); pupilM.emissiveIntensity = on ? 6 : 0;
+    },
+    update(dt) {
+      a.t += dt; const t = a.t;
+      J.forEach((k) => { tg[k] = 0; }); tg.hipY = 0.98;
+      const st = a.state;
+      const breath = Math.sin(t * 1.7) * 0.025;
+      tg.tX = breath; tg.lsZ = 0.12; tg.rsZ = -0.12; tg.lE = -0.25; tg.rE = -0.25;
+      tg.lsX = Math.sin(t * 0.9) * 0.04; tg.rsX = -Math.sin(t * 0.9) * 0.04; tg.hX = Math.sin(t * 0.6) * 0.04;
+      if (st === 'walk' || st === 'run') {
+        const run = st === 'run';
+        a.phase += dt * (run ? 10.5 : 6.8);
+        const p = a.phase, amp = run ? 0.85 : 0.5;
+        tg.lhX = -Math.sin(p) * amp; tg.rhX = Math.sin(p) * amp;
+        tg.lK = 0.12 + Math.max(0, Math.cos(p)) * (run ? 1.4 : 0.85);
+        tg.rK = 0.12 + Math.max(0, -Math.cos(p)) * (run ? 1.4 : 0.85);
+        tg.lsX = Math.sin(p) * (run ? 0.9 : 0.42); tg.rsX = -Math.sin(p) * (run ? 0.9 : 0.42);
+        tg.lE = run ? -1.3 : -0.35; tg.rE = run ? -1.3 : -0.35;
+        tg.hipY = 0.97 + Math.abs(Math.sin(p)) * (run ? 0.07 : 0.035);
+        tg.tX = run ? 0.28 : 0.07; tg.tY = Math.sin(p) * 0.09; tg.hX = run ? -0.2 : -0.04;
+      } else if (st === 'pilot' || st === 'sit') {
+        tg.hipY = 0.56; tg.lhX = -1.5; tg.rhX = -1.5; tg.lK = 1.45; tg.rK = 1.45; tg.tX = -0.08;
+        if (st === 'pilot') { tg.lsX = -0.75; tg.rsX = -0.75; tg.lE = -0.7; tg.rE = -0.7; tg.lsZ = 0.15; tg.rsZ = -0.15; tg.rsX += Math.sin(t * 2.1) * 0.05; }
+      } else if (st === 'thumbs') {
+        tg.rsX = -0.85; tg.rsZ = -0.25; tg.rE = -1.6; tg.rwZ = 0; tg.hY = 0.1;
+      } else if (st === 'pose' || st === 'poseL' || st === 'poseR') {
+        tg.lsZ = 1.25; tg.lsX = -0.25; tg.lE = -0.5; tg.rsZ = -1.25; tg.rsX = -0.25; tg.rE = -0.5;
+        if (st === 'poseL') { tg.lsZ = 0.15; tg.lsX = -0.85; tg.lE = -1.6; } // left end: thumbs up with left hand
+        if (st === 'poseR') { tg.rsZ = -0.15; tg.rsX = -0.85; tg.rE = -1.6; }
+        tg.hX = -0.05 + Math.sin(t * 2.2) * 0.02; tg.tX = Math.sin(t * 3) * 0.01;
+      } else if (st === 'talk') {
+        tg.rsX = -0.45 + Math.sin(t * 2.6) * 0.25; tg.rE = -1.1 + Math.sin(t * 2.1) * 0.35; tg.rsZ = -0.2;
+        tg.lsX = -0.15 + Math.sin(t * 1.7 + 1) * 0.12; tg.lE = -0.6;
+        tg.hX = Math.sin(t * 4.5) * 0.05; tg.hZ = Math.sin(t * 1.3) * 0.05;
+      } else if (st === 'panic') {
+        tg.lsX = -2.6 + Math.sin(t * 9) * 0.3; tg.rsX = -2.6 + Math.cos(t * 8) * 0.3; tg.lE = -0.6; tg.rE = -0.6;
+        tg.lsZ = 0.4; tg.rsZ = -0.4; tg.tX = -0.15 + Math.sin(t * 13) * 0.05; tg.hX = -0.3;
+      } else if (st === 'kneel') {
+        tg.hipY = 0.6; tg.lhX = -1.45; tg.lK = 1.55; tg.rhX = 0.15; tg.rK = 1.85; tg.tX = 0.25;
+        tg.lsX = -0.6; tg.lE = -0.9; tg.rsX = -0.2; tg.rE = -0.4; tg.hX = -0.25;
+      } else if (st === 'wave') {
+        tg.rsZ = -2.4; tg.rE = -0.4 - Math.abs(Math.sin(t * 6)) * 0.6; tg.rsX = -0.2;
+      } else if (st === 'float') {
+        tg.lsZ = 0.5 + Math.sin(t) * 0.2; tg.rsZ = -0.5 - Math.sin(t * 1.1) * 0.2; tg.lhX = -0.3 + Math.sin(t * 0.8) * 0.2; tg.rhX = 0.2; tg.lK = 0.5; tg.rK = 0.3;
+      } else if (st === 'limp') {
+        tg.tX = 0.5; tg.hX = 0.6; tg.lsZ = 0.3; tg.rsZ = -0.3; tg.lK = 0.6; tg.rK = 0.4; tg.lhX = -0.4;
+      }
+      // head look
+      if (a.lookTarget && st !== 'limp') {
+        const lp = root.worldToLocal(a.lookTarget.clone());
+        const yaw = clamp(Math.atan2(lp.x, lp.z), -1.1, 1.1);
+        const pit = clamp(-Math.atan2(lp.y - 1.6, Math.hypot(lp.x, lp.z)), -0.5, 0.5);
+        tg.hY += yaw * 0.75; tg.tY += yaw * 0.25; tg.hX += pit * 0.7;
+      }
+      const k = 1 - Math.exp(-a.stiffness * dt);
+      J.forEach((kk) => { cur[kk] += (tg[kk] - cur[kk]) * k; });
+      hips.position.y = cur.hipY; hips.rotation.x = cur.hipRX;
+      torso.rotation.set(cur.tX, cur.tY, cur.tZ);
+      head.rotation.set(cur.hX, cur.hY, cur.hZ, 'YXZ');
+      L.sh.rotation.set(cur.lsX, cur.lsY, cur.lsZ); L.el.rotation.x = cur.lE; L.hand.rotation.x = cur.lwX;
+      R.sh.rotation.set(cur.rsX, cur.rsY, cur.rsZ); R.el.rotation.x = cur.rE; R.hand.rotation.set(cur.rwX, 0, cur.rwZ);
+      LL.hp.rotation.x = cur.lhX; RL.hp.rotation.x = cur.rhX; LL.kn.rotation.x = cur.lK; RL.kn.rotation.x = cur.rK;
+      // blink + talk
+      a.blink -= dt;
+      eyes.scale.y = a.blink < 0.12 ? 0.1 : 1;
+      if (a.blink < 0) a.blink = rand(2, 5);
+      if (a.talk > 0) { a.talk -= dt; mouth.scale.y = 1 + Math.abs(Math.sin(t * 17)) * 3.5; mouth.scale.x = 1 - Math.abs(Math.sin(t * 9)) * 0.3; }
+      else mouth.scale.set(1, 1, 1);
+    },
+  };
+  a.update(0.016);
+  return a;
+}
+
+export const CREW = {
+  case: { name: 'Case', hair: 'curlyRed', hairColor: HAIR.ginger, beard: true, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
+  darren: { name: 'Darren', hair: 'curly', hairColor: HAIR.black, skin: SKIN.dark, bulk: 1.0, height: 0.99 },
+  forest: { name: 'Forest', hair: 'shaggy', hairColor: HAIR.blonde, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
+  matteo: { name: 'Matteo', hair: 'bald', skin: SKIN.tan, bulk: 1.25, belly: true, height: 0.97 },
+  joe: { name: 'Joe', hair: 'short', hairColor: HAIR.brown, skin: SKIN.light, bulk: 1.0, height: 1.0 },
+  nick: { name: 'Nick', hair: 'beanie', hairColor: HAIR.brown, skin: SKIN.light, bulk: 1.0, height: 1.0 },
+};
+
+// =====================================================================
+// THE KEYS – golden keys with faces
+// =====================================================================
+let KEYGEO = null;
+function keyGeometry() {
+  if (KEYGEO) return KEYGEO;
+  const body = [
+    xf(Cyl(0.55, 0.55, 0.18, 48), 0, 0, 0, PI / 2),
+    xf(Tor(0.55, 0.075, 12, 48), 0, 0, 0),
+    xf(new THREE.SphereGeometry(1, 48, 12, 0, PI * 2, 0, 0.52), 0, 0, -0.78, PI / 2),
+    xf(new THREE.SphereGeometry(1, 48, 12, 0, PI * 2, 0, 0.52), 0, 0, 0.78, -PI / 2),
+    xf(Tor(0.17, 0.075, 12, 32), 0, 0.68, 0),
+    xf(Sph(0.3, 24, 12), 0, 0.185, 0.16, 0, 0, 0, 1, 0.22, 0.35),
+    xf(Sph(0.16, 16, 12), 0.25, -0.13, 0.13, 0, 0, 0, 1, 0.9, 0.45),
+    xf(Sph(0.16, 16, 12), -0.25, -0.13, 0.13, 0, 0, 0, 1, 0.9, 0.45),
+    xf(Sph(0.11, 20, 14), 0, -0.065, 0.205, 0, 0, 0, 1.35, 0.85, 0.85),
+    xf(Cap(0.045, 0.1, 4, 10), 0, 0.05, 0.2),
+    xf(Sph(0.12, 16, 12), 0, -0.4, 0.14, 0, 0, 0, 1.25, 0.7, 0.5),
+    // under-eye bags (heavy, tired look)
+    xf(Cap(0.03, 0.1, 4, 8), 0.15, 0.0, 0.2, 0, 0, PI / 2 - 0.15),
+    xf(Cap(0.03, 0.1, 4, 8), -0.15, 0.0, 0.2, 0, 0, PI / 2 + 0.15),
+  ];
+  const blade = [
+    xf(Box(0.44, 0.12, 0.17), 0, -0.6, 0),
+    xf(Box(0.32, 0.08, 0.15), 0, -0.69, 0),
+    xf(Box(0.24, 1.15, 0.12), 0, -1.3, 0),
+    xf(Box(0.07, 1.1, 0.16), 0, -1.32, 0),
+    xf(Box(0.17, 0.17, 0.12), 0, -1.86, 0, 0, 0, PI / 4),
+    xf(Box(0.07, 0.08, 0.12), -0.14, -1.05, 0),
+    xf(Box(0.07, 0.08, 0.12), -0.14, -1.45, 0),
+  ];
+  [0.16, 0.1, 0.19, 0.12, 0.15].forEach((w, i) => {
+    const y = -0.95 - i * 0.2;
+    blade.push(xf(Box(w, 0.1, 0.12), 0.12 + w / 2 - 0.02, y, 0));
+    blade.push(xf(Box(w * 0.75, 0.07, 0.12), 0.12 + w * 0.35, y - 0.08, 0, 0, 0, 0.6));
+  });
+  const dark = [
+    xf(Sph(0.03, 8, 6), 0.06, -0.1, 0.27), xf(Sph(0.03, 8, 6), -0.06, -0.1, 0.27),
+    xf(Box(0.3, 0.05, 0.06), 0, -0.262, 0.19),
+    xf(Box(0.025, 1.0, 0.166), 0.055, -1.32, 0), xf(Box(0.025, 1.0, 0.166), -0.055, -1.32, 0),
+  ];
+  const whites = [xf(Sph(0.078, 16, 12), 0.15, 0.075, 0.17), xf(Sph(0.078, 16, 12), -0.15, 0.075, 0.17)];
+  const iris = [xf(Sph(0.044, 12, 10), 0.15, 0.075, 0.226), xf(Sph(0.044, 12, 10), -0.15, 0.075, 0.226)];
+  const upperLip = xf(Cap(0.06, 0.2, 6, 12), 0, -0.215, 0.205, 0, 0, PI / 2, 1, 1, 0.75);
+  KEYGEO = {
+    body: mergeGeometries(body.concat([upperLip])), blade: mergeGeometries(blade), dark: mergeGeometries(dark),
+    whites: mergeGeometries(whites), iris: mergeGeometries(iris),
+    lid: new THREE.SphereGeometry(0.09, 16, 8, 0, PI * 2, 0, PI / 2),
+    lip: xf(Cap(0.066, 0.22, 6, 12), 0, 0, 0, 0, 0, PI / 2, 1, 1, 0.8),
+  };
+  return KEYGEO;
+}
+const KEYMAT = {
+  key: { color: 0xe0aa3e, rough: 0.27, lip: 0xc98a52 },
+  deadbolt: { color: 0x9a6b35, rough: 0.42, lip: 0x8a5634 },
+  master: { color: 0xf1c552, rough: 0.2, lip: 0xd99a5c },
+  holo: { color: 0x40e0ff, rough: 0.3, lip: 0x40e0ff },
+};
+export function makeKey(variant = 'key') {
+  const kg = keyGeometry();
+  const spec = KEYMAT[variant];
+  const holo = variant === 'holo';
+  const gold = holo
+    ? new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0.45, wireframe: false, depthWrite: false })
+    : new THREE.MeshStandardMaterial({ color: spec.color, metalness: 1, roughness: spec.rough, emissive: 0x000000 });
+  const lipM = holo ? gold : new THREE.MeshStandardMaterial({ color: spec.lip, metalness: 0.85, roughness: 0.38 });
+  const irisM = holo ? gold : new THREE.MeshStandardMaterial({ color: 0x2a1a0e, roughness: 0.25, emissive: 0x000000 });
+  const group = new THREE.Group();
+  const body = new THREE.Group(); group.add(body);
+  const meshes = [];
+  const add = (geo, m, p) => { const me = new THREE.Mesh(geo, m); me.castShadow = !holo; me.receiveShadow = !holo; (p || body).add(me); meshes.push(me); return me; };
+  const bow = new THREE.Group(); body.add(bow);
+  add(kg.body, gold, bow);
+  add(kg.dark, holo ? gold : MAT.black, bow);
+  add(kg.whites, holo ? gold : MAT.eyeWhite, bow);
+  add(kg.iris, irisM, bow);
+  const lids = [];
+  for (const s of [-1, 1]) { const l = add(kg.lid, gold, bow); l.position.set(s * 0.15, 0.075, 0.17); l.rotation.x = 0.55; lids.push(l); }
+  const lip = add(kg.lip, lipM, bow); lip.position.set(0, -0.3, 0.195);
+  const blade = new THREE.Group(); body.add(blade);
+  add(kg.blade, gold, blade);
+  const k = {
+    group, body, bow, blade, lids, lip, mat: gold, irisM, meshes,
+    blinkT: rand(1, 4), open: 0, lidBase: variant === 'master' ? 0.35 : 0.55, flash: 0, glow: 0,
+    update(dt, mouthOpen = 0) {
+      k.blinkT -= dt;
+      const blinking = k.blinkT < 0.12;
+      if (k.blinkT < 0) k.blinkT = rand(1.5, 5);
+      const lr = blinking ? 1.55 : k.lidBase - k.glow * 0.3;
+      lids.forEach((l) => { l.rotation.x = damp(l.rotation.x, lr, 30, dt); });
+      k.open = damp(k.open, mouthOpen, 14, dt);
+      lip.position.y = -0.3 - k.open * 0.09; lip.rotation.x = k.open * 0.35;
+      if (!holo) {
+        k.flash = Math.max(0, k.flash - dt * 6);
+        gold.emissive.setRGB(k.flash * 1.4 + k.glow * 0.35, k.flash * 0.5 + k.glow * 0.18, k.flash * 0.3);
+        irisM.emissive.setRGB(k.glow * 4, k.glow * 2.2, 0);
+      }
+    },
+  };
+  return k;
+}
+
+// =====================================================================
+// WEAPON VIEWMODELS (first person, built in camera space, barrel along -z)
+// =====================================================================
+function gloveHand(parent, pos, rot, sleeveTo) {
+  const g = new THREE.Group(); g.position.copy(pos); g.rotation.set(...rot); parent.add(g);
+  mk(Box(0.07, 0.085, 0.1), MAT.glove, 0, 0, 0, g);
+  for (let i = 0; i < 4; i++) mk(Cap(0.014, 0.04, 3, 6), MAT.glove, -0.026 + i * 0.017, -0.045, -0.035, g, { rx: 0.6 });
+  mk(Cap(0.017, 0.05, 3, 6), MAT.glove, 0.045, 0.02, -0.03, g, { rz: 0.5, rx: -0.6 });
+  mk(Cyl(0.05, 0.055, 0.06, 12), MAT.joint, 0, 0, 0.07, g, { rx: PI / 2 });
+  if (sleeveTo) limb(new V3(pos.x, pos.y, pos.z + 0.09), sleeveTo, 0.065, MAT.suit, parent);
+  return g;
+}
+export function makeRifle() {
+  const g = new THREE.Group();
+  const gun = new THREE.Group(); g.add(gun);
+  mk(Box(0.07, 0.09, 0.42), MAT.gunDark, 0, 0, -0.05, gun);
+  mk(Box(0.052, 0.022, 0.4), MAT.gunMid, 0, 0.056, -0.06, gun);
+  for (let i = 0; i < 9; i++) mk(Box(0.056, 0.008, 0.018), MAT.gunDark, 0, 0.069, -0.22 + i * 0.04, gun);
+  mk(Cyl(0.014, 0.014, 0.36, 12), MAT.gunMid, 0, 0.01, -0.43, gun, { rx: PI / 2 });
+  mk(Box(0.078, 0.072, 0.26), MAT.gunPoly, 0, 0.0, -0.37, gun);
+  for (let i = 0; i < 4; i++) mk(Box(0.08, 0.018, 0.03), MAT.black, 0, 0.0, -0.29 - i * 0.055, gun);
+  mk(Cyl(0.024, 0.02, 0.07, 12), MAT.gunDark, 0, 0.01, -0.63, gun, { rx: PI / 2 });
+  mk(Box(0.073, 0.012, 0.2), MAT.orange, 0, 0.03, -0.06, gun);
+  const mag = new THREE.Group(); mag.position.set(0, -0.06, -0.09); gun.add(mag);
+  mk(Box(0.045, 0.17, 0.085), MAT.gunMid, 0, -0.08, 0, mag, { rx: 0.18 });
+  mk(Box(0.05, 0.02, 0.09), MAT.orange, 0, -0.165, 0.015, mag, { rx: 0.18 });
+  mk(Box(0.046, 0.12, 0.055), MAT.gunPoly, 0, -0.1, 0.1, gun, { rx: -0.3 });
+  mk(Box(0.05, 0.075, 0.24), MAT.gunPoly, 0, -0.012, 0.28, gun);
+  mk(Box(0.058, 0.11, 0.03), MAT.black, 0, -0.03, 0.41, gun);
+  // optic
+  mk(Box(0.045, 0.045, 0.09), MAT.gunDark, 0, 0.095, -0.03, gun);
+  mk(Cyl(0.024, 0.024, 0.02, 14), MAT.glass, 0, 0.1, -0.08, gun, { rx: PI / 2, shadow: false });
+  mk(Sph(0.004, 6, 6), MAT.redDot, 0, 0.1, -0.07, gun, { shadow: false });
+  const bolt = mk(Box(0.02, 0.02, 0.05), MAT.metal, 0.04, 0.02, 0.05, gun);
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.01, -0.69); gun.add(muzzle);
+  const rh = gloveHand(gun, new V3(0, -0.1, 0.11), [0.2, 0, 0], new V3(0.15, -0.38, 0.55));
+  const lhG = new THREE.Group(); gun.add(lhG);
+  gloveHand(lhG, new V3(-0.02, -0.055, -0.36), [0, 0, -0.4], new V3(-0.22, -0.4, 0.15));
+  return { root: g, gun, mag, muzzle, bolt, leftHand: lhG, adsY: -0.1, name: 'M-11 PULSE RIFLE' };
+}
+export function makeShotgun() {
+  const g = new THREE.Group();
+  const gun = new THREE.Group(); g.add(gun);
+  mk(Box(0.075, 0.1, 0.3), MAT.gunDark, 0, 0, 0, gun);
+  mk(Cyl(0.022, 0.022, 0.6, 14), MAT.gunMid, 0, 0.025, -0.42, gun, { rx: PI / 2 });
+  mk(Cyl(0.019, 0.019, 0.5, 12), MAT.gunDark, 0, -0.025, -0.37, gun, { rx: PI / 2 });
+  mk(Cyl(0.03, 0.026, 0.05, 14), MAT.black, 0, 0.025, -0.72, gun, { rx: PI / 2 });
+  const pump = new THREE.Group(); pump.position.set(0, -0.028, -0.36); gun.add(pump);
+  mk(Box(0.062, 0.058, 0.17), MAT.gunPoly, 0, 0, 0, pump);
+  for (let i = 0; i < 5; i++) mk(Box(0.066, 0.008, 0.012), MAT.black, 0, 0, -0.06 + i * 0.03, pump);
+  mk(Box(0.077, 0.014, 0.25), MAT.orange, 0, 0.044, 0.0, gun);
+  mk(Box(0.05, 0.12, 0.055), MAT.gunPoly, 0, -0.1, 0.13, gun, { rx: -0.35 });
+  mk(Box(0.055, 0.085, 0.26), MAT.gunPoly, 0, -0.02, 0.3, gun);
+  mk(Box(0.06, 0.12, 0.03), MAT.black, 0, -0.04, 0.44, gun);
+  mk(Box(0.012, 0.02, 0.012), MAT.redDot, 0, 0.055, -0.68, gun, { shadow: false });
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.025, -0.76); gun.add(muzzle);
+  gloveHand(gun, new V3(0, -0.11, 0.13), [0.25, 0, 0], new V3(0.15, -0.38, 0.55));
+  gloveHand(pump, new V3(-0.01, -0.03, 0), [0, 0, -0.4], new V3(-0.24, -0.4, 0.4));
+  return { root: g, gun, pump, muzzle, adsY: -0.085, name: 'BREACHER SHOTGUN' };
+}
+
+// =====================================================================
+// LAUNCH PAD – shuttle stack, tower, floodlights
+// =====================================================================
+export function makeShuttleStack() {
+  const g = new THREE.Group();
+  const base = 8;
+  mk(Cyl(4.2, 4.2, 47, 40), MAT.etOrange, 0, base + 23.5, 0, g);
+  mk(Sph(4.2, 32, 16), MAT.etOrange, 0, base + 47, 0, g, { sy: 2.3 });
+  mk(Cyl(0.3, 0.05, 3, 8), MAT.metal, 0, base + 57.8, 0, g);
+  for (const s of [-1, 1]) {
+    mk(Cyl(1.9, 1.9, 45, 28), MAT.white, s * 6.3, base + 22.5, 0, g);
+    mk(new THREE.ConeGeometry(1.9, 5.5, 28), MAT.white, s * 6.3, base + 47.75, 0, g);
+    mk(Cyl(1.5, 2.3, 3.2, 20), MAT.darkMetal, s * 6.3, base - 1.2, 0, g);
+    for (let k = 0; k < 4; k++) mk(Cyl(1.95, 1.95, 0.3, 28), MAT.joint, s * 6.3, base + 6 + k * 10, 0, g);
+    mk(Box(2.2, 0.8, 1.2), MAT.white, s * 3.5, base + 40, 0, g);
+  }
+  const orb = new THREE.Group(); orb.position.set(0, base + 4, 6.6); g.add(orb);
+  mk(Cyl(2.6, 2.6, 28, 32), MAT.white, 0, 14, 0, orb, { sz: 0.85 });
+  mk(Sph(2.6, 32, 16), MAT.white, 0, 28, 0, orb, { sy: 2.0, sz: 0.85 });
+  mk(Sph(1.25, 20, 10), MAT.black, 0, 32.4, 0, orb, { sy: 1.4, sz: 0.85 });
+  for (let i = 0; i < 6; i++) mk(Box(0.55, 0.5, 0.1), MAT.black, -1.4 + i * 0.56, 29.3, 1.6, orb, { rx: -0.6, shadow: false });
+  const wing = new THREE.Shape(); wing.moveTo(0, 0); wing.lineTo(12, 0); wing.lineTo(11.5, 3); wing.lineTo(3.2, 15); wing.lineTo(2.2, 21); wing.lineTo(0, 21);
+  const wg = new THREE.ExtrudeGeometry(wing, { depth: 0.7, bevelEnabled: false });
+  for (const s of [-1, 1]) { const w = mk(wg, MAT.white, 0, 1, -0.8, orb); w.scale.x = s; }
+  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(7.5, 0); fin.lineTo(5.5, 7.5); fin.lineTo(3.2, 7.5); fin.lineTo(0, 1);
+  const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.5, bevelEnabled: false });
+  const finM = mk(fg, MAT.white, -0.25, 0.5, 2.0, orb);
+  finM.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, 1, 0), new V3(0, 0, 1), new V3(1, 0, 0)));
+  for (const [x, y] of [[0, 0], [-1.2, 0.6], [1.2, 0.6]]) mk(Cyl(0.5, 0.9, 1.8, 16), MAT.darkMetal, x, -0.6 + y * 0.2, 1.2 - y, orb);
+  // name lettering on ET
+  const label = mk(new THREE.PlaneGeometry(2.2, 11), new THREE.MeshStandardMaterial({ map: vertTextTex('ODYSSEY 9'), transparent: true, roughness: 0.8 }), 0, base + 25, 4.22, g, { shadow: false });
+  label.position.set(-4.1, base + 25, 0.6); label.rotation.y = -PI / 2 + 0.15;
+  const flames = new THREE.Group(); g.add(flames);
+  const fmat = new THREE.MeshBasicMaterial({ color: 0xffd8a0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const fmat2 = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const s of [-1, 1]) {
+    mk(new THREE.ConeGeometry(2.0, 16, 16, 1, true), fmat, s * 6.3, base - 10, 0, flames, { rx: PI, shadow: false });
+    mk(new THREE.ConeGeometry(3.2, 26, 16, 1, true), fmat2, s * 6.3, base - 15, 0, flames, { rx: PI, shadow: false });
+  }
+  for (const [x, y] of [[0, 0], [-1.2, 0.6], [1.2, 0.6]]) mk(new THREE.ConeGeometry(0.8, 7, 12, 1, true), fmat, x, base + 0.2 - 4, 6.6 + 1.2 - y, flames, { rx: PI, shadow: false });
+  flames.visible = false;
+  return { root: g, flames };
+}
+function vertTextTex(text) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 640; const x = c.getContext('2d');
+  x.fillStyle = '#1b1b1b'; x.font = 'bold 92px Arial'; x.textAlign = 'center';
+  [...text].forEach((ch, i) => x.fillText(ch, 64, 80 + i * 66));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+export function makeTower() {
+  const g = new THREE.Group();
+  const H = 78;
+  for (const [x, z] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) mk(Box(0.6, H, 0.6), MAT.rust, x, H / 2, z, g);
+  for (let y = 4; y < H; y += 5) {
+    mk(Box(6.6, 0.4, 0.4), MAT.rust, 0, y, -3, g); mk(Box(6.6, 0.4, 0.4), MAT.rust, 0, y, 3, g);
+    mk(Box(0.4, 0.4, 6.6), MAT.rust, -3, y, 0, g); mk(Box(0.4, 0.4, 6.6), MAT.rust, 3, y, 0, g);
+    mk(Box(0.25, 7.6, 0.25), MAT.rust, 0, y + 2.5, -3, g, { rz: 0.72 });
+    mk(Box(0.25, 7.6, 0.25), MAT.rust, 0, y + 2.5, 3, g, { rz: -0.72 });
+    mk(Box(6, 0.2, 6), MAT.darkMetal, 0, y - 0.3, 0, g, { shadow: false }).visible = y % 15 === 4;
+  }
+  mk(Box(14, 1.5, 2), MAT.rust, 9, 44, 0, g);
+  mk(Box(3, 3, 3), MAT.white, 15.5, 44, 0, g);
+  mk(Box(1, 6, 1), MAT.metal, 0, H + 3, 0, g);
+  const beacon = mk(Sph(0.4), new THREE.MeshBasicMaterial({ color: 0xff2020 }), 0, H + 6.2, 0, g, { shadow: false });
+  return { root: g, beacon };
+}
+export function makeFloodlight(h = 26) {
+  const g = new THREE.Group();
+  mk(Cyl(0.3, 0.45, h, 10), MAT.metal, 0, h / 2, 0, g);
+  const head = new THREE.Group(); head.position.y = h; g.add(head);
+  mk(Box(4.2, 2.8, 0.6), MAT.darkMetal, 0, 0, 0, head);
+  const lm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: 9 });
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) mk(new THREE.CircleGeometry(0.38, 16), lm, -1.5 + i, -0.9 + j * 0.9, 0.31, head, { shadow: false });
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.glowTex(), color: 0xfff0d0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.scale.set(16, 16, 1); glow.position.z = 0.6; head.add(glow);
+  return { root: g, head };
+}
+
+// =====================================================================
+// SPACE: Jupiter, Europa, the Odyssey 9 exterior
+// =====================================================================
+export function makeJupiter(r = 180, lit = false) {
+  const m = lit ? new THREE.MeshLambertMaterial({ map: TX.jupiterTex(), fog: false }) : new THREE.MeshBasicMaterial({ map: TX.jupiterTex(), fog: false });
+  const j = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), m);
+  j.rotation.z = 0.05;
+  const atm = new THREE.Mesh(new THREE.SphereGeometry(r * 1.03, 48, 24), new THREE.MeshBasicMaterial({ color: 0xffd2a0, transparent: true, opacity: 0.12, side: THREE.BackSide, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }));
+  j.add(atm);
+  return j;
+}
+export function makeEuropa(r = 40) {
+  return new THREE.Mesh(new THREE.SphereGeometry(r, 48, 24), new THREE.MeshLambertMaterial({ map: TX.europaTex(), fog: false }));
+}
+export function makeShipExterior() {
+  const g = new THREE.Group();
+  mk(Cyl(1.2, 1.2, 40, 20), MAT.white, 0, 0, 0, g, { rx: PI / 2 });
+  mk(Tor(7, 1.1, 12, 48), MAT.white, 0, 0, 6, g);
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2; mk(Cyl(0.3, 0.3, 7, 8), MAT.metal, Math.cos(a) * 3.5, Math.sin(a) * 3.5, 6, g, { rz: a + PI / 2 }); }
+  mk(Cyl(2.4, 2.4, 8, 24), MAT.foil, 0, 0, -6, g, { rx: PI / 2 });
+  mk(Sph(2.6, 24, 16), MAT.white, 0, 0, 18, g, { sz: 1.4 });
+  for (let i = 0; i < 6; i++) mk(Box(0.7, 0.5, 0.05), new THREE.MeshStandardMaterial({ color: 0x223344, emissive: 0x88bbff, emissiveIntensity: 1.2 }), -1.5 + (i % 3) * 1.5, 1.2 + Math.floor(i / 3) * 0.6, 20.7, g, { rx: -0.6, shadow: false });
+  mk(Cyl(1.0, 3.4, 5, 24), MAT.darkMetal, 0, 0, -22.5, g, { rx: -PI / 2 });
+  for (const s of [-1, 1]) {
+    const p = mk(Box(16, 0.1, 5), new THREE.MeshStandardMaterial({ color: 0x1a2a55, metalness: 0.6, roughness: 0.3, emissive: 0x050a20 }), s * 10, 0, -12, g);
+    p.rotation.z = s * 0.2;
+    mk(Box(4, 0.2, 0.2), MAT.metal, s * 2.5, 0, -12, g);
+  }
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.glowTex('rgba(150,210,255,1)', 'rgba(60,120,255,0)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.scale.set(12, 12, 1); glow.position.set(0, 0, -25.5); g.add(glow);
+  const blink = mk(Sph(0.25), new THREE.MeshBasicMaterial({ color: 0xff3030 }), 7, 0, 6, g, { shadow: false });
+  return { root: g, blink, glow };
+}
+
+// =====================================================================
+// SHIP INTERIOR PROPS
+// =====================================================================
+export function makeCrate(w = 1.2, h = 1.2, d = 1.2, label) {
+  const m = new THREE.MeshStandardMaterial({ map: TX.crateTex(label), roughness: 0.75 });
+  return mk(Box(w, h, d), m, 0, h / 2, 0);
+}
+export function makeConsole(lines, col = '#59ff9c', title = 'NAV') {
+  const g = new THREE.Group();
+  mk(Box(1.6, 0.9, 0.7), MAT.gunMid, 0, 0.45, 0, g);
+  mk(Box(1.6, 0.1, 0.8), MAT.darkMetal, 0, 0.92, 0.05, g, { rx: -0.25 });
+  const screenMat = new THREE.MeshStandardMaterial({ map: TX.screenTex(lines, col, '#03110a', title), emissive: 0xffffff, emissiveMap: TX.screenTex(lines, col, '#03110a', title), emissiveIntensity: 1.3, roughness: 0.3 });
+  const scr = mk(new THREE.PlaneGeometry(1.2, 0.72), screenMat, 0, 1.38, -0.15, g, { rx: -0.25, shadow: false });
+  mk(Box(1.3, 0.82, 0.08), MAT.darkMetal, 0, 1.38, -0.2, g, { rx: -0.25 });
+  for (let i = 0; i < 8; i++) mk(Box(0.08, 0.03, 0.08), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: [0xff3020, 0x30ff60, 0xffc020, 0x3080ff][i % 4], emissiveIntensity: 1.5 }), -0.55 + i * 0.15, 0.99, 0.2, g, { rx: -0.25, shadow: false });
+  g.userData.screen = scr;
+  return g;
+}
+export function setScreen(con, lines, col, title) {
+  const t = TX.screenTex(lines, col, '#03110a', title);
+  con.userData.screen.material.map = t; con.userData.screen.material.emissiveMap = t; con.userData.screen.material.needsUpdate = true;
+}
+export function makeSeat() {
+  const g = new THREE.Group();
+  mk(Cyl(0.08, 0.12, 0.4, 10), MAT.metal, 0, 0.2, 0, g);
+  mk(Box(0.6, 0.12, 0.6), MAT.suitDark, 0, 0.45, 0, g);
+  mk(Box(0.6, 0.8, 0.12), MAT.suitDark, 0, 0.9, -0.28, g, { rx: -0.12 });
+  mk(Box(0.5, 0.25, 0.1), MAT.suitDark, 0, 1.42, -0.34, g, { rx: -0.12 });
+  for (const s of [-1, 1]) mk(Box(0.08, 0.08, 0.5), MAT.metal, s * 0.33, 0.65, -0.02, g);
+  return g;
+}
+export function makeBunk() {
+  const g = new THREE.Group();
+  for (const y of [0.45, 1.65]) {
+    mk(Box(2.1, 0.15, 0.95), MAT.darkMetal, 0, y, 0, g);
+    mk(Box(2.0, 0.14, 0.88), std(0x2f4f7a, 0.95), 0, y + 0.14, 0, g);
+    mk(Box(0.45, 0.1, 0.7), MAT.white, -0.75, y + 0.26, 0, g);
+  }
+  for (const x of [-1.05, 1.05]) for (const z of [-0.45, 0.45]) mk(Box(0.06, 2.4, 0.06), MAT.metal, x, 1.2, z, g);
+  return g;
+}
+export function makeTable() {
+  const g = new THREE.Group();
+  mk(Box(3, 0.1, 1.4), MAT.metal, 0, 0.9, 0, g);
+  mk(Cyl(0.15, 0.25, 0.9, 12), MAT.darkMetal, 0, 0.45, 0, g);
+  for (const x of [-1.1, 0, 1.1]) for (const z of [-1, 1]) { mk(Cyl(0.22, 0.22, 0.08, 14), MAT.suitDark, x, 0.55, z, g); mk(Cyl(0.05, 0.05, 0.55, 8), MAT.metal, x, 0.27, z, g); }
+  // snack + pudding cups (Case's)
+  for (let i = 0; i < 4; i++) mk(Cyl(0.05, 0.04, 0.08, 10), std([0xe7c27a, 0x6b3b1d, 0xf2e6c9, 0xd94f2a][i], 0.6), -0.9 + i * 0.25, 1.0, 0.2, g);
+  return g;
+}
+export function makeReactor() {
+  const g = new THREE.Group();
+  mk(Cyl(2.2, 2.4, 0.4, 32), MAT.darkMetal, 0, 0.2, 0, g);
+  mk(Cyl(1.6, 1.6, 0.3, 32), MAT.metal, 0, 3.45, 0, g);
+  const coreM = new THREE.MeshStandardMaterial({ color: 0x113344, emissive: 0x3fe0ff, emissiveIntensity: 3, transparent: true, opacity: 0.9 });
+  const core = mk(Cyl(0.7, 0.7, 3.0, 24), coreM, 0, 1.9, 0, g, { shadow: false });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; mk(Box(0.2, 3.2, 0.2), MAT.metal, Math.cos(a) * 1.25, 1.8, Math.sin(a) * 1.25, g); }
+  const rings = [];
+  for (let i = 0; i < 3; i++) { const r = mk(Tor(1.0, 0.07, 8, 32), MAT.metal, 0, 1.0 + i * 0.9, 0, g, { rx: PI / 2 }); rings.push(r); }
+  const light = new THREE.PointLight(0x3fe0ff, 30, 14, 1.6); light.position.y = 2; g.add(light);
+  return { root: g, core, coreM, rings, light };
+}
+export function makeBreaker() {
+  const g = new THREE.Group();
+  mk(Box(0.9, 1.2, 0.25), MAT.gunMid, 0, 1.4, 0, g);
+  mk(Box(0.8, 0.2, 0.05), new THREE.MeshStandardMaterial({ map: TX.signTex('BREAKER'), roughness: 0.6 }), 0, 2.15, 0.1, g, { shadow: false });
+  const lever = new THREE.Group(); lever.position.set(0, 1.4, 0.15); g.add(lever);
+  mk(Box(0.08, 0.5, 0.08), MAT.metal, 0, 0.2, 0, lever);
+  mk(Cyl(0.06, 0.06, 0.3, 10), MAT.orange, 0, 0.45, 0, lever, { rz: PI / 2 });
+  lever.rotation.x = 0.9;
+  const lampM = new THREE.MeshStandardMaterial({ color: 0x220000, emissive: 0xff2010, emissiveIntensity: 3 });
+  mk(Sph(0.06), lampM, 0.3, 1.85, 0.13, g, { shadow: false });
+  return { root: g, lever, lampM };
+}
+export function makeLocker(open = false) {
+  const g = new THREE.Group();
+  mk(Box(1.4, 2.3, 0.6), MAT.gunMid, 0, 1.15, 0, g);
+  mk(Box(1.3, 2.2, 0.05), MAT.black, 0, 1.15, 0.28, g);
+  const door = new THREE.Group(); door.position.set(-0.65, 0, 0.31); g.add(door);
+  mk(Box(1.3, 2.2, 0.05), MAT.suitDark, 0.65, 1.15, 0, door);
+  mk(Box(1.0, 0.18, 0.02), new THREE.MeshStandardMaterial({ map: TX.signTex('ARMORY', '#ff5a2a'), roughness: 0.6 }), 0.65, 1.9, 0.03, door, { shadow: false });
+  if (open) door.rotation.y = -1.9;
+  return { root: g, door };
+}
+export function makeContainment() {
+  const g = new THREE.Group();
+  mk(Cyl(0.7, 0.8, 0.5, 24), MAT.darkMetal, 0, 0.25, 0, g);
+  mk(Cyl(0.6, 0.6, 1.6, 24, 1, true), MAT.glass, 0, 1.3, 0, g, { shadow: false });
+  mk(Cyl(0.7, 0.7, 0.25, 24), MAT.darkMetal, 0, 2.2, 0, g);
+  mk(Box(0.9, 0.15, 0.02), new THREE.MeshStandardMaterial({ map: TX.signTex('DO NOT OPEN', '#ff3b2f'), roughness: 0.6 }), 0, 0.3, 0.79, g, { shadow: false });
+  const key = makeKey('key'); key.group.scale.setScalar(0.28); key.group.position.y = 1.45; g.add(key.group);
+  const l = new THREE.PointLight(0xffc050, 6, 4, 2); l.position.y = 1.4; g.add(l);
+  return { root: g, key };
+}
+export function makeVent() {
+  const g = new THREE.Group();
+  mk(Box(1.3, 0.06, 1.3), MAT.darkMetal, 0, 0, 0, g);
+  for (let i = 0; i < 6; i++) mk(Box(1.1, 0.07, 0.06), MAT.metal, 0, -0.02, -0.5 + i * 0.2, g);
+  return g;
+}
+export function makeHelmetProp() {
+  const g = new THREE.Group();
+  mk(Sph(0.23, 24, 16), MAT.glass, 0, 0.23, 0, g, { shadow: false });
+  mk(new THREE.SphereGeometry(0.235, 24, 16, -PI * 0.38, PI * 0.76, PI * 0.15, PI * 0.42), MAT.visor, 0, 0.23, 0, g);
+  mk(Tor(0.17, 0.04, 8, 24), MAT.joint, 0, 0.03, 0, g, { rx: PI / 2 });
+  // gold scratch marks
+  for (let i = 0; i < 3; i++) mk(Box(0.015, 0.2, 0.01), new THREE.MeshStandardMaterial({ color: 0xffc040, emissive: 0x804000, metalness: 1, roughness: 0.3 }), -0.05 + i * 0.05, 0.28, 0.23, g, { rz: 0.4, shadow: false });
+  return g;
+}
+export function makeSign(text, col) {
+  return mk(new THREE.PlaneGeometry(2.2, 0.48), new THREE.MeshStandardMaterial({ map: TX.signTex(text, col), roughness: 0.6, emissive: 0xffffff, emissiveMap: TX.signTex(text, col), emissiveIntensity: 0.25 }), 0, 0, 0, null, { shadow: false });
+}
+export function makePipeRun(len = 4) {
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) mk(Cyl(0.08 + i * 0.02, 0.08 + i * 0.02, len, 10), [MAT.metal, MAT.suitDark, MAT.orange][i], 0, 0.35 + i * 0.25, 0, g, { rz: PI / 2 });
+  return g;
+}
+export function makeHoloTarget() {
+  const k = makeKey('holo');
+  k.group.scale.setScalar(0.4);
+  return k;
+}
+
+// =====================================================================
+// EUROPA SET PIECES
+// =====================================================================
+export function makeWreck() {
+  const g = new THREE.Group();
+  const hullM = std(0xcfcdc6, 0.75, 0.2);
+  const burnt = std(0x2a2522, 0.9, 0.2);
+  const main = new THREE.Group(); main.rotation.set(0.08, 0, 0.12); g.add(main);
+  mk(Cyl(2.4, 2.4, 18, 24, 1, true), hullM, 0, 2, 0, main, { rx: PI / 2 });
+  mk(Cyl(2.35, 2.35, 18, 24, 1, true), burnt, 0, 2, 0, main, { rx: PI / 2 }).material.side = THREE.BackSide;
+  for (let i = 0; i < 6; i++) mk(Tor(2.45, 0.12, 6, 24), MAT.metal, 0, 2, -8 + i * 3.2, main);
+  mk(Box(4.8, 0.2, 7), MAT.foil, 0, 4.4, -3, main, { rx: 0.05 });
+  // torn end
+  for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; mk(Box(0.6, 0.1, rand(1, 2.5)), burnt, Math.cos(a) * 2.3, 2 + Math.sin(a) * 2.3, 9.4, main, { rz: a, rx: rand(-0.4, 0.4) }); }
+  // big solar panel bent into the ice
+  const p = mk(Box(10, 0.12, 3.5), new THREE.MeshStandardMaterial({ color: 0x1a2a55, metalness: 0.6, roughness: 0.35 }), -7, 1.2, 2, g);
+  p.rotation.set(0.1, 0.4, 0.35);
+  // the cockpit, crushed
+  const ck = new THREE.Group(); ck.position.set(3, 0.5, -13); ck.rotation.set(0.3, 0.6, -0.4); g.add(ck);
+  mk(Sph(2.6, 20, 14), hullM, 0, 1.6, 0, ck, { sz: 1.4 });
+  mk(Sph(2.62, 20, 14), burnt, 0, 1.6, 0.3, ck, { sz: 1.3, sy: 0.6 });
+  return g;
+}
+export function makeEscapePod() {
+  const g = new THREE.Group();
+  mk(Cyl(1.25, 1.9, 2.6, 32), MAT.white, 0, 1.6, 0, g);
+  mk(Cyl(1.92, 1.92, 0.3, 32), MAT.darkMetal, 0, 0.3, 0, g);
+  mk(Cyl(0.4, 1.25, 0.6, 24), MAT.white, 0, 3.2, 0, g);
+  mk(Cyl(0.3, 0.3, 0.5, 12), MAT.metal, 0, 3.7, 0, g);
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; mk(Box(0.15, 1.2, 0.15), MAT.metal, Math.cos(a) * 1.9, 0.4, Math.sin(a) * 1.9, g, { rz: Math.cos(a) * 0.4, rx: -Math.sin(a) * 0.4 }); }
+  const win = mk(Cyl(0.45, 0.45, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x113355, emissive: 0x77bbff, emissiveIntensity: 1.5 }), 0, 1.9, 1.62, g, { rx: PI / 2 - 0.26, shadow: false });
+  mk(new THREE.PlaneGeometry(1.4, 0.3), new THREE.MeshStandardMaterial({ map: TX.signTex('ESCAPE POD 1', '#ff5a2a'), roughness: 0.6 }), 0, 1.1, 1.78, g, { rx: -0.25, shadow: false });
+  const beaconM = new THREE.MeshBasicMaterial({ color: 0xff3020 });
+  const beacon = mk(Sph(0.18), beaconM, 0, 4.05, 0, g, { shadow: false });
+  const light = new THREE.PointLight(0xff4020, 10, 18, 1.5); light.position.y = 4.2; g.add(light);
+  const flames = mk(new THREE.ConeGeometry(1.3, 6, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc080, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), 0, -3, 0, g, { rx: PI, shadow: false });
+  flames.visible = false;
+  const slots = [];
+  for (let i = 0; i < 3; i++) { const s = mk(Box(0.25, 0.4, 0.1), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xff3020, emissiveIntensity: 2 }), -0.45 + i * 0.45, 0.85, 1.86, g, { rx: -0.25, shadow: false }); slots.push(s); }
+  return { root: g, beacon, light, flames, slots, win };
+}
+export function makeLockMonolith() {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: 0x1b2433, roughness: 0.35, metalness: 0.4, flatShading: true });
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(14, 22, 3.5, 4, 6, 1), m);
+  const pos = slab.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) { if (Math.abs(pos.getY(i)) < 10.9) { pos.setX(i, pos.getX(i) + rand(-0.4, 0.4)); pos.setZ(i, pos.getZ(i) + rand(-0.3, 0.3)); } }
+  slab.geometry.computeVertexNormals();
+  slab.position.y = 11; slab.castShadow = true; slab.receiveShadow = true; g.add(slab);
+  const kh = new THREE.Shape();
+  kh.absarc(0, 3, 2.2, -0.45, PI + 0.45, false); kh.lineTo(-1.6, -5); kh.lineTo(1.6, -5); kh.closePath();
+  const glowM = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb43a, emissiveIntensity: 4, side: THREE.DoubleSide });
+  const hole = new THREE.Mesh(new THREE.ShapeGeometry(kh, 24), glowM); hole.position.set(0, 11, 1.8); g.add(hole);
+  const hole2 = hole.clone(); hole2.position.z = -1.8; g.add(hole2);
+  // runes
+  const runeM = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x66d0ff, emissiveIntensity: 2 });
+  for (let i = 0; i < 16; i++) { const r = new THREE.Mesh(Box(rand(0.2, 0.9), rand(0.15, 0.5), 0.1), runeM); r.position.set(rand(-6, 6), rand(2, 20), 1.8); if (Math.abs(r.position.x) > 3 || r.position.y > 16 || r.position.y < 4) g.add(r); }
+  const light = new THREE.PointLight(0xffa030, 60, 40, 1.4); light.position.set(0, 10, 5); g.add(light);
+  return { root: g, glowM, runeM, light };
+}
+export function makePowerCell() {
+  const g = new THREE.Group();
+  const body = new THREE.Group(); g.add(body);
+  mk(Cyl(0.18, 0.18, 0.7, 16), MAT.darkMetal, 0, 0, 0, body);
+  mk(Cyl(0.14, 0.14, 0.5, 16), new THREE.MeshStandardMaterial({ color: 0x002233, emissive: 0x30ffcf, emissiveIntensity: 3 }), 0, 0, 0, body, { shadow: false });
+  for (const y of [-0.3, 0.3]) mk(Cyl(0.2, 0.2, 0.08, 16), MAT.metal, 0, y, 0, body);
+  const l = new THREE.PointLight(0x30ffcf, 6, 6, 2); g.add(l);
+  return { root: g, body };
+}
+export function makeIceRockGeometries() {
+  const out = [];
+  for (let k = 0; k < 3; k++) {
+    const geo = new THREE.IcosahedronGeometry(1, 1);
+    const p = geo.attributes.position;
+    const seen = new Map();
+    for (let i = 0; i < p.count; i++) {
+      const key = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+      let s = seen.get(key); if (s === undefined) { s = rand(0.75, 1.25); seen.set(key, s); }
+      p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * (p.getY(i) > 0 ? 1.15 : 0.8), p.getZ(i) * s);
+    }
+    geo.computeVertexNormals();
+    out.push(geo);
+  }
+  return out;
+}
