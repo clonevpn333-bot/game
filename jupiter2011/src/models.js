@@ -254,6 +254,10 @@ export function makeAstronaut(o = {}) {
         tg.lsZ = 2.75; tg.rsZ = -2.75; tg.lsX = -0.2; tg.rsX = -0.2; tg.lE = -0.2; tg.rE = -0.2;
         tg.lhX = Math.sin(t * 9) * 0.7; tg.rhX = -Math.sin(t * 9) * 0.7; tg.lK = 0.4 + Math.sin(t * 7) * 0.4; tg.rK = 0.4 - Math.sin(t * 7) * 0.4;
         tg.hX = -0.45 + Math.sin(t * 11) * 0.12; tg.tZ = Math.sin(t * 6) * 0.15;
+      } else if (st === 'beg') { // on the floor with no legs, hands together, sobbing up at you
+        tg.hipY = 0.2; tg.tX = 0.3 + Math.sin(t * 5.5) * 0.07; tg.tZ = Math.sin(t * 2.3) * 0.06;
+        tg.lsX = -1.35 + Math.sin(t * 6) * 0.08; tg.rsX = -1.35 + Math.sin(t * 6) * 0.08; tg.lsZ = -0.3; tg.rsZ = 0.3; tg.lE = -1.25; tg.rE = -1.25;
+        tg.hX = -0.4 + Math.sin(t * 7.5) * 0.06;
       } else if (st === 'limp') {
         tg.tX = 0.5; tg.hX = 0.6; tg.lsZ = 0.3; tg.rsZ = -0.3; tg.lK = 0.6; tg.rK = 0.4; tg.lhX = -0.4;
       }

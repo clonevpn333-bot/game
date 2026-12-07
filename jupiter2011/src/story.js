@@ -977,49 +977,64 @@ async function nightmare() {
   A.play('jingle', 1.2, 0, 0, 30); HUD.caption('a horde of keys, carrying something');
   await tween(4, (k) => { m.root.position.z = 38 + k * 14; }, ease.inOut);
   m.lookTarget = G.camera.position;
-  await say('MATTEO', 'Case? CASE! Oh thank God. Get me down. Get me the fuck DOWN, man!', 3.6);
+  HUD.caption('this is Case\'s dream. but these are not Case\'s hands. they\'re Joe\'s.');
+  await say('MATTEO', 'Joe? JOE! Oh thank God. Get me down. Get me the fuck DOWN, man!', 3.6);
+  await say('MATTEO', '...Joe? Why you got a shotgun, Joe? ...Joe. Talk to me.', 3.4);
+  m.lookTarget = G.camera.position;
   objective('Wake up.');
-  HUD.caption('your hands will only do one thing in this dream');
-  // the only way out is through him
-  const limbs = [{ g: m.L.sh, y: -0.28, line: 'AAAH! FUCK! FUCK! Case, what the fuck?! Please! PLEASE!' },
-    { g: m.R.sh, y: -0.28, line: 'Stop— stop, stop, STOP! I\'m begging you, man, I\'m BEGGING you! Please!' },
-    { g: m.LL.hp, y: -0.35, line: '(sobbing) Why... why are you doing this... I was right... I was RIGHT, Case...' },
-    { g: m.RL.hp, y: -0.35, line: '...Please. Please. I just wanna go home. Please...' }];
-  let off = 0, lastHit = -9, idle = 0; const tc = new THREE.Vector3();
+  HUD.caption('Joe\'s hands will only do one thing in this dream');
+  // legs first. then he's on the floor. then the head.
+  const parts = [{ g: m.LL.hp, y: -0.35, r: 0.22, st: 0, line: 'AAAAH! FUCK! MY LEG! JOE! What the FUCK, Joe?!' },
+    { g: m.RL.hp, y: -0.35, r: 0.22, st: 0, line: '(screaming) NO NO NO NO— STOP! STOP! PLEASE!' },
+    { g: m.head, y: 0.12, r: 0.3, st: 1, line: '' }];
+  let stage = 0, off = 0, lastHit = -9, idle = 0; const tc = new THREE.Vector3();
   const tgt = {
     dead: false, pos: m.root.position, update() {}, remove() {},
-    rayHit(o, d, maxT) { let best = null; for (const l of limbs) { if (l.off) continue; l.g.localToWorld(tc.set(0, l.y, 0)); const t = raySph(o, d, tc, 0.22, maxT); if (t > 0 && (!best || t < best.t)) best = { t, crit: false, l }; } if (best) this.last = best.l; return best; },
+    rayHit(o, d, maxT) { let best = null; for (const l of parts) { if (l.off || l.st !== stage) continue; l.g.localToWorld(tc.set(0, l.y, 0)); const t = raySph(o, d, tc, l.r, maxT); if (t > 0 && (!best || t < best.t)) best = { t, crit: false, l }; } if (best) this.last = best.l; return best; },
     damage(dmg, dir) {
-      if (G.gameTime - lastHit < 0.4 || !this.last || this.last.off) return;
+      if (G.gameTime - lastHit < 0.4 || !this.last || this.last.off || this.last.st !== stage) return;
       lastHit = G.gameTime; const l = this.last; l.off = true; off++; idle = 0;
       const g = l.g, wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3();
       g.updateWorldMatrix(true, false); g.matrixWorld.decompose(wp, wq, ws);
       g.removeFromParent(); g.position.copy(wp); g.quaternion.copy(wq); g.scale.copy(ws); G.world.add(g);
-      G.fx.debris.push({ obj: g, v: dir.clone().multiplyScalar(4).add(V(rand(-1, 1), 3, rand(-1, 1))), w: V(rand(-6, 6), rand(-6, 6), rand(-6, 6)), life: 90, s0: ws.x, r: 0.12 });
-      G.fx.gore(wp, 0.9, dir); G.fx.drip(wp, 40, 12); G.fx.pool(V(wp.x, 0, wp.z), 0.6 + off * 0.25, 4);
-      HUD.redFlash(); A.scream(0, 0.55); G.glitchT = 0.4;
-      say('MATTEO', l.line, 3.2);
+      const up = l.st === 1 ? 6 : 3;
+      G.fx.debris.push({ obj: g, v: dir.clone().multiplyScalar(l.st === 1 ? 7 : 4).add(V(rand(-1, 1), up, rand(-1, 1))), w: V(rand(-6, 6), rand(-6, 6), rand(-6, 6)), life: 90, s0: ws.x, r: 0.12 });
+      G.fx.gore(wp, l.st === 1 ? 1.6 : 0.9, dir); G.fx.drip(wp, 40, 12); G.fx.pool(V(wp.x, 0, wp.z), 0.6 + off * 0.3, 4);
+      HUD.redFlash(); G.glitchT = 0.4;
+      if (l.st === 0) { A.scream(0, 0.6); say('MATTEO', l.line, 3); }
+      else { A.play('hit', 1.2); G.shake = 0.6; }
     },
   };
   G.enemies.push(tgt);
-  const nag = ['JOE|Go on, Commander. He\'s the key. You know what he is.', 'JOE|You want to wake up? Then fucking shoot.', 'MATTEO|Case, look at me. LOOK at me. Please don\'t.'];
-  let ni = 0;
-  const stopNag = track((dt) => { idle += dt; if (idle > 9 && off < 4) { idle = 0; const [w, t] = nag[ni++ % nag.length].split('|'); say(w, t, 3.4); } });
+  const nag = [['MATTEO', 'Joe, look at me. LOOK at me. It\'s me. It\'s Matteo. Please don\'t.'], ['$cap', 'Joe\'s finger is already on the trigger'], ['MATTEO', 'I won\'t tell nobody, Joe. I swear to God. I SWEAR TO GOD.']];
+  const beg = ['(sobbing) Please... please, Joe... I got a mom, man... I got a MOM...', 'I was right... I was RIGHT about the keys, wasn\'t I... you KNEW...', '(crying) I just wanna go home... Joe... I just wanna go home...', 'Don\'t... don\'t... please don\'t... (sobbing)'];
+  let ni = 0, bi = 0;
+  const stopNag = track((dt) => { idle += dt; if (idle > (stage ? 6 : 9)) { idle = 0;
+    if (stage) say('MATTEO', beg[bi++ % beg.length], 3.6); else { const [w, t] = nag[ni++ % nag.length]; w === '$cap' ? HUD.caption(t) : say(w, t, 3.4); } } });
   await waitFor(() => off >= 2);
-  HUD.caption('in the far corner: you. A hundred-yard stare.'); me.lookTarget = m.root.position;
-  await waitFor(() => off >= 4);
+  // the keys let him drop
+  stopK(); A.play('hit', 1); G.shake = 0.4; ks.forEach((k) => k.group.lookAt(G.camera.position));
+  const m0 = m.root.position.y; await tween(0.35, (k) => { m.root.position.y = m0 * (1 - k * k); }, ease.linear);
+  m.state = 'beg'; G.fx.pool(m.root.position, 1.2, 5);
+  HUD.caption('he hits the floor. he\'s crying.');
+  await wait(0.6);
+  await say('MATTEO', '(sobbing) Please. Please, Joe. PLEASE. I\'m begging you, I\'m BEGGING you, please don\'t, please don\'t...', 3.8);
+  HUD.caption('in the far corner: Case. A hundred-yard stare.'); me.lookTarget = m.root.position;
+  stage = 1; idle = 3;
+  objective('Wake up.');
+  await waitFor(() => off >= 3);
   stopNag(); objective('');
-  await wait(3.4);
-  HUD.caption('the other you is crying'); me.state = 'panic';
+  HUD.caption('the head comes clean off');
+  G.fx.drip(m.torso.getWorldPosition(new THREE.Vector3()).setY(1.0), 60, 30);
+  await wait(0.5);
+  m.state = 'limp'; await tween(0.5, (k) => { m.root.rotation.x = -k * 1.2; }, ease.inOut);
+  G.fx.pool(m.root.position, 2.2, 6);
+  await wait(1.6);
+  HUD.caption('Case is crying'); me.state = 'panic';
   await wait(1.6);
   me.state = 'run'; me.root.rotation.y = Math.atan2(46 - 39.5, 42 - 46);
   HUD.caption('he runs');
   tween(1.6, (k) => { me.root.position.set(39.5 + k * 6.5, 0, 46 - k * 4); }).then(() => { me.root.visible = false; });
-  // the keys let go of what's left
-  stopK(); A.play('hit', 1); G.shake = 0.5;
-  const m0 = m.root.position.y; await tween(0.4, (k) => { m.root.position.y = m0 * (1 - k * k); }, ease.linear);
-  G.fx.gore(m.root.position.clone().setY(0.3), 1.2, V(0, 1, 0)); G.fx.pool(m.root.position, 1.6, 6);
-  ks.forEach((k) => k.group.lookAt(G.camera.position));
   await wait(1.2);
   await say('JOE', 'Go back to sleep, Commander.', 2.8, { radio: true });
   A.play('jingle', 1.4, 0, 0, 30); A.play('keys', 1.3, 0, 0.2, 0.7); G.glitchT = 1;
