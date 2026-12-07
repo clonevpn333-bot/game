@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { applyHandheld, restoreHandheld } from './handheld.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { A } from './audio.js';
 import { Lens } from './lens.js';
@@ -432,7 +433,9 @@ function frame() {
   vhs.uniforms.amount.value = (G.settings.vhs ? 0.55 : 0.0) + (G.vhsBoost || 0);
   vhs.uniforms.dmg.value = Math.min(1, (G.dmgFlash || 0) + (G.player && G.player.alive && G.mode === 'play' ? Math.max(0, (40 - G.player.health) / 60) : 0));
   vmCam.fov = 48; vmCam.updateProjectionMatrix(); vmKey.intensity = G.vmLightLevel ?? 0.95;
+  applyHandheld(G.paused ? 0 : dt); vmScene.visible = !G.drop;
   composer.render();
+  restoreHandheld(); vmScene.visible = true;
 }
 
 // ---------- boot ----------

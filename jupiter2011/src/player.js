@@ -4,6 +4,7 @@ import { makeRifle, makeShotgun } from './viewmodel.js';
 import * as TX from './textures.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
+import { jolt } from './handheld.js';
 
 const V3 = THREE.Vector3;
 const tv = new V3(), tv2 = new V3(), fwd = new V3(), rgt = new V3();
@@ -60,7 +61,7 @@ export class Player {
     if (!this.alive || G.mode !== 'play' || G.godMode) return;
     this.health -= dmg; this.lastHurt = G.gameTime;
     G.dmgFlash = Math.min(1, (G.dmgFlash || 0) + 0.6 + dmg / 60);
-    G.shake = Math.max(G.shake, 0.25 + dmg / 60);
+    G.shake = Math.max(G.shake, 0.25 + dmg / 60); jolt(0.02 + dmg / 900, (Math.random() - 0.5) * 0.04);
     A.play('hurt', 0.8);
     if (G.lens && (dmg >= 12 || Math.random() < 0.45)) G.lens.splat(Math.min(1, dmg / 30));
     G.glitchT = 0.25;
@@ -167,14 +168,14 @@ export class Player {
     const g = G.lowGrav ? 4.2 : 16;
     if (playing && (inp.pressed.has('Space') || inp.jump) && this.onGround) { this.vy = G.lowGrav ? 5.2 : 5.0; this.onGround = false; inp.jump = false; }
     this.vy -= g * dt; this.pos.y += this.vy * dt;
-    if (this.pos.y <= 0) { if (!this.onGround && this.vy < -3) { A.play('step', 0.6, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.landKick = 0.08; } this.pos.y = 0; this.vy = 0; this.onGround = true; }
+    if (this.pos.y <= 0) { if (!this.onGround && this.vy < -3) { A.play('step', 0.6, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.landKick = 0.08; jolt(0.03, 0.01); } this.pos.y = 0; this.vy = 0; this.onGround = true; }
     if (G.level.hasCeil && this.pos.y + this.eye > G.level.H - 0.15) { this.pos.y = G.level.H - 0.15 - this.eye; this.vy = Math.min(0, this.vy); }
     G.level.collide(this.pos, 0.42);
     // footsteps & bob
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (this.onGround) {
       this.bobT += hs * dt * 1.25; this.stepDist += hs * dt;
-      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); }
+      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.stepSide = -(this.stepSide || 1); jolt(sprint ? 0.011 : 0.006, 0.004 * this.stepSide, 0.002 * this.stepSide); }
     }
     this.bobAmt = damp(this.bobAmt, this.onGround ? Math.min(1, hs / 5.4) : 0, 8, dt);
     // ----- weapon -----

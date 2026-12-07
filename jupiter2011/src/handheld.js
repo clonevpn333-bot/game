@@ -1,0 +1,112 @@
+// The camera is a physical thing somebody is holding. Applied to the render camera just before drawing
+// and undone right after, so game logic (aiming, raycasts) never sees it.
+//  - weight: the view lags a hair behind where you turn, like a camcorder in a hand
+//  - footsteps and landings jolt it
+//  - in cutscenes it breathes and drifts instead of sitting on a tripod
+//  - it can be dropped: it tumbles, hits the floor, lies on its side recording, then is picked back up
+import { THREE, G, clamp } from './core.js';
+import { A } from './audio.js';
+
+const lagQ = new THREE.Quaternion(), saveQ = new THREE.Quaternion(), saveP = new THREE.Vector3();
+const tq = new THREE.Quaternion(), te = new THREE.Euler(), tv = new THREE.Vector3(), tm = new THREE.Matrix4();
+const spring = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+let primed = false, active = false;
+
+export function jolt(pitch = 0.01, roll = 0, yaw = 0) { spring.vx += pitch * 60; spring.vz += roll * 60; spring.vy += yaw * 60; }
+
+// ---------- drop & pick up ----------
+// state: { phase: 'fall'|'rest'|'up', t, p0, q0, p1, q1, bounce }
+export function camDrop({ look = null, side = Math.random() < 0.5 ? -1 : 1, dist = 0.7, floor = 0.07, dur = 0.8 } = {}) {
+  const cam = G.camera;
+  const fwd = cam.getWorldDirection(tv).setY(0); if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize();
+  const p1 = cam.position.clone().addScaledVector(fwd, dist); p1.y = floor;
+  // keep it out of walls
+  if (G.level && G.level.cellX) {
+    const L = G.level; const cx = Math.floor(p1.x / L.S), cz = Math.floor(p1.z / L.S);
+    if (L.passable && !L.passable(cx, cz)) p1.copy(cam.position).setY(floor);
+  }
+  const tgt = look ? look.clone() : p1.clone().addScaledVector(fwd, 4).setY(0.9);
+  tm.lookAt(p1, tgt, new THREE.Vector3(0, 1, 0)); const q1 = new THREE.Quaternion().setFromRotationMatrix(tm);
+  q1.multiply(tq.setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * (1.25 + Math.random() * 0.3)));      // lying on its side
+  G.drop = { phase: 'fall', t: 0, dur, p0: cam.position.clone(), q0: cam.quaternion.clone(), p1, q1, side, spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, side).normalize() };
+  A.play('whoosh', 0.5);
+  return new Promise((res) => { G.drop.onRest = res; });
+}
+export function camPickup(dur = 1.1) {
+  if (!G.drop) return Promise.resolve();
+  G.drop.phase = 'up'; G.drop.t = 0; G.drop.dur = dur; G.drop.pr = G.drop.p1.clone(); G.drop.qr = G.drop.q1.clone();
+  A.play('step', 0.5, 0, 0, 'metal'); A.play('whoosh', 0.3, 0, 0.3);
+  return new Promise((res) => { G.drop.onUp = res; });
+}
+
+function updateDrop(cam, dt) {
+  const d = G.drop; d.t += dt;
+  if (d.phase === 'fall') {
+    const k = clamp(d.t / d.dur, 0, 1);
+    // falls like a dropped object: accelerating, with one tumble on the way down
+    cam.position.lerpVectors(d.p0, d.p1, k * k);
+    cam.position.y = d.p0.y + (d.p1.y - d.p0.y) * k * k;
+    cam.quaternion.copy(d.q0).slerp(d.q1, k);
+    cam.quaternion.multiply(tq.setFromAxisAngle(d.spin, Math.sin(k * Math.PI) * 2.4));
+    if (k >= 1) {
+      d.phase = 'bounce'; d.t = 0;
+      A.play('hit', 1.1); A.play('step', 0.9, 0, 0, G.level && G.level.style === 'ice' ? 'ice' : 'metal');
+      G.glitchT = Math.max(G.glitchT || 0, 0.7); G.shake = 0; if (G.cam) { G.cam.hunt = 1.4; G.cam.focus = 0.9; }
+      G.expoKick = -0.25;
+    }
+  } else if (d.phase === 'bounce') {
+    // two little hops and a settle
+    const t = d.t, h = t < 0.22 ? Math.sin(t / 0.22 * Math.PI) * 0.09 : t < 0.36 ? Math.sin((t - 0.22) / 0.14 * Math.PI) * 0.025 : 0;
+    cam.position.copy(d.p1); cam.position.y += h;
+    cam.quaternion.copy(d.q1).multiply(tq.setFromAxisAngle(d.spin, h * 2.2 * d.side));
+    if (t > 0.22 && t - dt <= 0.22) A.play('step', 0.4, 0, 0, 'metal');
+    if (t > 0.45) { d.phase = 'rest'; d.t = 0; d.onRest && d.onRest(); }
+  } else if (d.phase === 'rest') {
+    cam.position.copy(d.p1); cam.quaternion.copy(d.q1);
+    // a lens on the floor: tiny settling wobble only
+    cam.quaternion.multiply(tq.setFromEuler(te.set(Math.sin(G.time * 0.6) * 0.002, 0, Math.sin(G.time * 0.4) * 0.002)));
+  } else if (d.phase === 'up') {
+    const k = clamp(d.t / d.dur, 0, 1), e = k * k * (3 - 2 * k);
+    tv.copy(saveP); tq.copy(saveQ);                  // where the operator's hands end up
+    cam.position.lerpVectors(d.pr, tv, e); cam.position.y += Math.sin(k * Math.PI) * 0.25;
+    cam.quaternion.copy(d.qr).slerp(tq, e);
+    const sh = Math.sin(k * Math.PI) * 0.06;
+    cam.quaternion.multiply(tq.setFromEuler(te.set((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh)));
+    if (k >= 1) { const cb = d.onUp; G.drop = null; lagQ.copy(saveQ); jolt(0.03, 0.02); cb && cb(); }
+  }
+}
+
+// call right before rendering; returns nothing, restore() undoes it
+export function applyHandheld(dt) {
+  const cam = G.camera;
+  saveP.copy(cam.position); saveQ.copy(cam.quaternion); active = true;
+  if (!primed) { lagQ.copy(saveQ); primed = true; }
+  if (G.drop) { updateDrop(cam, dt); cam.updateMatrixWorld(); return; }
+  if (G.mode === 'menu') { lagQ.copy(saveQ); return; }
+  // weight: lag behind the true view, never by more than a few degrees
+  const rate = G.mode === 'cut' ? 7 : 26;
+  lagQ.slerp(saveQ, 1 - Math.exp(-rate * dt));
+  const ang = lagQ.angleTo(saveQ), lim = 0.09;
+  if (ang > lim) lagQ.copy(saveQ).slerp(lagQ, lim / ang);
+  if (ang > 0.6) lagQ.copy(saveQ);                    // camera cut: don't swing across the room
+  cam.quaternion.copy(lagQ);
+  // jolt spring
+  const k = 260, c = 18;
+  for (const a of ['x', 'y', 'z']) { const v = 'v' + a; spring[v] += (-k * spring[a] - c * spring[v]) * dt; spring[a] += spring[v] * dt; }
+  let px = spring.x, py = spring.y, pz = spring.z;
+  // cutscenes: an operator breathing behind the lens
+  if (G.mode === 'cut') {
+    const t = G.time, f = 1 + (G.fear || 0) * 1.5;
+    px += (Math.sin(t * 0.8) * 0.5 + Math.sin(t * 2.1 + 1) * 0.25 + Math.sin(t * 4.7) * 0.08) * 0.007 * f;
+    py += (Math.sin(t * 0.6 + 2) * 0.5 + Math.sin(t * 1.7 + 0.3) * 0.3) * 0.008 * f;
+    pz += (Math.sin(t * 0.45 + 0.5) * 0.6 + Math.sin(t * 1.3) * 0.2) * 0.012 * f;
+    cam.position.y += Math.sin(t * 1.6) * 0.008 * f;
+  }
+  cam.quaternion.multiply(tq.setFromEuler(te.set(px, py, pz, 'YXZ')));
+  cam.updateMatrixWorld();
+}
+export function restoreHandheld() {
+  if (!active) return; active = false;
+  G.camera.position.copy(saveP); G.camera.quaternion.copy(saveQ); G.camera.updateMatrixWorld();
+}
+export function resetHandheld() { G.drop = null; primed = false; spring.x = spring.y = spring.z = spring.vx = spring.vy = spring.vz = 0; }

@@ -1,8 +1,8 @@
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { THREE, rand, damp, clamp } from './core.js';
+import { THREE, G, rand, damp, clamp } from './core.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
-import { faceGeometry } from './face.js';
+import { blockHead, blockBuilder, rbox } from './blockhead.js';
 
 const PI = Math.PI;
 const V3 = THREE.Vector3;
@@ -78,10 +78,6 @@ export function makeAstronaut(o = {}) {
   const rig = new THREE.Group(); rig.scale.setScalar(o.height || 1); root.add(rig);
   const hips = new THREE.Group(); hips.position.y = 0.98; rig.add(hips);
   const torso = new THREE.Group(); hips.add(torso);
-  const skinHex = '#' + new THREE.Color(o.skin || SKIN.light).getHexString();
-  const skinM = new THREE.MeshStandardMaterial({ map: TX.skinTex(skinHex), roughness: 0.55, emissive: new THREE.Color(o.skin || SKIN.light).multiplyScalar(0.05) });
-  const hairHex = '#' + new THREE.Color(o.hairColor || HAIR.brown).getHexString();
-  const hairM = new THREE.MeshStandardMaterial({ map: TX.hairTex(hairHex), bumpMap: TX.hairTex(hairHex), bumpScale: 1.5, roughness: 0.75 });
   const pupilM = MAT.pupil.clone();
   const S = MAT.suit;
 
@@ -112,67 +108,25 @@ export function makeAstronaut(o = {}) {
 
   // head
   const head = new THREE.Group(); head.position.y = 0.78; head.scale.setScalar(1.44); torso.add(head);
-  mk(Cyl(0.06, 0.065, 0.12, 10), skinM, 0, 0.03, 0, head);
-  const F = faceGeometry(o.face || 'joe', 64);
-  const HS = new V3(0.118, 0.135, 0.125), HC = new V3(0, 0.14, 0);
-  skinM.vertexColors = true;
-  mk(F.geo, skinM, HC.x, HC.y, HC.z, head, { sx: HS.x, sy: HS.y, sz: HS.z });
-  const eyes = new THREE.Group(); head.add(eyes);
-  const irisM = o.iris ? std(o.iris, 0.25) : MAT.iris;
-  const er = F.eyeR * 0.125 * 1.3; // bigger, more readable eyes
-  for (const s of [0, 1]) {
-    const c = F.eyes[s].clone().multiply(HS).add(HC); c.z += er * 0.22;
-    const eg = new THREE.Group(); eg.position.copy(c); eyes.add(eg);
-    mk(Sph(er, 18, 12), MAT.eyeWhite, 0, 0, 0, eg, { shadow: false });
-    mk(Sph(er * 0.66, 16, 10), irisM, 0, 0, er * 0.74, eg, { sz: 0.45, shadow: false });
-    mk(Sph(er * 0.32, 10, 8), pupilM, 0, 0, er * 0.94, eg, { sz: 0.42, shadow: false });
-    // wet catchlight so they read even in the dark
-    mk(Sph(er * 0.12, 6, 4), MAT.catch, er * 0.24, er * 0.26, er * 1.04, eg, { sz: 0.5, shadow: false });
-    // lash line along the top of the eye
-    mk(Tor(er * 0.97, er * 0.1, 5, 16, PI), MAT.black, 0, 0, er * 0.22, eg, { sy: 0.92, shadow: false });
-    mk(new THREE.SphereGeometry(er * 1.08, 16, 8, 0, PI * 2, 0, PI / 2), skinM, 0, 0, 0, eg, { rx: o.face === 'algo' ? 0.08 : -0.78, shadow: false });
-    const sx = s ? 1 : -1;
-    mk(Box(0.046, 0.009, 0.014), hairM, c.x * 1.02, 0.198, c.z + 0.012, head, { rz: sx * -0.12, shadow: false });
-    mk(Sph(0.025, 8, 8), skinM, sx * 0.116, 0.14, 0, head, { sx: 0.5, sz: 0.8 });
+  const neckM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.skin || SKIN.light).multiplyScalar(0.85), roughness: 0.8 });
+  mk(Box(0.11, 0.14, 0.11), neckM, 0, 0.03, -0.005, head);
+  // block head in the MARCHLIGHT style (see blockhead.js)
+  const VH = blockHead(o, head, pupilM);
+  const eyes = VH.eyes, mouth = VH.mouth;
+  if (o.headset) { // gaming headset over the top
+    const hm = MAT.black;
+    mk(Tor(0.15, 0.01, 6, 24, PI), hm, 0, 0.17, -0.01, head, { sx: 0.95 });
+    for (const s of [-1, 1]) { mk(Cyl(0.04, 0.04, 0.028, 16), hm, s * 0.142, 0.13, -0.01, head, { rz: PI / 2 }); mk(Cyl(0.03, 0.03, 0.03, 12), MAT.joint, s * 0.152, 0.13, -0.01, head, { rz: PI / 2 }); }
+    mk(Cap(0.005, 0.07, 3, 6), hm, -0.14, 0.085, 0.05, head, { rx: 1.2, rz: 0.2 });
   }
-  const mc = F.mouth.clone().multiply(HS).add(HC);
-  const mouth = mk(Sph(0.02, 10, 6), MAT.mouth, mc.x, mc.y, mc.z - 0.006, head, { sy: 0.05, sz: 0.4, shadow: false });
-  mouth.userData.base = mouth.scale.clone();
-
-  // hair styles
-  const h = o.hair || 'short';
-  const cap = (r, th, col = hairM) => mk(new THREE.SphereGeometry(r, 24, 12, 0, PI * 2, 0, th), col, 0, 0.15, -0.005, head, { sx: 0.95, sz: 1.02 });
-  if (h === 'short') { cap(0.133, PI * 0.42); }
-  else if (h === 'curly' || h === 'curlyRed') {
-    cap(0.13, PI * 0.45);
-    for (let i = 0; i < 46; i++) {
-      const th = Math.acos(rand(0.05, 1)), ph = rand(0, PI * 2);
-      if (Math.sin(ph) > 0.2 && th > 0.95) continue;
-      const r = 0.135;
-      mk(Sph(rand(0.03, 0.045), 8, 6), hairM, Math.sin(th) * Math.cos(ph) * r * 0.95, 0.15 + Math.cos(th) * r * (h === 'curly' ? 1.18 : 1.05), Math.sin(th) * Math.sin(ph) * r - 0.005, head, { shadow: false });
+  if (o.glasses) { // block frames
+    const gm = MAT.black, gz = VH.front + 0.016, ey = VH.eyeY, ex = VH.eyeX;
+    for (const sd of [1, -1]) {
+      mk(Box(0.05, 0.008, 0.008), gm, sd * ex, ey + 0.026, gz, head, { shadow: false }); mk(Box(0.05, 0.008, 0.008), gm, sd * ex, ey - 0.024, gz, head, { shadow: false });
+      for (const t of [-1, 1]) mk(Box(0.008, 0.05, 0.008), gm, sd * ex + t * 0.025, ey, gz, head, { shadow: false });
+      mk(Box(0.008, 0.008, 0.13), gm, sd * 0.122, ey + 0.012, gz - 0.065, head, { shadow: false });
     }
-  } else if (h === 'shaggy') {
-    cap(0.137, PI * 0.5);
-    for (let i = 0; i < 14; i++) {
-      const a = -PI * 0.35 + (i / 13) * PI * 0.7;
-      mk(Sph(0.04, 8, 6), hairM, Math.sin(a) * 0.12, 0.21 - Math.abs(Math.sin(a)) * 0.08, Math.cos(a) * 0.1, head, { sy: 1.6, shadow: false });
-    }
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) mk(Sph(0.045, 8, 6), hairM, s * 0.12, 0.12 - i * 0.025, -0.04 - i * 0.02, head, { sy: 1.8, shadow: false });
-  } else if (h === 'beanie') {
-    const knit = new THREE.MeshStandardMaterial({ map: TX.knitTex(), bumpMap: TX.knitTex(), bumpScale: 3, roughness: 1 });
-    mk(new THREE.SphereGeometry(0.145, 24, 12, 0, PI * 2, 0, PI * 0.46), knit, 0, 0.16, -0.01, head, { sy: 1.15 });
-    mk(Tor(0.135, 0.022, 8, 24), knit, 0, 0.185, -0.01, head, { rx: PI / 2 - 0.12 });
-    cap(0.13, PI * 0.36);
-  }
-  if (o.beard) {
-    mk(new THREE.SphereGeometry(0.13, 24, 14, 0, PI * 2, PI * 0.62, PI * 0.38), hairM, 0, 0.135, 0.018, head, { sx: 0.97, sy: 1.3, sz: 1.12 });
-    mk(Cap(0.018, 0.05, 4, 8), hairM, 0, 0.09, 0.118, head, { rz: PI / 2, shadow: false });
-  }
-  if (o.glasses) {
-    const gm = MAT.black;
-    for (const s of [-1, 1]) mk(Tor(0.026, 0.004, 6, 18), gm, s * 0.044, 0.16, 0.13, head, { shadow: false });
-    mk(Box(0.025, 0.006, 0.006), gm, 0, 0.165, 0.132, head, { shadow: false });
-    for (const s of [-1, 1]) mk(Box(0.005, 0.006, 0.12), gm, s * 0.115, 0.165, 0.07, head, { shadow: false });
+    mk(Box(0.022, 0.008, 0.008), gm, 0, ey + 0.016, gz, head, { shadow: false });
   }
 
   // helmet (Europa)
@@ -323,7 +277,7 @@ export function makeAstronaut(o = {}) {
       eyes.children.forEach((e) => { e.scale.y = a.blink < 0.12 ? 0.12 : 1; });
       if (a.blink < 0) a.blink = rand(2, 5);
       const mb = mouth.userData.base;
-      if (a.talk > 0) { a.talk -= dt; mouth.scale.set(mb.x * (1 - Math.abs(Math.sin(t * 9)) * 0.25), mb.y + Math.abs(Math.sin(t * 17)) * 0.55, mb.z); }
+      if (a.talk > 0) { a.talk -= dt; mouth.scale.set(mb.x * (1 - Math.abs(Math.sin(t * 9)) * 0.25), mb.y * (1 + Math.abs(Math.sin(t * 17)) * 2.6), mb.z); }
       else mouth.scale.copy(mb);
     },
   };
@@ -332,12 +286,18 @@ export function makeAstronaut(o = {}) {
 }
 
 export const CREW = {
-  case: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'curlyRed', hairColor: HAIR.ginger, beard: true, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
+  // Odyssey 9
+  case: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: HAIR.ginger, beard: 0.16, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
   darren: { face: 'darren', name: 'Darren', hair: 'curly', hairColor: HAIR.black, skin: SKIN.dark, bulk: 1.0, height: 0.99 },
-  forest: { face: 'forest', name: 'Forest', iris: 0x4f7a5a, hair: 'shaggy', hairColor: HAIR.blonde, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
+  forest: { face: 'forest', name: 'Forest', iris: 0x4f7a5a, hair: 'shaggy', hairColor: HAIR.blonde, browColor: 0x8a6a3a, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
   matteo: { face: 'algo', name: 'Matteo', hair: 'bald', skin: SKIN.tan, bulk: 1.25, belly: true, height: 0.97 },
-  joe: { face: 'joe', name: 'Joe', hair: 'short', hairColor: HAIR.brown, skin: SKIN.light, bulk: 1.0, height: 1.0 },
-  nick: { face: 'nick', name: 'Nick', hair: 'beanie', hairColor: HAIR.brown, skin: SKIN.light, bulk: 1.0, height: 1.0 },
+  // Houston
+  joe: { face: 'joe', name: 'Joe', hair: 'short', hairColor: HAIR.blonde, browColor: 0x9a7a45, iris: 0x4a6a8a, skin: SKIN.light, bulk: 1.0, height: 1.0 },
+  // Odyssey 10
+  nick: { face: 'nick', name: 'Nick', hair: 'buzz', headset: true, hairColor: 0x8a6a48, iris: 0x6a8a78, skin: SKIN.light, bulk: 1.02, height: 1.0 },
+  kai: { face: 'kai', name: 'Kai', hair: 'fade', hairColor: HAIR.black, beard: true, beardStyle: 'goatee', skin: 0x6e4630, iris: 0x2a1a10, bulk: 1.0, height: 1.0 },
+  lacy: { face: 'lacy', name: 'Lacy', hair: 'buzz', hairColor: 0x2e2018, beard: 0.16, beardStyle: 'full', beardColor: 0x5a3622, browColor: 0x2a1a12, thickBrows: true, earrings: true, iris: 0x5a4632, skin: SKIN.light, bulk: 1.1, height: 1.01 },
+  pollos: { face: 'pollos', name: 'Pollos', hair: 'buzz', hairColor: 0x3a2a1e, beard: true, beardStyle: 'stubble', beardColor: 0x4a3424, earrings: true, iris: 0x7a9ab4, skin: SKIN.light, bulk: 1.0, height: 0.99 },
 };
 
 // =====================================================================
@@ -346,17 +306,27 @@ export const CREW = {
 let KEYGEO = null;
 const white = (g) => { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
 const KFS = new V3(0.5, 0.52, 0.4);
+const KEYBOX = { white: new THREE.BoxGeometry(0.17, 0.085, 0.04), pupil: new THREE.BoxGeometry(0.05, 0.05, 0.03), lid: new THREE.BoxGeometry(0.19, 0.05, 0.06) };
 function keyGeometry() {
   if (KEYGEO) return KEYGEO;
-  const F = faceGeometry('algoKey', 96);
-  const face = F.geo.clone(); face.scale(KFS.x, KFS.y, KFS.z);
+  // block face in the MARCHLIGHT style: heavy brow, big nose, thick lips (vertex colour darkens the gold)
+  const KF = 0.21, FB = blockBuilder(), kb = (w, h, d, x, y, z, c, rz = 0) => FB.add(rbox(w, h, d, 0.25), x, y, z, new THREE.Color(c, c, c), 0, 0, rz);
+  kb(0.64, 0.72, 0.24, 0, 0.0, KF - 0.12, 0.9);                  // face block
+  kb(0.54, 0.075, 0.07, 0, 0.165, KF + 0.02, 1);                  // brow ridge
+  for (const sd of [1, -1]) kb(0.2, 0.05, 0.05, sd * 0.16, 0.2, KF + 0.04, 0.8, -sd * 0.15); // furrowed brows
+  kb(0.13, 0.2, 0.1, 0, -0.02, KF + 0.04, 1);                     // nose bridge
+  kb(0.19, 0.09, 0.12, 0, -0.105, KF + 0.055, 1);                 // nose tip
+  for (const sd of [1, -1]) kb(0.16, 0.13, 0.06, sd * 0.19, -0.08, KF + 0.01, 0.95);  // cheeks
+  kb(0.22, 0.045, 0.06, 0, -0.195, KF + 0.035, 0.85);             // upper lip
+  kb(0.2, 0.05, 0.06, 0, -0.255, KF + 0.035, 0.85);               // lower lip
+  kb(0.22, 0.08, 0.06, 0, -0.33, KF + 0.005, 0.95);               // chin
+  const face = FB.build();
   const body = [
     xf(Cyl(0.55, 0.55, 0.18, 48), 0, 0, 0, PI / 2),
     xf(Tor(0.55, 0.075, 12, 48), 0, 0, 0),
     xf(new THREE.SphereGeometry(1, 48, 12, 0, PI * 2, 0, 0.52), 0, 0, 0.78, -PI / 2),
     xf(Tor(0.17, 0.075, 12, 32), 0, 0.68, 0),
   ].map(white);
-  body.push(face);
   const blade = [
     xf(Box(0.44, 0.12, 0.17), 0, -0.6, 0),
     xf(Box(0.32, 0.08, 0.15), 0, -0.69, 0),
@@ -373,9 +343,9 @@ function keyGeometry() {
   });
   const dark = [xf(Box(0.025, 1.0, 0.166), 0.055, -1.32, 0), xf(Box(0.025, 1.0, 0.166), -0.055, -1.32, 0)];
   KEYGEO = {
-    body: mergeGeometries(body), blade: mergeGeometries(blade.map(white)), dark: mergeGeometries(dark),
-    eyes: F.eyes.map((e) => e.clone().multiply(KFS)), eyeR: 0.075,
-    mouth: F.mouth.clone().multiply(KFS),
+    body: mergeGeometries(body), face, blade: mergeGeometries(blade.map(white)), dark: mergeGeometries(dark),
+    eyes: [new V3(-0.15, 0.085, KF + 0.005), new V3(0.15, 0.085, KF + 0.005)], eyeR: 0.075,
+    mouth: new V3(0, -0.226, KF + 0.03),
   };
   return KEYGEO;
 }
@@ -398,15 +368,18 @@ export function makeKey(variant = 'key') {
   const add = (geo, m, p) => { const me = new THREE.Mesh(geo, m); me.castShadow = !holo; me.receiveShadow = !holo; (p || body).add(me); return me; };
   const bow = new THREE.Group(); body.add(bow);
   add(kg.body, gold, bow);
+  const faceM = holo ? gold : new THREE.MeshStandardMaterial({ color: spec.color, metalness: 0.45, roughness: 0.55, vertexColors: true, emissive: 0x000000 });
+  add(kg.face, faceM, bow);
   const eyes = kg.eyes.map((c) => {
     const eg = new THREE.Group(); eg.position.copy(c); bow.add(eg);
-    add(new THREE.SphereGeometry(kg.eyeR, 16, 12), holo ? gold : MAT.eyeWhite, eg);
-    const ir = add(new THREE.SphereGeometry(kg.eyeR * 0.55, 12, 10), irisM, eg); ir.position.z = kg.eyeR * 0.78; ir.scale.z = 0.6;
-    const lid = add(new THREE.SphereGeometry(kg.eyeR * 1.14, 16, 8, 0, PI * 2, 0, PI / 2), gold, eg); lid.rotation.x = variant === 'master' ? 0.0 : 0.12;
+    // blocky eye: white slab, small square pupil, heavy gold lid block
+    add(KEYBOX.white, holo ? gold : MAT.eyeWhite, eg).position.z = 0.02;
+    const ir = add(KEYBOX.pupil, irisM, eg); ir.position.z = 0.045;
+    const lid = add(KEYBOX.lid, gold, eg); lid.position.set(0, variant === 'master' ? 0.04 : 0.05, 0.03);
     return eg;
   });
-  const mouth = add(new THREE.SphereGeometry(0.11, 16, 8), holo ? gold : MAT.black, bow);
-  mouth.position.copy(kg.mouth); mouth.position.z -= 0.02; mouth.scale.set(1, 0.05, 0.5);
+  const mouth = add(new THREE.BoxGeometry(0.2, 0.2, 0.05), holo ? gold : MAT.black, bow);
+  mouth.position.copy(kg.mouth); mouth.position.z += 0.01; mouth.scale.set(1, 0.12, 1);
   const blade = new THREE.Group(); body.add(blade);
   add(kg.blade, gold, blade);
   add(kg.dark, holo ? gold : MAT.black, blade);
@@ -422,7 +395,7 @@ export function makeKey(variant = 'key') {
       mouth.scale.y = 0.05 + k.open * 0.55; mouth.position.y = kg.mouth.y - k.open * 0.03;
       if (!holo) {
         k.flash = Math.max(0, k.flash - dt * 6);
-        gold.emissive.setRGB(k.flash * 1.4 + k.glow * 0.35, k.flash * 0.5 + k.glow * 0.18, k.flash * 0.3);
+        gold.emissive.setRGB(k.flash * 1.4 + k.glow * 0.35, k.flash * 0.5 + k.glow * 0.18, k.flash * 0.3); if (faceM !== gold) faceM.emissive.copy(gold.emissive);
         irisM.emissive.setRGB(k.glow * 4, k.glow * 2.2, 0);
       }
     },

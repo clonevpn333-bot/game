@@ -4,6 +4,7 @@ import * as M from './models.js';
 import * as TX from './textures.js';
 import { buildShip, buildEuropa } from './maps.js';
 import { dressShip } from './clutter.js';
+import { resetHandheld } from './handheld.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
 
@@ -20,10 +21,10 @@ export function clearWorld() {
   G.boss = null; G.dropsOn = true;
   if (G.cam) { G.cam.nv = false; G.cam.batt = 1; } G.expoKick = 0;
   G.forceLook = null; G.fear = 0; G.glitchBase = 0; G.vmLightLevel = 0.95; if (G.lens) G.lens.clear();
-  document.getElementById('logosd')?.classList.add('hide');
+  document.getElementById('logosd')?.classList.add('hide'); { const rs = document.getElementById('recship'); if (rs) rs.textContent = 'ODYSSEY 9'; }
   A.stopAllLoops(); A.musicIntensity(0.1);
   HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false);
-  G.vhsBoost = 0;
+  G.vhsBoost = 0; resetHandheld();
 }
 
 function starsAndJupiter(jpos, jr, lit) {

@@ -3,6 +3,7 @@ import { THREE, G, clamp, rand } from './core.js';
 import * as TX from './textures.js';
 import { MAT, makeIceRockGeometries } from './models.js';
 import { A } from './audio.js';
+import { wallSet, floorSet, ceilSet, WALL } from './shipkit.js';
 
 const PI = Math.PI;
 const DIRS4 = [[0, -1], [0, 1], [-1, 0], [1, 0]];
@@ -258,9 +259,7 @@ export class Level {
       im.receiveShadow = true; im.castShadow = shadow;
       this.root.add(im); return im;
     };
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x9da2aa, map: TX.floorTex(), bumpMap: TX.floorTex(), bumpScale: 1, roughness: 0.55, metalness: 0.55 });
-    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x6c717a, map: TX.ceilTex(), roughness: 0.7, metalness: 0.3 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xaeb3bb, map: TX.panelTex(), bumpMap: TX.panelTex(), bumpScale: 1, roughness: 0.5, metalness: 0.35 });
+    const KIT = wallSet(S, H), floorMat = floorSet().mat, ceilMat = ceilSet().mat, wallMat = KIT.mat;
     this.mats = { floorMat, ceilMat, wallMat };
     inst(new THREE.PlaneGeometry(S, S).rotateX(-PI / 2), floorMat, floors, ([x, z], p) => p.set((x + 0.5) * S, 0, (z + 0.5) * S));
     inst(new THREE.PlaneGeometry(S, S).rotateX(PI / 2), ceilMat, floors, ([x, z], p) => p.set((x + 0.5) * S, H, (z + 0.5) * S));
@@ -271,13 +270,16 @@ export class Level {
       else if (k === 2) { p.set(x * S + inset, y, cz); eu.set(0, PI / 2, 0); }
       else { p.set((x + 1) * S - inset, y, cz); eu.set(0, -PI / 2, 0); }
     };
-    inst(new THREE.PlaneGeometry(S, H).translate(0, H / 2, 0), wallMat, walls, (w, p, eu) => wallPlace(w, p, eu));
-    // emissive strip lights along walls (shared material – story recolours it for alarms)
+    // modelled wall module: kick plate, pilasters, framed panels, cove up to the ceiling
+    inst(KIT.geo, wallMat, walls, (w, p, eu) => wallPlace(w, p, eu));
+    inst(KIT.rail, MAT.metal, walls, (w, p, eu) => wallPlace(w, p, eu));
+    inst(KIT.tray, MAT.darkMetal, walls, (w, p, eu) => wallPlace(w, p, eu));
+    // emissive strip lights tucked under the cove (shared material – story recolours it for alarms)
     this.stripMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xbfe0ff, emissiveIntensity: 2.2 });
-    inst(new THREE.BoxGeometry(S * 0.9, 0.07, 0.05), this.stripMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.03, H - 0.3));
-    inst(new THREE.BoxGeometry(S, 0.2, 0.08), MAT.darkMetal, walls, (w, p, eu) => wallPlace(w, p, eu, 0.04, 0.1));
-    // pipes along the top of every wall
-    inst(new THREE.CylinderGeometry(0.06, 0.06, S, 8).rotateZ(PI / 2), MAT.metal, walls, (w, p, eu) => wallPlace(w, p, eu, 0.18, H - 0.12));
+    inst(new THREE.BoxGeometry(S * 0.86, 0.045, 0.06), this.stripMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.1, WALL.cove - 0.03));
+    // low guide lights along the kick plate
+    this.guideMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x6fb8ff, emissiveIntensity: 1.4 });
+    inst(new THREE.BoxGeometry(0.22, 0.03, 0.02), this.guideMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.105, WALL.kick - 0.06));
     // structural ribs at wall ends
     const ribs = new Map();
     for (const [x, z, k] of walls) {
@@ -296,8 +298,10 @@ export class Level {
     shafts.receiveShadow = false;
     // fake ambient occlusion: dark gradient strips where walls meet floor and ceiling
     const aoMat = new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, color: 0x000000, opacity: 0.55 });
-    inst(new THREE.PlaneGeometry(S, 0.9).translate(0, 0.45, 0), aoMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.012, 0));
-    const aoTop = inst(new THREE.PlaneGeometry(S, 0.7).rotateZ(Math.PI).translate(0, -0.35, 0), aoMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.012, H));
+    inst(new THREE.PlaneGeometry(S, 0.9).translate(0, 0.45, 0), aoMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.105, 0));
+    inst(new THREE.PlaneGeometry(S, 1.1).rotateZ(PI).translate(0, -0.55, 0).rotateX(-PI / 2), aoMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.1, 0.006));
+    const aoC = new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, color: 0x000000, opacity: 0.4 });
+    inst(new THREE.PlaneGeometry(S, 0.9).translate(0, 0.45, 0).rotateX(PI / 2), aoC, walls, (w, p, eu) => wallPlace(w, p, eu, 0.5, H - 0.006));
     // windows
     const glass = new THREE.MeshStandardMaterial({ color: 0x9cc7ff, roughness: 0.02, metalness: 0.9, transparent: true, opacity: 0.12, depthWrite: false });
     for (const w of windows) {
