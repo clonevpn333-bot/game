@@ -41,7 +41,7 @@ const SHAPE = {
   case: { w: 0.212, h: 0.22, d: 0.205, nose: [0.036, 0.04, 0.032], jaw: 1.06, lids: 0 },
   darren: { w: 0.198, h: 0.222, d: 0.2, nose: [0.04, 0.036, 0.03], jaw: 1, lids: 0 },
   forest: { w: 0.19, h: 0.226, d: 0.198, nose: [0.03, 0.046, 0.032], jaw: 0.96, lids: 0 },
-  algo: { w: 0.215, h: 0.218, d: 0.205, nose: [0.042, 0.046, 0.036], jaw: 1.08, lids: 0.55 },
+  algo: { w: 0.272, h: 0.206, d: 0.222, nose: [0.052, 0.04, 0.038], jaw: 1.16, lids: 0.4, round: 0.34, chub: 1 },   // wide oval face, chubby
   joe: { w: 0.198, h: 0.224, d: 0.2, nose: [0.032, 0.044, 0.03], jaw: 1, lids: 0 },
   nick: { w: 0.196, h: 0.222, d: 0.2, nose: [0.034, 0.044, 0.032], jaw: 0.98, lids: 0 },
   kai: { w: 0.2, h: 0.226, d: 0.2, nose: [0.04, 0.038, 0.03], jaw: 1, lids: 0 },
@@ -62,7 +62,12 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
   const at = (x, y, z) => [x * S, Y0 + y * S, z * S];
   const add = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => B.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz);
   // ---- head, jaw, nose, ears
-  add(sh.w, sh.h, sh.d, 0.16, 0, 0.108, 0.005, skin);
+  add(sh.w, sh.h, sh.d, sh.round || 0.16, 0, 0.108, 0.005, skin);
+  if (sh.chub) {                                         // big cheeks and a double chin
+    for (const s2 of [1, -1]) add(0.075, 0.06, 0.05, 0.45, s2 * (sh.w / 2 - 0.045), 0.07, sh.d / 2 - 0.012, skinL);
+    add(sh.w * 0.62, 0.035, 0.08, 0.45, 0, -0.004, sh.d / 2 - 0.045, skin);
+    add(sh.w * 0.5, 0.03, 0.07, 0.45, 0, -0.03, sh.d / 2 - 0.07, skinD);
+  }
   add(sh.w * 0.96 * sh.jaw, 0.07, sh.d * 0.92, 0.25, 0, 0.03, 0.012, skin);                 // jaw block, a touch wider on some
   const [nw, nh, nd] = sh.nose;
   add(nw, nh, nd, 0.25, 0, 0.086, fz + 0.008, skinD);

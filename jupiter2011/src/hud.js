@@ -49,13 +49,22 @@ export const HUD = {
   },
   letterbox(on) { $('letter').classList.toggle('on', on); },
   // the edit cuts away from the footage to the person's last words, over the frame where it happened
-  lastWords(o, frame) {
+  lastWords(o) {
     const el = $('lw');
     if (!o) { el.classList.remove('on'); return; }
-    const c = $('lwc');
-    if (frame) { c.width = frame.width; c.height = frame.height; c.getContext('2d').drawImage(frame, 0, 0); }
-    $('lwn').textContent = o.name; $('lwr').textContent = o.role || ''; $('lwm').textContent = o.meta || ''; $('lwq').textContent = '';
+    const col = $('lwcol'); col.innerHTML = ''; let me = null;
+    for (const c of o.crew) {
+      const t = document.createElement('div'); t.className = 'tile';
+      const pic = document.createElement('div'); pic.className = 'pic'; const cv = document.createElement('canvas'); cv.width = c.pic.width; cv.height = c.pic.height; cv.getContext('2d').drawImage(c.pic, 0, 0); pic.appendChild(cv);
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name; pic.appendChild(nm); t.appendChild(pic);
+      if (c.key === o.who) { const q = document.createElement('div'); q.className = 'qt'; q.id = 'lwq'; t.appendChild(q); me = t; }
+      col.appendChild(t);
+    }
     el.classList.add('on');
+    // the page scrolls down to whoever just died
+    col.style.transition = 'none'; col.style.transform = 'translateY(4vh)'; void col.offsetWidth;
+    const off = me ? me.offsetTop + me.offsetHeight / 2 : 0;
+    col.style.transition = 'transform 1.2s cubic-bezier(.3,.7,.3,1)'; col.style.transform = `translateY(calc(50vh - ${off}px))`;
   },
   lastWordsType(t) { $('lwq').textContent = t; },
   redFlash() { const r = $('redflash'); r.style.transition = 'none'; r.style.opacity = 1; void r.offsetWidth; r.style.transition = 'opacity 1.4s'; r.style.opacity = 0; },

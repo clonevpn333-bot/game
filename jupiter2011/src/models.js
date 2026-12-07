@@ -290,7 +290,7 @@ export const CREW = {
   case: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: HAIR.ginger, beard: 0.16, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
   darren: { face: 'darren', name: 'Darren', hair: 'curly', hairColor: HAIR.black, skin: SKIN.dark, bulk: 1.0, height: 0.99 },
   forest: { face: 'forest', name: 'Forest', iris: 0x4f7a5a, hair: 'shaggy', hairColor: HAIR.blonde, browColor: 0x8a6a3a, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
-  matteo: { face: 'algo', name: 'Matteo', hair: 'bald', skin: SKIN.tan, bulk: 1.25, belly: true, height: 0.97 },
+  matteo: { face: 'algo', name: 'Matteo', hair: 'bald', skin: SKIN.tan, bulk: 1.55, belly: true, height: 0.95 },
   // Houston
   joe: { face: 'joe', name: 'Joe', hair: 'short', hairColor: HAIR.blonde, browColor: 0x9a7a45, iris: 0x4a6a8a, skin: SKIN.light, bulk: 1.0, height: 1.0 },
   // Odyssey 10
@@ -306,21 +306,24 @@ export const CREW = {
 let KEYGEO = null;
 const white = (g) => { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
 const KFS = new V3(0.5, 0.52, 0.4);
-const KEYBOX = { white: new THREE.BoxGeometry(0.17, 0.085, 0.04), pupil: new THREE.BoxGeometry(0.05, 0.05, 0.03), lid: new THREE.BoxGeometry(0.19, 0.05, 0.06) };
+const KEYBOX = { white: new THREE.BoxGeometry(0.12, 0.07, 0.04), pupil: new THREE.BoxGeometry(0.04, 0.045, 0.03), lid: new THREE.BoxGeometry(0.14, 0.04, 0.06) };
 function keyGeometry() {
   if (KEYGEO) return KEYGEO;
   // block face in the MARCHLIGHT style: heavy brow, big nose, thick lips (vertex colour darkens the gold)
   const KF = 0.21, FB = blockBuilder(), kb = (w, h, d, x, y, z, c, rz = 0) => FB.add(rbox(w, h, d, 0.25), x, y, z, new THREE.Color(c, c, c), 0, 0, rz);
-  kb(0.64, 0.72, 0.24, 0, 0.0, KF - 0.12, 0.9);                  // face block
-  kb(0.54, 0.075, 0.07, 0, 0.165, KF + 0.02, 1);                  // brow ridge
-  for (const sd of [1, -1]) kb(0.2, 0.05, 0.05, sd * 0.16, 0.2, KF + 0.04, 0.8, -sd * 0.15); // furrowed brows
-  kb(0.13, 0.2, 0.1, 0, -0.02, KF + 0.04, 1);                     // nose bridge
-  kb(0.19, 0.09, 0.12, 0, -0.105, KF + 0.055, 1);                 // nose tip
-  for (const sd of [1, -1]) kb(0.16, 0.13, 0.06, sd * 0.19, -0.08, KF + 0.01, 0.95);  // cheeks
-  kb(0.22, 0.045, 0.06, 0, -0.195, KF + 0.035, 0.85);             // upper lip
-  kb(0.2, 0.05, 0.06, 0, -0.255, KF + 0.035, 0.85);               // lower lip
-  kb(0.22, 0.08, 0.06, 0, -0.33, KF + 0.005, 0.95);               // chin
-  const face = FB.build();
+  // the key's face IS Matteo's face, cast in gold: wide oval, fat cheeks, small close eyes, double chin
+  const kr = (w, h, d, r, x, y, z, c) => FB.add(rbox(w, h, d, r), x, y, z, new THREE.Color(c, c, c), 0, 0, 0);
+  { const ov = new THREE.SphereGeometry(0.5, 20, 14); ov.scale(0.82, 0.68, 0.3); FB.add(ov, 0, -0.04, KF - 0.1, new THREE.Color(0.9, 0.9, 0.9), 0, 0, 0); }   // wide oval face
+  kr(0.62, 0.2, 0.2, 0.45, 0, 0.21, KF - 0.15, 0.93);                      // shaved dome
+  for (const sd of [1, -1]) kr(0.2, 0.17, 0.1, 0.45, sd * 0.25, -0.1, KF - 0.01, 1);   // fat cheeks
+  for (const sd of [1, -1]) kr(0.13, 0.03, 0.04, 0.3, sd * 0.12, 0.165, KF + 0.01, 0.78);  // flat brows
+  kr(0.15, 0.13, 0.1, 0.35, 0, -0.04, KF + 0.04, 1);                       // broad nose
+  kr(0.2, 0.07, 0.11, 0.4, 0, -0.1, KF + 0.055, 1);                        // nose bulb
+  kr(0.3, 0.04, 0.06, 0.4, 0, -0.2, KF + 0.035, 0.85);                      // wide upper lip
+  kr(0.26, 0.045, 0.06, 0.4, 0, -0.25, KF + 0.03, 0.85);                    // lower lip
+  kr(0.42, 0.1, 0.16, 0.45, 0, -0.33, KF - 0.04, 0.95);                     // chin
+  kr(0.34, 0.08, 0.14, 0.45, 0, -0.4, KF - 0.08, 0.88);                     // double chin
+  const face = FB.build(); face.scale(1.22, 1.22, 1);
   const body = [
     xf(Cyl(0.55, 0.55, 0.18, 48), 0, 0, 0, PI / 2),
     xf(Tor(0.55, 0.075, 12, 48), 0, 0, 0),
@@ -344,8 +347,8 @@ function keyGeometry() {
   const dark = [xf(Box(0.025, 1.0, 0.166), 0.055, -1.32, 0), xf(Box(0.025, 1.0, 0.166), -0.055, -1.32, 0)];
   KEYGEO = {
     body: mergeGeometries(body), face, blade: mergeGeometries(blade.map(white)), dark: mergeGeometries(dark),
-    eyes: [new V3(-0.15, 0.085, KF + 0.005), new V3(0.15, 0.085, KF + 0.005)], eyeR: 0.075,
-    mouth: new V3(0, -0.226, KF + 0.03),
+    eyes: [new V3(-0.146, 0.092, KF + 0.005), new V3(0.146, 0.092, KF + 0.005)], eyeR: 0.07,
+    mouth: new V3(0, -0.275, KF + 0.04),
   };
   return KEYGEO;
 }

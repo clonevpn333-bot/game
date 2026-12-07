@@ -3,6 +3,7 @@ import { G, clamp, rand, THREE } from './core.js';
 import MAIN_B64 from './assets/main.ogg';
 import DEATH_B64 from './assets/death.ogg';
 import SCREAM_B64 from './assets/scream.ogg';
+import HORDE_B64 from './assets/horde.ogg';
 
 let ctx = null, master, sfx, music, amb, noiseBuf, comp;
 const tmp = new THREE.Vector3();
@@ -33,7 +34,7 @@ function filt(type, f, q = 1) { const b = ctx.createBiquadFilter(); b.type = typ
 const CAPS = {
   jingle: 'keys jingling', keys: '"keys... keys..."', roar: 'metallic roar', glitch: 'signal distortion', boom: 'explosion',
   heartbeat: 'heartbeat', keydie: 'key shatters', door: 'door hisses', hurt: 'Case grunts in pain', whoosh: 'something rushes past',
-  radio: 'radio crackle', crit: 'metal cracks',
+  radio: 'radio crackle', crit: 'metal cracks', pump: 'shotgun pumps',
 };
 const LOOPCAPS = { alarm: 'alarm blaring', wind: 'wind howling', rumble: 'deep rumbling', dread: 'low droning', hum: 'reactor humming' };
 const capT = {};
@@ -98,6 +99,12 @@ const S = {
     }
   },
   jingle(t, o, n = 6) {
+    // a real horde of keys for anything bigger than a handful
+    if (TR.horde && n >= 9) {
+      const s = ctx.createBufferSource(); s.buffer = TR.horde; s.playbackRate.value = rand(0.88, 1.08) * (n > 20 ? 0.92 : 1);
+      const g = ctx.createGain(); g.gain.value = Math.min(1.4, 0.55 + n * 0.025); s.connect(g); g.connect(o);
+      const off = n < 14 ? rand(0, 2.2) : 0; s.start(t, off, n < 14 ? 1.6 : undefined); return;
+    }
     for (let i = 0; i < n; i++) {
       const tt = t + Math.random() * 0.28;
       const f = rand(2300, 5600);
@@ -230,7 +237,7 @@ function setChord(i, t) {
   M.pads.forEach((o, k) => o.frequency.setTargetAtTime(mtof(ch[k % 3] - (k >= 3 ? 12 : 0)), t, 0.4));
 }
 // ---- recorded tracks: main theme (seamless loop), death song, the scream ----
-const TR = { main: null, death: null, scream: null, mainSrc: null, mainGain: null, mainLp: null, dSrc: null, duck: 0, screams: {} };
+const TR = { horde: null, main: null, death: null, scream: null, mainSrc: null, mainGain: null, mainLp: null, dSrc: null, duck: 0, screams: {} };
 const MAIN_LEN = 2892548 / 48000;          // exact loop length of main.ogg
 function b64buf(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
 function decode(b) {
@@ -239,8 +246,8 @@ function decode(b) {
   });
 }
 async function loadTracks() {
-  const [m, d, s] = await Promise.all([decode(MAIN_B64), decode(DEATH_B64), decode(SCREAM_B64)]);
-  TR.main = m; TR.death = d; TR.scream = s;
+  const [m, d, s, h] = await Promise.all([decode(MAIN_B64), decode(DEATH_B64), decode(SCREAM_B64), decode(HORDE_B64)]);
+  TR.main = m; TR.death = d; TR.scream = s; TR.horde = h;
   if (M.on) startMainTrack();
 }
 function startMainTrack() {
