@@ -1,0 +1,159 @@
+// Builds and tears down the environment for each chapter.
+import { THREE, G, rand } from './core.js';
+import * as M from './models.js';
+import * as TX from './textures.js';
+import { buildShip, buildEuropa } from './maps.js';
+import { A } from './audio.js';
+import { HUD } from './hud.js';
+
+export function clearWorld() {
+  G.enemyMgr.clear(); G.fx.reset();
+  G.pickups.forEach((p) => p.mesh.removeFromParent()); G.pickups.length = 0;
+  G.interactables.length = 0; G.npcs.length = 0; G.updaters.length = 0;
+  if (G.level) { G.level.dispose(); G.level = null; }
+  if (G.world) G.scene.remove(G.world);
+  G.world = new THREE.Group(); G.scene.add(G.world);
+  G.scene.fog = null; G.scene.background = new THREE.Color(0); G.lowGrav = false; G.scene.environmentIntensity = 0.35;
+  G.player.setFlashlight(false); G.player.hasWeapon = false; G.player.owned = [false, false]; G.player.refreshVM();
+  G.player.weapons.forEach((w) => { w.mag = w.magSize; w.reserve = w.id === 'rifle' ? 150 : 24; w.reloading = false; });
+  G.boss = null; G.dropsOn = true;
+  A.stopAllLoops(); A.musicIntensity(0.1);
+  HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false);
+  G.vhsBoost = 0;
+}
+
+function starsAndJupiter(jpos, jr, lit) {
+  const stars = TX.starField(3500, 900); G.world.add(stars); G.stars = stars;
+  const j = M.makeJupiter(jr, lit); j.position.copy(jpos); G.world.add(j);
+  return j;
+}
+
+export function shipWorld(opts = {}) {
+  const ref = buildShip();
+  G.level = ref.level; G.world.add(ref.level.root);
+  G.scene.fog = new THREE.FogExp2(0x05070b, 0.01);
+  ref.hemi = new THREE.HemisphereLight(0xa9c3e0, 0x30281f, 0.5); G.world.add(ref.hemi);
+  G.scene.environmentIntensity = 0.3;
+  ref.jupiter = starsAndJupiter(new THREE.Vector3(46, 60, -700), 230, false);
+  if (opts.europa) {
+    ref.europa = new THREE.Mesh(new THREE.SphereGeometry(70, 48, 24), new THREE.MeshBasicMaterial({ map: TX.europaTex(), fog: false }));
+    ref.europa.position.set(46, -20, -260); G.world.add(ref.europa);
+  }
+  // emergency lights (red), used during blackout / alarms
+  ref.emergency = [[11.5, 2.5], [11.5, 8], [12.5, 13.5], [10.5, 19.5], [19.5, 20.5], [5, 8], [18, 8], [19.5, 13.5]].map(([cx, cz]) => {
+    const l = new THREE.PointLight(0xff2a14, 0, 16, 1.5); l.position.set(cx * 4, 3.2, cz * 4); G.world.add(l); return l;
+  });
+  ref.alarm = 0; ref.power = 1;
+  G.updaters.push((dt) => {
+    const L = ref.level;
+    const pulse = 0.5 + 0.5 * Math.sin(G.gameTime * 5);
+    if (ref.alarm) {
+      L.stripMat.emissive.setRGB(1, 0.12, 0.05); L.stripMat.emissiveIntensity = 0.6 + pulse * 2.4;
+      ref.emergency.forEach((l) => { l.intensity = (ref.power ? 4 : 10) * (0.35 + pulse * 0.65); });
+    } else if (ref.power) {
+      L.stripMat.emissive.setHex(0xbfe0ff); L.stripMat.emissiveIntensity = 2.2;
+      ref.emergency.forEach((l) => { l.intensity = 0; });
+    } else {
+      L.stripMat.emissive.setRGB(0.5, 0.03, 0.02); L.stripMat.emissiveIntensity = 0.8;
+      ref.emergency.forEach((l) => { l.intensity = 3.2; });
+    }
+    if (ref.flicker > 0) {
+      ref.flicker -= dt;
+      const on = Math.random() > 0.45;
+      L.lights.forEach((l) => { l.intensity = on ? l.userData.base : l.userData.base * 0.05; });
+      L.lampMat.emissiveIntensity = on ? 3 : 0.1; L.shaftMat.opacity = on ? 0.09 : 0.005;
+      if (ref.flicker <= 0) setPower(ref, ref.power);
+    }
+    // reactor animation
+    const r = ref.reactor;
+    r.rings.forEach((g, i) => { g.rotation.z += dt * (i % 2 ? 1 : -1) * (0.6 + ref.power * 1.4); });
+    r.coreM.emissiveIntensity = ref.power ? 2.5 + Math.sin(G.gameTime * 3) * 0.6 : 0.15;
+    r.light.intensity = ref.power ? 30 : 0;
+    const ck = ref.containment.key; ck.update(dt, 0); ck.group.rotation.y += dt * 0.6; ck.group.position.y = 1.45 + Math.sin(G.gameTime * 1.5) * 0.06;
+  });
+  return ref;
+}
+export function setPower(ref, on) {
+  ref.power = on ? 1 : 0;
+  const L = ref.level;
+  L.lights.forEach((l) => { l.intensity = on ? l.userData.base : 0; });
+  L.lampMat.emissiveIntensity = on ? 3 : 0.05; L.shaftMat.opacity = on ? 0.09 : 0;
+  ref.hemi.intensity = on ? 0.5 : 0.12;
+}
+
+export function europaWorld() {
+  const ref = buildEuropa();
+  G.level = ref.level; G.world.add(ref.level.root);
+  G.scene.background = new THREE.Color(0x020309);
+  G.scene.fog = new THREE.FogExp2(0x0c1420, 0.0042);
+  G.scene.environmentIntensity = 0.45;
+  G.lowGrav = true;
+  const hemi = new THREE.HemisphereLight(0xffdcb8, 0x4f6f8a, 0.9); G.world.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 300; sun.shadow.bias = -0.0006;
+  G.world.add(sun); G.world.add(sun.target);
+  ref.jupiter = starsAndJupiter(new THREE.Vector3(70, 170, -480), 260, true);
+  ref.sun = sun;
+  G.updaters.push((dt) => {
+    const p = G.camera.position;
+    sun.target.position.set(p.x, 0, p.z); sun.position.set(p.x + 60, 110, p.z + 90);
+    ref.jupiter.rotation.y += dt * 0.004;
+    if (Math.random() < 0.25) G.fx.norm.emit(new THREE.Vector3(p.x + rand(-25, 25), rand(0.05, 0.6), p.z + rand(-25, 25)), new THREE.Vector3(rand(1, 3), 0, rand(-0.5, 0.5)), new THREE.Color(0xe6f4ff), rand(0.3, 0.8), rand(2, 4), 0, 0, 0.4, 0.25);
+    if (ref.fireLight) { ref.fireLight.intensity = 25 + Math.random() * 15; if (Math.random() < 0.4) G.fx.fire(new THREE.Vector3(59 + rand(-1, 1), 1.2, 155), 1, 0.7); if (Math.random() < 0.15) G.fx.smoke(new THREE.Vector3(59, 2, 155), 1, 1.2, undefined, 0.4, 4, 1.5, 0.35); }
+    const pod = ref.pod; pod.beacon.visible = Math.sin(G.gameTime * 6) > 0; pod.light.intensity = pod.beacon.visible ? 12 : 2;
+  });
+  return ref;
+}
+
+export function padWorld() {
+  const ref = {};
+  G.scene.background = new THREE.Color(0x0a1530);
+  G.scene.fog = new THREE.FogExp2(0x0d1a38, 0.0065);
+  G.scene.environmentIntensity = 0.25;
+  const stars = TX.starField(2000, 900); G.world.add(stars); G.stars = stars;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: TX.concreteTex(), roughness: 0.9 }));
+  ground.receiveShadow = true; G.world.add(ground);
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(46, 8, 40), M.MAT.concrete); pad.position.set(0, 4, -45); pad.receiveShadow = true; pad.castShadow = true; G.world.add(pad);
+  const ramp = new THREE.Mesh(new THREE.BoxGeometry(14, 8, 40), M.MAT.concrete); ramp.position.set(0, 2.2, -12); ramp.rotation.x = 0.2; ramp.receiveShadow = true; G.world.add(ramp);
+  ref.stack = M.makeShuttleStack(); ref.stack.root.position.set(0, 0, -45); G.world.add(ref.stack.root);
+  ref.tower = M.makeTower(); ref.tower.root.position.set(-19, 8, -45); G.world.add(ref.tower.root);
+  ref.floods = [];
+  for (const [x, z] of [[-26, -8], [24, -6], [-40, -60], [40, -62]]) {
+    const f = M.makeFloodlight(26); f.root.position.set(x, 0, z); f.head.lookAt(new THREE.Vector3(0, 20, -45)); f.root.add(f.head); G.world.add(f.root); ref.floods.push(f);
+    f.head.rotation.y = Math.atan2(-x, -45 - z); f.head.rotation.x = -0.15;
+  }
+  const key = new THREE.SpotLight(0xfff2dc, 9000, 160, 0.5, 0.6, 1.6); key.position.set(-26, 26, -8); key.target.position.set(0, 18, -45); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); G.world.add(key); G.world.add(key.target);
+  const crewLight = new THREE.SpotLight(0xffe9cf, 1400, 60, 0.6, 0.7, 1.6); crewLight.position.set(6, 12, 18); crewLight.target.position.set(0, 1, 0); crewLight.castShadow = true; G.world.add(crewLight); G.world.add(crewLight.target);
+  G.world.add(new THREE.HemisphereLight(0x5c74b8, 0x2a2520, 0.7));
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(14, 32, 16), new THREE.MeshBasicMaterial({ color: 0xf3efe2, fog: false })); moon.position.set(160, 220, -600); G.world.add(moon);
+  const blaze = new THREE.PointLight(0xffa040, 0, 300, 1.2); blaze.position.set(0, 4, -38); G.world.add(blaze); ref.blaze = blaze;
+  ref.crew = ['joe', 'darren', 'matteo', 'forest', 'case', 'nick'].map((k, i) => {
+    const a = M.makeAstronaut({ ...M.CREW[k], state: i === 0 ? 'poseL' : i === 5 ? 'poseR' : 'pose' });
+    a.root.position.set((i - 2.5) * 0.86, 0, 0); G.world.add(a.root); G.npcs.push(a); a.key = k; return a;
+  });
+  G.updaters.push(() => { ref.tower.beacon.visible = Math.sin(G.gameTime * 4) > 0; });
+  return ref;
+}
+
+export function spaceWorld() {
+  const ref = {};
+  G.scene.background = new THREE.Color(0x000000);
+  G.scene.environmentIntensity = 0.5;
+  ref.jupiter = starsAndJupiter(new THREE.Vector3(150, 25, -420), 190, true);
+  const sun = new THREE.DirectionalLight(0xfff3e0, 3.4); sun.position.set(900, 160, -120); G.world.add(sun);
+  G.world.add(new THREE.AmbientLight(0x404a60, 0.22));
+  ref.europa = M.makeEuropa(18); ref.europa.position.set(230, -92, -230); G.world.add(ref.europa);
+  ref.ship = M.makeShipExterior(); ref.ship.root.position.set(40, 16, -120); ref.ship.root.rotation.set(0.15, -0.6, 0.05); G.world.add(ref.ship.root);
+  ref.key = M.makeKey('key'); ref.key.group.position.set(3.6, -0.4, -9); ref.key.group.scale.setScalar(1.1); G.world.add(ref.key.group);
+  const kl = new THREE.PointLight(0xffd090, 20, 12, 1.5); kl.position.set(1.5, 1, -6); G.world.add(kl);
+  G.updaters.push((dt) => {
+    const t = G.time;
+    ref.jupiter.rotation.y += dt * 0.01;
+    ref.ship.root.position.x = 40 + Math.sin(t * 0.1) * 2; ref.ship.blink.visible = Math.sin(t * 5) > 0.6;
+    ref.key.group.rotation.y = -0.15 + Math.sin(t * 0.4) * 0.25; ref.key.group.position.y = -0.4 + Math.sin(t * 0.9) * 0.15;
+    ref.key.group.rotation.z = Math.sin(t * 0.6) * 0.1; ref.key.update(dt, Math.max(0, Math.sin(t * 0.7)) * 0.3);
+    G.camera.position.set(Math.sin(t * 0.05) * 2, 0.6 + Math.sin(t * 0.07) * 0.5, 2); G.camera.lookAt(0, 0, -60);
+  });
+  return ref;
+}

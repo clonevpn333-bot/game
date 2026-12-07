@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Jupiter 2011</title>
+<meta name="claude:search" content="A fan-made 3D first-person shooter parody of the Jupiter Tragedy 2011 internet meme. Play as Commander Case Owen Baker aboard the Odyssey 9, fighting golden keys with faces through a spaceship and across the ice of Europa, with cutscenes, a boss fight and a found-footage black box look. Similar to sci-fi horror shooters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: recovered black-box footage, tense and a little funny
+   IDEA: the game screen is a classified flight recorder playback
+   PICTURE: the live 3D game fills the whole frame
+   COLOUR and TYPE: void black, signal amber #ffb347, alarm red; Oswald for broadcast titles, VT323 for recorder text
+   LAYOUT: full-bleed canvas, HUD in the four corners, menus as centred recorder panels */
+:root{--amb:#ffb347;--red:#ff3b2f;--ink:#f3efe6;--dim:rgba(243,239,230,.6);--panel:rgba(8,10,14,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;font-family:'Share Tech Mono',ui-monospace,monospace;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;font-family:'VT323',monospace;text-shadow:0 0 6px rgba(0,0,0,.9)}
+#rec{position:absolute;left:22px;top:16px;font-size:24px;line-height:1.05;letter-spacing:1px}
+#rec b{color:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+#obj{position:absolute;right:22px;top:16px;max-width:min(420px,60vw);text-align:right;font-size:22px;line-height:1.1}
+#obj .t{color:var(--amb);font-size:16px;letter-spacing:2px}
+#obj .o{font-size:24px}
+#vit{position:absolute;left:22px;bottom:20px;width:min(300px,42vw)}
+#vit .lab{font-size:18px;color:var(--dim);letter-spacing:2px}
+.bar{height:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);margin-top:4px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd08a,var(--amb));width:100%;transition:width .15s}
+.bar.low i{background:linear-gradient(90deg,#ff7a6a,var(--red))}
+#ammo{position:absolute;right:22px;bottom:18px;text-align:right}
+#ammo .n{font-size:58px;line-height:.9}#ammo .n small{font-size:28px;color:var(--dim)}
+#ammo .w{font-size:18px;letter-spacing:2px;color:var(--amb)}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
+#cross:before,#cross:after{content:'';position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 3px #000}
+#cross:before{left:12px;top:0;width:2px;height:8px;box-shadow:0 18px 0 rgba(255,255,255,.85)}
+#cross:after{top:12px;left:0;height:2px;width:8px;box-shadow:18px 0 0 rgba(255,255,255,.85)}
+#hitm{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
+#hitm:before,#hitm:after{content:'';position:absolute;background:#fff;left:16px;top:0;width:2px;height:34px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
+#hitm:after{transform:rotate(90deg)}
+#hitm.crit:before,#hitm.crit:after{background:var(--red)}
+#prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-size:26px;text-align:center;white-space:nowrap}
+#prompt .k{display:inline-block;border:1px solid var(--ink);padding:0 8px;margin-right:6px}
+#hold{width:180px;height:6px;margin:6px auto 0;background:rgba(255,255,255,.15)}#hold i{display:block;height:100%;width:0;background:var(--amb)}
+#subs{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:min(860px,88vw);text-align:center;font-family:'Share Tech Mono',monospace;font-size:clamp(16px,2.1vw,22px);line-height:1.35}
+#subs span{background:rgba(0,0,0,.62);padding:4px 10px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#subs b{letter-spacing:1px}
+#wp{position:absolute;left:0;top:0;transform:translate(-50%,-50%);text-align:center;font-size:18px;color:var(--amb)}
+#wp:before{content:'';display:block;width:14px;height:14px;margin:0 auto 2px;border:2px solid var(--amb);transform:rotate(45deg)}
+#dmgdir{position:absolute;left:50%;top:50%;width:0;height:0}
+#dmgdir i{position:absolute;left:-30px;top:-170px;width:60px;height:22px;background:radial-gradient(ellipse at center,rgba(255,40,30,.9),rgba(255,40,30,0) 70%);opacity:0;transform-origin:30px 170px}
+#boss{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(560px,70vw);text-align:center}
+#boss .nm{font-family:'Oswald',sans-serif;font-size:20px;letter-spacing:4px;color:#ffd36b}
+#boss .bar{height:10px}#boss .bar i{background:linear-gradient(90deg,#ffe08a,#e2a23a)}
+#letter:before,#letter:after{content:'';position:fixed;left:0;right:0;height:11vh;background:#000;z-index:4;transition:transform .8s}
+#letter:before{top:0;transform:translateY(-100%)}#letter:after{bottom:0;transform:translateY(100%)}
+#letter.on:before,#letter.on:after{transform:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6}
+#card{position:fixed;inset:0;display:grid;place-content:center;text-align:center;z-index:7;pointer-events:none;opacity:0;transition:opacity 1s}
+#card.on{opacity:1}
+#card .c1{font-family:'VT323',monospace;font-size:24px;letter-spacing:6px;color:var(--amb)}
+#card .c2{font-family:'Oswald',sans-serif;font-weight:700;font-size:clamp(38px,7vw,84px);line-height:1;letter-spacing:2px;margin:8px 0}
+#card .c3{font-family:'VT323',monospace;font-size:24px;color:var(--dim)}
+#skip{position:fixed;right:22px;bottom:14vh;font-family:'VT323',monospace;font-size:20px;color:var(--dim);z-index:8}
+/* news broadcast lower third (fictional network) */
+#news{position:fixed;left:3vw;right:3vw;bottom:5vh;z-index:5;font-family:'Oswald',sans-serif}
+#news .row{display:flex;align-items:stretch;box-shadow:0 6px 30px rgba(0,0,0,.6)}
+#news .logo{background:linear-gradient(#173a8a,#0c2156);padding:8px 16px;display:grid;place-content:center;text-align:center;line-height:.9;min-width:120px}
+#news .logo b{font-size:clamp(22px,3vw,40px);letter-spacing:1px}#news .logo span{display:block;background:#c8102e;font-size:13px;letter-spacing:3px;margin-top:4px;padding:2px 0}
+#news .txt{flex:1;background:linear-gradient(#f3f3f3,#cfd3da);color:#0d1a36}
+#news .h1{background:linear-gradient(#1d4aa8,#123a8c);color:#fff;font-size:clamp(22px,3.4vw,46px);font-weight:700;text-align:center;padding:2px 10px;letter-spacing:1px}
+#news .h2{font-size:clamp(15px,2vw,26px);padding:4px 14px;font-weight:500}
+#news .tick{background:#000;color:#ffd23b;font-size:clamp(13px,1.5vw,18px);white-space:nowrap;overflow:hidden;padding:4px 0;letter-spacing:1px}
+#news .tick div{display:inline-block;padding-left:100%;animation:tick 26s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+#news .live{position:absolute;right:0;top:-34px;background:#c8102e;color:#fff;padding:2px 10px;font-size:18px;letter-spacing:2px}
+/* menus */
+.menu{position:fixed;inset:0;display:grid;place-items:center;z-index:10;background:radial-gradient(ellipse at center,rgba(0,0,0,.15),rgba(0,0,0,.75));padding:16px}
+.panel{width:min(520px,94vw);background:var(--panel);border:1px solid rgba(255,179,71,.45);padding:26px 26px 20px;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+.panel .tag{font-family:'VT323',monospace;font-size:18px;letter-spacing:4px;color:var(--amb)}
+.title{font-family:'Oswald',sans-serif;font-weight:700;font-size:clamp(44px,9vw,78px);line-height:.95;margin:6px 0 2px;letter-spacing:1px}
+.title em{font-style:normal;color:var(--amb)}
+.sub{font-family:'VT323',monospace;font-size:22px;color:var(--dim);margin-bottom:18px}
+.btn{display:block;width:100%;min-height:46px;margin:8px 0;background:rgba(255,255,255,.04);border:1px solid rgba(243,239,230,.35);color:var(--ink);font:20px 'VT323',monospace;letter-spacing:3px;text-align:left;padding:8px 14px;cursor:pointer}
+.btn:hover,.btn:focus-visible{background:var(--amb);color:#111;border-color:var(--amb);outline:none}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.small{font-size:13px;color:var(--dim);line-height:1.45;margin-top:14px}
+.chgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:14px 0 8px}
+.chc{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(243,239,230,.14);color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.chc i{font-style:normal;font-family:'VT323',monospace;font-size:16px;letter-spacing:3px;color:var(--amb)}
+.chc span{font-family:'Oswald',sans-serif;font-weight:500;font-size:24px;letter-spacing:.08em}
+.chc small{font:12px 'Share Tech Mono',monospace;color:var(--dim)}
+.chc:hover,.chc:focus-visible{outline:none;border-color:var(--amb);background:rgba(255,179,71,.1);transform:translateY(-2px)}
+.chc[disabled]{pointer-events:none;opacity:.4}.chc[disabled] i{color:var(--dim)}
+label.set{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:'VT323',monospace;font-size:20px;margin:10px 0}
+label.set input[type=range]{width:55%;accent-color:var(--amb)}
+label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-family:'VT323',monospace;font-size:20px}
+.keys b{color:var(--amb);font-weight:400}
+/* main menu: cinematic viewfinder */
+.menu.main{place-items:stretch;padding:0;background:linear-gradient(90deg,rgba(2,3,6,.94) 0%,rgba(2,3,6,.78) 30%,rgba(2,3,6,.15) 62%,rgba(2,3,6,0) 100%),radial-gradient(ellipse at 70% 50%,transparent 40%,rgba(0,0,0,.65) 100%)}
+.menu.main::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.menu.main::after{content:"";position:absolute;inset:-50%;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-4%)}60%{transform:translate(-4%,3%)}80%{transform:translate(3%,1%)}}
+.vf{position:absolute;inset:clamp(12px,2.6vw,30px);pointer-events:none;font-family:'VT323',monospace;font-size:clamp(15px,1.5vw,20px);letter-spacing:2px;color:rgba(243,239,230,.7)}
+.vf i{position:absolute;width:34px;height:34px;border:2px solid rgba(243,239,230,.55)}
+.vf .c1{left:0;top:0;border-right:0;border-bottom:0}.vf .c2{right:0;top:0;border-left:0;border-bottom:0}.vf .c3{left:0;bottom:0;border-right:0;border-top:0}.vf .c4{right:0;bottom:0;border-left:0;border-top:0}
+.vfl{position:absolute;left:46px;top:6px}.vfl b{color:var(--red);font-weight:400;animation:blink 1.2s steps(2) infinite}
+.vfr{position:absolute;right:46px;top:6px;text-align:right;line-height:1.1}.vfr span{color:var(--amb)}
+.vfb{position:absolute;right:46px;bottom:6px}.vfb em{font-style:normal;color:var(--amb)}
+.mm{position:relative;align-self:center;margin-left:clamp(28px,8vw,130px);width:min(640px,86vw);padding:60px 0 70px}
+.mtag{display:flex;align-items:center;gap:12px;font-family:'VT323',monospace;font-size:clamp(16px,1.6vw,20px);letter-spacing:6px;color:var(--amb);opacity:0;animation:rise .8s .1s forwards}
+.mtag span{width:44px;height:2px;background:var(--amb);box-shadow:0 0 10px var(--amb)}
+.logo{position:relative;margin:6px 0 0;font-family:'Oswald','Impact','Arial Narrow',sans-serif;font-weight:700;font-size:clamp(54px,7.4vw,124px);line-height:.9;letter-spacing:-.01em;display:flex;flex-wrap:nowrap;white-space:nowrap;align-items:baseline;gap:0 .16em;opacity:0;animation:rise 1s .25s forwards}
+.logo span{background:linear-gradient(180deg,#fffaf0 0%,#e9e1d1 55%,#a99f8d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 24px rgba(0,0,0,.6))}
+.logo b{color:var(--amb);background:linear-gradient(180deg,#ffd38a 0%,#ffb347 45%,#e07a1f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(255,150,50,.45))}
+.logo::after{content:attr(data-t);position:absolute;left:0;top:0;color:rgba(255,59,47,.55);mix-blend-mode:screen;clip-path:inset(0 0 100% 0);animation:glitch 7s 2s infinite}
+@keyframes glitch{0%,92%,100%{clip-path:inset(0 0 100% 0);transform:none}93%{clip-path:inset(20% 0 55% 0);transform:translateX(-6px)}95%{clip-path:inset(62% 0 12% 0);transform:translateX(5px)}97%{clip-path:inset(38% 0 40% 0);transform:translateX(-3px)}}
+.logosub{margin:14px 0 clamp(18px,4vh,40px);font-family:'Oswald',sans-serif;font-weight:500;font-size:clamp(16px,1.7vw,22px);letter-spacing:.55em;color:rgba(243,239,230,.78);opacity:0;animation:rise 1s .45s forwards}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.mlist{display:flex;flex-direction:column;gap:2px;border-left:1px solid rgba(243,239,230,.18)}
+.mi{position:relative;display:grid;grid-template-columns:52px 1fr;grid-template-rows:auto auto;align-items:baseline;background:none;border:0;color:var(--ink);text-align:left;padding:6px 18px 6px 0;width:min(440px,80vw);cursor:pointer;font-family:'Oswald',sans-serif;opacity:0;animation:rise .6s forwards;transition:padding .25s,background .25s}
+.mi:nth-child(1){animation-delay:.6s}.mi:nth-child(2){animation-delay:.68s}.mi:nth-child(3){animation-delay:.76s}.mi:nth-child(4){animation-delay:.84s}.mi:nth-child(5){animation-delay:.92s}
+.mi i{font-style:normal;font-family:'VT323',monospace;font-size:20px;color:rgba(243,239,230,.4);padding-left:16px;transition:color .2s}
+.mi span{font-weight:500;font-size:clamp(20px,2vw,27px);letter-spacing:.12em;transition:color .2s,letter-spacing .25s}
+.mi small{grid-column:2;font-family:'Share Tech Mono',monospace;font-size:13px;letter-spacing:1px;color:var(--dim);max-height:0;overflow:hidden;opacity:0;transition:max-height .25s,opacity .25s,margin .25s}
+.mi::before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:3px;background:var(--amb);box-shadow:0 0 14px var(--amb);transform:scaleY(0);transition:transform .25s}
+.mi::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,179,71,.16),rgba(255,179,71,0) 80%);opacity:0;transition:opacity .25s;pointer-events:none}
+.mi:hover,.mi:focus-visible{outline:none;padding-left:10px}
+.mi:hover::before,.mi:focus-visible::before{transform:scaleY(1)}
+.mi:hover::after,.mi:focus-visible::after{opacity:1}
+.mi:hover i,.mi:focus-visible i{color:var(--amb)}
+.mi:hover span,.mi:focus-visible span{color:#fff;letter-spacing:.16em}
+.mi:hover small,.mi:focus-visible small{max-height:20px;opacity:1;margin-top:2px}
+.mi#bNew span{color:var(--amb)}
+.mi[disabled]{pointer-events:none}.mi[disabled] span,.mi[disabled] i{color:rgba(243,239,230,.25)}
+.disc{position:absolute;left:clamp(28px,8vw,130px);bottom:clamp(30px,5vh,56px);font-size:12px;line-height:1.55;color:rgba(243,239,230,.42);max-width:560px}
+@media (max-height:700px){.mm{padding:40px 0 30px}.logo{font-size:clamp(48px,6.4vw,90px)}.logosub{margin-bottom:12px}.mi{padding-top:5px;padding-bottom:5px}.disc{display:none}}
+/* sub panels: glass recorder cards */
+.panel{position:relative;background:linear-gradient(180deg,rgba(14,16,22,.9),rgba(6,7,10,.92));border:1px solid rgba(243,239,230,.12);border-top:2px solid var(--amb);backdrop-filter:blur(6px);box-shadow:0 30px 90px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04)}
+.btn{transition:background .2s,color .2s,padding .2s}
+.btn:hover,.btn:focus-visible{padding-left:20px}
+#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;z-index:20;background:#000;font-family:'VT323',monospace;font-size:24px;letter-spacing:3px}
+#loading .bar{width:260px;margin:12px auto}
+/* touch */
+#touch{position:fixed;inset:0;z-index:3;pointer-events:none}
+#touch .stick{position:absolute;left:5vw;bottom:8vh;width:130px;height:130px;border-radius:50%;border:2px solid rgba(255,255,255,.3);pointer-events:auto}
+#touch .stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
+#touch .tb{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font:16px 'VT323',monospace;pointer-events:auto;display:grid;place-content:center}
+#touch .look{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto}
+@media (max-width:600px){#rec{font-size:18px}#obj .o{font-size:19px}#ammo .n{font-size:40px}#vit{bottom:auto;top:84px;left:16px;width:40vw}#ammo{top:70px;bottom:auto}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hide">
+  <div id="rec"><b>●</b> REC &nbsp;BLACK BOX // ODYSSEY 9<br><span id="clock">AUG 29 2011 03:12:44</span><br><span id="loc" style="color:var(--dim)"></span></div>
+  <div id="obj"><div class="t">OBJECTIVE</div><div class="o" id="objt"></div></div>
+  <div id="vit"><div class="lab">VITALS · CMDR C. O. BAKER</div><div class="bar" id="hpbar"><i id="hp"></i></div></div>
+  <div id="ammo"><div class="n" id="ammon">30<small> / 120</small></div><div class="w" id="ammow">M-11 PULSE RIFLE</div></div>
+  <div id="cross"></div><div id="hitm"></div>
+  <div id="wp" class="hide"><span id="wpd"></span></div>
+  <div id="dmgdir"></div>
+  <div id="prompt" class="hide"><span class="k" id="pk">E</span><span id="pt"></span><div id="hold" class="hide"><i id="holdi"></i></div></div>
+  <div id="boss" class="hide"><div class="nm">THE MASTER KEY</div><div class="bar"><i id="bossi"></i></div></div>
+</div>
+<div id="subs"></div>
+<div id="letter"></div>
+<div id="news" class="hide"><div class="live">LIVE</div><div class="row"><div class="logo"><b>WNX</b><span>NEWS</span></div><div class="txt"><div class="h1" id="nh1"></div><div class="h2" id="nh2"></div></div></div><div class="tick"><div id="ntick"></div></div></div>
+<div id="card"><div class="c1" id="c1"></div><div class="c2" id="c2"></div><div class="c3" id="c3"></div></div>
+<div id="skip" class="hide">HOLD [ENTER] / TAP TO SKIP</div>
+<div id="fade"></div>
+<div id="touch" class="hide"><div class="look" id="tlook"></div><div class="stick" id="tstick"><i></i></div></div>
+
+<div id="mMain" class="menu main hide">
+  <div class="vf"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>
+    <div class="vfl"><b>● REC</b> ODYSSEY 9 · FLIGHT RECORDER · CH-02</div>
+    <div class="vfr">FILE 08-29-2011<br><span>CLASSIFIED · EYES ONLY</span></div>
+    <div class="vfb"><span id="mmtc">00:00:00:00</span> · PLAYBACK 1.0× · SIGNAL <em>▮▮▮▯</em></div>
+  </div>
+  <div class="mm">
+    <div class="mtag"><span></span>RECOVERED FLIGHT DATA</div>
+    <h1 class="logo" data-t="JUPITER"><span>JUPITER</span><b>2011</b></h1>
+    <div class="logosub">THE ODYSSEY 9 TRAGEDY</div>
+    <nav class="mlist">
+      <button class="mi" id="bNew"><i>01</i><span>NEW MISSION</span><small>Begin at the launch pad · March 14, 2011</small></button>
+      <button class="mi" id="bCont"><i>02</i><span>CONTINUE</span><small id="bContSub">No recording in progress</small></button>
+      <button class="mi" id="bChap"><i>03</i><span>CHAPTERS</span><small>Replay any recovered recording</small></button>
+      <button class="mi" id="bSet"><i>04</i><span>SETTINGS</span><small>Graphics, sound, mouse</small></button>
+      <button class="mi" id="bHelp"><i>05</i><span>CONTROLS</span><small>Keyboard, mouse and touch</small></button>
+    </nav>
+  </div>
+  <div class="disc">A fan-made parody of an internet meme. The mission never happened.<br>Not affiliated with NASA, any news network, or anyone depicted. Best with headphones.</div>
+</div>
+<div id="mChap" class="menu hide"><div class="panel" style="width:min(760px,94vw)"><div class="tag">SELECT RECORDING</div><div class="chgrid" id="chlist"></div><button class="btn" data-back>◀ BACK</button></div></div>
+<div id="mSet" class="menu hide"><div class="panel"><div class="tag">SETTINGS</div>
+  <label class="set">Mouse sensitivity <input type="range" id="sSens" min="0.2" max="3" step="0.05"></label>
+  <label class="set">Master volume <input type="range" id="sVol" min="0" max="1" step="0.05"></label>
+  <label class="set">Music volume <input type="range" id="sMus" min="0" max="1" step="0.05"></label>
+  <label class="set">Black-box film effect <input type="checkbox" id="sVhs"></label>
+  <label class="set">Invert look <input type="checkbox" id="sInv"></label>
+  <button class="btn" data-back>◀ BACK</button></div></div>
+<div id="mHelp" class="menu hide"><div class="panel"><div class="tag">CONTROLS</div><div class="keys">
+  <b>W A S D</b><span>Move</span><b>MOUSE</b><span>Look</span><b>LEFT CLICK</b><span>Fire</span><b>RIGHT CLICK</b><span>Aim down sights</span>
+  <b>R</b><span>Reload</span><b>1 / 2 / WHEEL</b><span>Switch weapon</span><b>SHIFT</b><span>Sprint</span><b>SPACE</b><span>Jump</span>
+  <b>E</b><span>Interact / talk</span><b>F</b><span>Flashlight</span><b>ENTER</b><span>Skip cutscene / dialogue</span><b>ESC</b><span>Pause</span></div>
+  <div class="small">On touch screens: left stick moves, drag the right side to look, buttons fire, aim, reload, jump and interact.</div>
+  <button class="btn" data-back>◀ BACK</button></div></div>
+<div id="mPause" class="menu hide"><div class="panel"><div class="tag">PLAYBACK PAUSED</div><div class="title" style="font-size:52px">PAUSED</div>
+  <button class="btn" id="bResume">▶ RESUME</button><button class="btn" id="bRestart">↺ RESTART CHAPTER</button><button class="btn" id="bPSet">▶ SETTINGS</button><button class="btn" id="bQuit">◀ MAIN MENU</button></div></div>
+<div id="mDead" class="menu hide"><div class="panel"><div class="tag" style="color:var(--red)">SIGNAL LOST</div><div class="title" style="font-size:56px">COMMANDER DOWN</div><div class="sub" id="deadsub">The keys got you.</div>
+  <button class="btn" id="bRetry">↺ RETRY FROM CHAPTER START</button><button class="btn" id="bQuit2">◀ MAIN MENU</button></div></div>
+<div id="loading"><div>DECRYPTING FLIGHT RECORDER…</div><div class="bar"><i id="loadi" style="width:10%"></i></div><div id="loadmsg" style="font-size:18px;color:var(--dim)">building the Odyssey 9</div></div>
+<script>/*GAME*/</script>
+</body>
+</html>

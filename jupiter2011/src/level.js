@@ -185,6 +185,8 @@ export class Level {
     d.lampM.emissive.setHex(c); d.lampM.color.setHex(c);
   }
   update(dt) {
+    if (G.player && G.enemies.length) { this._flowT = (this._flowT || 0) - dt; const cx = this.cellX(G.player.pos.x), cz = this.cellX(G.player.pos.z); if (this._flowT <= 0 || cx !== this._fcx || cz !== this._fcz) { this._flowT = 0.25; this._fcx = cx; this._fcz = cz; this.updateFlow(G.player.pos.x, G.player.pos.z); } }
+    if (this.lights.length) this.updateLightPool(dt);
     const pp = G.player ? G.player.pos : null;
     for (const id in this.doors) {
       const d = this.doors[id];
@@ -209,11 +211,30 @@ export class Level {
 
   // ---------- lights ----------
   addLight(l) {
-    const pl = new THREE.PointLight(l.color ?? 0xcfe0ff, l.int ?? 22, l.dist ?? 18, l.decay ?? 1.4);
-    pl.position.set(l.cx * this.S, l.y ?? this.H - 0.5, l.cz * this.S);
-    pl.userData.base = pl.intensity; pl.userData.baseColor = pl.color.clone();
-    this.root.add(pl); this.lights.push(pl);
-    return pl;
+    // Lights are "anchors"; only the nearest few get a real PointLight each frame (keeps cheap laptops fast).
+    const a = { position: new THREE.Vector3(l.cx * this.S, l.y ?? this.H - 0.5, l.cz * this.S), color: new THREE.Color(l.color ?? 0xcfe0ff), intensity: l.int ?? 22, distance: l.dist ?? 18, decay: l.decay ?? 1.4, userData: {} };
+    a.userData.base = a.intensity; a.userData.baseColor = a.color.clone();
+    this.lights.push(a);
+    return a;
+  }
+  updateLightPool(dt) {
+    const n = G.quality === 'low' ? 4 : 7;
+    if (!this.pool) {
+      this.pool = [];
+      for (let i = 0; i < n; i++) { const pl = new THREE.PointLight(0xffffff, 0, 18, 1.4); this.root.add(pl); this.pool.push({ pl, a: null }); }
+    }
+    const cam = G.camera.position;
+    const sorted = this.lights.slice().sort((p, q) => p.position.distanceToSquared(cam) - q.position.distanceToSquared(cam)).slice(0, this.pool.length);
+    // keep lights that are still wanted in their slot to avoid popping
+    for (const slot of this.pool) if (slot.a && !sorted.includes(slot.a)) slot.a = null;
+    for (const a of sorted) if (!this.pool.some((s) => s.a === a)) { const free = this.pool.find((s) => !s.a); if (free) { free.a = a; free.fade = 0; } }
+    for (const slot of this.pool) {
+      const pl = slot.pl;
+      if (!slot.a) { pl.intensity = Math.max(0, pl.intensity - dt * 80); continue; }
+      slot.fade = Math.min(1, (slot.fade || 0) + dt * 3);
+      pl.position.copy(slot.a.position); pl.color.copy(slot.a.color); pl.distance = slot.a.distance; pl.decay = slot.a.decay;
+      pl.intensity = slot.a.intensity * slot.fade;
+    }
   }
 
   // ---------- geometry ----------
@@ -270,6 +291,13 @@ export class Level {
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 3 });
     const lamps = floors.filter(([x, z]) => (x + z) % 2 === 0 && this.type(x, z) === '.');
     inst(new THREE.BoxGeometry(1.8, 0.06, 0.7), this.lampMat, lamps, ([x, z], p) => p.set((x + 0.5) * S, H - 0.03, (z + 0.5) * S));
+    this.shaftMat = new THREE.MeshBasicMaterial({ map: shaftTex(), color: 0x9fc0ff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const shafts = inst(new THREE.CylinderGeometry(0.75, 1.9, H - 0.1, 20, 1, true).translate(0, -(H - 0.1) / 2, 0), this.shaftMat, lamps, ([x, z], p) => p.set((x + 0.5) * S, H - 0.05, (z + 0.5) * S));
+    shafts.receiveShadow = false;
+    // fake ambient occlusion: dark gradient strips where walls meet floor and ceiling
+    const aoMat = new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, color: 0x000000, opacity: 0.55 });
+    inst(new THREE.PlaneGeometry(S, 0.9).translate(0, 0.45, 0), aoMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.012, 0));
+    const aoTop = inst(new THREE.PlaneGeometry(S, 0.7).rotateZ(Math.PI).translate(0, -0.35, 0), aoMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.012, H));
     // windows
     const glass = new THREE.MeshStandardMaterial({ color: 0x9cc7ff, roughness: 0.02, metalness: 0.9, transparent: true, opacity: 0.12, depthWrite: false });
     for (const w of windows) {
@@ -362,6 +390,21 @@ export class Level {
   }
 }
 
+let _shaft = null, _ao = null;
+function shaftTex() {
+  if (_shaft) return _shaft;
+  const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 4, 128);
+  return (_shaft = new THREE.CanvasTexture(c));
+}
+function aoTex() {
+  if (_ao) return _ao;
+  const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 4, 64);
+  return (_ao = new THREE.CanvasTexture(c));
+}
 function pushBox(p, r, minX, maxX, minZ, maxZ) {
   const qx = clamp(p.x, minX, maxX), qz = clamp(p.z, minZ, maxZ);
   const dx = p.x - qx, dz = p.z - qz, d2 = dx * dx + dz * dz;

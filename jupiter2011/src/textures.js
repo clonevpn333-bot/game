@@ -152,7 +152,7 @@ export function jupiterTex() {
       let spot = 0;
       if (gr < 1.6) { const ang = Math.atan2(gy, gx) + (1.6 - gr) * 2.2; vv += Math.sin(ang) * 0.01 * (1.6 - gr); spot = Math.max(0, 1 - gr); }
       const bf = vv * pal.length * 2.2;
-      const i0 = Math.floor(bf) % pal.length, i1 = (i0 + 1) % pal.length, f = bf - Math.floor(bf);
+      const i0 = ((Math.floor(bf) % pal.length) + pal.length) % pal.length, i1 = (i0 + 1) % pal.length, f = bf - Math.floor(bf);
       const s = f * f * (3 - 2 * f);
       let r = pal[i0][0] * (1 - s) + pal[i1][0] * s;
       let g = pal[i0][1] * (1 - s) + pal[i1][1] * s;
@@ -326,4 +326,72 @@ export function starField(count = 3000, radius = 900) {
   p.frustumCulled = false;
   p.renderOrder = -10;
   return p;
+}
+
+// ---------- character materials ----------
+export function fabricTex() {
+  if (cache.fabric) return cache.fabric;
+  const s = 512, c = cv(s, s), x = c.getContext('2d');
+  x.fillStyle = '#e9e6de'; x.fillRect(0, 0, s, s);
+  // ortho-fabric weave
+  for (let y = 0; y < s; y += 4) { x.fillStyle = `rgba(0,0,0,${0.035 + Math.random() * 0.02})`; x.fillRect(0, y, s, 1); }
+  for (let X = 0; X < s; X += 4) { x.fillStyle = `rgba(0,0,0,${0.03 + Math.random() * 0.02})`; x.fillRect(X, 0, 1, s); }
+  // quilted panel stitching
+  x.strokeStyle = 'rgba(90,85,75,0.55)'; x.lineWidth = 2; x.setLineDash([6, 5]);
+  for (const y of [128, 384]) { x.beginPath(); x.moveTo(0, y); x.lineTo(s, y); x.stroke(); }
+  for (const X of [0, 256]) { x.beginPath(); x.moveTo(X, 0); x.lineTo(X, s); x.stroke(); }
+  x.setLineDash([]);
+  // soft folds
+  for (let i = 0; i < 26; i++) {
+    const y = Math.random() * s, g = x.createLinearGradient(0, y - 14, 0, y + 14);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(60,55,50,0.09)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, y - 14, s, 28);
+  }
+  grime(x, s, s, 30, 'rgba(110,95,75,0.10)', 70);
+  grime(x, s, s, 12, 'rgba(70,70,70,0.08)', 40);
+  grain(x, s, s, 10);
+  return (cache.fabric = T(c, 2, 2));
+}
+export function skinTex(base = '#f0c4a2') {
+  const k = 'skin' + base; if (cache[k]) return cache[k];
+  const s = 256, c = cv(s, s), x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, s, s);
+  grime(x, s, s, 60, 'rgba(190,80,70,0.06)', 30);
+  grime(x, s, s, 40, 'rgba(120,70,40,0.06)', 18);
+  for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(90,50,30,${Math.random() * 0.06})`; x.fillRect(Math.random() * s, Math.random() * s, 1.5, 1.5); }
+  // cheek flush at the front (u≈0.75 is +z on a sphere)
+  const g = x.createRadialGradient(s * 0.75, s * 0.55, 4, s * 0.75, s * 0.55, s * 0.2);
+  g.addColorStop(0, 'rgba(220,90,80,0.16)'); g.addColorStop(1, 'rgba(220,90,80,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s);
+  grain(x, s, s, 8);
+  return (cache[k] = T(c));
+}
+export function hairTex(base = '#4b2e1c') {
+  const k = 'hair' + base; if (cache[k]) return cache[k];
+  const s = 256, c = cv(s, s), x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, s, s);
+  for (let i = 0; i < 900; i++) {
+    const X = Math.random() * s, y = Math.random() * s, l = 6 + Math.random() * 18;
+    x.strokeStyle = Math.random() < 0.5 ? 'rgba(255,240,220,0.10)' : 'rgba(0,0,0,0.22)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(X, y); x.quadraticCurveTo(X + Math.random() * 4 - 2, y + l / 2, X + Math.random() * 6 - 3, y + l); x.stroke();
+  }
+  return (cache[k] = T(c, 2, 2));
+}
+export function knitTex() {
+  if (cache.knit) return cache.knit;
+  const s = 128, c = cv(s, s), x = c.getContext('2d');
+  x.fillStyle = '#5d6168'; x.fillRect(0, 0, s, s);
+  for (let y = 0; y < s; y += 8) for (let X = 0; X < s; X += 8) {
+    x.fillStyle = 'rgba(255,255,255,0.12)'; x.beginPath(); x.ellipse(X + 2, y + 4, 2, 4, 0.4, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(0,0,0,0.25)'; x.beginPath(); x.ellipse(X + 6, y + 4, 2, 4, -0.4, 0, Math.PI * 2); x.fill();
+  }
+  return (cache.knit = T(c, 6, 3));
+}
+export function rubberTex(base = '#9a9da2') {
+  const k = 'rub' + base; if (cache[k]) return cache[k];
+  const s = 128, c = cv(s, s), x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, s, s);
+  for (let y = 0; y < s; y += 10) { x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, y, s, 3); x.fillStyle = 'rgba(255,255,255,0.1)'; x.fillRect(0, y + 3, s, 1); }
+  grime(x, s, s, 12, 'rgba(60,50,40,0.18)', 30);
+  grain(x, s, s, 12);
+  return (cache[k] = T(c, 1, 2));
 }
