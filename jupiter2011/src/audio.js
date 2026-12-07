@@ -1,5 +1,8 @@
 // Procedural WebAudio: every sound in the game is synthesized here.
 import { G, clamp, rand, THREE } from './core.js';
+import MAIN_B64 from './assets/main.ogg';
+import DEATH_B64 from './assets/death.ogg';
+import SCREAM_B64 from './assets/scream.ogg';
 
 let ctx = null, master, sfx, music, amb, noiseBuf, comp;
 const tmp = new THREE.Vector3();
@@ -214,6 +217,7 @@ const CHORDS = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]]; // Am F
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function musicStart() {
   if (M.on) return; M.on = true;
+  if (TR.main) { startMainTrack(); return; }
   M.padGain = ctx.createGain(); M.padGain.gain.value = 0.0001; M.padLp = filt('lowpass', 900, 0.5);
   M.padLp.connect(M.padGain); M.padGain.connect(music);
   for (let i = 0; i < 6; i++) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = (i % 2 ? 7 : -7); o.connect(M.padLp); o.start(); M.pads.push(o); }
@@ -225,10 +229,71 @@ function setChord(i, t) {
   const ch = CHORDS[i % CHORDS.length];
   M.pads.forEach((o, k) => o.frequency.setTargetAtTime(mtof(ch[k % 3] - (k >= 3 ? 12 : 0)), t, 0.4));
 }
+// ---- recorded tracks: main theme (seamless loop), death song, the scream ----
+const TR = { main: null, death: null, scream: null, mainSrc: null, mainGain: null, mainLp: null, dSrc: null, duck: 0, screams: {} };
+const MAIN_LEN = 2892548 / 48000;          // exact loop length of main.ogg
+function b64buf(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+function decode(b) {
+  return new Promise((res) => {
+    try { const p = ctx.decodeAudioData(b64buf(b), (x) => res(x), () => res(null)); if (p && p.catch) p.catch(() => res(null)); } catch (e) { res(null); }
+  });
+}
+async function loadTracks() {
+  const [m, d, s] = await Promise.all([decode(MAIN_B64), decode(DEATH_B64), decode(SCREAM_B64)]);
+  TR.main = m; TR.death = d; TR.scream = s;
+  if (M.on) startMainTrack();
+}
+function startMainTrack() {
+  if (!TR.main || TR.mainSrc) return;
+  const src = ctx.createBufferSource(); src.buffer = TR.main; src.loop = true;
+  src.loopStart = 0; src.loopEnd = Math.min(TR.main.duration, MAIN_LEN);
+  TR.mainLp = filt('lowpass', 900, 0.4); TR.mainGain = ctx.createGain(); TR.mainGain.gain.value = 0.0001;
+  src.connect(TR.mainLp); TR.mainLp.connect(TR.mainGain); TR.mainGain.connect(music); src.start(); TR.mainSrc = src;
+  if (M.padGain) M.padGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.5);   // the synth score bows out
+}
+// the scream gets worse every time somebody dies: lower, reversed, shredded, crushed
+function screamVariant(n) {
+  const lv = Math.max(0, Math.min(6, n));
+  if (TR.screams[lv]) return TR.screams[lv];
+  const src = TR.scream, sr = src.sampleRate, inp = src.getChannelData(0);
+  const rate = [1, 0.93, 0.85, 0.78, 0.7, 0.62, 0.55][lv];
+  let len = Math.floor(Math.min(inp.length, sr * 7.5) / rate), a = new Float32Array(len);
+  for (let i = 0; i < len; i++) { const x = i * rate, j = x | 0, f = x - j; a[i] = (inp[j] || 0) * (1 - f) + (inp[j + 1] || 0) * f; }
+  if (lv === 2) { const h = len >> 1; a.subarray(h).reverse(); }
+  if (lv >= 3 && lv < 5) a.reverse();
+  if (lv >= 5) { const b = Float32Array.from(a).reverse(); for (let i = 0; i < len; i++) a[i] = a[i] * 0.75 + b[i] * 0.75; }
+  if (lv >= 4) {                                     // stutter: grains snag and repeat
+    const g = Math.floor(sr * 0.07);
+    for (let s0 = g * 4; s0 < len - g * 3; s0 += g * (6 + ((Math.random() * 8) | 0))) for (let r = 1; r <= lv - 2; r++) a.copyWithin(s0 + g * r, s0, Math.min(len, s0 + g));
+  }
+  if (lv >= 3) { const fm = 24 + lv * 14, m = 0.25 + lv * 0.1; for (let i = 0; i < len; i++) a[i] *= (1 - m) + m * Math.sin(6.2832 * fm * i / sr); }
+  const drive = 1 + lv * 2.4, td = Math.tanh(drive);
+  for (let i = 0; i < len; i++) a[i] = Math.tanh(a[i] * drive) / td;
+  if (lv >= 4) { const q = Math.pow(2, 11 - lv), hold = lv - 2; let v = 0; for (let i = 0; i < len; i++) { if (i % hold === 0) v = Math.round(a[i] * q) / q; a[i] = v; } }
+  if (lv >= 1) {                                     // a metal room that keeps answering
+    const dl = Math.floor(sr * (0.11 + lv * 0.035)), fb = 0.22 + lv * 0.07, ext = Math.floor(sr * (0.8 + lv * 0.3));
+    const b = new Float32Array(len + ext); b.set(a);
+    for (let i = dl; i < b.length; i++) b[i] += b[i - dl] * fb;
+    a = b; len = b.length;
+  }
+  let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(a[i]));
+  const k = 0.92 / Math.max(1e-4, pk), fo = Math.floor(sr * 0.6);
+  for (let i = 0; i < len; i++) a[i] *= k * (i > len - fo ? (len - i) / fo : 1);
+  const buf = ctx.createBuffer(1, len, sr); buf.getChannelData(0).set(a);
+  return (TR.screams[lv] = buf);
+}
+const SCREAMCAPS = ['screaming', 'screaming, warped', 'screaming, half of it backwards', 'screaming, played backwards', 'reversed, stuttering screams', 'screaming, no longer human', 'something wearing his scream'];
 function musicTick() {
   if (!M.on) return;
   M.intensity += (M.target - M.intensity) * 0.02;
   const I = M.intensity;
+  if (TR.mainSrc) {
+    // the theme is always there: muffled and low while exploring, wide open in a fight, gone while someone dies
+    const now = ctx.currentTime, g = TR.duck ? 0.0001 : (0.32 + I * 0.68) * 0.8;
+    TR.mainGain.gain.setTargetAtTime(g, now, TR.duck ? 0.5 : 1.2);
+    TR.mainLp.frequency.setTargetAtTime(650 + Math.pow(I, 1.4) * 15000, now, 0.8);
+    return;
+  }
   M.padLp.frequency.setTargetAtTime(500 + I * 1600, ctx.currentTime, 0.5);
   const spb = 60 / M.bpm / 4; // 16ths
   while (M.nextT < ctx.currentTime + 0.15) {
@@ -263,6 +328,7 @@ function musicTick() {
 
 export const A = {
   get ready() { return !!ctx; },
+  get tracks() { return TR; },
   init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -274,6 +340,7 @@ export const A = {
     sfx = ctx.createGain(); sfx.connect(master);
     amb = ctx.createGain(); amb.connect(master);
     music = ctx.createGain(); music.gain.value = G.settings.music; music.connect(master);
+    loadTracks();
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   },
@@ -298,6 +365,27 @@ export const A = {
   },
   loop(name, on) { if (!ctx) return; if (on && !loops[name]) caption(name, 0, true); on ? startLoop(name) : stopLoop(name); },
   stopAllLoops() { Object.keys(loops).forEach((k) => stopLoop(k, 0.3)); },
+  // the death song: the theme drops out and this swells in under the capture
+  deathSong() {
+    if (!ctx || !TR.death) return;
+    this.deathSongEnd(0.3); TR.duck = 1;
+    const src = ctx.createBufferSource(); src.buffer = TR.death; const g = ctx.createGain(); g.gain.value = 0.95;
+    src.connect(g); g.connect(music); src.start();
+    const d = { src, g }; TR.dSrc = d; src.onended = () => { if (TR.dSrc === d) { TR.dSrc = null; TR.duck = 0; } };
+    G.caption && G.caption('a slow, mournful song begins', 0, 'deathsong');
+  },
+  deathSongEnd(fade = 3) {
+    const d = TR.dSrc; TR.duck = 0; if (!d) return; TR.dSrc = null;
+    d.g.gain.setTargetAtTime(0.0001, ctx.currentTime, Math.max(0.05, fade / 4));
+    setTimeout(() => { try { d.src.stop(); } catch (e) { } d.g.disconnect(); }, fade * 1000 + 400);
+  },
+  // nth death of the story (0 = first): each one is creepier than the last
+  scream(n = 0, vol = 1) {
+    if (!ctx || !TR.scream) return;
+    const s = ctx.createBufferSource(); s.buffer = screamVariant(n); s.playbackRate.value = 1;
+    const g = ctx.createGain(); g.gain.value = vol; s.connect(g); g.connect(sfx); s.start();
+    G.caption && G.caption(SCREAMCAPS[Math.min(6, n)], 0, 'scream');
+  },
   music(on) { if (!ctx) return; if (on) musicStart(); },
   musicIntensity(v) { M.target = v; },
   musicBpm(b) { M.bpm = b; },

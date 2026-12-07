@@ -435,6 +435,7 @@ function frame() {
   vmCam.fov = 48; vmCam.updateProjectionMatrix(); vmKey.intensity = G.vmLightLevel ?? 0.95;
   applyHandheld(G.paused ? 0 : dt); vmScene.visible = !G.drop;
   composer.render();
+  if (G.onFrame) { const f = G.onFrame; G.onFrame = null; f(renderer.domElement); }
   restoreHandheld(); vmScene.visible = true;
 }
 
@@ -452,10 +453,11 @@ async function boot() {
   toMenu();
   // warm up shaders
   composer.render();
+  if (G.onFrame) { const f = G.onFrame; G.onFrame = null; f(renderer.domElement); }
   loadBar(100, 'ready');
   $('loading').classList.add('hide');
   frame();
   // debug hooks for automated testing
-  window.__G = G; G.HUD = HUD; G.THREE = THREE; G.A = A;
+  window.__G = G; window.__A = A; window.__HUD = HUD; G.HUD = HUD; G.THREE = THREE; G.A = A;
 }
 boot().catch((e) => { console.error(e); $('loadmsg').textContent = 'Error: ' + e.message; });

@@ -64,6 +64,35 @@ function horror(on, target, { fear = 0.85, speed = 2.5 } = {}) {
   } else { G.forceLook = null; G.fear = 0; G.glitchBase = 0; G.player.controls = true; }
 }
 // a key tears free and flies straight into the lens
+// ---------- deaths ----------
+// copy the frame on screen right now (the instant somebody dies) for the last-words card
+function grabFrame() {
+  return new Promise((res) => {
+    const to = setTimeout(() => { G.onFrame = null; res(null); }, 400);
+    G.onFrame = (cv) => { clearTimeout(to); const c = document.createElement('canvas'); c.width = Math.min(960, cv.width); c.height = Math.round(c.width * cv.height / cv.width); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); res(c); };
+  });
+}
+// blood everywhere, a scream that gets worse every death, red flash, the lens gets hit
+function kill(n, p, amt = 1.4, dir = null) {
+  A.scream(n, 1);
+  G.fx.gore(p, amt, dir);
+  G.fx.pool(V(p.x, 0, p.z), 0.8 + amt * 0.4, 5);
+  HUD.redFlash(); G.lens.splat(Math.min(1, 0.5 + amt * 0.3), rand(-0.6, 0.6));
+  A.play('hit', 1); G.shake = Math.max(G.shake || 0, 0.5);
+}
+// hard cut out of the footage to their last words, then back
+async function lastWords(o, frame = null) {
+  const fr = frame || await grabFrame();
+  A.play('glitch', 1); G.glitchT = 0.5;
+  HUD.lastWords(o, fr);
+  const q = '"' + o.quote + '"';
+  if (G.skipping) HUD.lastWordsType(q);
+  else for (let i = 1; i <= q.length; i++) { HUD.lastWordsType(q.slice(0, i)); await wait(0.035); if (G.skipping) { HUD.lastWordsType(q); break; } }
+  await wait(Math.max(4, 2.2 + o.quote.length * 0.045));
+  A.play('glitch', 0.8); G.glitchT = 0.4;
+  HUD.lastWords(null);
+}
+
 async function lunge(from) {
   const k = keyProp(0.5); k.group.position.copy(from); k.glow = 1;
   if (G.forceLook) G.forceLook = { target: () => k.group.position, speed: 10 };
@@ -395,7 +424,7 @@ async function ch2() {
   }));
   await waitFor(() => G.player.pos.z > 65.5);
   objective(''); HUD.setLoc('DECK 2 · ENGINEERING');
-  horror(true, headOf(darren), { fear: 0.9, speed: 2.4 });
+  horror(true, headOf(darren), { fear: 0.9, speed: 2.4 }); A.deathSong();
   G.glitchBase = 0.1; A.play('jingle', 1, 0.3, 0, 22); A.play('keys', 1, 0.3, 0.6, 1.1); A.play('keys', 0.8, 0.4, 1.6, 0.9);
   await say('DARREN', 'CASE! CASE, HELP ME! THEY GOT MY ARMS!', 2.6);
   tween(3.4, (k) => { darren.root.position.y = k * k * 1.7 + Math.sin(k * 40) * 0.05 * k; }, ease.linear);
@@ -404,15 +433,18 @@ async function ch2() {
   A.play('roar', 0.4); A.play('jingle', 1, 0, 0, 26);
   await tween(0.8, (k) => { darren.root.position.y = 1.7 + k * 2.8; }, ease.in);
   darren.root.visible = false; stopGrab(); grab.forEach((k) => k.group.removeFromParent());
+  // what comes back down out of the vent
+  kill(0, V(50, 3.1, 70.6), 1.8, V(0, -1, 0)); G.fx.drip(V(50, 3.3, 70.6), 22, 20);
+  const darrenFrame = grabFrame();
   A.play('boom', 0.5, 0, 0, 0.3); G.shake = 0.5; G.glitchT = 0.6; G.lens.splat(0.4, 0.5);
   G.forceLook = { target: V(50, 3.4, 70), speed: 2 };
   // the blast knocks the camera out of Case's hands. It keeps recording from the floor.
-  await camDrop({ look: V(50, 2.2, 70.6), dist: 0.8 });
+  await camDrop({ look: V(50, 0.9, 71), at: V(46.6, 0, 69.6), dur: 0.7 });
   HUD.caption('camera hits the floor');
   await wait(1.6);
   const helmet = M.makeHelmetProp(); helmet.position.set(50, 3.3, 70.4); G.world.add(helmet);
   await tween(0.55, (k) => { helmet.position.y = 3.3 - k * k * 3.3; helmet.rotation.x = k * 2.2; }, ease.linear);
-  A.play('hit', 0.9); G.forceLook = { target: V(50.2, 0.2, 71), speed: 3 };
+  A.play('hit', 0.9); G.fx.gore(V(50, 0.3, 70.6), 0.35, V(0, 1, 0)); G.forceLook = { target: V(50.2, 0.2, 71), speed: 3 };
   await tween(0.45, (k) => { helmet.position.y = Math.sin(k * Math.PI) * 0.22; helmet.position.z = 70.4 + k * 0.8; helmet.rotation.set(0.3 * k, 0.7, 0.4 + 2.2 * (1 - k)); });
   await wait(1.6);
   say('CASE', '(breathing hard)', 1.6);
@@ -420,6 +452,8 @@ async function ch2() {
   await camPickup();
   await wait(0.4);
   await say('CASE', '...Darren.', 2.4);
+  await lastWords({ name: 'DARREN WATKINS JR.', role: 'FLIGHT ENGINEER · ODYSSEY 9', quote: 'DON\'T LET \'EM— CHAT! DON\'T LET THEM—', meta: 'AUG 29 2011 · 04:02 · DECK 2, ENGINEERING · SIGNAL LOST' }, await darrenFrame);
+  A.deathSongEnd(5);
   await wait(0.8);
   await lunge(V(50, 3.2, 70));
   horror(false);
@@ -570,11 +604,13 @@ async function ch4() {
   forest.root.rotation.y = Math.PI;
   forest.lookTarget = G.camera.position;
   await cut(async () => {
+    A.deathSong();
     camSet(V(46, 1.7, 17), V(44, 1.5, 7));
     camTo(V(47.5, 1.7, 11.5), V(43.8, 1.45, 7.0), 3);
     await wait(2.4);
     A.play('jingle', 0.8, 0, 0, 12);
     await say('FOREST', 'Hey, Commander. You might want to hold on to something.', 3.6);
+    const forestFrame = grabFrame();
     await say('CASE', 'Forest. Pull up. PULL UP!', 2.4);
     camTo(V(46, 1.8, 13), V(46, 0, -200), 2.5);
     const e0 = ref.europa.scale.x;
@@ -584,11 +620,14 @@ async function ch4() {
     A.play('glitch', 1);
     await say('O9 COMPUTER', 'Pull up. Pull up. Terrain. Terrain.', 2.6);
     await wait(1.5);
-    A.play('boom', 1.4, 0, 0, 2);
+    A.play('boom', 1.4, 0, 0, 2); A.scream(1, 1);
     await fadeTo(1, 0.15, '#fff');
     A.stopAllLoops();
     await wait(0.4);
     await fadeTo(1, 0.8, '#000');
+    await wait(0.6);
+    await lastWords({ name: 'FOREST TUCKER WALDRON', role: 'PILOT · ODYSSEY 9', quote: 'Hey, Commander. You might want to hold on to something.', meta: 'AUG 30 2011 · EUROPA APPROACH · IMPACT' }, await forestFrame);
+    A.deathSongEnd(4);
     await wait(1.4);
   });
 }
@@ -681,7 +720,7 @@ async function ch5() {
   });
   // you watch, and you can't look away
   { const mp = matteo.root.position; G.player.reset(V(mp.x - runDir.x * 6, 0, mp.z - runDir.z * 6), Math.atan2(-runDir.x, -runDir.z)); }
-  horror(true, () => hv2.copy(matteo.root.position).add(V(0, 1.2, 0)), { fear: 0.8, speed: 3 });
+  horror(true, () => hv2.copy(matteo.root.position).add(V(0, 1.2, 0)), { fear: 0.8, speed: 3 }); A.deathSong();
   // you run after him; you can't keep up
   const chaseP = track((dt) => { if (!swarm) G.player.pos.addScaledVector(runDir, dt * 5); });
   say('CASE', 'MATTEO!', 1.6);
@@ -694,11 +733,16 @@ async function ch5() {
   await say('MATTEO', 'CASE! TELL THEM I WAS RIGHT! TELL THEM I—', 2.6);
   await fell;
   const m0 = matteo.root.position.y;
-  await tween(2.2, (k) => { matteo.root.position.y = m0 - k * k * 2.4; matteo.root.rotation.z = Math.sin(k * 30) * 0.15; }, ease.linear);
+  A.scream(2, 1); G.fx.gore(matteo.root.position.clone().setY(1), 1.2, V(0, 1, 0)); HUD.redFlash();
+  G.fx.pool(matteo.root.position, 1.7, 4);
+  await tween(2.2, (k) => { matteo.root.position.y = m0 - k * k * 2.4; matteo.root.rotation.z = Math.sin(k * 30) * 0.15; if (Math.random() < 0.3) G.fx.gore(V(matteo.root.position.x, 0.15, matteo.root.position.z), 0.12, V(0, 1, 0)); }, ease.linear);
+  const matteoFrame = grabFrame();
   matteo.root.visible = false; A.play('boom', 0.5, 0, 0, 0.4); G.glitchT = 0.5;
   G.forceLook = { target: matteo.root.position.clone().setY(0.3), speed: 2 };
   await wait(2.2);
   await camPickup(1.3);
+  await lastWords({ name: 'MATTEO O. ALGO', role: 'MISSION SPECIALIST · ODYSSEY 9', quote: 'CASE! TELL THEM I WAS RIGHT! TELL THEM I—', meta: 'EUROPA SURFACE · UNDER THE ICE · SIGNAL LOST' }, await matteoFrame);
+  A.deathSongEnd(5);
   await wait(0.5);
   await lunge(matteo.root.position.clone().setY(1.2));
   horror(false);
@@ -910,7 +954,7 @@ async function ch7() {
   // ---- capture: Lacy
   shipLights(ref, 'dark'); G.player.setFlashlight(true); A.play('boom', 0.4, 0, 0, 0.3);
   objective('');
-  horror(true, headOf(lacy), { fear: 0.8, speed: 2.2 });
+  horror(true, headOf(lacy), { fear: 0.8, speed: 2.2 }); A.deathSong();
   lacy.lookTarget = G.camera.position; lacy.state = 'talk';
   await say('LACY', 'Case. Look at this. Look at the hatch. Something was in there WITH you.', 3.6);
   A.play('keys', 1, -0.3, 0, 0.9); A.play('jingle', 1, -0.3, 0.3, 20); G.glitchBase = 0.1;
@@ -933,11 +977,17 @@ async function ch7() {
   await tween(1.8, (k) => { lacy.root.position.lerpVectors(l0, V(73, 1.6, 88.6), k * k); lacy.root.rotation.z = Math.sin(k * 26) * 0.2; }, ease.linear);
   lacy.root.visible = false; stopGrab(); grab.forEach((k) => k.group.removeFromParent());
   A.play('door', 1); A.play('hit', 0.8); HUD.caption('hatch slams shut'); G.glitchT = 0.6;
+  // the hatch bites down on the last of him
+  kill(3, V(73.4, 1.4, 88.2), 1.6, V(0.6, 0, -0.8)); G.fx.drip(V(73.3, 1.2, 88.1), 18, 16);
+  G.fx.smear(l0.clone(), V(73.4, 0, 88.3), 0.6);
+  const lacyFrame = grabFrame();
   await wait(1.8);
   A.play('keys', 0.6, 0, 0, 0.7);
   await wait(1.2);
   await camPickup(1.2);
   await say('CASE', 'LACY!', 1.4);
+  await lastWords({ name: 'LACY', role: 'CREW · ODYSSEY 10', quote: 'CASE! CASE, GRAB MY HAND!', meta: 'SEP 02 2011 · 23:41 · CARGO BAY, POD HATCH' }, await lacyFrame);
+  A.deathSongEnd(5);
   await lunge(V(73, 2.2, 88.6));
   horror(false);
   // ---- the ship wakes up
@@ -967,13 +1017,15 @@ async function ch7() {
     k.group.position.set(pp.x + Math.cos(a) * ringR, 1.3 + Math.sin(a * 3) * 0.2, pp.z + Math.sin(a) * ringR); k.group.lookAt(pp.x, 1.4, pp.z); k.update(dt, 0.6); k.glow = 0.8;
   }));
   A.play('jingle', 1, 0, 0, 30); A.play('keys', 1, 0, 0.4, 1.1);
-  horror(true, headOf(pollos), { fear: 0.9, speed: 2.6 });
+  horror(true, headOf(pollos), { fear: 0.9, speed: 2.6 }); A.deathSong();
   pollos.state = 'panic';
   await say('POLLOS', 'Uh. Case? They\'re doing the spinny thing. WHY ARE THEY DOING THE SPINNY THING?!', 3.4);
   say('CASE', 'POLLOS, GET DOWN!', 1.6);
   await tween(2.4, (k) => { ringR = 2.6 - k * 2.3; ringS = 1.2 + k * 9; G.glitchBase = 0.05 + k * 0.25; }, ease.in);
   A.play('roar', 0.5); A.play('glitch', 1); G.fx.burst(pp.clone().setY(1.2), undefined, 120, 9, 0.12, 1, 2); G.shake = 0.6;
   pollos.root.visible = false; if (pollos.col) pollos.col.on = false; stopRing(); ring.forEach((k) => k.group.removeFromParent());
+  kill(4, pp.clone().setY(1.2), 2.2);
+  const pollosFrame = grabFrame();
   // his pudding cup drops and spins on the deck
   const drop = PROP.pudding(); drop.position.set(pp.x, 1.1, pp.z); G.world.add(drop);
   G.forceLook = { target: V(pp.x, 0.1, pp.z), speed: 2 };
@@ -982,6 +1034,8 @@ async function ch7() {
   await tween(2.2, (k) => { drop.rotation.y += (1 - k) * 0.5; drop.rotation.z = 1.57 * (1 - Math.exp(-k * 6)); });
   G.glitchBase = 0;
   await say('CASE', '...Pollos.', 2.2);
+  await lastWords({ name: 'LOS POLLOS', role: 'CREW · ODYSSEY 10', quote: 'Uh. Case? They\'re doing the spinny thing. WHY ARE THEY DOING THE SPINNY THING?!', meta: 'SEP 02 2011 · 23:42 · COMMONS' }, await pollosFrame);
+  A.deathSongEnd(5);
   horror(false);
   // ---- back to the flight deck
   shipLights(ref, 'alarm');
@@ -997,7 +1051,7 @@ async function ch7() {
   HUD.setLoc('ODYSSEY 10 · FLIGHT DECK');
   objective('');
   // ---- capture: Kai, live
-  horror(true, headOf(kai), { fear: 0.7, speed: 2 });
+  horror(true, headOf(kai), { fear: 0.7, speed: 2 }); A.deathSong();
   kai.lookTarget = null;
   await say('KAI', 'Chat, this is real. I need y\'all to understand. This is NOT a bit. Clip this. Send it to everybody you know.', 4.8);
   await say('KAI', 'If you\'re watching this from NASA, you can\'t delete two million people—', 3.2);
@@ -1017,9 +1071,14 @@ async function ch7() {
   await say('KAI', 'KEEP STREAMING! CHAT, KEEP STREAMING—', 2.4);
   await tween(1.2, (k) => { kai.root.position.y = k * k * 3.4; }, ease.linear);
   kai.root.visible = false; stopK(); kgrab.forEach((k) => k.group.removeFromParent());
+  kill(5, V(46, 3.1, 6.8), 1.8, V(0, -1, 0.3)); G.fx.drip(V(46, 3.4, 6.3), 24, 22);
+  G.fx.pool(V(46, 0, 7.4), 1.2, 6);
+  const kaiFrame = grabFrame();
   G.forceLook = { target: () => kaiCam.position, speed: 2.2 };
   await wait(2);
   await say('CASE', '...It\'s still recording.', 2.2);
+  await lastWords({ name: 'KAI', role: 'CREW · ODYSSEY 10 · LIVE', quote: 'KEEP STREAMING! CHAT, KEEP STREAMING—', meta: 'SEP 02 2011 · 23:43 · FLIGHT DECK · 2.1M WATCHING' }, await kaiFrame);
+  A.deathSongEnd(5);
   G.glitchBase = 0; horror(false);
   // ---- the last run: back to the pod
   nick.state = 'talk'; nick.lookTarget = G.camera.position;
@@ -1046,6 +1105,7 @@ async function ch7() {
   // ---- Nick
   await cut(async () => {
     G.enemies.forEach((e) => { if (e.cfg && !e.dead) e.die(new THREE.Vector3(0, 1, 0)); });
+    A.deathSong();
     camSet(V(78.3, 1.5, 86.2), V(82, 1.6, 71.5));
     nick.state = 'talk'; nick.lookTarget = G.camera.position;
     await say('CASE', 'Nick, get in! There\'s room!', 2);
@@ -1063,6 +1123,8 @@ async function ch7() {
     await wait(3.2);
     A.play('roar', 0.6); G.fx.burst(V(82, 1.3, 71.2), undefined, 140, 9, 0.12, 1, 2); G.glitchT = 0.8;
     nick.root.visible = false; stopSw(); sw.forEach((o) => o.k.group.removeFromParent());
+    kill(6, V(82, 1.3, 71.2), 2.6, V(0, 0, 1)); G.fx.drip(V(82, 2.8, 70.6), 20, 14);
+    const nickFrame = grabFrame();
     // his headset is the only thing left, clattering to the deck
     const bean = new THREE.Group(), hm = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.5 });
     bean.add(new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.012, 6, 20, PI), hm));
@@ -1073,6 +1135,8 @@ async function ch7() {
     G.glitchBase = 0;
     await wait(1.4);
     await say('CASE', '...GG, Nick.', 2.4);
+    await lastWords({ name: 'NICHOLAS "NICK" STEWART', role: 'FLIGHT DIRECTOR · COMMANDER, ODYSSEY 10', quote: '...And tell chat I said GG.', meta: 'SEP 02 2011 · 23:47 · CARGO BAY DOOR' }, await nickFrame);
+    A.deathSongEnd(4);
     await fadeTo(1, 0.8);
     await say('POD COMPUTER', 'Bay doors open. Launch in three. Two. One.', 3);
     A.loop('rumble', true); A.play('boom', 1, 0, 0, 1); G.shake = 0.8;

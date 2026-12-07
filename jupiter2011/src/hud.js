@@ -48,6 +48,17 @@ export const HUD = {
     d.appendChild(i); this.dmgT.push({ el: i, t: 0.9 });
   },
   letterbox(on) { $('letter').classList.toggle('on', on); },
+  // the edit cuts away from the footage to the person's last words, over the frame where it happened
+  lastWords(o, frame) {
+    const el = $('lw');
+    if (!o) { el.classList.remove('on'); return; }
+    const c = $('lwc');
+    if (frame) { c.width = frame.width; c.height = frame.height; c.getContext('2d').drawImage(frame, 0, 0); }
+    $('lwn').textContent = o.name; $('lwr').textContent = o.role || ''; $('lwm').textContent = o.meta || ''; $('lwq').textContent = '';
+    el.classList.add('on');
+  },
+  lastWordsType(t) { $('lwq').textContent = t; },
+  redFlash() { const r = $('redflash'); r.style.transition = 'none'; r.style.opacity = 1; void r.offsetWidth; r.style.transition = 'opacity 1.4s'; r.style.opacity = 0; },
   card(c1, c2, c3) { $('c1').textContent = c1 || ''; $('c2').textContent = c2 || ''; $('c3').textContent = c3 || ''; $('card').classList.toggle('on', !!(c1 || c2 || c3)); },
   news(h1, h2, tick) {
     const n = $('news');

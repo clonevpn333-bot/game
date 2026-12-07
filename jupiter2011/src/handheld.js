@@ -16,18 +16,35 @@ export function jolt(pitch = 0.01, roll = 0, yaw = 0) { spring.vx += pitch * 60;
 
 // ---------- drop & pick up ----------
 // state: { phase: 'fall'|'rest'|'up', t, p0, q0, p1, q1, bounce }
-export function camDrop({ look = null, side = Math.random() < 0.5 ? -1 : 1, dist = 0.7, floor = 0.07, dur = 0.8 } = {}) {
+export function camDrop({ look = null, at = null, side = Math.random() < 0.5 ? -1 : 1, dist = 0.7, floor = 0.07, dur = 0.8 } = {}) {
   const cam = G.camera;
-  const fwd = cam.getWorldDirection(tv).setY(0); if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize();
-  const p1 = cam.position.clone().addScaledVector(fwd, dist); p1.y = floor;
-  // keep it out of walls
-  if (G.level && G.level.cellX) {
-    const L = G.level; const cx = Math.floor(p1.x / L.S), cz = Math.floor(p1.z / L.S);
-    if (L.passable && !L.passable(cx, cz)) p1.copy(cam.position).setY(floor);
+  // it falls toward whatever the operator was reaching for, and lands where it can still see it:
+  // try a few spots around that direction and keep the one with the clearest line to the target
+  const L = G.level, Y = new THREE.Vector3(0, 1, 0);
+  const base = look ? tv.copy(look).sub(cam.position).setY(0) : cam.getWorldDirection(tv).setY(0);
+  if (base.lengthSq() < 1e-4) base.set(0, 0, -1); base.normalize();
+  let p1 = null, tgt = null, best = -1;
+  // open floor around a spot (doorways and wall edges make for a view of a door jamb)
+  const open = (p) => {
+    if (!L || !L.type) return 1;
+    if (L.type(L.cellX(p.x), L.cellX(p.z)) !== '.') return 0.5;
+    let n = 0; for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; if (L.type(L.cellX(p.x + Math.cos(an) * 0.9), L.cellX(p.z + Math.sin(an) * 0.9)) === '.') n++; }
+    return 0.6 + n / 8 * 0.4;
+  };
+  if (at) { p1 = at.clone(); tgt = look ? look.clone() : p1.clone().addScaledVector(base, 4).setY(0.9); }
+  else for (const [a, dd] of [[0, dist], [0, dist * 2.4], [0.45, dist], [-0.45, dist], [0.45, dist * 2.4], [-0.45, dist * 2.4], [0.9, dist], [-0.9, dist], [1.5, dist], [-1.5, dist], [2.4, dist], [-2.4, dist]]) {
+    const dir = base.clone().applyAxisAngle(Y, a);
+    const p = cam.position.clone().addScaledVector(dir, dd); p.y = 0.3;
+    if (L && L.collide) L.collide(p, 0.3);
+    const t = look ? look.clone() : p.clone().addScaledVector(dir, 4).setY(0.9);
+    const ray = t.clone().sub(p), len = Math.max(0.01, ray.length()); ray.divideScalar(len);
+    const hit = L && L.raycast ? Math.min(len, L.raycast(p, ray, len).t) : len;
+    const score = (hit / len) * open(p) - Math.abs(a) * 0.04 - (dd > dist ? 0.03 : 0);
+    if (score > best) { best = score; p1 = p; tgt = t; }
   }
-  const tgt = look ? look.clone() : p1.clone().addScaledVector(fwd, 4).setY(0.9);
-  tm.lookAt(p1, tgt, new THREE.Vector3(0, 1, 0)); const q1 = new THREE.Quaternion().setFromRotationMatrix(tm);
-  q1.multiply(tq.setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * (1.25 + Math.random() * 0.3)));      // lying on its side
+  p1.y = floor;
+  tm.lookAt(p1, tgt, Y); const q1 = new THREE.Quaternion().setFromRotationMatrix(tm);
+  q1.multiply(tq.setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * (1.0 + Math.random() * 0.3)));      // lying on its side
   G.drop = { phase: 'fall', t: 0, dur, p0: cam.position.clone(), q0: cam.quaternion.clone(), p1, q1, side, spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, side).normalize() };
   A.play('whoosh', 0.5);
   return new Promise((res) => { G.drop.onRest = res; });
