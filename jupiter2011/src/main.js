@@ -34,7 +34,7 @@ G.quality = detectQuality();
 // ---------- renderer ----------
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 G.renderer = renderer;
 const scene = new THREE.Scene(); G.scene = scene;
@@ -81,7 +81,7 @@ function applyQuality() {
   const pr = low ? Math.min(1, devicePixelRatio) * 0.75 : Math.min(devicePixelRatio, 1.5);
   renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
   bloom.enabled = !low;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.needsUpdate = true;
   if (G.player) { G.player.flash.castShadow = !low; }
   resize();
 }
@@ -289,7 +289,7 @@ function frame() {
   vhs.uniforms.time.value = G.time;
   vhs.uniforms.amount.value = (G.settings.vhs ? 0.55 : 0.0) + (G.vhsBoost || 0);
   vhs.uniforms.dmg.value = Math.min(1, (G.dmgFlash || 0) + (G.player && G.player.alive && G.mode === 'play' ? Math.max(0, (40 - G.player.health) / 60) : 0));
-  vmCam.fov = 60; vmKey.intensity = G.vmLightLevel ?? 1.6;
+  vmCam.fov = 60; vmKey.intensity = G.vmLightLevel ?? 0.95;
   composer.render();
 }
 

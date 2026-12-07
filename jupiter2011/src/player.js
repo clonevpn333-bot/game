@@ -123,6 +123,7 @@ export class Player {
   }
 
   update(dt) {
+    if (!G.level) return;
     const inp = G.input, cam = G.camera;
     const playing = G.mode === 'play' && this.alive && this.controls;
     // ----- look -----

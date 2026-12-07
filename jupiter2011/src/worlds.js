@@ -32,8 +32,8 @@ export function shipWorld(opts = {}) {
   const ref = buildShip();
   G.level = ref.level; G.world.add(ref.level.root);
   G.scene.fog = new THREE.FogExp2(0x05070b, 0.01);
-  ref.hemi = new THREE.HemisphereLight(0xa9c3e0, 0x30281f, 0.5); G.world.add(ref.hemi);
-  G.scene.environmentIntensity = 0.3;
+  ref.hemi = new THREE.HemisphereLight(0x9fb6d8, 0x2a2018, 0.2); G.world.add(ref.hemi);
+  G.scene.environmentIntensity = 0.16;
   ref.jupiter = starsAndJupiter(new THREE.Vector3(46, 60, -700), 230, false);
   if (opts.europa) {
     ref.europa = new THREE.Mesh(new THREE.SphereGeometry(70, 48, 24), new THREE.MeshBasicMaterial({ map: TX.europaTex(), fog: false }));
@@ -61,7 +61,7 @@ export function shipWorld(opts = {}) {
       ref.flicker -= dt;
       const on = Math.random() > 0.45;
       L.lights.forEach((l) => { l.intensity = on ? l.userData.base : l.userData.base * 0.05; });
-      L.lampMat.emissiveIntensity = on ? 3 : 0.1; L.shaftMat.opacity = on ? 0.09 : 0.005;
+      L.lampMat.emissiveIntensity = on ? 3 : 0.1; L.shaftMat.opacity = on ? 0.03 : 0.003;
       if (ref.flicker <= 0) setPower(ref, ref.power);
     }
     // reactor animation
@@ -77,27 +77,28 @@ export function setPower(ref, on) {
   ref.power = on ? 1 : 0;
   const L = ref.level;
   L.lights.forEach((l) => { l.intensity = on ? l.userData.base : 0; });
-  L.lampMat.emissiveIntensity = on ? 3 : 0.05; L.shaftMat.opacity = on ? 0.09 : 0;
-  ref.hemi.intensity = on ? 0.5 : 0.12;
+  L.lampMat.emissiveIntensity = on ? 3 : 0.05; L.shaftMat.opacity = on ? 0.03 : 0;
+  ref.hemi.intensity = on ? 0.2 : 0.06;
 }
 
 export function europaWorld() {
   const ref = buildEuropa();
   G.level = ref.level; G.world.add(ref.level.root);
   G.scene.background = new THREE.Color(0x020309);
-  G.scene.fog = new THREE.FogExp2(0x0c1420, 0.0042);
-  G.scene.environmentIntensity = 0.45;
+  G.scene.fog = new THREE.FogExp2(0x0a1220, 0.0065);
+  G.scene.environmentIntensity = 0.12;
   G.lowGrav = true;
-  const hemi = new THREE.HemisphereLight(0xffdcb8, 0x4f6f8a, 0.9); G.world.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const hemi = new THREE.HemisphereLight(0x6f8bb5, 0x141a26, 0.38); G.world.add(hemi);
+  const jshine = new THREE.DirectionalLight(0xff9a55, 0.75); jshine.position.set(70, 170, -480); G.world.add(jshine);
+  const sun = new THREE.DirectionalLight(0xdfe8ff, 1.25);
+  sun.castShadow = true; const sm = G.quality === 'low' ? 1024 : 2048; sun.shadow.mapSize.set(sm, sm);
   const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 300; sun.shadow.bias = -0.0006;
   G.world.add(sun); G.world.add(sun.target);
   ref.jupiter = starsAndJupiter(new THREE.Vector3(70, 170, -480), 260, true);
   ref.sun = sun;
   G.updaters.push((dt) => {
     const p = G.camera.position;
-    sun.target.position.set(p.x, 0, p.z); sun.position.set(p.x + 60, 110, p.z + 90);
+    sun.target.position.set(p.x, 0, p.z); sun.position.set(p.x + 110, 42, p.z + 70);
     ref.jupiter.rotation.y += dt * 0.004;
     if (Math.random() < 0.25) G.fx.norm.emit(new THREE.Vector3(p.x + rand(-25, 25), rand(0.05, 0.6), p.z + rand(-25, 25)), new THREE.Vector3(rand(1, 3), 0, rand(-0.5, 0.5)), new THREE.Color(0xe6f4ff), rand(0.3, 0.8), rand(2, 4), 0, 0, 0.4, 0.25);
     if (ref.fireLight) { ref.fireLight.intensity = 25 + Math.random() * 15; if (Math.random() < 0.4) G.fx.fire(new THREE.Vector3(59 + rand(-1, 1), 1.2, 155), 1, 0.7); if (Math.random() < 0.15) G.fx.smoke(new THREE.Vector3(59, 2, 155), 1, 1.2, undefined, 0.4, 4, 1.5, 0.35); }
@@ -123,7 +124,7 @@ export function padWorld() {
     const f = M.makeFloodlight(26); f.root.position.set(x, 0, z); f.head.lookAt(new THREE.Vector3(0, 20, -45)); f.root.add(f.head); G.world.add(f.root); ref.floods.push(f);
     f.head.rotation.y = Math.atan2(-x, -45 - z); f.head.rotation.x = -0.15;
   }
-  const key = new THREE.SpotLight(0xfff2dc, 9000, 160, 0.5, 0.6, 1.6); key.position.set(-26, 26, -8); key.target.position.set(0, 18, -45); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); G.world.add(key); G.world.add(key.target);
+  const key = new THREE.SpotLight(0xfff2dc, 9000, 160, 0.5, 0.6, 1.6); key.position.set(-26, 26, -8); key.target.position.set(0, 18, -45); key.castShadow = true; key.shadow.mapSize.setScalar(G.quality === 'low' ? 1024 : 2048); G.world.add(key); G.world.add(key.target);
   const crewLight = new THREE.SpotLight(0xffe9cf, 1400, 60, 0.6, 0.7, 1.6); crewLight.position.set(6, 12, 18); crewLight.target.position.set(0, 1, 0); crewLight.castShadow = true; G.world.add(crewLight); G.world.add(crewLight.target);
   G.world.add(new THREE.HemisphereLight(0x5c74b8, 0x2a2520, 0.7));
   const moon = new THREE.Mesh(new THREE.SphereGeometry(14, 32, 16), new THREE.MeshBasicMaterial({ color: 0xf3efe2, fog: false })); moon.position.set(160, 220, -600); G.world.add(moon);

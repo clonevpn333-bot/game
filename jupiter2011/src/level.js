@@ -258,9 +258,9 @@ export class Level {
       im.receiveShadow = true; im.castShadow = shadow;
       this.root.add(im); return im;
     };
-    const floorMat = new THREE.MeshStandardMaterial({ map: TX.floorTex(), bumpMap: TX.floorTex(), bumpScale: 1, roughness: 0.55, metalness: 0.55 });
-    const ceilMat = new THREE.MeshStandardMaterial({ map: TX.ceilTex(), roughness: 0.7, metalness: 0.3 });
-    const wallMat = new THREE.MeshStandardMaterial({ map: TX.panelTex(), bumpMap: TX.panelTex(), bumpScale: 1, roughness: 0.5, metalness: 0.35 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x9da2aa, map: TX.floorTex(), bumpMap: TX.floorTex(), bumpScale: 1, roughness: 0.55, metalness: 0.55 });
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x6c717a, map: TX.ceilTex(), roughness: 0.7, metalness: 0.3 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xaeb3bb, map: TX.panelTex(), bumpMap: TX.panelTex(), bumpScale: 1, roughness: 0.5, metalness: 0.35 });
     this.mats = { floorMat, ceilMat, wallMat };
     inst(new THREE.PlaneGeometry(S, S).rotateX(-PI / 2), floorMat, floors, ([x, z], p) => p.set((x + 0.5) * S, 0, (z + 0.5) * S));
     inst(new THREE.PlaneGeometry(S, S).rotateX(PI / 2), ceilMat, floors, ([x, z], p) => p.set((x + 0.5) * S, H, (z + 0.5) * S));
@@ -291,7 +291,7 @@ export class Level {
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 3 });
     const lamps = floors.filter(([x, z]) => (x + z) % 2 === 0 && this.type(x, z) === '.');
     inst(new THREE.BoxGeometry(1.8, 0.06, 0.7), this.lampMat, lamps, ([x, z], p) => p.set((x + 0.5) * S, H - 0.03, (z + 0.5) * S));
-    this.shaftMat = new THREE.MeshBasicMaterial({ map: shaftTex(), color: 0x9fc0ff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    this.shaftMat = new THREE.MeshBasicMaterial({ map: shaftTex(), color: 0xb8ccf0, transparent: true, opacity: 0.03, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const shafts = inst(new THREE.CylinderGeometry(0.75, 1.9, H - 0.1, 20, 1, true).translate(0, -(H - 0.1) / 2, 0), this.shaftMat, lamps, ([x, z], p) => p.set((x + 0.5) * S, H - 0.05, (z + 0.5) * S));
     shafts.receiveShadow = false;
     // fake ambient occlusion: dark gradient strips where walls meet floor and ceiling
@@ -314,7 +314,7 @@ export class Level {
     const S = this.S, W = this.W * S, D = this.D * S;
     const tex = TX.iceTex();
     tex.repeat.set(W / 9, D / 9);
-    const mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 2, roughness: 0.34, metalness: 0.02, color: 0xe6f2ff });
+    const mat = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 2, roughness: 0.3, metalness: 0.02, color: 0xaebfd2 });
     const big = new THREE.Mesh(new THREE.PlaneGeometry(W + 600, D + 600).rotateX(-PI / 2), mat);
     tex.repeat.set((W + 600) / 9, (D + 600) / 9);
     big.position.set(W / 2, 0, D / 2); big.receiveShadow = true; this.root.add(big);

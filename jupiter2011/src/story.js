@@ -201,7 +201,7 @@ async function ch1() {
   // Matteo
   L.setDoor('b', { locked: false }); L.setDoor('d', { locked: false });
   objective('Check on Matteo in the Cargo Bay', V(80, 0, 85), 'MATTEO');
-  await reach(V(82, 0, 72), 4);
+  await waitFor(() => G.player.pos.x > 68 && G.player.pos.z > 68);
   HUD.setLoc('DECK 2 · CARGO BAY');
   await use(V(80, 0, 85), 'Talk to Matteo', { r: 3 });
   matteo.state = 'talk'; matteo.lookTarget = G.camera.position;

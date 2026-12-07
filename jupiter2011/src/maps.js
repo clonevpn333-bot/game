@@ -47,10 +47,11 @@ export function buildShip(opts = {}) {
     { cx: 11.5, cz: 7.5, int: 20 },
     { cx: 5, cz: 8, int: 18, color: 0xffe2c0 },
     { cx: 18, cz: 8, int: 20 },
-    { cx: 12.5, cz: 12.2, int: 26 },
-    { cx: 12.5, cz: 15, int: 20 },
+    { cx: 12.5, cz: 12.2, int: 24, color: 0xffd6a8 },
+    { cx: 12.5, cz: 15, int: 18, color: 0xffcf9a },
+    { cx: 11.5, cz: 1.1, int: 16, color: 0xff9a50 },
     { cx: 19.5, cz: 13.5, int: 14 },
-    { cx: 8, cz: 19.5, int: 18 },
+    { cx: 8, cz: 19.5, int: 18, color: 0x9fe8ff },
     { cx: 19.5, cz: 20.5, int: 18, color: 0xffe9c8 },
   ];
   const L = new Level({ rows: SHIP_ROWS, style: 'ship', S: 4, H: 3.6, lights });

@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { THREE, rand, damp, clamp } from './core.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
@@ -31,7 +32,7 @@ export const MAT = {
   etOrange: std(0xb8622a, 0.85),
   rust: std(0x8a3a22, 0.7, 0.3),
   concrete: std(0x6a6a68, 0.95),
-  ice: new THREE.MeshStandardMaterial({ color: 0xb9d6e6, roughness: 0.3, metalness: 0.05, flatShading: true }),
+  ice: new THREE.MeshStandardMaterial({ color: 0x9cb8cc, roughness: 0.3, metalness: 0.05, flatShading: true }),
   iceDark: new THREE.MeshStandardMaterial({ color: 0x6f93ab, roughness: 0.25, metalness: 0.1, flatShading: true }),
   foil: std(0xc99a3a, 0.45, 1),
   seam: std(0x8d8a82, 0.9),
@@ -52,6 +53,7 @@ function mk(geo, mat, x = 0, y = 0, z = 0, parent, o = {}) {
 const Sph = (r, w = 16, h = 12) => new THREE.SphereGeometry(r, w, h);
 const Cap = (r, l, c = 6, s = 12) => new THREE.CapsuleGeometry(r, l, c, s);
 const Box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+const RBox = (x, y, z) => new RoundedBoxGeometry(x, y, z, 2, Math.min(x, y, z) * 0.24);
 const Cyl = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
 const Tor = (r, t, a = 8, b = 20, arc = PI * 2) => new THREE.TorusGeometry(r, t, a, b, arc);
 function xf(geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
@@ -398,25 +400,25 @@ function gloveHand(parent, pos, rot, sleeveTo) {
 export function makeRifle() {
   const g = new THREE.Group();
   const gun = new THREE.Group(); g.add(gun);
-  mk(Box(0.07, 0.09, 0.42), MAT.gunDark, 0, 0, -0.05, gun);
-  mk(Box(0.052, 0.022, 0.4), MAT.gunMid, 0, 0.056, -0.06, gun);
-  for (let i = 0; i < 9; i++) mk(Box(0.056, 0.008, 0.018), MAT.gunDark, 0, 0.069, -0.22 + i * 0.04, gun);
+  mk(RBox(0.07, 0.09, 0.42), MAT.gunDark, 0, 0, -0.05, gun);
+  mk(RBox(0.052, 0.022, 0.4), MAT.gunMid, 0, 0.056, -0.06, gun);
+  for (let i = 0; i < 9; i++) mk(RBox(0.056, 0.008, 0.018), MAT.gunDark, 0, 0.069, -0.22 + i * 0.04, gun);
   mk(Cyl(0.014, 0.014, 0.36, 12), MAT.gunMid, 0, 0.01, -0.43, gun, { rx: PI / 2 });
-  mk(Box(0.078, 0.072, 0.26), MAT.gunPoly, 0, 0.0, -0.37, gun);
-  for (let i = 0; i < 4; i++) mk(Box(0.08, 0.018, 0.03), MAT.black, 0, 0.0, -0.29 - i * 0.055, gun);
+  mk(RBox(0.078, 0.072, 0.26), MAT.gunPoly, 0, 0.0, -0.37, gun);
+  for (let i = 0; i < 4; i++) mk(RBox(0.08, 0.018, 0.03), MAT.black, 0, 0.0, -0.29 - i * 0.055, gun);
   mk(Cyl(0.024, 0.02, 0.07, 12), MAT.gunDark, 0, 0.01, -0.63, gun, { rx: PI / 2 });
-  mk(Box(0.073, 0.012, 0.2), MAT.orange, 0, 0.03, -0.06, gun);
+  mk(RBox(0.073, 0.012, 0.2), MAT.orange, 0, 0.03, -0.06, gun);
   const mag = new THREE.Group(); mag.position.set(0, -0.06, -0.09); gun.add(mag);
-  mk(Box(0.045, 0.17, 0.085), MAT.gunMid, 0, -0.08, 0, mag, { rx: 0.18 });
-  mk(Box(0.05, 0.02, 0.09), MAT.orange, 0, -0.165, 0.015, mag, { rx: 0.18 });
-  mk(Box(0.046, 0.12, 0.055), MAT.gunPoly, 0, -0.1, 0.1, gun, { rx: -0.3 });
-  mk(Box(0.05, 0.075, 0.24), MAT.gunPoly, 0, -0.012, 0.28, gun);
-  mk(Box(0.058, 0.11, 0.03), MAT.black, 0, -0.03, 0.41, gun);
+  mk(RBox(0.045, 0.17, 0.085), MAT.gunMid, 0, -0.08, 0, mag, { rx: 0.18 });
+  mk(RBox(0.05, 0.02, 0.09), MAT.orange, 0, -0.165, 0.015, mag, { rx: 0.18 });
+  mk(RBox(0.046, 0.12, 0.055), MAT.gunPoly, 0, -0.1, 0.1, gun, { rx: -0.3 });
+  mk(RBox(0.05, 0.075, 0.24), MAT.gunPoly, 0, -0.012, 0.28, gun);
+  mk(RBox(0.058, 0.11, 0.03), MAT.black, 0, -0.03, 0.41, gun);
   // optic
-  mk(Box(0.045, 0.045, 0.09), MAT.gunDark, 0, 0.095, -0.03, gun);
+  mk(RBox(0.045, 0.045, 0.09), MAT.gunDark, 0, 0.095, -0.03, gun);
   mk(Cyl(0.024, 0.024, 0.02, 14), MAT.glass, 0, 0.1, -0.08, gun, { rx: PI / 2, shadow: false });
   mk(Sph(0.004, 6, 6), MAT.redDot, 0, 0.1, -0.07, gun, { shadow: false });
-  const bolt = mk(Box(0.02, 0.02, 0.05), MAT.metal, 0.04, 0.02, 0.05, gun);
+  const bolt = mk(RBox(0.02, 0.02, 0.05), MAT.metal, 0.04, 0.02, 0.05, gun);
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.01, -0.69); gun.add(muzzle);
   const rh = gloveHand(gun, new V3(0, -0.1, 0.11), [0.2, 0, 0], new V3(0.15, -0.38, 0.55));
   const lhG = new THREE.Group(); gun.add(lhG);
@@ -426,18 +428,18 @@ export function makeRifle() {
 export function makeShotgun() {
   const g = new THREE.Group();
   const gun = new THREE.Group(); g.add(gun);
-  mk(Box(0.075, 0.1, 0.3), MAT.gunDark, 0, 0, 0, gun);
+  mk(RBox(0.075, 0.1, 0.3), MAT.gunDark, 0, 0, 0, gun);
   mk(Cyl(0.022, 0.022, 0.6, 14), MAT.gunMid, 0, 0.025, -0.42, gun, { rx: PI / 2 });
   mk(Cyl(0.019, 0.019, 0.5, 12), MAT.gunDark, 0, -0.025, -0.37, gun, { rx: PI / 2 });
   mk(Cyl(0.03, 0.026, 0.05, 14), MAT.black, 0, 0.025, -0.72, gun, { rx: PI / 2 });
   const pump = new THREE.Group(); pump.position.set(0, -0.028, -0.36); gun.add(pump);
-  mk(Box(0.062, 0.058, 0.17), MAT.gunPoly, 0, 0, 0, pump);
-  for (let i = 0; i < 5; i++) mk(Box(0.066, 0.008, 0.012), MAT.black, 0, 0, -0.06 + i * 0.03, pump);
-  mk(Box(0.077, 0.014, 0.25), MAT.orange, 0, 0.044, 0.0, gun);
-  mk(Box(0.05, 0.12, 0.055), MAT.gunPoly, 0, -0.1, 0.13, gun, { rx: -0.35 });
-  mk(Box(0.055, 0.085, 0.26), MAT.gunPoly, 0, -0.02, 0.3, gun);
-  mk(Box(0.06, 0.12, 0.03), MAT.black, 0, -0.04, 0.44, gun);
-  mk(Box(0.012, 0.02, 0.012), MAT.redDot, 0, 0.055, -0.68, gun, { shadow: false });
+  mk(RBox(0.062, 0.058, 0.17), MAT.gunPoly, 0, 0, 0, pump);
+  for (let i = 0; i < 5; i++) mk(RBox(0.066, 0.008, 0.012), MAT.black, 0, 0, -0.06 + i * 0.03, pump);
+  mk(RBox(0.077, 0.014, 0.25), MAT.orange, 0, 0.044, 0.0, gun);
+  mk(RBox(0.05, 0.12, 0.055), MAT.gunPoly, 0, -0.1, 0.13, gun, { rx: -0.35 });
+  mk(RBox(0.055, 0.085, 0.26), MAT.gunPoly, 0, -0.02, 0.3, gun);
+  mk(RBox(0.06, 0.12, 0.03), MAT.black, 0, -0.04, 0.44, gun);
+  mk(RBox(0.012, 0.02, 0.012), MAT.redDot, 0, 0.055, -0.68, gun, { shadow: false });
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.025, -0.76); gun.add(muzzle);
   gloveHand(gun, new V3(0, -0.11, 0.13), [0.25, 0, 0], new V3(0.15, -0.38, 0.55));
   gloveHand(pump, new V3(-0.01, -0.03, 0), [0, 0, -0.4], new V3(-0.24, -0.4, 0.4));
