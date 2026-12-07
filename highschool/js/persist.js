@@ -11,7 +11,7 @@
    • In the morning, everyone gets off the bus and walks in. At home time,
      everyone walks to the bus.
    ===================================================================== */
-const DAILY_F=['winToday','lockdownDone','vapers','vapeDone','passing','skipped','aidanSaid','darkTried','seatPick','late','thirdWheel','darShake','win4','infected','choir','arjR','inh1x','delPass','ictSpark','pitchCoach','talOrder'];
+const DAILY_F=['winToday','lockdownDone','vapers','vapeDone','passing','skipped','aidanSaid','darkTried','seatPick','late','thirdWheel','darShake','win4','infected','choir','arjR','inh1x','delPass','ictSpark','pitchCoach','talOrder','ct','ctToday','fcToday'];
 let CARRY=null;
 const clone=o=>JSON.parse(JSON.stringify(o));
 {const _fd=freshD;freshD=function(){

@@ -114,7 +114,7 @@ function approachCandidate(){
   let hs;try{hs=availableHooks(D.room,id)}catch(e){continue}
   if(D.f.noApproach&&D.f.noApproach[id]===cal())continue;
   for(const h of hs){const m=h.mis;if(!m||!MIS[m]||D.done[m]||/^(cq_|wk_|ret_)/.test(m)||['passing','gigs','robbery','lockedroom'].includes(m))continue;
-   if(/^Shove|^Take|^Jump|^Get the powder|^Make .* pay/.test(h.label||''))continue;
+   if(h.noWalkUp||/^Punish|^Shove|^Take|^Jump|^Get the powder|^Make .* pay/.test(h.label||''))continue;
    out.push({id,h,started:(D.mp[m]||0)>0,track:D.f.track===m})}}
  out.sort((a,b)=>(b.track-a.track)||(b.started-a.started)||(Math.random()-.5));
  return out[0]||null}

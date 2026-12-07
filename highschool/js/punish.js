@@ -33,8 +33,8 @@ async function scatter(vic){
 function bubbleIn(id,txt){try{if(A[id]&&typeof bubbles!=='undefined')bubbles.push({id,txt,t:2.6})}catch(e){}}
 
 /* sometimes they don't go quietly */
-async function fightsBack(id){
- if(Math.random()>.15)return false;
+async function fightsBack(id,ch){
+ if(Math.random()>(ch==null?.15:ch))return false;
  hold(id,'knife');pose(id,'stab');A[id].ex='angry';
  await say(id,pick(['(pulling a knife from his sock) Not today.','You picked the wrong kid, bro.']),'angry');pose(id,null);
  const ok=await mash('GET THE KNIFE OFF HIM',{need:16,time:3.5});
@@ -246,19 +246,31 @@ function punishMenu(id){
  return pickRoomFirst(sh(soft)).slice(0,4).concat(pickRoomFirst(sh(hard)).slice(0,4));
 }
 
-async function messWith(id){
- const a=A[id];if(!a)return;a.tx=null;a.talking=0;face(id,'you');face('you',id);
- await say(id,pick(['what','…can I help you?','bro why are you standing so close','(taking out one earbud) huh?','I didn’t do anything']),'shock');
- const menu=punishMenu(id);
- const c=await choose(menu.map(o=>({t:o.t,tag:o.k?'🩸':''})).concat([{t:'“Nice shoes.” Leave them alone.'}]),'Some kid.');
- if(c===menu.length){A[id].ex='blush';await say(id,'…thanks?','blush');A[id].extra=1;A[id].talking=0;return 'stay'}
- const o=menu[c];if(!A[id]||!A.you)return 'stay';
- if(o.k&&await fightsBack(id)){}
- const r=await o.run(id);
+/* punish anyone: background kids and quest targets share this.
+   o: {title, line, ex, fight (chance they pull a knife), noLeave, lethalOnly, softOnly}
+   returns {move, lethal, killed, escaped, left} */
+const ON_PUNISH=window.ON_PUNISH=window.ON_PUNISH||[];
+async function punishTarget(id,o){o=o||{};
+ const a=A[id];if(!a)return{left:1};a.tx=null;a.talking=0;face(id,'you');face('you',id);
+ await say(id,o.line||pick(['what','…can I help you?','bro why are you standing so close','(taking out one earbud) huh?','I didn’t do anything']),o.ex||'shock');
+ let menu=punishMenu(id);
+ if(o.lethalOnly)menu=menu.filter(m=>m.k);if(o.softOnly)menu=menu.filter(m=>!m.k);
+ const opts=menu.map(m=>({t:m.t,tag:m.k?'🩸':''}));if(!o.noLeave)opts.push({t:o.leave||'“Nice shoes.” Leave them alone.'});
+ const c=await choose(opts,o.title||'Some kid.');
+ if(c===menu.length){if(!o.noLeave&&!o.title){A[id].ex='blush';await say(id,'…thanks?','blush')}return{left:1}}
+ const m=menu[c];if(!A[id]||!A.you)return{left:1};
+ if(m.k&&await fightsBack(id,o.fight)){}
+ const r=await m.run(id);
  D.f.bgHits=(D.f.bgHits||0)+1;
- if(o.k&&r!=='escaped'){D.f.bgKills=(D.f.bgKills||0)+1;crowd(id,true);await wait(700);if(typeof repAdd==='function')repAdd('feared',1,'Some kid');await teacherReacts(true,id);pa()}
- else if(!o.k){crowd(id,false);if(D.f.bgHits%3===0&&typeof repAdd==='function')repAdd('feared',1);await wait(500);if(A[id]&&!A[id].dead&&A[id].vis!==false&&r!=='gone')await victimReacts(id);await teacherReacts(false,id)}
-if(A[id]&&!A[id].dead&&!o.k){A[id].extra=1;A[id].talking=0}
+ const res={move:m.t,lethal:!!m.k,escaped:r==='escaped',killed:!!(m.k&&r!=='escaped')};
+ if(res.killed){D.dead[id]=1;D.f.bgKills=(D.f.bgKills||0)+1;crowd(id,true);await wait(700);if(typeof repAdd==='function')repAdd('feared',1,o.title||'Some kid');await teacherReacts(true,id);pa()}
+ else if(!m.k){crowd(id,false);if(D.f.bgHits%3===0&&typeof repAdd==='function')repAdd('feared',1);await wait(500);if(!o.title&&A[id]&&!A[id].dead&&A[id].vis!==false)await victimReacts(id);await teacherReacts(false,id)}
+ for(const f of ON_PUNISH){try{await f(id,res)}catch(e){if(TEST)throw e}}
+ return res}
+window.punishTarget=punishTarget;
+async function messWith(id){
+ const res=await punishTarget(id);
+ if(A[id]&&!A[id].dead&&!res.killed){A[id].extra=1;A[id].talking=0}
  return 'stay'}
 
 /* the menu as an interactable: any background kid in roam */

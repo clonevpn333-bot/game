@@ -13,7 +13,7 @@ const CLIENT=['a sophomore whose lunch keeps going missing','a girl from the swi
 const WHY={toilets:'In the bathroom. The client says it’s “poetic”.',bus:'At the bus loop. The client wants the 43 involved if possible.',field:'On the field. In front of everybody.',library:'In the library. Quietly. Mrs. Pike is the client’s aunt and she hates noise.',canteen:'In the canteen. At lunch. Witnesses are the point.',gym:'In the gym. Coach won’t care. Coach will probably help.',upper:'Upstairs. Nobody goes upstairs. That’s the point.',corridor:'Right here in the Main Corridor.'};
 const nm=r=>shortName(r).replace(/^The /,'');
 function newContract(){
- const n=(P.ctDone||0),r=pick(CROOMS),c=pick(CLIENT);
+ const n=(D.f.ctDone||0),r=pick(CROOMS),c=pick(CLIENT);
  const roll=Math.random();
  if(n===0||roll<.34)return{k:'rough',need:3,got:0,room:null,pay:3,client:c,t:'Rough up three kids. Anywhere. Anyone. Somebody wants the school scared.'};
  if(roll<.67)return{k:'rough',need:2,got:0,room:r,pay:4,client:c,t:'Two kids in the '+nm(r)+'. Taught a lesson. '+(WHY[r]||'')};
@@ -32,7 +32,7 @@ mission('contracts',{name:'Locker 13 Contracts',icon:'🩸',who:['angelo'],goal:
 
 hook({mis:'contracts',period:[0,2,4],room:'corridor',who:'angelo',label:'“Angelo. Got any work?”',look:{pose:'lean',ex:'smirk'},cond:()=>!D.dead.angelo&&!ctNow()&&(D.f.ctToday||0)<2,run:async()=>{
  scene('corridor',{angelo:[40,1,{y:148,pose:'lean',ex:'smirk'}],you:[72,-1,{y:154}]});
- if(!P.ctDone&&!D.f.ctSeen){D.f.ctSeen=1;
+ if(!D.f.ctDone&&!D.f.ctSeen){D.f.ctSeen=1;
   await beat('LOCKER 13','CONTRACTS');
   await say('angelo','Work? Yeah. Okay. Here’s how it works. People pay me to make other people’s day worse. I don’t do it myself. I have a skin thing.','smirk');
   await say('angelo','You do it, I pay you. Cash, same day. No names, no questions, no “I didn’t know he’d die”. You knew.','cold');
@@ -54,8 +54,8 @@ async function ctCredit(room,dh,dk){
  if(c.k==='kill'&&!dk)return;
  c.got=Math.min(c.need,c.got+(c.k==='kill'?1:dh));updateLoc();
  if(c.got<c.need){toast('🩸 Contract: '+ctLabel(c));return}
- P.ctDone=(P.ctDone||0)+1;D.money=(D.money||0)+c.pay;D.apples=(D.apples||0)+1;
- const n=P.ctDone;part('contracts',n>=5?4:n>=3?3:2,true);
+ D.f.ctDone=(D.f.ctDone||0)+1;D.money=(D.money||0)+c.pay;D.apples=(D.apples||0)+1;
+ const n=D.f.ctDone;part('contracts',n>=5?4:n>=3?3:2,true);
  if(n===5){D.money+=10;ITEMS.knife13='Angelo’s bonus: a butterfly knife with “13” on it';give('knife13')}
  save();updateLoc();
  try{if(typeof bubbles!=='undefined'&&A.you)bubbles.push({id:'you',txt:'*phone buzzes*',t:2.2})}catch(e){}

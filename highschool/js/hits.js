@@ -34,7 +34,7 @@ mission('monitor',{name:'The Hall Monitor',icon:'📋',who:['angelo'],goal:'Ange
  tips:['Before school, break or lunch, Main Corridor. Do one Locker 13 job first.','In any lesson, don’t go to class. Take the stairs to the Upstairs Corridor. He’s the one with the clipboard.','Walk up to him and press E.'],
  variants:{stairs:'Down the stairwell',locker:'In a locker. Forever',lanyard:'His own lanyard',clip:'The clipboard'}});
 
-hook({mis:'monitor',period:[0,2,4],room:'corridor',who:'angelo',label:'“Angelo. You said there was a big one.”',look:{pose:'lean',ex:'cold'},cond:()=>(P.ctDone||0)>=1&&!D.mp.monitor&&!D.done.monitor&&!D.dead.angelo,run:async()=>{
+hook({mis:'monitor',period:[0,2,4],room:'corridor',who:'angelo',label:'“Angelo. You said there was a big one.”',look:{pose:'lean',ex:'cold'},cond:()=>(D.f.ctDone||0)>=1&&!D.mp.monitor&&!D.done.monitor&&!D.dead.angelo,run:async()=>{
  scene('corridor',{angelo:[40,1,{y:148,pose:'lean',ex:'cold'}],you:[72,-1,{y:154}]});
  await beat('THE HALL MONITOR','PART ONE · THE BIG ONE');
  await say('angelo','Okay. Close the… there’s no door. Lean in.','cold');
@@ -46,7 +46,7 @@ hook({mis:'monitor',period:[0,2,4],room:'corridor',who:'angelo',label:'“Angelo
  part('monitor',1);await N('Skip any lesson and take the stairs. Preston patrols the Upstairs Corridor while everyone else is in class.');return 'stay';
 }});
 
-hook({mis:'monitor',period:LESSONS,room:'upper',who:'preston',label:'Deal with Preston',look:{pose:'cross',ex:'cold'},cond:()=>(D.mp.monitor||0)===1&&!D.done.monitor&&!D.dead.preston,run:async()=>{
+hook({mis:'monitor',period:LESSONS,room:'upper',who:'preston',label:'Deal with Preston',noWalkUp:1,look:{pose:'cross',ex:'cold'},cond:()=>(D.mp.monitor||0)===1&&!D.done.monitor&&!D.dead.preston,run:async()=>{
  scene('upper',{preston:[210,-1,{y:146,pose:'cross',ex:'cold'}],you:[150,1,{y:154}]});
  await beat('THE HALL MONITOR','PART TWO · UPSTAIRS');
  await N('Preston. Yellow sash. Clipboard held like a shield. A lanyard with eleven keys on it, none of which open anything.');
