@@ -25,18 +25,35 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #obj{position:absolute;right:22px;top:16px;max-width:min(420px,60vw);text-align:right;font-size:22px;line-height:1.1}
 #obj .t{color:var(--amb);font-size:16px;letter-spacing:2px}
 #obj .o{font-size:24px}
-#vit{position:absolute;left:22px;bottom:20px;width:min(300px,42vw)}
+#vit{position:absolute;left:22px;bottom:20px;width:min(360px,50vw)}
 #vit .lab{font-size:18px;color:var(--dim);letter-spacing:2px}
-.bar{height:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);margin-top:4px;position:relative;overflow:hidden}
+.bar{height:4px;opacity:.7;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);margin-top:4px;position:relative;overflow:hidden}
 .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd08a,var(--amb));width:100%;transition:width .15s}
 .bar.low i{background:linear-gradient(90deg,#ff7a6a,var(--red))}
 #ammo{position:absolute;right:22px;bottom:18px;text-align:right}
 #ammo .n{font-size:58px;line-height:.9}#ammo .n small{font-size:28px;color:var(--dim)}
 #ammo .w{font-size:18px;letter-spacing:2px;color:var(--amb)}
-#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
-#cross:before,#cross:after{content:'';position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 3px #000}
-#cross:before{left:12px;top:0;width:2px;height:8px;box-shadow:0 18px 0 rgba(255,255,255,.85)}
-#cross:after{top:12px;left:0;height:2px;width:8px;box-shadow:18px 0 0 rgba(255,255,255,.85)}
+/* camcorder autofocus brackets instead of a gamey crosshair */
+#cross{position:absolute;left:50%;top:50%;width:84px;height:56px;transform:translate(-50%,-50%);transition:width .25s,height .25s,opacity .3s;
+  background:linear-gradient(#fff,#fff) 0 0/12px 2px no-repeat,linear-gradient(#fff,#fff) 0 0/2px 12px no-repeat,linear-gradient(#fff,#fff) 100% 0/12px 2px no-repeat,linear-gradient(#fff,#fff) 100% 0/2px 12px no-repeat,
+  linear-gradient(#fff,#fff) 0 100%/12px 2px no-repeat,linear-gradient(#fff,#fff) 0 100%/2px 12px no-repeat,linear-gradient(#fff,#fff) 100% 100%/12px 2px no-repeat,linear-gradient(#fff,#fff) 100% 100%/2px 12px no-repeat;filter:drop-shadow(0 0 2px #000);opacity:.55}
+#cross:after{content:'';position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:#fff;border-radius:50%;opacity:.7}
+#cross.hunt{width:110px;height:74px;filter:drop-shadow(0 0 2px #000) sepia(1) saturate(6) hue-rotate(5deg);opacity:.85}
+#cross.lock{width:70px;height:46px;filter:drop-shadow(0 0 2px #000) sepia(1) saturate(5) hue-rotate(70deg);opacity:.85}
+.vfc{position:absolute;width:44px;height:30px;border:2px solid rgba(255,255,255,.55);filter:drop-shadow(0 0 2px #000)}
+.vfc.tl{left:12px;top:10px;border-right:0;border-bottom:0}.vfc.tr{right:12px;top:10px;border-left:0;border-bottom:0}
+.vfc.bl{left:12px;bottom:10px;border-right:0;border-top:0}.vfc.br{right:12px;bottom:10px;border-left:0;border-top:0}
+#vit .cam{font-size:16px;color:var(--dim);letter-spacing:1px;margin-top:4px}
+#batt{display:inline-block;width:26px;height:11px;border:2px solid currentColor;position:relative;vertical-align:-1px}
+#batt:after{content:'';position:absolute;right:-5px;top:2px;width:3px;height:4px;background:currentColor}
+#batti{position:absolute;left:1px;top:1px;bottom:1px;width:90%;background:#e9e4d8}
+#batt.low #batti{background:var(--red)}
+#nvlab.on{color:#7dff7a}
+#aflab.on{color:#7dff7a}
+#bpmh{color:var(--red);display:inline-block}
+#vit.crit #bpm{color:var(--red)}
+#ammo{transition:opacity .6s}#ammo.fade{opacity:0}
+#wp{transition:opacity .8s}#wp.fade{opacity:0}
 #hitm{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%) rotate(45deg);opacity:0}
 #hitm:before,#hitm:after{content:'';position:absolute;background:#fff;left:16px;top:0;width:2px;height:34px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
 #hitm:after{transform:rotate(90deg)}
@@ -47,6 +64,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #subs{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:min(860px,88vw);text-align:center;font-family:'Share Tech Mono',monospace;font-size:clamp(16px,2.1vw,22px);line-height:1.35}
 #subs span{background:rgba(0,0,0,.62);padding:4px 10px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 #subs b{letter-spacing:1px}
+#ccap{position:absolute;left:50%;bottom:calc(16% + 64px);transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:4px;pointer-events:none;z-index:6}
+#ccap i{font:italic clamp(13px,1.6vw,17px) 'Share Tech Mono',monospace;color:#e9e4d8;background:rgba(0,0,0,.55);padding:2px 9px;letter-spacing:.5px;opacity:1;transition:opacity .6s}
+#ccap i.k{color:#ffcf6b}
+#ccap i.out{opacity:0}
 #wp{position:absolute;left:0;top:0;transform:translate(-50%,-50%);text-align:center;font-size:18px;color:var(--amb)}
 #wp:before{content:'';display:block;width:14px;height:14px;margin:0 auto 2px;border:2px solid var(--amb);transform:rotate(45deg)}
 #dmgdir{position:absolute;left:50%;top:50%;width:0;height:0}
@@ -165,7 +186,9 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
 <div id="hud" class="hide">
   <div id="rec"><b>●</b> REC &nbsp;BLACK BOX // ODYSSEY 9<br><span id="clock">AUG 29 2011 03:12:44</span><br><span id="loc" style="color:var(--dim)"></span></div>
   <div id="obj"><div class="t">OBJECTIVE</div><div class="o" id="objt"></div></div>
-  <div id="vit"><div class="lab">VITALS · CMDR C. O. BAKER</div><div class="bar" id="hpbar"><i id="hp"></i></div></div>
+  <div id="vit"><div class="lab"><span id="bpmh">♥</span> <span id="bpm">HR 072</span> BPM &nbsp;·&nbsp; SUIT <span id="o2">O₂ 98%</span></div><div class="bar" id="hpbar"><i id="hp"></i></div>
+    <div class="cam"><span id="batt"><i id="batti"></i></span> <span id="battp">100%</span> &nbsp;SP &nbsp;<span id="nvlab">NIGHT SHOT [N]</span> &nbsp;<span id="aflab">AF</span></div></div>
+  <div class="vfc tl"></div><div class="vfc tr"></div><div class="vfc bl"></div><div class="vfc br"></div>
   <div id="ammo"><div class="n" id="ammon">30<small> / 120</small></div><div class="w" id="ammow">M-11 PULSE RIFLE</div></div>
   <div id="cross"></div><div id="hitm"></div>
   <div id="wp" class="hide"><span id="wpd"></span></div>
@@ -174,6 +197,7 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
   <div id="boss" class="hide"><div class="nm">THE MASTER KEY</div><div class="bar"><i id="bossi"></i></div></div>
 </div>
 <div id="subs"></div>
+<div id="ccap"></div>
 <div id="letter"></div>
 <div id="news" class="hide"><div class="live">LIVE</div><div class="row"><div class="logo"><b>WNX</b><span>NEWS</span></div><div class="txt"><div class="h1" id="nh1"></div><div class="h2" id="nh2"></div></div></div><div class="tick"><div id="ntick"></div></div></div>
 <div id="card"><div class="c1" id="c1"></div><div class="c2" id="c2"></div><div class="c3" id="c3"></div></div>
@@ -216,11 +240,12 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
   <label class="set">Music volume <input type="range" id="sMus" min="0" max="1" step="0.05"></label>
   <label class="set">Black-box film effect <input type="checkbox" id="sVhs"></label>
   <label class="set">Invert look <input type="checkbox" id="sInv"></label>
+  <label class="set">Sound captions <input type="checkbox" id="sCap"></label>
   <button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mHelp" class="menu hide"><div class="panel"><div class="tag">CONTROLS</div><div class="keys">
   <b>W A S D</b><span>Move</span><b>MOUSE</b><span>Look</span><b>LEFT CLICK</b><span>Fire</span><b>RIGHT CLICK</b><span>Aim down sights</span>
   <b>R</b><span>Reload</span><b>1 / 2 / WHEEL</b><span>Switch weapon</span><b>SHIFT</b><span>Sprint</span><b>SPACE</b><span>Jump</span>
-  <b>E</b><span>Interact / talk</span><b>F</b><span>Flashlight</span><b>ENTER</b><span>Skip cutscene / dialogue</span><b>ESC</b><span>Pause</span></div>
+  <b>E</b><span>Interact / talk</span><b>F</b><span>Helmet light</span><b>N</b><span>Camera night shot (uses battery)</span><b>HOLD TAB</b><span>Show objective marker</span><b>ENTER</b><span>Skip cutscene / dialogue</span><b>ESC</b><span>Pause</span></div>
   <div class="small">On touch screens: left stick moves, drag the right side to look, buttons fire, aim, reload, jump and interact.</div>
   <button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mPause" class="menu hide"><div class="panel"><div class="tag">PLAYBACK PAUSED</div><div class="title" style="font-size:52px">PAUSED</div>

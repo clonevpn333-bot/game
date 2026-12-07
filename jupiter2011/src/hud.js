@@ -15,7 +15,16 @@ export const HUD = {
   setObjective(text, pos = null, label = '') {
     this.objective = text; $('objt').textContent = text || '';
     $('obj').style.visibility = text ? 'visible' : 'hidden';
-    this.wpPos = pos; this.wpLabel = label;
+    this.wpPos = pos; this.wpLabel = label; this.wpT = 7;
+  },
+  // closed caption for a sound: [keys jingling ▶]
+  caption(text, dir = 0, name = '') {
+    if (G.settings.captions === false) return;
+    const box = $('ccap'); if (!box) return;
+    const i = document.createElement('i'); i.textContent = `${dir < 0 ? '◀ ' : ''}[${text}]${dir > 0 ? ' ▶' : ''}`;
+    if (name === 'keys' || name === 'jingle') i.className = 'k';
+    box.appendChild(i); while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => i.classList.add('out'), 2200); setTimeout(() => i.remove(), 2900);
   },
   setLoc(t) { $('loc').textContent = t; },
   sub(who, text) {
@@ -53,10 +62,31 @@ export const HUD = {
     if (p) {
       $('hp').style.width = Math.max(0, p.health) + '%';
       $('hpbar').classList.toggle('low', p.health < 35);
+      // suit telemetry instead of a health bar
+      const bpm = Math.round((G.heartRate || 1.1) * 60 + (100 - p.health) * 0.35);
+      this.bpmT = (this.bpmT || 0) - dt;
+      if (this.bpmT < 0) { this.bpmT = 0.5; $('bpm').textContent = 'HR ' + String(bpm).padStart(3, '0'); $('o2').textContent = 'O₂ ' + Math.max(12, Math.round(90 + p.health * 0.08 - (G.fear || 0) * 6)) + '%'; }
+      $('bpmh').style.transform = `scale(${1 + 0.35 * Math.max(0, Math.sin(G.time * (G.heartRate || 1.1) * Math.PI * 2))})`;
+      $('vit').classList.toggle('crit', p.health < 35);
+      const c = G.cam;
+      if (c) {
+        $('batti').style.width = (c.batt * 88) + '%'; $('battp').textContent = Math.round(c.batt * 100) + '%';
+        $('batt').classList.toggle('low', c.batt < 0.2); $('nvlab').classList.toggle('on', c.nv);
+        $('nvlab').textContent = c.nv ? 'NIGHT SHOT ON' : 'NIGHT SHOT [N]';
+        const cr = $('cross'); cr.classList.toggle('hunt', c.hunt > 0); cr.classList.toggle('lock', c.lockT > 0);
+        $('aflab').classList.toggle('on', c.lockT > 0); $('aflab').textContent = c.hunt > 0 ? 'AF ···' : 'AF';
+      }
+      // ammo only surfaces when it matters (firing, reloading, switching, running low)
       const w = p.weapon;
-      if (w) { $('ammon').innerHTML = `${w.mag}<small> / ${w.reserve}</small>`; $('ammow').textContent = w.reloading ? 'RELOADING…' : w.name; }
+      if (w) {
+        const key = w.mag + '/' + w.reserve + w.name + w.reloading;
+        if (key !== this.ammoKey) { this.ammoKey = key; this.ammoT = 2.2; }
+        $('ammon').innerHTML = `${w.mag}<small> / ${w.reserve}</small>`; $('ammow').textContent = w.reloading ? 'RELOADING…' : w.name;
+      }
+      this.ammoT = (this.ammoT || 0) - dt;
       $('ammo').style.visibility = p.hasWeapon ? 'visible' : 'hidden';
-      $('cross').style.opacity = p.hasWeapon && !p.ads ? 1 : 0.15;
+      $('ammo').classList.toggle('fade', !(this.ammoT > 0 || (w && w.mag <= Math.ceil(w.magSize * 0.25))));
+      $('cross').style.display = p.hasWeapon && !p.ads ? '' : 'none';
     }
     this.hitT -= dt; $('hitm').style.opacity = this.hitT > 0 ? 1 : 0;
     for (let i = this.dmgT.length - 1; i >= 0; i--) { const d = this.dmgT[i]; d.t -= dt; d.el.style.opacity = Math.max(0, d.t); if (d.t <= 0) { d.el.remove(); this.dmgT.splice(i, 1); } }
@@ -74,6 +104,8 @@ export const HUD = {
       wp.style.left = ((x * 0.5 + 0.5) * W) + 'px'; wp.style.top = ((-y * 0.5 + 0.5) * H) + 'px';
       $('wpd').textContent = (this.wpLabel ? this.wpLabel + ' ' : '') + Math.round(dist) + 'm';
       wp.classList.toggle('hide', dist < 2.5);
+      this.wpT = (this.wpT || 0) - dt;
+      wp.classList.toggle('fade', !(this.wpT > 0 || (G.input && G.input.down.has('Tab'))));
     } else wp.classList.add('hide');
     // mission clock
     const base = G.clockBase || 0;
@@ -82,3 +114,5 @@ export const HUD = {
     $('clock').textContent = `${G.clockDate || 'AUG 29 2011'} ${hh}:${mm}:${ss}`;
   },
 };
+
+G.caption = (t, d, n) => HUD.caption(t, d, n);

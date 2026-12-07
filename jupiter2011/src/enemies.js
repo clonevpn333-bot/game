@@ -35,6 +35,7 @@ export class KeyEnemy {
     this.pos.y = this.startY;
     if (from === 'ice') { G.fx.dust(new V3(pos.x, 0.3, pos.z), 25, 0.7); A.at('boom', this.pos, 0.25, 0.3); }
     A.at('jingle', this.pos, type === 'deadbolt' ? 1.4 : 0.9, type === 'deadbolt' ? 12 : 6);
+    if (Math.random() < 0.6) A.at('keys', this.pos, 1.1, type === 'deadbolt' ? 0.6 : rand(0.95, 1.3));
     this.root.position.copy(this.pos);
   }
   get chest() { return tv3.set(G.player.pos.x, G.player.pos.y + 1.25, G.player.pos.z); }
@@ -74,7 +75,7 @@ export class KeyEnemy {
       case 'windup': {
         want.set(-dx, 0, -dz).normalize().multiplyScalar(0.4); speed = 2.5;
         mouth = 1; tiltX = -0.7 * Math.min(1, this.st / 0.4);
-        if (this.st > 0.42) { this.lunge = new V3(dx, chest.y - this.pos.y, dz).normalize(); this.setState('lunge'); A.at('jingle', this.pos, 0.7, 4); }
+        if (this.st > 0.42) { this.lunge = new V3(dx, chest.y - this.pos.y, dz).normalize(); this.setState('lunge'); A.at('jingle', this.pos, 0.7, 4); A.at('keys', this.pos, 1.2, rand(1.1, 1.4)); }
         break;
       }
       case 'lunge': {
@@ -142,7 +143,7 @@ export class KeyEnemy {
     this.model.update(dt, mouth);
     this.root.updateMatrixWorld(true);
     // idle jingle
-    this.jT -= dt; if (this.jT < 0) { this.jT = rand(2, 5); A.at('jingle', this.pos, 0.45, 4); }
+    this.jT -= dt; if (this.jT < 0) { this.jT = rand(2, 5); if (Math.random() < 0.45) A.at('keys', this.pos, 0.9, this.type === 'deadbolt' ? 0.6 : rand(0.9, 1.3)); else A.at('jingle', this.pos, 0.45, 4); }
   }
   mouthPos() { return this.model.group.localToWorld(new V3(0, -0.28, 0.3)); }
   rayHit(o, d, maxT) {
@@ -225,7 +226,7 @@ export class MasterKey {
     let mouth = 0.15, tiltX = 0, target = null, spd = 4;
     this.model.glow = damp(this.model.glow, this.phase === 3 ? 1 : this.state === 'volley' || this.state === 'summon' ? 0.8 : 0.25, 3, dt);
     const newPhase = this.frac > 0.66 ? 1 : this.frac > 0.33 ? 2 : 3;
-    if (newPhase !== this.phase && this.active) { this.phase = newPhase; A.play('roar', 1); G.shake = 0.6; this.cool = 0.5; if (this.state === 'idle') this.setState('summon'); }
+    if (newPhase !== this.phase && this.active) { this.phase = newPhase; A.play('roar', 1); A.play('keys', 1.3, 0, 0.5, 0.45); G.shake = 0.6; this.cool = 0.5; if (this.state === 'idle') this.setState('summon'); }
     switch (this.state) {
       case 'hidden': break;
       case 'rise': {

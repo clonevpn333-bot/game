@@ -5,6 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { A } from './audio.js';
 import { Lens } from './lens.js';
@@ -55,11 +56,34 @@ composer.addPass(new RenderPass(scene, camera));
 const vmPass = new RenderPass(vmScene, vmCam); vmPass.clear = false; vmPass.clearDepth = true; composer.addPass(vmPass);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.45, 0.88); composer.addPass(bloom);
 composer.addPass(new OutputPass());
+// camcorder smear: blends each frame with the last one, more when the camera whips around
+class SmearPass extends Pass {
+  constructor() {
+    super();
+    const o = { type: THREE.HalfFloatType };
+    this.a = new THREE.WebGLRenderTarget(4, 4, o); this.b = new THREE.WebGLRenderTarget(4, 4, o);
+    this.mat = new THREE.ShaderMaterial({ uniforms: { tNew: { value: null }, tOld: { value: null }, k: { value: 0.25 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tNew, tOld; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = mix(texture2D(tNew, vUv), texture2D(tOld, vUv), k); }', depthTest: false, depthWrite: false });
+    this.copyM = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: this.mat.vertexShader,
+      fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }', depthTest: false, depthWrite: false });
+    this.q = new FullScreenQuad(this.mat); this.q2 = new FullScreenQuad(this.copyM);
+  }
+  setSize(w, h) { this.a.setSize(w, h); this.b.setSize(w, h); }
+  render(r, write, read) {
+    this.mat.uniforms.tNew.value = read.texture; this.mat.uniforms.tOld.value = this.a.texture;
+    r.setRenderTarget(this.b); this.q.render(r);
+    this.copyM.uniforms.t.value = this.b.texture;
+    r.setRenderTarget(this.renderToScreen ? null : write); this.q2.render(r);
+    const t = this.a; this.a = this.b; this.b = t;
+  }
+}
+const smear = new SmearPass(); composer.addPass(smear);
 const vhs = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 0.55 }, dmg: { value: 0 }, res: { value: new THREE.Vector2(1, 1) },
-    blood: { value: Lens.tex }, bloodAmt: { value: 0 }, pulse: { value: 0 }, glitch: { value: 0 }, distort: { value: 1 } },
+    blood: { value: Lens.tex }, bloodAmt: { value: 0 }, pulse: { value: 0 }, glitch: { value: 0 }, distort: { value: 1 }, focus: { value: 0 }, nv: { value: 0 }, expo: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse, blood; uniform float time, amount, dmg, bloodAmt, pulse, glitch, distort; uniform vec2 res; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, blood; uniform float time, amount, dmg, bloodAmt, pulse, glitch, distort, focus, nv, expo; uniform vec2 res; varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec2 uv = vUv;
@@ -83,6 +107,15 @@ const vhs = new ShaderPass({
       vec2 dir = uv - 0.5; float d = dot(dir, dir);
       float ca = (0.0015 + d * 0.008) * amount + dmg * 0.006 + g * 0.006 + pulse * 0.002;
       vec3 col = vec3(texture2D(tDiffuse, uv + dir * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - dir * ca).b);
+      // autofocus hunting: the whole image goes soft, then snaps back
+      if (focus > 0.01) {
+        float fr = focus * 0.0055;
+        vec3 b = texture2D(tDiffuse, uv + vec2(fr, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(fr, 0.0)).rgb + texture2D(tDiffuse, uv + vec2(0.0, fr * 1.7)).rgb + texture2D(tDiffuse, uv - vec2(0.0, fr * 1.7)).rgb
+               + texture2D(tDiffuse, uv + vec2(fr, fr) * 0.7).rgb + texture2D(tDiffuse, uv - vec2(fr, fr) * 0.7).rgb;
+        col = mix(col, b / 6.0, clamp(focus * 1.4, 0.0, 1.0));
+      }
+      // auto-exposure: lags behind sudden light changes, gain adds noise
+      col *= expo;
       if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) col = vec3(0.0);
       // macroblock colour quantise in heavy glitches
       if (gb < g * 0.08) col = floor(col * 5.0) / 5.0 + vec3(0.0, 0.05 * g, 0.0);
@@ -100,9 +133,16 @@ const vhs = new ShaderPass({
       float rim = clamp(abs(bx) + abs(by), 0.0, 1.0);
       vec3 bc = col * vec3(0.42, 0.05, 0.04) + vec3(0.16, 0.0, 0.0);
       col = mix(col, bc, smoothstep(0.05, 0.6, ba)) + vec3(0.5, 0.18, 0.16) * rim * bloodAmt * 0.8;
+      // NIGHT SHOT: IR-lit green monochrome, crushed, very noisy
+      if (nv > 0.01) {
+        float nl = dot(col, vec3(0.3, 0.59, 0.11));
+        nl = pow(clamp(nl * 2.6, 0.0, 1.0), 0.75) + n * 0.22 + nc * 0.08;
+        vec3 g3 = vec3(0.32, 1.0, 0.38) * nl + vec3(0.0, 0.035, 0.01);
+        col = mix(col, g3, nv);
+      }
       // lens vignette, heartbeat squeeze, damage tint
       float vig = smoothstep(0.92, 0.12, d * (1.7 + pulse * 0.9));
-      col *= mix(1.0, vig, 0.72);
+      col *= mix(1.0, vig, 0.72 + nv * 0.2);
       col = mix(col, vec3(0.5, 0.02, 0.0), dmg * smoothstep(0.06, 0.55, d * 2.2) * 0.8);
       gl_FragColor = vec4(col, 1.0);
     }`,
@@ -190,6 +230,7 @@ function buildTouch() {
   btn('RLD', '28vw', '8vh', () => { input.reload = true; });
   btn('SWAP', '4vw', '50vh', () => { input.swap = true; });
   btn('LIGHT', '16vw', '40vh', () => { input.pressed.add('KeyF'); });
+  btn('NV', '28vw', '24vh', () => { input.pressed.add('KeyN'); });
   btn('II', '4vw', '82vh', () => { if (G.mode === 'play' || G.mode === 'cut') pause(true); });
 }
 
@@ -251,6 +292,7 @@ function buildChapterList() {
 const bindRange = (id, key, fn) => { const el = $(id); el.value = G.settings[key]; el.oninput = () => { G.settings[key] = parseFloat(el.value); fn && fn(); persist(); }; };
 bindRange('sSens', 'sens'); bindRange('sVol', 'vol', () => A.setVolume(G.settings.vol)); bindRange('sMus', 'music', () => A.setMusicVolume(G.settings.music));
 $('sVhs').checked = G.settings.vhs; $('sVhs').onchange = () => { G.settings.vhs = $('sVhs').checked; persist(); };
+$('sCap').checked = G.settings.captions !== false; $('sCap').onchange = () => { G.settings.captions = $('sCap').checked; persist(); };
 $('sInv').checked = G.settings.invert; $('sInv').onchange = () => { G.settings.invert = $('sInv').checked; persist(); };
 {
   const lab = document.createElement('label'); lab.className = 'set';
@@ -317,6 +359,41 @@ G.onDeath = () => {
   }, 1800);
 };
 
+// ---------- the camera itself: battery, night shot, autofocus, exposure ----------
+G.cam = { batt: 1, nv: false, focus: 0, hunt: 0, lockT: 0, afT: 20, prevDir: new THREE.Vector3(0, 0, -1), ang: 0 };
+G.expoKick = 0;
+const irLight = new THREE.PointLight(0xffffff, 0, 22, 1.4); scene.add(irLight);
+const camDir = new THREE.Vector3();
+function updateCamcorder(dt) {
+  const c = G.cam;
+  if (G.mode === 'play' && input.pressed.has('KeyN')) {
+    if (!c.nv && c.batt < 0.04) { A.play('click', 0.4); HUD.caption('battery empty', 0); }
+    else { c.nv = !c.nv; A.play('click', 0.6); A.play('beep', 0.25); G.expoKick = c.nv ? 0.6 : -0.3; }
+  }
+  if (G.mode !== 'play' && G.mode !== 'dead') c.nv = false;
+  c.batt = clamp(c.batt + (c.nv ? -dt / 75 : dt / 160), 0, 1);
+  if (c.nv && c.batt <= 0) { c.nv = false; A.play('glitch', 0.4); HUD.caption('night shot: battery empty', 0); }
+  vhs.uniforms.nv.value += ((c.nv ? 1 : 0) - vhs.uniforms.nv.value) * Math.min(1, dt * 10);
+  irLight.intensity = c.nv ? 26 : 0; irLight.position.copy(camera.position);
+  // angular speed of the lens -> smear + autofocus hunting
+  camera.getWorldDirection(camDir);
+  const ang = Math.acos(clamp(camDir.dot(c.prevDir), -1, 1)) / Math.max(dt, 1e-3); c.prevDir.copy(camDir);
+  c.ang += (ang - c.ang) * Math.min(1, dt * 8);
+  smear.mat.uniforms.k.value = clamp(0.18 + c.ang * 0.09, 0.18, 0.62) * (G.quality === 'low' ? 0.8 : 1);
+  c.afT -= dt;
+  if (c.ang > 2.6 || G.glitchT > 0.6) c.hunt = Math.max(c.hunt, 0.7);
+  else if (c.afT < 0 && G.mode !== 'menu') { c.afT = 18 + Math.random() * 25; c.hunt = 0.9; }
+  const wasHunting = c.hunt > 0; c.hunt = Math.max(0, c.hunt - dt);
+  if (wasHunting && c.hunt === 0) c.lockT = 0.5;
+  c.lockT = Math.max(0, c.lockT - dt);
+  const ftarget = c.hunt > 0 ? (0.35 + 0.65 * Math.abs(Math.sin(c.hunt * 11))) * Math.min(1, c.hunt * 2.5) : 0;
+  c.focus += (ftarget - c.focus) * Math.min(1, dt * 14);
+  vhs.uniforms.focus.value = c.focus * (G.settings.vhs ? 1 : 0.3);
+  // exposure drifts back to normal after the light changes
+  G.expoKick *= Math.exp(-dt * 1.3);
+  vhs.uniforms.expo.value = Math.max(0.15, 1 + G.expoKick);
+}
+
 // ---------- main loop ----------
 const clock = new THREE.Clock();
 function frame() {
@@ -334,6 +411,7 @@ function frame() {
     G.shake = Math.max(0, G.shake - dt * 1.6);
     G.dmgFlash = Math.max(0, (G.dmgFlash || 0) - dt * 1.4);
   }
+  updateCamcorder(dt);
   input.pressed.clear(); input.dx = 0; input.dy = 0; input.wheel = 0; input.useTap = false;
   if (G.stars) G.stars.position.copy(camera.position);
   HUD.update(dt); A.update();
@@ -375,6 +453,6 @@ async function boot() {
   $('loading').classList.add('hide');
   frame();
   // debug hooks for automated testing
-  window.__G = G; G.HUD = HUD; G.THREE = THREE;
+  window.__G = G; G.HUD = HUD; G.THREE = THREE; G.A = A;
 }
 boot().catch((e) => { console.error(e); $('loadmsg').textContent = 'Error: ' + e.message; });

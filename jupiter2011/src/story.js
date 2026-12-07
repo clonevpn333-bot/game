@@ -66,7 +66,7 @@ function horror(on, target, { fear = 0.85, speed = 2.5 } = {}) {
 async function lunge(from) {
   const k = keyProp(0.5); k.group.position.copy(from); k.glow = 1;
   if (G.forceLook) G.forceLook = { target: () => k.group.position, speed: 10 };
-  A.play('jingle', 1, 0, 0, 16); A.play('roar', 0.35);
+  A.play('jingle', 1, 0, 0, 16); A.play('roar', 0.35); A.play('keys', 1.5, 0, 0.1, 1.2);
   const p0 = from.clone(), fwd = new THREE.Vector3(), tgt = new THREE.Vector3();
   let last = G.gameTime;
   await tween(0.7, (t) => {
@@ -78,6 +78,46 @@ async function lunge(from) {
   G.lens.spray(); G.glitchT = 1.6; G.shake = 1.1; HUD.fade(1);
   k.group.removeFromParent();
   await wait(1.1);
+}
+
+// ---------------- the dread: apparitions, whispers, a failing helmet light ----------------
+// A key appears at the edge of the frame, standing still, watching. Look straight at it and it's gone.
+function haunt({ every = [24, 42], flicker = false } = {}) {
+  let t = rand(12, 20), ghost = null, fl = 0;
+  const fwd = new THREE.Vector3(), to = new THREE.Vector3();
+  A.loop('dread', true);
+  track((dt) => {
+    if (G.mode !== 'play' || G.forceLook || !G.level) return;
+    const P = G.player;
+    // a helmet light that doesn't want to stay on
+    if (flicker && P.flashOn) {
+      if (fl > 0) { fl -= dt; P.flash.intensity = Math.random() < 0.5 ? 0 : 70 * Math.random(); if (fl <= 0) P.flash.intensity = 70; }
+      else if (Math.random() < dt / 35) { fl = rand(0.4, 1.2); A.play('click', 0.3); }
+    }
+    if (ghost) {
+      ghost.life -= dt; ghost.k.update(dt, 0.25); ghost.k.group.lookAt(G.camera.position);
+      G.camera.getWorldDirection(fwd); to.copy(ghost.k.group.position).sub(G.camera.position).normalize();
+      if (fwd.dot(to) > 0.975 && !ghost.seen) { ghost.seen = true; ghost.life = Math.min(ghost.life, 0.3); A.at('keys', ghost.k.group.position, 1.1, 0.75); G.glitchT = Math.max(G.glitchT, 0.35); }
+      if (ghost.life <= 0) { ghost.k.group.removeFromParent(); ghost = null; G.glitchT = Math.max(G.glitchT, 0.2); A.play('glitch', 0.25); }
+      return;
+    }
+    if (Math.random() < dt / 28) A.play('keys', rand(0.12, 0.26), rand(-1, 1), 0, rand(0.6, 1.3)); // whispers in the walls
+    t -= dt; if (t > 0) return;
+    t = rand(every[0], every[1]);
+    if (G.enemies.some((e) => !e.dead && e.cfg)) return;
+    G.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    const side = Math.random() < 0.5 ? -1 : 1, L = G.level;
+    for (let i = 0; i < 8; i++) {
+      const dist = rand(7, 15), a = side * rand(0.38, 0.6);
+      const dx = fwd.x * Math.cos(a) - fwd.z * Math.sin(a), dz = fwd.x * Math.sin(a) + fwd.z * Math.cos(a);
+      const p = V(P.pos.x - dx * 0 + dx * dist, 1.45, P.pos.z + dz * dist);
+      if (!L.passable(L.cellX(p.x), L.cellX(p.z)) || !L.los(P.pos, p)) continue;
+      const k = keyProp(0.46); k.group.position.copy(p); k.glow = 0.9;
+      ghost = { k, life: rand(1.6, 2.6), seen: false };
+      A.at('jingle', p, 0.25, 2);
+      break;
+    }
+  });
 }
 
 async function use(pos, label, opts = {}) {
@@ -268,6 +308,8 @@ async function ch1() {
     await say('NICK', 'Your true objective is Europa. Two years ago we picked up a signal under the ice. It\'s been getting louder.');
     await say('CASE', 'What kind of signal?');
     await say('NICK', '...It sounds like keys, Case.', 3);
+    await say('NICK', 'But we didn\'t upload that correction tonight. Not from Flight. That command came from... the CAPCOM console.', 4.6);
+    await say('JOE', '...Must be a glitch on our end, Flight. I\'ll look into it.', 3.2);
     ref.flicker = 2.2; A.play('glitch', 0.7); A.play('jingle', 1, -0.4, 0.2, 14); A.play('jingle', 1, 0.4, 0.6, 14);
     await wait(1); A.play('boom', 0.5, 0, 0, 0.4); G.shake = 0.5;
     await say('O9 COMPUTER', 'Warning. Unidentified motion detected in the ventilation system.', 3.4);
@@ -305,7 +347,7 @@ async function ch2() {
     await say('FOREST', 'IS THAT A KEY?! DOES IT HAVE A FACE?!', 2.4);
     await say('CASE', 'It has LIPS, Forest.', 1.8);
   });
-  play();
+  play(); haunt();
   objective('Defend the cockpit');
   await wave([['key', ventP(ref, 'cockpit', 1), 'vent'], ['key', ventP(ref, 'cockpit', 2), 'vent']], 0.8);
   await wait(2);
@@ -353,7 +395,7 @@ async function ch2() {
   await waitFor(() => G.player.pos.z > 65.5);
   objective(''); HUD.setLoc('DECK 2 · ENGINEERING');
   horror(true, headOf(darren), { fear: 0.9, speed: 2.4 });
-  G.glitchBase = 0.1; A.play('jingle', 1, 0.3, 0, 22);
+  G.glitchBase = 0.1; A.play('jingle', 1, 0.3, 0, 22); A.play('keys', 1, 0.3, 0.6, 1.1); A.play('keys', 0.8, 0.4, 1.6, 0.9);
   await say('DARREN', 'CASE! CASE, HELP ME! THEY GOT MY ARMS!', 2.6);
   tween(3.4, (k) => { darren.root.position.y = k * k * 1.7 + Math.sin(k * 40) * 0.05 * k; }, ease.linear);
   await say('CASE', 'DARREN! HOLD ON! I GOT YOU!', 1.9);
@@ -404,7 +446,7 @@ async function ch3() {
     await fadeTo(0, 1.5);
     await chapterIntro(3, 'BLACKOUT', '04:19 · MAIN POWER OFFLINE');
   }, { letterbox: false });
-  play();
+  play(); haunt({ flicker: true, every: [18, 32] });
   A.musicIntensity(0.2);
   await say('O9 COMPUTER', 'Main power offline. Life support on reserve. Twenty minutes.');
   await say('CASE', 'Okay, Darren. I\'m gonna fix your reactor. You\'d want that.');
@@ -470,7 +512,7 @@ async function ch4() {
     await fadeTo(0, 1.2);
     await chapterIntro(4, 'WRONG WAY', '06:12 · DESCENDING TOWARD EUROPA');
   }, { letterbox: false });
-  play();
+  play(); haunt({ flicker: true });
   objective('Get to the cockpit', V(46, 0, 22), 'COCKPIT');
   spawnPickup('ammo', V(40, 0, 62)); spawnPickup('ammo', V(52, 0, 48));
   await waitFor(() => G.player.pos.z < 65);
@@ -572,7 +614,7 @@ async function ch5() {
     await wait(1.5);
     await say('MATTEO', 'It\'s dead without power. We need the power cells from the wreck.', 3.4);
   });
-  play();
+  play(); haunt({ every: [30, 50] });
   let cells = 0;
   const upd = () => objective(`Recover power cells from the wreckage (${cells}/3)`, null);
   upd();
@@ -637,7 +679,7 @@ async function ch5() {
   say('CASE', 'MATTEO!', 1.6);
   await wait(1.2);
   // they catch him
-  swarm = true; chaseP(); matteo.state = 'dragged'; A.play('jingle', 1, 0, 0, 30); A.play('roar', 0.3); G.glitchBase = 0.12; G.fear = 1;
+  swarm = true; chaseP(); matteo.state = 'dragged'; A.play('jingle', 1, 0, 0, 30); A.play('keys', 1.2, 0, 0.3, 1); A.play('keys', 1, 0, 1.2, 1.25); A.play('roar', 0.3); G.glitchBase = 0.12; G.fear = 1;
   await say('MATTEO', 'CASE! TELL THEM I WAS RIGHT! TELL THEM I—', 2.6);
   const m0 = matteo.root.position.y;
   await tween(2.2, (k) => { matteo.root.position.y = m0 - k * k * 2.4; matteo.root.rotation.z = Math.sin(k * 30) * 0.15; }, ease.linear);
@@ -696,7 +738,16 @@ async function ch6() {
   await cut(async () => {
     camSet(V(50, 1.5, 47), V(50, 4, 31));
     tween(3, (k) => { ref.fisGlow.intensity = k * 80; ref.fissure.material.emissive.setRGB(0.6 * k, 0.3 * k, 0); });
-    await say('NICK', 'Case... the signal... it isn\'t a signal. It\'s a lock. And something is turning it.', 4.2);
+    await say('NICK', 'Case... the signal... it isn\'t a signal. It\'s a lock. And something is turning it. From HERE. Someone in this room—', 4.6);
+    A.play('radio', 0.9); A.play('glitch', 0.6);
+    await say('JOE', 'Case. It\'s Joe. I locked Flight out of the loop. It\'s just you and me now, buddy.', 4.2);
+    await say('CASE', 'Joe...?', 1.6);
+    await say('JOE', 'They found me in 2009. Same as Matteo. Keys in my mailbox. In my car. In my daughter\'s lunchbox.', 4.8);
+    await say('JOE', 'They said if I brought them a door, they\'d leave my family alone. Matteo was the key. You guys were the delivery.', 5);
+    await say('CASE', 'YOU sent us here? You uploaded the course?!', 2.8);
+    await say('JOE', 'I opened the lock from Houston. I\'m sorry, Case. I really am. ...They want you too.', 4.2);
+    A.play('keys', 1.4, 0, 0, 0.5); A.play('keys', 1, -0.5, 0.5, 0.7); A.play('keys', 1, 0.5, 0.9, 0.6);
+    await say('JOE', 'Keys. Come get him.', 2.6);
     boss.setState('rise'); A.loop('rumble', true);
     camTo(V(50, 1.2, 52), V(50, 11, 31), 5, ease.inOut);
     await wait(5.2);
@@ -732,6 +783,13 @@ async function ch6() {
     tween(3, (k) => { ref.monolith.glowM.emissiveIntensity = 4 * (1 - k); ref.monolith.runeM.emissiveIntensity = 2 * (1 - k); ref.monolith.light.intensity = 60 * (1 - k); ref.fisGlow.intensity = 80 * (1 - k); });
     await wait(3.5);
     await say('CASE', '...Locked out.', 2.4);
+    A.play('radio', 0.8);
+    await say('JOE', 'No. No no no, what did you DO? They promised— they PROMISED—', 3.4);
+    A.play('keys', 1.2, 0, 0, 0.8); A.play('glitch', 0.8);
+    await say('JOE', '...Wait. Who\'s in my house? Who— why is my door open—', 3.2);
+    A.play('jingle', 1, 0, 0, 24); A.play('radio', 1);
+    await wait(1.4);
+    await say('CASE', 'Joe? ...Joe.', 2.2);
   });
   play();
   objective('Board the escape pod', V(50, 0, 18), 'POD');
@@ -760,18 +818,20 @@ async function epilogue() {
   camSet(V(0, 0.6, 2), V(0, 0, -60)); sw.key.group.visible = false;
   G.updaters.push((dt) => { sw.jupiter.rotation.y += dt * 0.01; });
   await card('ESCAPE POD 1', 'AUG 29, 2011 · 07:58', 'RETURN TRAJECTORY LOCKED', 3);
-  await say('JOE', '...Odyssey, Houston. If anyone can hear this... please respond.', 4);
+  await say('NICK', '...Odyssey, this is Flight. If anyone can hear this... please respond.', 4);
   await say('CASE', 'Houston... this is Baker. One aboard. Coming home.', 3.6);
-  await say('JOE', '...Case? CASE! Oh my gosh. Copy that, Commander. Copy that. Welcome home.', 4.4);
+  await say('NICK', '...Case. Thank God. Copy that, Commander. Welcome home.', 3.6);
+  await say('CASE', 'Nick. Where\'s Joe?', 2.2);
+  await say('NICK', 'Gone. We found his house wide open. Nobody inside. Just keys, Case. Hundreds of them. Covering every inch of the floor.', 5.4);
   await card('FLIGHT RECORDER', 'END OF FILE', 'Recovered from Escape Pod 1. Classified by order of the Flight Director.', 4.2);
   G.vhsBoost = 0.6;
-  HUD.news('NASA DENIES JUPITER MISSION', '"There was no crewed flight to Jupiter in 2011."', 'NO RECORD OF ODYSSEY 9 IN ANY DATABASE • LEAKED BLACK BOX AUDIO SPREADS ONLINE • NASA CALLS REPORTS AN ELABORATE HOAX • GOLDEN KEY FOUND IN SPLASHDOWN DEBRIS, AGENCY DECLINES TO COMMENT • ');
+  HUD.news('NASA DENIES JUPITER MISSION', '"There was no crewed flight to Jupiter in 2011."', 'NO RECORD OF ODYSSEY 9 IN ANY DATABASE • LEAKED BLACK BOX AUDIO SPREADS ONLINE • FORMER CAPCOM JOSEPH BARTOLOZZI MISSING, SOUGHT FOR QUESTIONING • BAKER RELEASES CREW\'S PERSONAL CAMERA LOGS • NASA CALLS REPORTS AN ELABORATE HOAX • GOLDEN KEY FOUND IN SPLASHDOWN DEBRIS, AGENCY DECLINES TO COMMENT • ');
   await say('ANCHOR', 'NASA today denied that any crewed mission to Jupiter took place in 2011, calling viral black-box recordings an elaborate hoax.', 6);
   await say('ANCHOR', 'The agency has declined to comment on a golden key reportedly recovered from the Atlantic.', 4.5);
   HUD.news(null); G.vhsBoost = 0;
   const roll = [
     ['CMDR. CASE OWEN BAKER', 'SOLE SURVIVOR'], ['FLT. ENG. DARREN WATKINS JR.', 'MISSING'], ['PILOT FOREST TUCKER WALDRON', 'MISSING'],
-    ['PAYLOAD SPEC. MATTEO O. ALGO', 'LAST SEEN RUNNING'], ['CAPCOM JOSEPH J. BARTOLOZZI', 'HOUSTON'], ['FLIGHT DIR. NICHOLAS STEWART', 'STATUS: CLASSIFIED'],
+    ['PAYLOAD SPEC. MATTEO O. ALGO', 'LAST SEEN RUNNING'], ['CAPCOM JOSEPH J. BARTOLOZZI', 'TRAITOR · WHEREABOUTS UNKNOWN'], ['FLIGHT DIR. NICHOLAS STEWART', 'STATUS: CLASSIFIED'],
   ];
   for (const [n, s] of roll) await card('THE CREW OF ODYSSEY 9', n, s, 2.4);
   sw.key.group.visible = true; A.play('jingle', 0.8, 0, 0, 10);
@@ -906,7 +966,27 @@ const LOGS = [
     await say('CASE', '...Okay. That was weird.', 2.4);
     rig.stop();
   } },
-  { id: 5, day: 'DAY 150 · 03:02', cam: 'M. ALGO · PERSONAL CAM', title: 'LOG 05 — (untitled)', async run(ref) {
+  { id: 5, day: 'DAY 134 · 03:11', cam: 'CMDR. BAKER · PERSONAL CAM', title: 'LOG 05 — "open mic"', async run(ref) {
+    // Case can't sleep, films the comm panel. Joe doesn't know the mic is open.
+    setPower(ref, false); ref.alarm = 0;
+    const lamp = new THREE.PointLight(0xbfd8ff, 3, 5, 1.6); lamp.position.set(46.5, 2.2, 9.5); G.world.add(lamp);
+    const rig = handheld(V(46.6, 1.6, 10.8), V(48.4, 1.0, 6.6), 0.8);
+    await fadeTo(0, 0.8);
+    await say('CASE', '(whispering) Day one-thirty-four. Three A.M. Can\'t sleep. The comm light\'s been blinking for an hour.', 4.8);
+    A.play('radio', 0.5);
+    await say('JOE', '(on an open channel) ...Yes. They\'re almost there. Three months out.', 3.6, { radio: true });
+    await say('JOE', 'I kept my end. The course is loaded. You\'ll leave my family alone now? ...You promised.', 4.6, { radio: true });
+    A.play('jingle', 0.5, 0, 0, 8); G.glitchT = 0.4;
+    await wait(1.2);
+    await say('CASE', '...Joe? Who are you talking to?', 2.6);
+    A.play('radio', 0.7);
+    await say('JOE', 'Oh! Case! Ha— uh, you\'re up late, buddy. That was... my mom. Go to sleep, Commander.', 4.4, { radio: true });
+    A.play('radio', 0.4);
+    await wait(1.4);
+    await say('CASE', '...Since when does Joe\'s mom jingle.', 3);
+    rig.stop(); lamp.removeFromParent(); setPower(ref, true);
+  } },
+  { id: 6, day: 'DAY 150 · 03:02', cam: 'M. ALGO · PERSONAL CAM', title: 'LOG 06 — (untitled)', async run(ref) {
     setPower(ref, false); ref.alarm = 0;
     const lamp = new THREE.PointLight(0xdfe8ff, 5, 6, 1.6); G.world.add(lamp); const lampT = track(() => lamp.position.copy(G.camera.position).add(V(0, -0.1, 0)));
     const m = npc('matteo', V(79.6, 0, 84.6), -Math.PI / 2 - 0.4, 'film', { collide: false });
@@ -927,7 +1007,7 @@ const LOGS = [
     r.stop(); lampT(); lamp.removeFromParent(); G.glitchBase = 0; ref.containment.key.glow = 0;
     setPower(ref, true);
   } },
-  { id: 6, day: 'DAY 167 · 22:14', cam: 'CMDR. BAKER · PERSONAL CAM', title: 'LOG 06 — last night before Jupiter', async run(ref) {
+  { id: 7, day: 'DAY 167 · 22:14', cam: 'CMDR. BAKER · PERSONAL CAM', title: 'LOG 07 — last night before Jupiter', async run(ref) {
     const d = npc('darren', V(48.5, 0, 58.6), Math.PI / 2, 'eat', { collide: false }); holdProp(d, PROP.pudding(), 'L');
     const f = npc('forest', V(51.5, 0, 58.4), -Math.PI / 2, 'eat', { collide: false }); holdProp(f, PROP.pudding(), 'L');
     const m = npc('matteo', V(50.1, 0, 59.8), Math.PI, 'idle', { collide: false });

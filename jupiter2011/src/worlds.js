@@ -18,6 +18,7 @@ export function clearWorld() {
   G.player.setFlashlight(false); G.player.hasWeapon = false; G.player.owned = [false, false]; G.player.refreshVM();
   G.player.weapons.forEach((w) => { w.mag = w.magSize; w.reserve = w.id === 'rifle' ? 150 : 24; w.reloading = false; });
   G.boss = null; G.dropsOn = true;
+  if (G.cam) { G.cam.nv = false; G.cam.batt = 1; } G.expoKick = 0;
   G.forceLook = null; G.fear = 0; G.glitchBase = 0; G.vmLightLevel = 0.95; if (G.lens) G.lens.clear();
   document.getElementById('logosd')?.classList.add('hide');
   A.stopAllLoops(); A.musicIntensity(0.1);
@@ -78,7 +79,8 @@ export function shipWorld(opts = {}) {
   return ref;
 }
 export function setPower(ref, on) {
-  ref.power = on ? 1 : 0;
+  if (ref.power !== undefined && ref.power !== (on ? 1 : 0)) G.expoKick = on ? 0.9 : -0.65; // the camera's exposure has to catch up
+  ref.power = on ? 1 : 0; G.vmLightLevel = on ? 0.95 : 0.3;
   const L = ref.level;
   L.lights.forEach((l) => { l.intensity = on ? l.userData.base : 0; });
   L.lampMat.emissiveIntensity = on ? 3 : 0.05; L.shaftMat.opacity = on ? 0.03 : 0;

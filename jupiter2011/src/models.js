@@ -19,7 +19,8 @@ export const MAT = {
   black: std(0x111214, 0.6),
   mouth: std(0x8a3c33, 0.5),
   iris: std(0x4a2e1a, 0.3),
-  eyeWhite: std(0xf4efe6, 0.3),
+  eyeWhite: new THREE.MeshStandardMaterial({ color: 0xf6f1e8, roughness: 0.18, emissive: 0x2a2724 }),
+  catch: new THREE.MeshBasicMaterial({ color: 0xffffff }),
   pupil: std(0x1b130e, 0.3),
   gunDark: std(0x24272c, 0.45, 0.6),
   gunMid: std(0x3b4048, 0.5, 0.5),
@@ -96,14 +97,21 @@ export function makeAstronaut(o = {}) {
   const patch = mk(new THREE.CircleGeometry(0.055, 24), new THREE.MeshStandardMaterial({ map: TX.patchTex(), roughness: 0.7 }), 0.12 * bulk, 0.55, front - 0.012, torso, { shadow: false });
   patch.rotation.y = 0.25;
   mk(Box(0.12, 0.03, 0.01), MAT.suitDark, -0.12 * bulk, 0.56, front - 0.01, torso, { ry: -0.25, shadow: false });
-  // hoses
-  // backpack PLSS
-  mk(Box(0.44, 0.56, 0.2), S, 0, 0.38, -0.27, torso);
-  mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, 0.15, 0.38, -0.39, torso);
-  mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, -0.15, 0.38, -0.39, torso);
+  // waist bearing + hoses from the chest unit round to the pack
+  mk(Tor(0.2 * bulk, 0.03, 8, 24), MAT.joint, 0, 0.06, 0, torso, { rx: PI / 2, sz: 1, sy: 0.82 * (belly ? 1.18 : 1) });
+  for (const sd of [-1, 1]) {
+    mk(Tor(0.16, 0.016, 6, 14, PI * 0.9), MAT.joint, sd * 0.2 * bulk, 0.4, front * 0.4, torso, { ry: sd * PI / 2, rz: 0.2, shadow: false });
+    mk(Cyl(0.03, 0.03, 0.04, 10), MAT.darkMetal, sd * 0.1, 0.4, front + 0.035, torso, { rx: PI / 2, shadow: false });
+  }
+  // backpack PLSS: rounded shell, top cap, vents
+  mk(RBox(0.46, 0.58, 0.22), S, 0, 0.38, -0.27, torso);
+  mk(RBox(0.38, 0.12, 0.2), MAT.suitDark, 0, 0.72, -0.27, torso);
+  for (let i = 0; i < 4; i++) mk(Box(0.3, 0.012, 0.01), MAT.seam, 0, 0.2 + i * 0.035, -0.385, torso, { shadow: false });
+  mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, 0.16, 0.38, -0.4, torso);
+  mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, -0.16, 0.38, -0.4, torso);
 
   // head
-  const head = new THREE.Group(); head.position.y = 0.76; head.scale.setScalar(1.32); torso.add(head);
+  const head = new THREE.Group(); head.position.y = 0.78; head.scale.setScalar(1.44); torso.add(head);
   mk(Cyl(0.06, 0.065, 0.12, 10), skinM, 0, 0.03, 0, head);
   const F = faceGeometry(o.face || 'joe', 64);
   const HS = new V3(0.118, 0.135, 0.125), HC = new V3(0, 0.14, 0);
@@ -111,14 +119,18 @@ export function makeAstronaut(o = {}) {
   mk(F.geo, skinM, HC.x, HC.y, HC.z, head, { sx: HS.x, sy: HS.y, sz: HS.z });
   const eyes = new THREE.Group(); head.add(eyes);
   const irisM = o.iris ? std(o.iris, 0.25) : MAT.iris;
-  const er = F.eyeR * 0.125;
+  const er = F.eyeR * 0.125 * 1.3; // bigger, more readable eyes
   for (const s of [0, 1]) {
-    const c = F.eyes[s].clone().multiply(HS).add(HC);
+    const c = F.eyes[s].clone().multiply(HS).add(HC); c.z += er * 0.22;
     const eg = new THREE.Group(); eg.position.copy(c); eyes.add(eg);
-    mk(Sph(er, 14, 10), MAT.eyeWhite, 0, 0, 0, eg, { shadow: false });
-    mk(Sph(er * 0.52, 12, 8), irisM, 0, 0, er * 0.62, eg, { sz: 0.6, shadow: false });
-    mk(Sph(er * 0.26, 8, 6), pupilM, 0, 0, er * 0.86, eg, { sz: 0.5, shadow: false });
-    mk(new THREE.SphereGeometry(er * 1.12, 14, 8, 0, PI * 2, 0, PI / 2), skinM, 0, 0, 0, eg, { rx: o.face === 'algo' ? 0.08 : -0.55, shadow: false });
+    mk(Sph(er, 18, 12), MAT.eyeWhite, 0, 0, 0, eg, { shadow: false });
+    mk(Sph(er * 0.66, 16, 10), irisM, 0, 0, er * 0.74, eg, { sz: 0.45, shadow: false });
+    mk(Sph(er * 0.32, 10, 8), pupilM, 0, 0, er * 0.94, eg, { sz: 0.42, shadow: false });
+    // wet catchlight so they read even in the dark
+    mk(Sph(er * 0.12, 6, 4), MAT.catch, er * 0.24, er * 0.26, er * 1.04, eg, { sz: 0.5, shadow: false });
+    // lash line along the top of the eye
+    mk(Tor(er * 0.97, er * 0.1, 5, 16, PI), MAT.black, 0, 0, er * 0.22, eg, { sy: 0.92, shadow: false });
+    mk(new THREE.SphereGeometry(er * 1.08, 16, 8, 0, PI * 2, 0, PI / 2), skinM, 0, 0, 0, eg, { rx: o.face === 'algo' ? 0.08 : -0.78, shadow: false });
     const sx = s ? 1 : -1;
     mk(Box(0.046, 0.009, 0.014), hairM, c.x * 1.02, 0.198, c.z + 0.012, head, { rz: sx * -0.12, shadow: false });
     mk(Sph(0.025, 8, 8), skinM, sx * 0.116, 0.14, 0, head, { sx: 0.5, sz: 0.8 });
@@ -182,6 +194,8 @@ export function makeAstronaut(o = {}) {
     mk(Tor(0.07, 0.026), MAT.joint, 0, -0.27, 0, el, { rx: PI / 2 });
     const hand = new THREE.Group(); hand.position.y = -0.33; el.add(hand);
     mk(Sph(0.068), MAT.glove, 0, -0.03, 0, hand, { sy: 1.15, sz: 0.75 });
+    mk(Cyl(0.072, 0.064, 0.05, 14), MAT.glove, 0, 0.03, 0, hand); // gauntlet cuff
+    mk(RBox(0.1, 0.06, 0.05), MAT.glove, 0, -0.1, 0.012, hand, { shadow: false }); // fingers
     mk(Cap(0.022, 0.05, 4, 8), MAT.glove, -side * 0.055, 0.0, 0.03, hand, { rz: side * 0.6 });
     return { sh, el, hand };
   }
@@ -193,8 +207,10 @@ export function makeAstronaut(o = {}) {
     mk(Cap(0.096, 0.26), S, 0, -0.2, 0, kn);
     for (const yy of [-0.12, -0.3]) mk(Tor(0.1, 0.008, 6, 20), MAT.seam, 0, yy, 0, kn, { rx: PI / 2, shadow: false });
     if (o.stripes) mk(Cyl(0.108, 0.108, 0.08, 20, 1, true), MAT.redStripe, 0, -0.06, 0, hp, { shadow: false });
-    mk(Box(0.17, 0.15, 0.3), MAT.boot, 0, -0.43, 0.04, kn);
-    mk(Box(0.175, 0.04, 0.31), MAT.darkMetal, 0, -0.49, 0.04, kn);
+    mk(RBox(0.18, 0.16, 0.31), MAT.boot, 0, -0.43, 0.04, kn);
+    mk(RBox(0.19, 0.045, 0.33), MAT.darkMetal, 0, -0.495, 0.045, kn);
+    mk(Tor(0.092, 0.022, 6, 18), MAT.joint, 0, -0.35, 0, kn, { rx: PI / 2 });
+    mk(RBox(0.12, 0.12, 0.05), MAT.suitDark, 0, 0.0, 0.09, kn, { shadow: false }); // knee pad
     return { hp, kn };
   }
   const L = arm(1), R = arm(-1), LL = leg(1), RL = leg(-1);
