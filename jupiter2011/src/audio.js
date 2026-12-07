@@ -343,7 +343,8 @@ export const A = {
     ctx = new AC();
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     master = ctx.createGain(); master.gain.value = G.settings.vol;
-    master.connect(comp); comp.connect(ctx.destination);
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+    master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
     sfx = ctx.createGain(); sfx.connect(master);
     amb = ctx.createGain(); amb.connect(master);
     music = ctx.createGain(); music.gain.value = G.settings.music; music.connect(master);

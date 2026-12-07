@@ -975,7 +975,7 @@ async function nightmare() {
   await fadeTo(0, 1.6);
   play(); P.controls = true;
   A.play('jingle', 1.2, 0, 0, 30); HUD.caption('a horde of keys, carrying something');
-  await tween(4, (k) => { m.root.position.z = 38 + k * 14; }, ease.inOut);
+  await tween(4, (k) => { m.root.position.z = 38 + k * 17; }, ease.inOut);
   m.lookTarget = G.camera.position;
   HUD.caption('this is Case\'s dream. but these are not Case\'s hands. they\'re Joe\'s.');
   await say('MATTEO', 'Joe? JOE! Oh thank God. Get me down. Get me the fuck DOWN, man!', 3.6);
@@ -984,8 +984,7 @@ async function nightmare() {
   objective('Wake up.');
   HUD.caption('Joe\'s hands will only do one thing in this dream');
   // legs first. then he's on the floor. then the head.
-  const parts = [{ g: m.LL.hp, y: -0.35, r: 0.22, st: 0, line: 'AAAAH! FUCK! MY LEG! JOE! What the FUCK, Joe?!' },
-    { g: m.RL.hp, y: -0.35, r: 0.22, st: 0, line: '(screaming) NO NO NO NO— STOP! STOP! PLEASE!' },
+  const parts = [{ g: m.LL.hp, y: -0.35, r: 0.22, st: 0 }, { g: m.RL.hp, y: -0.35, r: 0.22, st: 0 },
     { g: m.head, y: 0.12, r: 0.3, st: 1, line: '' }];
   let stage = 0, off = 0, lastHit = -9, idle = 0; const tc = new THREE.Vector3();
   const tgt = {
@@ -1001,7 +1000,7 @@ async function nightmare() {
       G.fx.debris.push({ obj: g, v: dir.clone().multiplyScalar(l.st === 1 ? 7 : 4).add(V(rand(-1, 1), up, rand(-1, 1))), w: V(rand(-6, 6), rand(-6, 6), rand(-6, 6)), life: 90, s0: ws.x, r: 0.12 });
       G.fx.gore(wp, l.st === 1 ? 1.6 : 0.9, dir); G.fx.drip(wp, 40, 12); G.fx.pool(V(wp.x, 0, wp.z), 0.6 + off * 0.3, 4);
       HUD.redFlash(); G.glitchT = 0.4;
-      if (l.st === 0) { A.scream(0, 0.6); say('MATTEO', l.line, 3); }
+      if (l.st === 0) { A.scream(0, 0.6); say('MATTEO', off === 1 ? 'AAAAH! FUCK! MY LEG! JOE! What the FUCK, Joe?!' : '(screaming) NO NO NO NO— STOP! STOP! PLEASE!', 3); }
       else { A.play('hit', 1.2); G.shake = 0.6; }
     },
   };
