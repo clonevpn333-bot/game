@@ -1,6 +1,6 @@
 // First-person controller, weapons, viewmodel animation, interaction and pickups.
 import { THREE, G, clamp, damp, rand, lerp } from './core.js';
-import { makeRifle, makeShotgun } from './models.js';
+import { makeRifle, makeShotgun } from './viewmodel.js';
 import * as TX from './textures.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
@@ -10,8 +10,8 @@ const tv = new V3(), tv2 = new V3(), fwd = new V3(), rgt = new V3();
 
 function weaponDefs() {
   return [
-    { id: 'rifle', name: 'M-11 PULSE RIFLE', model: makeRifle(), mag: 30, magSize: 30, reserve: 120, maxReserve: 300, rate: 0.088, dmg: 17, pellets: 1, spread: 0.014, adsSpread: 0.003, kick: 0.011, reloadTime: 1.5, auto: true, sound: 'rifle', cd: 0, reloading: false, rt: 0 },
-    { id: 'shotgun', name: 'BREACHER SHOTGUN', model: makeShotgun(), mag: 6, magSize: 6, reserve: 18, maxReserve: 48, rate: 0.78, dmg: 12, pellets: 10, spread: 0.075, adsSpread: 0.055, kick: 0.05, reloadTime: 0.5, auto: false, sound: 'shotgun', cd: 0, reloading: false, rt: 0, pumpT: 1 },
+    { id: 'rifle', name: 'M-11 CARBINE', model: makeRifle(), mag: 30, magSize: 30, reserve: 120, maxReserve: 300, rate: 0.088, dmg: 17, pellets: 1, spread: 0.014, adsSpread: 0.003, kick: 0.011, reloadTime: 1.5, auto: true, sound: 'rifle', cd: 0, reloading: false, rt: 0 },
+    { id: 'shotgun', name: 'BREACHER 12G', model: makeShotgun(), mag: 6, magSize: 6, reserve: 18, maxReserve: 48, rate: 0.78, dmg: 12, pellets: 10, spread: 0.075, adsSpread: 0.055, kick: 0.05, reloadTime: 0.5, auto: false, sound: 'shotgun', cd: 0, reloading: false, rt: 0, pumpT: 1 },
   ];
 }
 
@@ -62,6 +62,8 @@ export class Player {
     G.dmgFlash = Math.min(1, (G.dmgFlash || 0) + 0.6 + dmg / 60);
     G.shake = Math.max(G.shake, 0.25 + dmg / 60);
     A.play('hurt', 0.8);
+    if (G.lens && (dmg >= 12 || Math.random() < 0.45)) G.lens.splat(Math.min(1, dmg / 30));
+    G.glitchT = 0.25;
     if (from) {
       const dx = from.x - this.pos.x, dz = from.z - this.pos.z;
       const lx = Math.cos(this.yaw) * dx - Math.sin(this.yaw) * dz, lz = Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz;
@@ -128,7 +130,16 @@ export class Player {
     const playing = G.mode === 'play' && this.alive && this.controls;
     // ----- look -----
     if (G.mode === 'play' && this.alive) {
-      const sens = 0.0022 * G.settings.sens * (this.ads ? 0.65 : 1);
+      const fl = G.forceLook;
+      const sens = 0.0022 * G.settings.sens * (this.ads ? 0.65 : 1) * (fl ? 0.12 : 1);
+      if (fl) { // horror beat: the camera is dragged toward the event and you can barely fight it
+        const tp = typeof fl.target === 'function' ? fl.target() : fl.target;
+        const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, dy = tp.y - (this.pos.y + this.eye);
+        const wy = Math.atan2(-dx, -dz), wp = Math.atan2(dy, Math.hypot(dx, dz));
+        let dyaw = wy - this.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+        const k = 1 - Math.exp(-(fl.speed || 4) * dt);
+        this.yaw += dyaw * k; this.pitch += (wp - this.pitch) * k;
+      }
       this.yaw -= inp.dx * sens; this.pitch -= inp.dy * sens * (G.settings.invert ? -1 : 1);
       this.pitch = clamp(this.pitch, -1.45, 1.45);
       this.swayX = damp(this.swayX, clamp(inp.dx * 0.002, -0.06, 0.06), 8, dt); this.swayY = damp(this.swayY, clamp(inp.dy * 0.002, -0.06, 0.06), 8, dt);
@@ -214,7 +225,12 @@ export class Player {
       const sh = G.shake;
       cam.position.set(this.pos.x, this.pos.y + this.eye + bob - this.landKick + (this.alive ? 0 : -1.2), this.pos.z);
       this.roll = damp(this.roll, this.alive ? -this.vel.dot(rgt) * 0.004 : 0.9, this.alive ? 6 : 2, dt);
-      cam.rotation.set(this.pitch + this.recoil + rand(-1, 1) * sh * 0.03, this.yaw + this.recoilYaw + rand(-1, 1) * sh * 0.03, this.roll + Math.cos(this.bobT * 1.2) * 0.004 * this.bobAmt, 'YXZ');
+      // handheld / helmet-cam drift: layered slow sines (no two frames identical), more when hurt or scared
+      const t = G.time, fear = 1 + (G.fear || 0) * 2 + Math.max(0, (50 - this.health) / 25);
+      const hx = (Math.sin(t * 0.9) * 0.5 + Math.sin(t * 2.3 + 1.3) * 0.3 + Math.sin(t * 5.1 + 0.4) * 0.12) * 0.0045 * fear;
+      const hy = (Math.sin(t * 0.7 + 2.1) * 0.5 + Math.sin(t * 1.9 + 0.2) * 0.3 + Math.sin(t * 4.3) * 0.1) * 0.005 * fear;
+      const hr = (Math.sin(t * 0.5 + 0.7) * 0.6 + Math.sin(t * 1.7) * 0.25) * 0.006 * fear;
+      cam.rotation.set(this.pitch + this.recoil + hx + rand(-1, 1) * sh * 0.03 + Math.sin(this.bobT * 2.4) * 0.006 * this.bobAmt, this.yaw + this.recoilYaw + hy + rand(-1, 1) * sh * 0.03, this.roll + hr + Math.cos(this.bobT * 1.2) * 0.012 * this.bobAmt, 'YXZ');
       const fov = lerp(74, 54, this.adsT) + (sprint ? 4 : 0);
       if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = damp(cam.fov, fov, 12, dt); cam.updateProjectionMatrix(); }
     }
@@ -239,12 +255,13 @@ export class Player {
     const bx = Math.sin(this.bobT * 1.2) * 0.014 * this.bobAmt * (1 - a * 0.85);
     const by = -Math.abs(Math.cos(this.bobT * 1.2)) * 0.012 * this.bobAmt * (1 - a * 0.85);
     const idle = Math.sin(t * 1.4) * 0.0025 * (1 - a);
-    const x = lerp(0.17, 0, a) + bx - this.swayX * 0.6 * (1 - a * 0.7);
-    const y = lerp(-0.19, m.adsY, a) + by + idle + this.swayY * 0.6 - this.switchT * 0.9 - this.landKick * 0.4 - this.sprintT * 0.06;
-    const z = lerp(-0.42, -0.3, a) + this.kick * (w.id === 'shotgun' ? 0.09 : 0.035);
+    const x = lerp(0.12, 0, a) + bx - this.swayX * 0.6 * (1 - a * 0.7);
+    this.lowerT = damp(this.lowerT || 0, G.forceLook ? 1 : 0, 3, dt);
+    const y = lerp(-0.16, m.adsY, a) - this.lowerT * 0.22 + by + idle + this.swayY * 0.6 - this.switchT * 0.9 - this.landKick * 0.4 - this.sprintT * 0.06;
+    const z = lerp(-0.46, -0.34, a) + this.kick * (w.id === 'shotgun' ? 0.09 : 0.035);
     this.vm.position.set(x, y, z);
     let rx = this.kick * (w.id === 'shotgun' ? 0.22 : 0.06) + this.swayY * 2 - this.sprintT * 0.35;
-    let ry = this.swayX * 2 + this.sprintT * 0.6, rz = this.swayX * 1.5 + this.sprintT * 0.25;
+    let ry = 0.1 * (1 - a) + this.swayX * 2 + this.sprintT * 0.6, rz = 0.04 * (1 - a) + this.swayX * 1.5 + this.sprintT * 0.25;
     // reload animation
     const g = m.gun;
     g.rotation.set(0, 0, 0); g.position.set(0, 0, 0);

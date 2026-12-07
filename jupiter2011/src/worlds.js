@@ -3,6 +3,7 @@ import { THREE, G, rand } from './core.js';
 import * as M from './models.js';
 import * as TX from './textures.js';
 import { buildShip, buildEuropa } from './maps.js';
+import { dressShip } from './clutter.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
 
@@ -17,6 +18,8 @@ export function clearWorld() {
   G.player.setFlashlight(false); G.player.hasWeapon = false; G.player.owned = [false, false]; G.player.refreshVM();
   G.player.weapons.forEach((w) => { w.mag = w.magSize; w.reserve = w.id === 'rifle' ? 150 : 24; w.reloading = false; });
   G.boss = null; G.dropsOn = true;
+  G.forceLook = null; G.fear = 0; G.glitchBase = 0; G.vmLightLevel = 0.95; if (G.lens) G.lens.clear();
+  document.getElementById('logosd')?.classList.add('hide');
   A.stopAllLoops(); A.musicIntensity(0.1);
   HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false);
   G.vhsBoost = 0;
@@ -30,6 +33,7 @@ function starsAndJupiter(jpos, jr, lit) {
 
 export function shipWorld(opts = {}) {
   const ref = buildShip();
+  dressShip(ref);
   G.level = ref.level; G.world.add(ref.level.root);
   G.scene.fog = new THREE.FogExp2(0x05070b, 0.01);
   ref.hemi = new THREE.HemisphereLight(0x9fb6d8, 0x2a2018, 0.2); G.world.add(ref.hemi);

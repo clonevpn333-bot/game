@@ -210,6 +210,8 @@ export function makeAstronaut(o = {}) {
     state: o.state || 'idle', phase: 0, t: rand(0, 10), lookTarget: null, talk: 0, blink: rand(1, 4),
     stiffness: 10, name: o.name || '',
     setHelmet(v) { helmet.visible = v; },
+    hands: { L: L.hand, R: R.hand },
+    hold(side, obj) { const h = side === 'L' ? L.hand : R.hand; if (h.userData.held) h.userData.held.removeFromParent(); h.userData.held = obj; if (obj) { h.add(obj); obj.position.set(0, -0.08, 0.02); } return obj; },
     setGlowEyes(on) {
       pupilM.emissive.set(on ? 0xffb000 : 0x000000); pupilM.emissiveIntensity = on ? 6 : 0;
     },
@@ -255,6 +257,33 @@ export function makeAstronaut(o = {}) {
         tg.rsZ = -2.4; tg.rE = -0.4 - Math.abs(Math.sin(t * 6)) * 0.6; tg.rsX = -0.2;
       } else if (st === 'float') {
         tg.lsZ = 0.5 + Math.sin(t) * 0.2; tg.rsZ = -0.5 - Math.sin(t * 1.1) * 0.2; tg.lhX = -0.3 + Math.sin(t * 0.8) * 0.2; tg.rhX = 0.2; tg.lK = 0.5; tg.rK = 0.3;
+      } else if (st === 'eat') { // spoon from the pudding cup to the mouth
+        const c = (Math.sin(t * 1.6) + 1) / 2;
+        tg.lsX = -0.7; tg.lE = -1.25; tg.lsZ = 0.25;
+        tg.rsX = -0.55 - c * 0.55; tg.rE = -1.0 - c * 1.25; tg.rsZ = -0.35 + c * 0.2;
+        tg.hX = 0.12 - c * 0.12; tg.tX = 0.05;
+      } else if (st === 'fix') { // leaning into a panel, wrench working
+        tg.tX = 0.32; tg.hX = 0.15;
+        tg.lsX = -1.35; tg.lE = -0.35; tg.lsZ = 0.2;
+        tg.rsX = -1.15 + Math.sin(t * 5.5) * 0.12; tg.rE = -0.6 + Math.sin(t * 5.5 + 1) * 0.25; tg.rsZ = -0.15;
+        tg.lK = 0.25; tg.rK = 0.25; tg.lhX = -0.2; tg.rhX = -0.2;
+      } else if (st === 'film') { // selfie vlog: arm out, camera pointing back at the face
+        tg.rsX = -1.25 + Math.sin(t * 0.7) * 0.06; tg.rsZ = -0.35; tg.rE = -0.35; tg.rwX = -0.4;
+        tg.lsX = -0.3 + Math.sin(t * 2.6) * 0.3; tg.lE = -0.9 + Math.sin(t * 2.1) * 0.3; tg.lsZ = 0.25;
+        tg.hY = -0.25; tg.hX = Math.sin(t * 4) * 0.05; tg.tY = -0.1;
+      } else if (st === 'type') {
+        tg.hipY = 0.56; tg.lhX = -1.5; tg.rhX = -1.5; tg.lK = 1.45; tg.rK = 1.45; tg.tX = 0.1; tg.hX = 0.2;
+        tg.lsX = -0.95 + Math.sin(t * 11) * 0.03; tg.rsX = -0.95 + Math.cos(t * 13) * 0.03; tg.lE = -1.0; tg.rE = -1.0; tg.lsZ = 0.12; tg.rsZ = -0.12;
+      } else if (st === 'bike') { // exercise bike
+        a.phase += dt * 5; const p = a.phase;
+        tg.hipY = 0.82; tg.tX = 0.35; tg.hX = -0.2;
+        tg.lhX = -1.25 + Math.sin(p) * 0.4; tg.rhX = -1.25 - Math.sin(p) * 0.4;
+        tg.lK = 1.3 + Math.cos(p) * 0.45; tg.rK = 1.3 - Math.cos(p) * 0.45;
+        tg.lsX = -1.1; tg.rsX = -1.1; tg.lE = -0.4; tg.rE = -0.4; tg.lsZ = 0.15; tg.rsZ = -0.15;
+      } else if (st === 'dragged') { // pulled up by the arms, kicking
+        tg.lsZ = 2.75; tg.rsZ = -2.75; tg.lsX = -0.2; tg.rsX = -0.2; tg.lE = -0.2; tg.rE = -0.2;
+        tg.lhX = Math.sin(t * 9) * 0.7; tg.rhX = -Math.sin(t * 9) * 0.7; tg.lK = 0.4 + Math.sin(t * 7) * 0.4; tg.rK = 0.4 - Math.sin(t * 7) * 0.4;
+        tg.hX = -0.45 + Math.sin(t * 11) * 0.12; tg.tZ = Math.sin(t * 6) * 0.15;
       } else if (st === 'limp') {
         tg.tX = 0.5; tg.hX = 0.6; tg.lsZ = 0.3; tg.rsZ = -0.3; tg.lK = 0.6; tg.rK = 0.4; tg.lhX = -0.4;
       }

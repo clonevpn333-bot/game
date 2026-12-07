@@ -143,6 +143,12 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
 .panel{position:relative;background:linear-gradient(180deg,rgba(14,16,22,.9),rgba(6,7,10,.92));border:1px solid rgba(243,239,230,.12);border-top:2px solid var(--amb);backdrop-filter:blur(6px);box-shadow:0 30px 90px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04)}
 .btn{transition:background .2s,color .2s,padding .2s}
 .btn:hover,.btn:focus-visible{padding-left:20px}
+#logosd{position:fixed;inset:0;pointer-events:none;z-index:4;font-family:'VT323',monospace;font-size:clamp(18px,2vw,26px);letter-spacing:2px;color:#f6f2e8;text-shadow:0 0 4px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}
+#logosd .lt{position:absolute;left:4%;top:5%}#logosd .lt b{color:#ff3b2f;font-weight:400;animation:blink 1s steps(2) infinite}
+#logosd .rt{position:absolute;right:4%;top:5%;text-align:right;font-size:.8em;opacity:.85}#logosd .rt span{color:var(--amb)}
+#logosd .lb{position:absolute;left:4%;bottom:6%;max-width:60%;font-size:.9em;color:var(--amb)}
+#logosd .rb{position:absolute;right:4%;bottom:6%}
+#logosd::before{content:"";position:absolute;inset:3%;border:1px solid rgba(255,255,255,.18)}
 #loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;z-index:20;background:#000;font-family:'VT323',monospace;font-size:24px;letter-spacing:3px}
 #loading .bar{width:260px;margin:12px auto}
 /* touch */
@@ -172,6 +178,12 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
 <div id="news" class="hide"><div class="live">LIVE</div><div class="row"><div class="logo"><b>WNX</b><span>NEWS</span></div><div class="txt"><div class="h1" id="nh1"></div><div class="h2" id="nh2"></div></div></div><div class="tick"><div id="ntick"></div></div></div>
 <div id="card"><div class="c1" id="c1"></div><div class="c2" id="c2"></div><div class="c3" id="c3"></div></div>
 <div id="skip" class="hide">HOLD [ENTER] / TAP TO SKIP</div>
+<div id="logosd" class="hide">
+  <div class="lt"><b>● REC</b> <span id="logcam">PERSONAL CAMERA</span><br><span id="logday">DAY 001</span></div>
+  <div class="rt">BAKER ARCHIVE<br><span>PUBLIC RELEASE · 2012</span></div>
+  <div class="lb"><span id="logtitle"></span></div>
+  <div class="rb"><span id="logtc">00:00:00</span> &nbsp;▮▮▮▯</div>
+</div>
 <div id="fade"></div>
 <div id="touch" class="hide"><div class="look" id="tlook"></div><div class="stick" id="tstick"><i></i></div></div>
 
@@ -189,13 +201,15 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
       <button class="mi" id="bNew"><i>01</i><span>NEW MISSION</span><small>Begin at the launch pad · March 14, 2011</small></button>
       <button class="mi" id="bCont"><i>02</i><span>CONTINUE</span><small id="bContSub">No recording in progress</small></button>
       <button class="mi" id="bChap"><i>03</i><span>CHAPTERS</span><small>Replay any recovered recording</small></button>
-      <button class="mi" id="bSet"><i>04</i><span>SETTINGS</span><small>Graphics, sound, mouse</small></button>
-      <button class="mi" id="bHelp"><i>05</i><span>CONTROLS</span><small>Keyboard, mouse and touch</small></button>
+      <button class="mi" id="bLogs"><i>04</i><span>CAMERA LOGS</span><small>The crew's own videos · Baker Archive</small></button>
+      <button class="mi" id="bSet"><i>05</i><span>SETTINGS</span><small>Graphics, sound, mouse</small></button>
+      <button class="mi" id="bHelp"><i>06</i><span>CONTROLS</span><small>Keyboard, mouse and touch</small></button>
     </nav>
   </div>
   <div class="disc">A fan-made parody of an internet meme. The mission never happened.<br>Not affiliated with NASA, any news network, or anyone depicted. Best with headphones.</div>
 </div>
 <div id="mChap" class="menu hide"><div class="panel" style="width:min(760px,94vw)"><div class="tag">SELECT RECORDING</div><div class="chgrid" id="chlist"></div><button class="btn" data-back>◀ BACK</button></div></div>
+<div id="mLogs" class="menu hide"><div class="panel" style="width:min(760px,94vw)"><div class="tag">BAKER ARCHIVE · PUBLIC RELEASE 2012</div><div class="chgrid" id="loglist"></div><button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mSet" class="menu hide"><div class="panel"><div class="tag">SETTINGS</div>
   <label class="set">Mouse sensitivity <input type="range" id="sSens" min="0.2" max="3" step="0.05"></label>
   <label class="set">Master volume <input type="range" id="sVol" min="0" max="1" step="0.05"></label>
