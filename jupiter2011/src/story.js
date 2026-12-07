@@ -58,7 +58,7 @@ const headOf = (a) => () => a.head.getWorldPosition(hv2);
 // first-person "you can't look away" beat: the camera is dragged toward the target
 function horror(on, target, { fear = 0.85, speed = 2.5 } = {}) {
   if (on) {
-    G.mode = 'play'; HUD.show(true); HUD.prompt(null); G.player.controls = false; G.player.ads = false;
+    G.mode = 'play'; HUD.show(true); HUD.prompt(null); HUD.setObjective(''); G.player.controls = false; G.player.ads = false;
     G.forceLook = { target, speed }; G.fear = fear; A.musicIntensity(0);
   } else { G.forceLook = null; G.fear = 0; G.glitchBase = 0; G.player.controls = true; }
 }
@@ -326,7 +326,7 @@ async function ch2() {
   await waitFor(() => G.player.pos.z > 22);
   L.setDoor('c', { locked: true });
   say('FOREST', 'Cockpit sealed.', 2, { radio: true });
-  await reach(V(46, 0, 30), 5);
+  await waitFor(() => G.player.pos.z > 27);
   HUD.setLoc('DECK 1 · MAIN CORRIDOR');
   await wave([['key', ventP(ref, 'corridor', 1), 'vent'], ['key', ventP(ref, 'corridor', 2), 'vent'], ['key', ventP(ref, 'corridor', 3), 'vent']], 0.6);
   await cleared();
@@ -350,7 +350,7 @@ async function ch2() {
     k.group.position.set(hp.x + Math.sin(G.time * 11 + i) * 0.07, hp.y + 0.12 + i * 0.09, hp.z + Math.cos(G.time * 9 + i) * 0.07);
     k.group.lookAt(hp.x, hp.y - 1, hp.z); k.update(dt, 0.9); k.glow = 0.9;
   }));
-  await reach(V(46, 0, 66.5), 2.2);
+  await waitFor(() => G.player.pos.z > 65.5);
   objective(''); HUD.setLoc('DECK 2 · ENGINEERING');
   horror(true, headOf(darren), { fear: 0.9, speed: 2.4 });
   G.glitchBase = 0.1; A.play('jingle', 1, 0.3, 0, 22);
@@ -473,7 +473,7 @@ async function ch4() {
   play();
   objective('Get to the cockpit', V(46, 0, 22), 'COCKPIT');
   spawnPickup('ammo', V(40, 0, 62)); spawnPickup('ammo', V(52, 0, 48));
-  await reach(V(46, 0, 58), 7);
+  await waitFor(() => G.player.pos.z < 65);
   HUD.setLoc('DECK 1 · COMMONS');
   wave([['deadbolt', ventP(ref, 'commons', 2), 'vent'], ['key', ventP(ref, 'commons', 0), 'vent'], ['key', ventP(ref, 'commons', 1), 'vent'], ['key', ventP(ref, 'commons', 3), 'vent'], ['key', ventP(ref, 'commons', 4), 'vent']], 0.7);
   await say('FOREST', 'The lock is open, Case. It\'s been waiting so long.', 3.5, { radio: true });
@@ -482,7 +482,7 @@ async function ch4() {
   await cleared();
   await say('FOREST', 'And we brought them a key.', 3, { radio: true });
   spawnPickup('health', V(46, 0, 46));
-  await reach(V(46, 0, 34), 5);
+  await waitFor(() => G.player.pos.z < 39);
   HUD.setLoc('DECK 1 · MAIN CORRIDOR');
   await wave([['key', ventP(ref, 'corridor', 1), 'vent'], ['key', ventP(ref, 'corridor', 0), 'vent'], ['key', ventP(ref, 'corridor', 2), 'vent'], ['key', ventP(ref, 'corridor', 3), 'vent']], 0.5);
   await cleared();
@@ -503,8 +503,13 @@ async function ch4() {
   forest.lookTarget = null;
   horror(true, headOf(forest), { fear: 0.8, speed: 2 });
   G.glitchBase = 0.06; A.loop('alarm', false);
-  await say('CASE', 'Forest...?', 2);
-  await wait(1);
+  { // you walk in, slowly. You don't decide to.
+    const p0 = G.player.pos.clone(), p1 = V(45.6, 0, 11.8);
+    const walk = tween(5, (k) => { G.player.pos.x = p0.x + (p1.x - p0.x) * k; G.player.pos.z = p0.z + (p1.z - p0.z) * k; G.player.bobT = (G.player.bobT || 0) + 0.05; }, ease.linear);
+    await say('CASE', 'Forest...?', 2);
+    await walk;
+  }
+  await wait(0.6);
   A.play('jingle', 0.6, 0, 0, 10);
   await tween(2.6, (k) => { forest.root.rotation.y = Math.PI + k * (Math.atan2(G.player.pos.x - 43.5, G.player.pos.z - 7.2) - Math.PI); });
   forest.setGlowEyes(true); A.play('glitch', 0.8); G.glitchT = 0.6; G.fear = 1;
