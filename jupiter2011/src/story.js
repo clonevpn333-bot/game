@@ -879,6 +879,7 @@ async function ch7() {
   objective('');
   nick.lookTarget = G.camera.position;
   await cut(async () => {
+    nick.root.rotation.y = Math.atan2(50 - 48.5, 11.5 - 7.2);   // he swivels his seat round
     camSet(V(51, 1.7, 13), V(48.5, 1.4, 7.6));
     camTo(V(50, 1.65, 11.5), V(48.5, 1.45, 7.4), 5);
     await say('NICK', 'Case. Good to see you upright.', 2.6);
@@ -891,12 +892,12 @@ async function ch7() {
     A.play('radio', 0.7);
     await say('LACY', 'Uh... Nick? I\'m in the cargo bay. The pod hatch is open. And there\'s scratches on it. On the INSIDE.', 4.8, { radio: true });
     ref.flicker = 1.2; A.play('jingle', 0.6, -0.5, 0.2, 10); A.play('glitch', 0.5);
-    await say('NICK', '...Case. Go with her.', 2.4);
+    await say('NICK', '...Case. Go with him.', 2.4);
   });
   nick.lookTarget = null;
   play();
   lacy.root.position.set(75.6, 0, 86.2); lacy.root.rotation.y = Math.atan2(73 - 75.6, 88.6 - 86.2); lacy.state = 'idle'; lw.visible = false;
-  objective('Meet Lacy in the cargo bay', V(80, 0, 76), 'LACY');
+  objective('Meet Lacy in the cargo bay', V(76.5, 0, 84.5), 'LACY');
   await waitFor(() => G.player.pos.z > 44);
   HUD.setLoc('ODYSSEY 10 · COMMONS');
   pollos.lookTarget = G.camera.position; pollos.state = 'talk';
@@ -905,7 +906,7 @@ async function ch7() {
   pollos.state = 'eat'; pollos.lookTarget = null;
   await waitFor(() => G.player.pos.x > 68 && G.player.pos.z > 68);
   HUD.setLoc('ODYSSEY 10 · CARGO BAY');
-  await reach(V(78, 0, 82), 4.5);
+  await reach(V(77, 0, 84), 4.5);
   // ---- capture: Lacy
   shipLights(ref, 'dark'); G.player.setFlashlight(true); A.play('boom', 0.4, 0, 0, 0.3);
   objective('');
@@ -921,7 +922,7 @@ async function ch7() {
   }));
   lacy.state = 'dragged'; lacy.lookTarget = null;
   await say('LACY', 'CASE! CASE, GRAB MY HAND!', 2);
-  { // you lunge for her and the camera goes flying
+  { // you lunge for him and the camera goes flying
     const p0 = G.player.pos.clone();
     tween(0.45, (k) => { G.player.pos.x = p0.x + (75.2 - p0.x) * k * 0.6; G.player.pos.z = p0.z + (85.4 - p0.z) * k * 0.6; });
     await wait(0.3);
@@ -1026,7 +1027,7 @@ async function ch7() {
   await say('CASE', 'It\'s where they CAME from, Nick!', 2.2);
   await say('NICK', 'Then they\'re not in it anymore. Cargo bay. I\'m right behind you.', 3.4);
   nick.lookTarget = null; nick.root.visible = false;
-  objective('Get to your pod in the cargo bay', V(80, 0, 76), 'POD');
+  objective('Get to your pod in the cargo bay', V(75.4, 0, 86.4), 'POD');
   await waitFor(() => G.player.pos.z > 44);
   HUD.setLoc('ODYSSEY 10 · COMMONS');
   await wave([['key', ventP(ref, 'commons', 0), 'vent'], ['key', ventP(ref, 'commons', 4), 'vent'], ['key', ventP(ref, 'commons', 2), 'vent']], 0.5);
@@ -1036,17 +1037,20 @@ async function ch7() {
   await say('NICK', 'GO! Get it started! I\'ll hold the door!', 2.6, { radio: false });
   objective('Prime the pod');
   spawn('deadbolt', V(80, 0, 80)); A.play('roar', 0.8);
-  wave([['key', ventP(ref, 'cargo', 0), 'vent'], ['key', ventP(ref, 'cargo', 1), 'vent'], ['key', ventP(ref, 'cargo', 2), 'vent']], 1.2);
+  const cargoWave = wave([['key', ventP(ref, 'cargo', 0), 'vent'], ['key', ventP(ref, 'cargo', 1), 'vent'], ['key', ventP(ref, 'cargo', 2), 'vent']], 1.2);
   await use(V(75.4, 0, 86.4), 'Prime the pod', { r: 2.8, hold: 5 });
-  await cleared();
+  await cargoWave; await cleared();
   objective('Board the pod', V(75.4, 0, 86.4), 'POD');
   await use(V(75.4, 0, 86.4), 'Board the pod', { r: 2.8 });
   objective('');
   // ---- Nick
   await cut(async () => {
-    camSet(V(74.6, 1.5, 87.4), V(82, 1.6, 71.5));
+    G.enemies.forEach((e) => { if (e.cfg && !e.dead) e.die(new THREE.Vector3(0, 1, 0)); });
+    camSet(V(78.3, 1.5, 86.2), V(82, 1.6, 71.5));
     nick.state = 'talk'; nick.lookTarget = G.camera.position;
     await say('CASE', 'Nick, get in! There\'s room!', 2);
+    // closer on Nick in the doorway
+    camSet(V(80.6, 1.6, 75.6), V(82, 1.55, 71.4)); nick.lookTarget = V(78.3, 1.5, 86.2);
     await say('NICK', 'There isn\'t. You know there isn\'t.', 2.6);
     await say('NICK', 'Tell them, Case. Every word. Make them believe it this time.', 3.6);
     await say('NICK', '...And tell chat I said GG.', 2.6);
@@ -1054,7 +1058,8 @@ async function ch7() {
     const sw = []; for (let i = 0; i < 14; i++) { const k = keyProp(rand(0.28, 0.42)); k.group.position.set(82 + rand(-3, 3), rand(0.5, 3.2), 69 + rand(-1, 0.5)); sw.push({ k, a: rand(0, 6), r: rand(0.6, 1.6), s: rand(3, 7) }); }
     const stopSw = track((dt) => sw.forEach((o) => { o.a += dt * o.s; o.r = Math.max(0.25, o.r - dt * 0.35); const np = nick.root.position; o.k.group.position.lerp(V(np.x + Math.cos(o.a) * o.r, 1.2 + Math.sin(o.a * 2) * 0.5, np.z + Math.sin(o.a) * o.r), Math.min(1, dt * 4)); o.k.group.lookAt(np.x, 1.4, np.z); o.k.update(dt, 0.8); o.k.glow = 0.9; }));
     nick.root.rotation.y = 0; nick.state = 'panic'; nick.lookTarget = null;
-    camTo(V(74.8, 1.45, 87.2), V(82, 1.3, 71.5), 3);
+    camSet(V(78.3, 1.5, 86.2), V(82, 1.4, 71.5));
+    camTo(V(78.5, 1.45, 85.4), V(82, 1.3, 71.5), 3);
     await wait(3.2);
     A.play('roar', 0.6); G.fx.burst(V(82, 1.3, 71.2), undefined, 140, 9, 0.12, 1, 2); G.glitchT = 0.8;
     nick.root.visible = false; stopSw(); sw.forEach((o) => o.k.group.removeFromParent());
