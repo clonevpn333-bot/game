@@ -23,7 +23,7 @@ export function clearWorld() {
   G.forceLook = null; G.fear = 0; G.glitchBase = 0; G.vmLightLevel = 0.95; if (G.lens) G.lens.clear();
   document.getElementById('logosd')?.classList.add('hide'); { const rs = document.getElementById('recship'); if (rs) rs.textContent = 'ODYSSEY 9'; }
   A.stopAllLoops(); A.musicIntensity(0.1);
-  HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false);
+  HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false); HUD.psa(null);
   G.vhsBoost = 0; resetHandheld(); G.shipRef = null; G.scripted = false;
 }
 

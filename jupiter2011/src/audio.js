@@ -4,6 +4,7 @@ import MAIN_B64 from './assets/main.ogg';
 import DEATH_B64 from './assets/death.ogg';
 import SCREAM_B64 from './assets/scream.ogg';
 import HORDE_B64 from './assets/horde.ogg';
+import OUTRO_B64 from './assets/outro.ogg';
 
 let ctx = null, master, sfx, music, amb, noiseBuf, comp;
 const tmp = new THREE.Vector3();
@@ -248,6 +249,7 @@ function decode(b) {
 async function loadTracks() {
   const [m, d, s, h] = await Promise.all([decode(MAIN_B64), decode(DEATH_B64), decode(SCREAM_B64), decode(HORDE_B64)]);
   TR.main = m; TR.death = d; TR.scream = s; TR.horde = h;
+  decode(OUTRO_B64).then((o) => { TR.outro = o; });       // only needed at the very end
   if (M.on) startMainTrack();
 }
 function startMainTrack() {
@@ -372,7 +374,22 @@ export const A = {
     this.play(name, v, tmp.dot(right) * 0.8, 0, arg);
   },
   loop(name, on) { if (!ctx) return; if (on && !loops[name]) caption(name, 0, true); on ? startLoop(name) : stopLoop(name); },
-  stopAllLoops() { Object.keys(loops).forEach((k) => stopLoop(k, 0.3)); },
+  stopAllLoops() { Object.keys(loops).forEach((k) => stopLoop(k, 0.3)); this.outroEnd(0.4); },
+  // the outro song, over the epilogue
+  outro(vol = 0.95) {
+    if (!ctx || !TR.outro) return 0;
+    this.outroEnd(0.05); this.deathSongEnd(0.3); TR.duck = 1;
+    const src = ctx.createBufferSource(); src.buffer = TR.outro; const g = ctx.createGain(); g.gain.value = vol;
+    src.connect(g); g.connect(music); src.start();
+    const o = { src, g }; TR.oSrc = o; src.onended = () => { if (TR.oSrc === o) { TR.oSrc = null; TR.duck = 0; } };
+    G.caption && G.caption('outro song: "Jupiter 2011 Incident (Christmas Kids Remix)"', 0, 'outro');
+    return TR.outro.duration;
+  },
+  outroEnd(fade = 2) {
+    const o = TR.oSrc; if (!o || !ctx) return; TR.oSrc = null; TR.duck = 0;
+    o.g.gain.setTargetAtTime(0.0001, ctx.currentTime, Math.max(0.03, fade / 4));
+    setTimeout(() => { try { o.src.stop(); } catch (e) { } o.g.disconnect(); }, fade * 1000 + 400);
+  },
   // the death song: the theme drops out and this swells in under the capture
   deathSong() {
     if (!ctx || !TR.death) return;

@@ -74,6 +74,15 @@ export const HUD = {
     el.classList.add('on');
   },
   bbLine(key, text, dead) { const r = this.bbRows && this.bbRows[key]; if (!r) return; r.querySelector('.t').textContent = text || ''; if (dead) r.classList.add('dead'); },
+  // a government broadcast that very much wants you to stay calm
+  psa(o) {
+    const el = $('psa'); if (!o) { el.classList.remove('on'); el.innerHTML = ''; return; }
+    el.innerHTML = '<div><div class="seal"><b>★</b>DEPT. OF<br>PUBLIC<br>REASSURANCE</div><div class="h"></div><div class="big"></div><div class="sm"></div></div><div class="stripe"></div><div class="fine"></div>';
+    el.querySelector('.h').textContent = o.h || 'A MESSAGE FROM YOUR GOVERNMENT';
+    el.querySelector('.big').textContent = o.big || ''; el.querySelector('.sm').textContent = o.sm || '';
+    el.querySelector('.fine').textContent = o.fine || '';
+    el.classList.add('on');
+  },
   memorial(list) {
     const el = $('bb'); if (!list) { el.classList.remove('on'); el.innerHTML = ''; return; }
     el.innerHTML = '<div class="mem"><h2>To those who we\'ve lost...</h2><div class="ppl"></div></div>'; el.classList.add('on');

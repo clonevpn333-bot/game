@@ -1904,6 +1904,187 @@ async function joeReturns() {
   await fadeTo(1, 1);
   stopF(); joe.root.removeFromParent(); G.npcs.splice(G.npcs.indexOf(joe), 1); delete speakers.JOE; set.removeFromParent();
 }
+// ---------- October 4: the chamber. Everybody comes home. Case knows. ----------
+// Bloodshot whites, pupils shrunk to pinpricks.
+const EYEWHITE = new THREE.Color(0xf2ede4);
+function traumaEyes(a) {
+  const pupils = [];
+  a.head.traverse((o) => {
+    if (!o.isMesh || !o.material || !o.material.color) return;
+    const c = o.material.color;
+    if (o.material === a.pupilM) pupils.push(o);
+    else if (Math.abs(c.r - EYEWHITE.r) + Math.abs(c.g - EYEWHITE.g) + Math.abs(c.b - EYEWHITE.b) < 0.02) { o.material = o.material.clone(); o.material.color.setHex(0xe0857a); o.material.emissive.setHex(0x5a0606); }
+    else if (o.material.vertexColors) { o.material = o.material.clone(); o.material.roughness = 0.28; o.material.metalness = 0.06; }   // a sweaty sheen
+  });
+  const vein = new THREE.MeshBasicMaterial({ color: 0x9a1010 });
+  for (const p of pupils) {
+    const eg = p.parent, kids = eg.children;
+    p.scale.set(0.3, 0.3, 1);                                   // pinprick pupils
+    if (kids[1] && kids[1] !== p) kids[1].scale.set(0.42, 0.42, 1);   // and a tiny ring of iris around them
+    if (kids[3]) kids[3].scale.set(0.6, 0.6, 1);
+    const w = kids[0] && kids[0].geometry ? kids[0].geometry.parameters : null;
+    for (let i = 0; i < 4; i++) {                               // red veins in the whites
+      const v = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.0012, 0.001), vein);
+      const side = i % 2 ? 1 : -1;
+      v.position.set(kids[0].position.x + side * rand(0.009, 0.014), kids[0].position.y + rand(-0.008, 0.008), kids[0].position.z + 0.0052);
+      v.rotation.z = rand(-0.7, 0.7); eg.add(v);
+    }
+  }
+}
+// beads of sweat that crawl down his face, stall, and run again
+function sweatOn(a, rate = 1.1) {
+  a.root.updateMatrixWorld(true);
+  const pts = []; a.head.traverse((o) => { if (o.isMesh && o.material === a.pupilM) pts.push(a.head.worldToLocal(o.getWorldPosition(new THREE.Vector3()))); });
+  if (!pts.length) return () => {};
+  const e = pts[0].clone().add(pts[1] || pts[0]).multiplyScalar(0.5), half = pts[1] ? Math.abs(pts[0].x - pts[1].x) / 2 : 0.05;
+  const geo = new THREE.SphereGeometry(0.0055, 8, 6);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xd6e6f4, roughness: 0.04, metalness: 0.25, transparent: true, opacity: 0.75, emissive: 0x1a2028 });
+  const drops = []; let t = 0;
+  return track((dt) => {
+    t -= dt;
+    if (t <= 0) {
+      t = rand(0.5, 1.3) / rate;
+      const lane = Math.random(), x = lane < 0.35 ? -(half + rand(0.03, 0.05)) : lane < 0.7 ? half + rand(0.03, 0.05) : rand(-0.012, 0.012);
+      const m = new THREE.Mesh(geo, mat); m.scale.set(1, 1.5, 0.6);
+      m.position.set(e.x + x, e.y + rand(0.05, 0.11), e.z - 0.006); a.head.add(m);
+      drops.push({ m, v: 0, stall: rand(0.2, 1), x0: m.position.x });
+    }
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i];
+      if (d.stall > 0) { d.stall -= dt; d.m.scale.y = 1.5 + (1 - d.stall) * 0.3; continue; }
+      d.v = Math.min(0.06, d.v + dt * 0.05); d.m.position.y -= d.v * dt; d.m.position.x = d.x0 + Math.sin(d.m.position.y * 90) * 0.002;
+      if (Math.random() < dt * 0.8) { d.stall = rand(0.15, 0.6); d.v = 0; }
+      if (d.m.position.y < e.y - 0.2) { d.m.removeFromParent(); drops.splice(i, 1); }
+    }
+  });
+}
+function eyeCenter(a) {
+  const c = new THREE.Vector3(), w = new THREE.Vector3(); let n = 0;
+  a.root.updateMatrixWorld(true);
+  a.head.traverse((o) => { if (o.isMesh && o.material === a.pupilM) { o.getWorldPosition(w); c.add(w); n++; } });
+  return n ? c.divideScalar(n) : a.head.getWorldPosition(c).add(V(0, 0.12, 0));
+}
+async function caseKnows() {
+  const AUTO = { auto: true };
+  await fadeTo(1, 0.6);
+  A.stopAllLoops(); A.musicIntensity(0); A.loop('hum', true);
+  const songLen = A.outro(0.95);                       // the outro song runs from here to the end of the credits
+  const t0 = G.gameTime;
+  await card('OCTOBER 4, 2011', 'DECOMPRESSION CHAMBER', 'Mobile quarantine facility · Case Baker, day 31', 3);
+  // ---- the chamber
+  const Y = -2400, set = new THREE.Group(); set.position.set(0, Y, 0); G.world.add(set);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8d949b, roughness: 0.45, metalness: 0.7, side: THREE.BackSide });
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 5, 28, 1, true), steel); tube.rotation.z = Math.PI / 2; tube.position.y = 1.2; set.add(tube);
+  for (let i = -2; i <= 2; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(1.68, 0.04, 6, 28), new THREE.MeshStandardMaterial({ color: 0x5a6068, metalness: 0.8, roughness: 0.4 })); rib.rotation.y = Math.PI / 2; rib.position.set(i * 1.1, 1.2, 0); set.add(rib); }
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.4), new THREE.MeshStandardMaterial({ color: 0x3c4146, roughness: 0.8 })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.02; set.add(floor);
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.45), new THREE.MeshStandardMaterial({ color: 0x6a7076, metalness: 0.6, roughness: 0.4 })); bench.position.set(0, 0.44, -0.75); set.add(bench);
+  // one dying fluorescent, a hard light straight down on him, a red warning lamp behind. Everything else dark.
+  const lamp = new THREE.PointLight(0xc8d8ff, 1.2, 6, 1.6); lamp.position.set(0, 2.6, 0.6); set.add(lamp);
+  const top = new THREE.SpotLight(0xd8e4ff, 16, 6, 0.42, 0.7, 1.6); top.position.set(0, 2.85, -0.45); top.target.position.set(0, 0.9, -0.8); set.add(top, top.target);
+  const rim = new THREE.PointLight(0xff2a14, 2.2, 4, 1.6); rim.position.set(0.3, 1.7, -1.55); set.add(rim);
+  set.add(new THREE.HemisphereLight(0x5a6a80, 0x0a0c10, 0.07));
+  const dust = new THREE.BufferGeometry(), dp = new Float32Array(240 * 3);
+  for (let i = 0; i < 240; i++) { dp[i * 3] = rand(-1.6, 1.6); dp[i * 3 + 1] = rand(0.1, 2.6); dp[i * 3 + 2] = rand(-1.4, 1.4); }
+  dust.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+  const motes = new THREE.Points(dust, new THREE.PointsMaterial({ color: 0xbfcad8, size: 0.012, transparent: true, opacity: 0.55, depthWrite: false })); set.add(motes);
+  let hbT = 0;
+  const mood = track((dt) => {
+    motes.rotation.y += dt * 0.02; motes.position.y = Math.sin(G.time * 0.2) * 0.05;
+    rim.intensity = 1.4 + Math.sin(G.time * 2.2) * 0.8;
+    if ((hbT -= dt) < 0) { hbT = 0.95; A.play('heartbeat', 0.22); }
+  });
+  const tvl = new THREE.PointLight(0x6f9bff, 0, 4, 1.5); tvl.position.set(0.85, 1.35, 0.5); set.add(tvl);
+  const cs = npc('case', V(0, Y, -0.78), 0, 'sit', { collide: false, helmet: false, civ: true, suitColor: 0x7a8088 });
+  traumaEyes(cs); cs.lookTarget = V(0, Y + 1.25, 3);
+  const sweat = sweatOn(cs);
+  let dead = 0;
+  const hum = track((dt) => {                         // the tube light can't decide if it's alive
+    if (dead > 0) { dead -= dt; lamp.intensity = 0; top.intensity = Math.random() < 0.3 ? 4 : 0; return; }
+    lamp.intensity = 1.2; top.intensity = 16 * (Math.random() < 0.02 ? 0.3 : 1);
+    if (Math.random() < dt / 7) { dead = rand(0.08, 0.35); A.play('click', 0.15); }
+  });
+  // through the porthole: a ring of steel in front of the lens
+  const port = new THREE.Mesh(new THREE.RingGeometry(0.26, 3, 40), new THREE.MeshStandardMaterial({ color: 0x2a2e33, metalness: 0.7, roughness: 0.5 }));
+  port.position.set(0, Y + 1.25, 1.75); set.parent.add(port);
+  camSet(V(0, Y + 1.27, 2.35), V(0, Y + 1.0, -0.7));
+  G.vhsBoost = 0.35;
+  await fadeTo(0, 1.2);
+  HUD.caption('the chamber hums · he hasn\'t moved in hours');
+  await tween(5.5, (k) => { G.camera.position.z = Y * 0 + 2.35 - k * 0.25; G.camera.lookAt(0, Y + 1.0 + k * 0.15, -0.7); }, ease.inOut);
+  // his face. He hasn't blinked.
+  port.removeFromParent();
+  const hp = eyeCenter(cs);
+  G.camera.fov = 34; G.camera.updateProjectionMatrix();
+  camSet(V(hp.x + 0.06, hp.y - 0.02, hp.z + 0.9), V(hp.x, hp.y - 0.03, hp.z));
+  camTo(V(hp.x + 0.02, hp.y - 0.01, hp.z + 0.62), V(hp.x, hp.y - 0.01, hp.z), 6);
+  HUD.caption('sweat running down his face · red eyes · pupils like pinpricks');
+  await wait(4.5);
+  // the TV in the corner clicks on
+  A.play('click', 0.6); HUD.caption('a TV clicks on in the corner'); tvl.intensity = 3;
+  const tvf = track(() => { tvl.intensity = (Math.random() < 0.1 ? 0.6 : 2.4) + Math.random() * 1.4; tvl.color.setHSL(0.6 + Math.random() * 0.04, 0.7, 0.6); });
+  await wait(1.6);
+  // ---- what's on the TV
+  const Y2 = -2800, news = new THREE.Group(); news.position.set(0, Y2, 0); G.world.add(news);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshBasicMaterial({ color: 0x9aa8b4 })); sky.position.set(0, 6, -12); news.add(sky);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40, 12), new THREE.MeshStandardMaterial({ color: 0x3e5664, roughness: 0.3, metalness: 0.4 })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.02, -8); news.add(sea);
+  const deck = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.MeshStandardMaterial({ color: 0x5d6166, roughness: 0.85 })); deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, 1); news.add(deck);
+  const pod = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 2.2, 14), new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.8, metalness: 0.3 })); pod.position.set(2.8, 1.1, -2.6); pod.rotation.z = 0.25; news.add(pod);
+  news.add(new THREE.HemisphereLight(0xdfe6ee, 0x404448, 1.3));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-3, 6, 6); news.add(sun);
+  const flash = new THREE.PointLight(0xffffff, 0, 12, 1.5); flash.position.set(0, 2, 4); news.add(flash);
+  const back = ['matteo', 'forest', 'darren', 'nick', 'kai', 'lacy', 'pollos'];
+  const crew = back.map((k, i) => { const a = npc(k, V(-3.3 + i * 1.1, Y2, 0), 0, 'wave', { collide: false, helmet: false }); delete speakers[k.toUpperCase()]; return a; });
+  const camP = V(0, Y2 + 1.55, 5.6);
+  let glowT = 0;
+  const flashes = track((dt) => {
+    flash.intensity *= Math.exp(-dt * 16);
+    if (Math.random() < 0.06) { flash.intensity = 28; flash.position.x = rand(-4, 4); if (Math.random() < 0.35) glowT = 0.12; }
+    glowT -= dt; crew.forEach((a) => { a.setGlowEyes(glowT > 0); a.lookTarget = G.camera.position; });
+  });
+  G.camera.fov = 50; G.camera.updateProjectionMatrix();
+  camSet(camP, V(0, Y2 + 1.3, 0));
+  camTo(V(0, Y2 + 1.5, 4.4), V(0, Y2 + 1.4, 0), 12);
+  HUD.news('THEY\'RE HOME', 'All seven lost astronauts found alive · second pod recovered the same morning as Bartolozzi', 'ODYSSEY 9 AND ODYSSEY 10 CREWS RECOVERED ALIVE • AGENCY: "A MIRACLE" • ALL SEVEN IN GOOD HEALTH • NO INJURIES REPORTED • CASE BAKER STILL IN QUARANTINE • ');
+  HUD.caption('camera shutters clicking');
+  await say('ANCHOR', '...in what officials are calling a miracle: every missing member of Odyssey Nine and Odyssey Ten, alive. Recovered from a second pod, this morning.', 6, AUTO);
+  await say('ANCHOR', 'Six miles from Joseph Bartolozzi\'s. Same morning. Same tide.', 3.6, AUTO);
+  await say('REPORTER', 'Darren! DARREN! How does it feel to be home?!', 2.6, AUTO);
+  crew.forEach((a) => { a.state = 'idle'; });
+  HUD.caption('all seven turn to the camera at exactly the same time');
+  await wait(1.2);
+  await say('ALL SEVEN', '(in unison) It feels good to be home.', 3.2, AUTO);
+  await say('DARREN', '(flat) ...siu.', 1.8, AUTO);
+  A.play('jingle', 0.35, 0, 0, 6); HUD.caption('very faintly: keys');
+  crew.forEach((a) => a.setGlowEyes(true));
+  await wait(0.5);
+  HUD.news(null);
+  // ---- the government would like you to stay calm
+  HUD.fade(1); G.vhsBoost = 0.6;
+  HUD.psa({ big: 'THEY ARE NOT CLONES.', sm: 'They are real. They are home. They are your heroes.', fine: 'Spreading "clone" rumors endangers national recovery. Report misinformation to your local office.' });
+  await say('ANNOUNCER', 'This is a message from your government. They are not clones.', 3.4, AUTO);
+  HUD.psa({ big: 'THEY ARE REAL.', sm: 'Welcome them home. Do not ask them about the keys.', fine: 'Dept. of Public Reassurance · this message has been approved' });
+  await say('ANNOUNCER', 'They are real. Welcome them home.', 3, AUTO);
+  HUD.psa(null);
+  flashes(); crew.forEach((a) => removeNpc(a)); news.removeFromParent();
+  // ---- back on him
+  G.camera.fov = 26; G.camera.updateProjectionMatrix();
+  const ep = eyeCenter(cs);
+  camSet(V(ep.x, ep.y, ep.z + 0.6), V(ep.x, ep.y, ep.z));
+  camTo(V(ep.x, ep.y, ep.z + 0.42), V(ep.x, ep.y, ep.z), 9);
+  hum(); lamp.intensity = 0.4; top.intensity = 9; tvl.intensity = 2;    // a hard top light and the TV on his face
+  HUD.fade(0); G.vhsBoost = 0.4;
+  wait(1.2).then(() => HUD.fade(0.2), () => {});
+  HUD.caption('he still hasn\'t blinked');
+  await wait(1.4);
+  await card('', 'Case knows.', '', 2.2);
+  await card('', 'Case will always know.', '', 2.4);
+  G.glitchT = 0.3; A.play('glitch', 0.3);
+  await card('', 'Always.', '', 2.8);
+  await fadeTo(1, 1.2);
+  tvf(); sweat(); mood(); removeNpc(cs); set.removeFromParent();
+  G.camera.fov = 50; G.camera.updateProjectionMatrix(); G.vhsBoost = 0;
+  return Math.max(0, (songLen || 0) - (G.gameTime - t0));     // how much of the song is left for the credits
+}
 // ---------- three years later: the tape ----------
 async function joeConfession() {
   await fadeTo(1, 1);
@@ -1978,15 +2159,20 @@ async function epilogue() {
   await landingScene();
   await afterScene();
   await joeReturns();
+  const left = await caseKnows();
   const roll = [
-    ['CMDR. CASE D. BAKER', 'SOLE SURVIVOR · TWICE'], ['FLT. ENG. DARREN WATKINS JR.', 'CONFIRMED DECEASED'], ['PILOT FORREST TUCKER WALDRON', 'CONFIRMED DECEASED'],
-    ['PAYLOAD SPEC. MATEO O. ALGO', 'PRESUMED DEAD'], ['CAPCOM JOSEPH J. BARTOLOZZI', 'CAME HOME A MONTH LATE · "A HERO"'],
+    ['CMDR. CASE D. BAKER', 'SOLE SURVIVOR · TWICE · HE KNOWS'], ['FLT. ENG. DARREN WATKINS JR.', 'CONFIRMED DECEASED · "RETURNED" OCT 4'], ['PILOT FORREST TUCKER WALDRON', 'CONFIRMED DECEASED · "RETURNED" OCT 4'],
+    ['PAYLOAD SPEC. MATEO O. ALGO', 'PRESUMED DEAD · "RETURNED" OCT 4'], ['CAPCOM JOSEPH J. BARTOLOZZI', 'CAME HOME A MONTH LATE · "A HERO"'],
   ];
   const roll10 = [
-    ['CDR. NICHOLAS STEWART', 'HELD THE CARGO DOOR'], ['KAI', 'STREAM ENDED · 2.1M WATCHING'], ['LACY', 'LAST SEEN AT THE POD HATCH'], ['POLLOS', 'ONE PUDDING CUP RECOVERED'],
+    ['CDR. NICHOLAS STEWART', 'HELD THE CARGO DOOR · "RETURNED" OCT 4'], ['KAI', 'STREAM ENDED · "RETURNED" OCT 4'], ['LACY', 'LAST SEEN AT THE POD HATCH · "RETURNED" OCT 4'], ['POLLOS', 'ONE PUDDING CUP RECOVERED · "RETURNED" OCT 4'],
   ];
-  for (const [n, s] of roll) await card('THE CREW OF ODYSSEY 9', n, s, 2.4);
-  for (const [n, s] of roll10) await card('THE CREW OF ODYSSEY 10', n, s, 2.4);
+  // the credits ride out the rest of the song
+  HUD.fade(1);
+  const per = clamp((left - 1.5) / 9 - 0.8, 1.6, 2.6);
+  for (const [n, s] of roll) await card('THE CREW OF ODYSSEY 9', n, s, per);
+  for (const [n, s] of roll10) await card('THE CREW OF ODYSSEY 10', n, s, per);
+  A.outroEnd(2.5);
   HUD.fade(0); sw.key.group.visible = true; A.play('jingle', 0.8, 0, 0, 10);
   G.updaters.push((dt) => { sw.key.update(dt, 0.2); sw.key.group.rotation.y = -0.4 + Math.sin(G.time * 0.4) * 0.2; });
   camSet(V(1, 0, -4), sw.key.group.position.clone());
@@ -2303,5 +2489,5 @@ export const CHAPTERS = [
 ];
 
 // test hooks
-if (typeof window !== 'undefined') window.__story = { lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait };
+if (typeof window !== 'undefined') window.__story = { knows: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); const left = await caseKnows(); window.__knowsLeft = left; window.__knowsDone = true; }, lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait };
 if (typeof window !== 'undefined') Object.assign(window.__story, { epi: async () => { clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; HUD.show(false); HUD.letterbox(true); await blackboxScene(); await landingScene(); await afterScene(); window.__epiDone = 1; } });

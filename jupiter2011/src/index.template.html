@@ -102,6 +102,15 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bb .mem .p{opacity:0;transition:opacity 2s;text-align:center;font-size:clamp(11px,2.2vh,22px)}
 #bb .mem .p canvas{height:26vh;width:auto;display:block;filter:grayscale(1) contrast(1.1)}
 #bb .mem .on{opacity:1}
+#psa{position:fixed;inset:0;z-index:8;display:none;background:radial-gradient(ellipse at center,#173163,#081428);color:#fff;font-family:'Oswald',sans-serif;text-align:center;place-content:center;pointer-events:none}
+#psa.on{display:grid}
+#psa .seal{width:15vh;height:15vh;border-radius:50%;border:.6vh double #e8e1c8;margin:0 auto 3vh;display:grid;place-content:center;font-size:1.5vh;letter-spacing:.3vh;color:#e8e1c8;line-height:1.3}
+#psa .seal b{font-size:4.5vh;display:block;line-height:1}
+#psa .h{font-size:2.3vh;letter-spacing:.8vh;color:#e8e1c8}
+#psa .big{font-size:9vh;font-weight:700;line-height:1.05;margin:1.4vh 0;letter-spacing:.2vh}
+#psa .sm{font-size:2.1vh;color:#c9d3e6;max-width:70vw;margin:0 auto}
+#psa .fine{position:absolute;left:0;right:0;bottom:3vh;font-size:1.5vh;color:#8f9db8;letter-spacing:.2vh}
+#psa .stripe{position:absolute;left:0;right:0;bottom:7vh;height:1.1vh;background:repeating-linear-gradient(90deg,#b22234 0 4vw,#fff 4vw 8vw)}
 #lw{position:fixed;inset:0;z-index:9;display:none;background:#000;overflow:hidden;pointer-events:none}
 #lw.on{display:block}
 #lwcol{position:absolute;left:5vw;top:0;width:90vw}
@@ -231,7 +240,7 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
 <div id="ccap"></div>
 <div id="letter"></div>
 <div id="news" class="hide"><div class="live">LIVE</div><div class="row"><div class="logo"><b>WNX</b><span>NEWS</span></div><div class="txt"><div class="h1" id="nh1"></div><div class="h2" id="nh2"></div></div></div><div class="tick"><div id="ntick"></div></div></div>
-<div id="lw"><div id="lwcol"></div></div><div id="bb"></div>
+<div id="lw"><div id="lwcol"></div></div><div id="bb"></div><div id="psa"></div>
 <div id="redflash"></div>
 <div id="card"><div class="c1" id="c1"></div><div class="c2" id="c2"></div><div class="c4" id="c4"></div><div class="c3" id="c3"></div></div>
 <div id="skip" class="hide">[ENTER] / TAP HERE · SKIP SCENE</div>
