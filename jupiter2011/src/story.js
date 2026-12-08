@@ -2891,7 +2891,7 @@ async function joe3() {
   scanner(cs, 'CASE', [Math.PI, Math.PI - 0.7, Math.PI + 0.7, Math.PI], { lines: LINES, range: 15, every: [2, 3.5] });
   scanner(m, 'MATEO', [Math.PI, Math.PI + 0.6, 0.2, Math.PI], { lines: LINES, range: 15, every: [2.5, 4] });
   const off = stealth();
-  objective('Find Darren. He went for Engineering.', V(46, 0, 64), 'ENGINEERING');
+  objective('Find Darren. He went for Engineering.', V(48, 0, 70), 'ENGINEERING');
   sneakHint();
   await waitFor(() => G.player.pos.z > 66.5 && G.player.pos.x < 60);
   off(); shots(); removeNpc(cs); removeNpc(m);
