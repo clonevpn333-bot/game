@@ -278,20 +278,22 @@ async function startLog(i) {
 $('bChap').onclick = () => { A.play('ui'); buildChapterList(); showMenu('mChap'); };
 $('bSet').onclick = $('bPSet').onclick = () => { A.play('ui'); showMenu('mSet'); };
 $('bHelp').onclick = () => { A.play('ui'); showMenu('mHelp'); };
-// open the game in a fresh about:blank tab: the whole page is written straight into it,
-// so it works wherever this file is opened from (a website, a downloaded file, a preview)
+// open the game in a new blob: tab. The whole page is copied into a blob URL,
+// so it works wherever this file is opened from (a website, a downloaded file, a preview).
 {
   const b = $('bBlank'), sub = $('bBlankSub');
-  if (window.__INBLANK) b.style.display = 'none';   // already running in one
+  if (window.__INBLANK || location.protocol === 'blob:') b.style.display = 'none';   // already running in one
   b.onclick = () => {
     A.play('ui');
+    const html = window.__SRC.replace('<head>', '<head><script>window.__INBLANK=1<\/script>');
     let w = null;
+    try { w = window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank'); } catch (e) { w = null; }
+    if (w) { sub.textContent = 'Opened in a new blob: tab · you can close this one'; return; }
+    // blob tabs blocked here: fall back to writing the page into about:blank
     try { w = window.open('about:blank', '_blank'); } catch (e) { w = null; }
     if (!w) { sub.textContent = 'Pop-up blocked: allow pop-ups for this page, or open the file in Chrome directly'; return; }
-    try {
-      w.document.open(); w.document.write(window.__SRC.replace('<head>', '<head><script>window.__INBLANK=1<\/script>')); w.document.close();
-      sub.textContent = 'Opened in a new tab · you can close this one';
-    } catch (e) { sub.textContent = 'Could not write into the new tab: open the file in Chrome directly'; try { w.close(); } catch (e2) {} }
+    try { w.document.open(); w.document.write(html); w.document.close(); sub.textContent = 'Blob blocked, opened in about:blank instead'; }
+    catch (e) { sub.textContent = 'Could not open a new tab: open the file in Chrome directly'; try { w.close(); } catch (e2) {} }
   };
 }
 $('bResume').onclick = () => resume();
