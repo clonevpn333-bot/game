@@ -107,7 +107,7 @@ function shot(kind, t, o) {
 const CAPS = {
   jingle: 'keys jingling', keys: '"keys... keys..."', roar: 'metallic roar', glitch: 'signal distortion', boom: 'explosion',
   heartbeat: 'heartbeat', keydie: 'key shatters', door: 'door hisses', hurt: 'Case grunts in pain', whoosh: 'something rushes past',
-  radio: 'radio crackle', crit: 'metal cracks', pump: 'shotgun pumps',
+  radio: 'radio crackle', crit: 'metal cracks', pump: 'shotgun pumps', shatter: 'glass SHATTERS', ring: 'a high whine in your ears', creak: 'the hull groans',
 };
 const LOOPCAPS = { alarm: 'alarm blaring', wind: 'wind howling', rumble: 'deep rumbling', dread: 'low droning', hum: 'reactor humming' };
 const capT = {};
@@ -179,6 +179,21 @@ const S = {
     }
     const g = ctx.createGain(); env(g, t, 0.001, 0.5, 0.18); g.connect(o); const hp = filt('highpass', 2500); hp.connect(g); noise(t, 0.2, hp);
     S.jingle(t + 0.05, o, 8);
+  },
+  shatter(t, o) {   // a window going: one crack, then a spray of glass
+    const g0 = ctx.createGain(); env(g0, t, 0.001, 1.1, 0.25); g0.connect(o); const lp = filt('lowpass', 500); lp.connect(g0); noise(t, 0.3, lp, 0.6);
+    for (let i = 0; i < 16; i++) {
+      const tt = t + Math.random() * 0.7, g = ctx.createGain(); env(g, tt, 0.001, rand(0.15, 0.5), rand(0.02, 0.08)); g.connect(o);
+      const bp = filt('bandpass', rand(3500, 9000), 8); bp.connect(g); noise(tt, 0.1, bp);
+    }
+  },
+  ring(t, o) {      // tinnitus after the impact
+    const g = ctx.createGain(); env(g, t, 0.05, 0.16, 5.5); g.connect(o); osc('sine', 6400, t, 5.6, g); osc('sine', 6430, t, 5.6, g);
+  },
+  creak(t, o) {     // the hull bending: a slow metal groan
+    const g = ctx.createGain(); env(g, t, 0.3, 0.6, 1.6); g.connect(o);
+    const bp = filt('bandpass', 180, 6); bp.connect(g);
+    const os = osc('sawtooth', rand(55, 80), t, 2, bp); os.frequency.linearRampToValueAtTime(rand(35, 50), t + 1.9);
   },
   whoosh(t, o) {
     const g = ctx.createGain(); env(g, t, 0.08, 0.35, 0.25); g.connect(o);
@@ -298,7 +313,7 @@ function setChord(i, t) {
 }
 
 // ---- background tracks: menu theme, camcorder logs, dreams (one at a time, looped, decoded on demand) ----
-const BG = { want: null, name: null, src: null, g: null, bufs: {}, loading: {} };
+const BG = { want: null, name: null, src: null, g: null, bufs: {}, loading: {}, pos: {}, t0: 0, off: 0 };
 const BG_DEF = {
   menu: [MENU_B64, 0.5, 'eerie synth music'],
   cam: [CAM_B64, 0.8, 'uneasy music, like an old home video'],
@@ -310,9 +325,12 @@ function bgApply() {
   if (BG.name === w && (BG.src || !w)) return;
   if (BG.src) {
     const { src, g } = BG; g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.35);
+    // remember where it was, so a song interrupted by another (log -> dream -> log) picks up where it left off
+    if (w) BG.pos[BG.name] = (BG.off + ctx.currentTime - BG.t0) % src.buffer.duration; else BG.pos = {};
     setTimeout(() => { try { src.stop(); } catch (e) { } g.disconnect(); }, 1600);
     BG.src = null; BG.g = null;
   }
+  if (!w) BG.pos = {};
   BG.name = w;
   if (!w) return;
   // keep memory low on cheap laptops: the menu theme and the in-game tracks are never both held
@@ -324,7 +342,7 @@ function bgApply() {
   }
   const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
   const g = ctx.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(BG_DEF[w][1], ctx.currentTime, 0.5);
-  src.connect(g); g.connect(music); src.start(); BG.src = src; BG.g = g;
+  src.connect(g); g.connect(music); BG.off = BG.pos[w] || 0; BG.t0 = ctx.currentTime; src.start(0, BG.off); BG.src = src; BG.g = g;
   if (G.caption) G.caption('♪ ' + BG_DEF[w][2], 0, 'bgm');
 }
 // ---- recorded tracks: main theme (seamless loop), death song, the scream ----
@@ -347,8 +365,28 @@ function startMainTrack() {
   const src = ctx.createBufferSource(); src.buffer = TR.main; src.loop = true;
   src.loopStart = 0; src.loopEnd = Math.min(TR.main.duration, MAIN_LEN);
   TR.mainLp = filt('lowpass', 900, 0.4); TR.mainGain = ctx.createGain(); TR.mainGain.gain.value = 0.0001;
-  src.connect(TR.mainLp); TR.mainLp.connect(TR.mainGain); TR.mainGain.connect(music); src.start(); TR.mainSrc = src;
+  TR.shaper = ctx.createWaveShaper(); TR.shaper.curve = distCurve(0); TR.distLv = 0; TR.dist = 0;
+  src.connect(TR.shaper); TR.shaper.connect(TR.mainLp); TR.mainLp.connect(TR.mainGain); TR.mainGain.connect(music); src.start(); TR.mainSrc = src;
   if (M.padGain) M.padGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.5);   // the synth score bows out
+}
+// the more keys (and the bigger they are), the more the theme tears itself apart
+const DCURVES = [];
+function distCurve(lv) {
+  if (DCURVES[lv]) return DCURVES[lv];
+  const n = 2048, c = new Float32Array(n), dr = 1 + lv * lv * 0.9, td = Math.tanh(dr), q = lv >= 4 ? Math.pow(2, 12 - lv) : 0;
+  for (let i = 0; i < n; i++) {
+    const x = i / (n - 1) * 2 - 1; let y = Math.tanh(x * dr) / td;
+    if (q) y = Math.round(y * q) / q;                       // bit-crush at the top end
+    if (lv >= 6) y = y * 0.8 + Math.sin(x * 9 * lv) * 0.06 * (lv - 5);   // grit/foldback
+    c[i] = y;
+  }
+  return (DCURVES[lv] = c);
+}
+function threat() {
+  if (G.mode !== 'play' || !G.enemies) return 0;
+  let t = 0;
+  for (const e of G.enemies) { if (e.dead) continue; if (e.cfg) t += e.cfg.scale * e.cfg.scale; else if (e.active) t += 2.2; }
+  return Math.min(1, t / 3.2);
 }
 // the scream gets worse every time somebody dies: lower, reversed, shredded, crushed
 function screamVariant(n) {
@@ -391,6 +429,12 @@ function musicTick() {
     const duck = TR.duck || BG.src, now = ctx.currentTime, g = duck ? 0.0001 : (0.32 + I * 0.68) * 0.8;
     TR.mainGain.gain.setTargetAtTime(g, now, duck ? 0.5 : 1.2);
     TR.mainLp.frequency.setTargetAtTime(650 + Math.pow(I, 1.4) * 15000, now, 0.8);
+    TR.dist += (threat() - TR.dist) * 0.03;
+    const lv = Math.round(TR.dist * 8);
+    if (lv !== TR.distLv) { TR.distLv = lv; TR.shaper.curve = distCurve(lv); }
+    // warped tape: the pitch sags and wobbles under a swarm
+    TR.mainSrc.playbackRate.setTargetAtTime(1 - TR.dist * 0.07 + Math.sin(now * (2 + TR.dist * 5)) * TR.dist * 0.025, now, 0.1);
+    if (TR.dist > 0.05) TR.mainGain.gain.setTargetAtTime(g * (1 - TR.dist * 0.3), now, 0.6);
     return;
   }
   M.padLp.frequency.setTargetAtTime(500 + I * 1600, ctx.currentTime, 0.5);

@@ -1,6 +1,6 @@
 // First-person controller, weapons, viewmodel animation, interaction and pickups.
 import { THREE, G, clamp, damp, rand, lerp } from './core.js';
-import { makeRifle, makeShotgun } from './viewmodel.js';
+import { makeRifle, makeShotgun, makeDragHands } from './viewmodel.js';
 import * as TX from './textures.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
@@ -27,6 +27,7 @@ export class Player {
     this.holdT = 0; this.holdTarget = null; this.controls = true; this.roll = 0;
     this.weapons = weaponDefs();
     this.vm = new THREE.Group(); G.vmScene.add(this.vm);
+    this.dragHands = makeDragHands(); G.vmScene.add(this.dragHands);
     const flashMat = new THREE.MeshBasicMaterial({ map: TX.flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     for (const w of this.weapons) {
       this.vm.add(w.model.root); w.model.root.visible = false;
@@ -190,8 +191,9 @@ export class Player {
         if (inp.swap) { const n = (this.cur + 1) % 2; if (this.owned[n]) this.switchTo(n); inp.swap = false; }
         if (inp.pressed.has('KeyR') || inp.reload) { this.startReload(w); inp.reload = false; }
       }
-      this.ads = playing && (inp.mouseR || inp.aim) && !sprint && !w.reloading && this.switchT <= 0;
-      const trigger = playing && (inp.mouseL || inp.fire) && !sprint && this.switchT <= 0;
+      if (!playing || sprint || this.drag) inp.aim = false;   // sprinting or hauling drops the aim
+      this.ads = playing && inp.aim && !w.reloading && this.switchT <= 0;
+      const trigger = playing && (inp.mouseL || inp.fire) && !sprint && !this.drag && this.switchT <= 0;
       if (trigger && w.cd <= 0) {
         if (w.reloading && w.id === 'shotgun' && w.mag > 0) { w.reloading = false; A.play('pump', 0.6); }
         if (!w.reloading) {
@@ -249,7 +251,11 @@ export class Player {
 
   updateViewmodel(dt, sprint) {
     const w = this.weapon;
-    this.vm.visible = !!w && G.mode === 'play';
+    // hauling a body: the gun goes away and both hands come up
+    this.holsterT = damp(this.holsterT || 0, this.drag ? 1 : 0, 6, dt);
+    const dh = this.dragHands; dh.visible = G.mode === 'play' && this.holsterT > 0.5;
+    if (dh.visible) { const sp = this.vel ? Math.min(1, this.vel.length() / 2.4) : 0; dh.position.set(Math.sin(this.bobT * 1.2) * 0.012 * sp, -0.42 * (1 - this.holsterT) + Math.abs(Math.cos(this.bobT * 1.2)) * -0.015 * sp, 0); dh.rotation.x = -0.08 + Math.sin(G.time * 1.3) * 0.01 - sp * 0.05; }
+    this.vm.visible = !!w && G.mode === 'play' && this.holsterT < 0.5;
     if (!w) return;
     const m = w.model, a = this.adsT, t = G.time;
     this.sprintT = damp(this.sprintT || 0, sprint ? 1 : 0, 8, dt);
@@ -258,7 +264,7 @@ export class Player {
     const idle = Math.sin(t * 1.4) * 0.0025 * (1 - a);
     const x = lerp(0.12, 0, a) + bx - this.swayX * 0.6 * (1 - a * 0.7);
     this.lowerT = damp(this.lowerT || 0, G.forceLook ? 1 : 0, 3, dt);
-    const y = lerp(-0.16, m.adsY, a) - this.lowerT * 0.22 + by + idle + this.swayY * 0.6 - this.switchT * 0.9 - this.landKick * 0.4 - this.sprintT * 0.06;
+    const y = lerp(-0.16, m.adsY, a) - this.lowerT * 0.22 - this.holsterT * 0.5 + by + idle + this.swayY * 0.6 - this.switchT * 0.9 - this.landKick * 0.4 - this.sprintT * 0.06;
     const z = lerp(-0.46, -0.34, a) + this.kick * (w.id === 'shotgun' ? 0.09 : 0.035);
     this.vm.position.set(x, y, z);
     let rx = this.kick * (w.id === 'shotgun' ? 0.22 : 0.06) + this.swayY * 2 - this.sprintT * 0.35;

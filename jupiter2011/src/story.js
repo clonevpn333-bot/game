@@ -8,6 +8,7 @@ import { HoloTarget, MasterKey } from './enemies.js';
 import { spawnPickup } from './player.js';
 import { P as PROP } from './clutter.js';
 import { camDrop, camPickup } from './handheld.js';
+import { gloveTint } from './viewmodel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const RADIO = new Set(['JOE', 'NICK', 'HOUSTON', 'O9 COMPUTER', 'ANCHOR', 'LAUNCH CONTROL', 'POD COMPUTER']);
@@ -19,7 +20,10 @@ let curLook = new THREE.Vector3();
 let lineId = 0;
 async function say(who, text, dur, opts = {}) {
   const id = ++lineId;
-  const manual = !G.dialogAuto && !(G.settings && G.settings.dialogAuto) && !opts.auto;
+  // only cutscenes wait for you; while you're free to walk around, lines play out on their own
+  const manual = G.mode !== 'play' && !G.dialogAuto && !(G.settings && G.settings.dialogAuto) && !opts.auto;
+  // Joe is never in the room: until the truth comes out, every line of his is a radio call "from Odyssey 10"
+  if (who === 'JOE' && !speakers.JOE && G.chapter >= 1 && G.chapter <= 6 && text[0] !== '(') text = '(radio, "from Odyssey 10") ' + text;
   HUD.sub(who, text, manual);
   if ((RADIO.has(who) && !speakers[who] && opts.radio !== false) || opts.radio) A.play('radio', 0.5);
   const d = dur ?? clamp(1.5 + text.length * 0.05, 2.2, 7.5);
@@ -229,32 +233,255 @@ function jumpscare(dist = 1.5) {
     if (G.gameTime - born > 0.5) { stop(); k.group.removeFromParent(); G.glitchT = Math.max(G.glitchT, 0.3); }
   });
 }
-// Joe, in his black suit, crossing the far end of whatever you're looking at. He never stays.
+// Joe is NOT supposed to be on this ship. He moves like it: crouched, peeking out from where you can't follow,
+// pulling doors shut before you reach them. He never stands in the open and he never stays.
+function joeNpc(at, ry, state) {
+  const j = npc('joe', at, ry, state, { collide: false, suitColor: 0x15171c }); delete speakers.JOE;
+  const sg = M.makeShotgun(); sg.root.scale.setScalar(1.15); sg.root.rotation.set(-1.2, 0, 0); holdProp(j, sg.root, 'R');
+  j.lookTarget = G.camera.position;
+  return j;
+}
+const STALKCAPS = ['someone crouched in the dark', 'someone who isn\'t crew', 'a shotgun, carried low', 'eyes in the gap of a doorway'];
 function joeStalker({ every = [35, 60], first = [14, 24] } = {}) {
-  let t = rand(first[0], first[1]), busy = false;
+  let t = rand(first[0], first[1]), busy = false, n = 0;
   const fwd = new THREE.Vector3();
+  const done = () => { busy = false; };
   track((dt) => {
     if (busy || G.mode !== 'play' || G.forceLook || !G.level || G.drop || G.player.drag || G.scripted) return;
     t -= dt; if (t > 0) return;
     if (G.enemies.some((e) => !e.dead && e.cfg)) { t = 6; return; }
     t = rand(every[0], every[1]);
     G.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
-    const P = G.player, L = G.level, ok = (q) => L.passable(L.cellX(q.x), L.cellX(q.z));
-    for (let i = 0; i < 16; i++) {
-      const a = rand(-0.4, 0.4), dist = rand(9, 19);
-      const dx = fwd.x * Math.cos(a) - fwd.z * Math.sin(a), dz = fwd.x * Math.sin(a) + fwd.z * Math.cos(a);
-      const p = V(P.pos.x + dx * dist, 0, P.pos.z + dz * dist);
-      if (!ok(p) || !L.los(P.pos, p)) continue;
-      const side = Math.random() < 0.5 ? -1 : 1, px = -dz * side, pz = dx * side;
-      const a0 = V(p.x - px * 2, 0, p.z - pz * 2), b = V(p.x + px * 2.8, 0, p.z + pz * 2.8);
-      if (!ok(a0) || !ok(b) || !L.los(a0, b)) continue;
-      busy = true;
-      A.play('heartbeat', 0.7); A.at('step', p, 0.6, 'metal');
-      joeGlimpse(a0, b, 2.4, ['someone in a black suit', 'footsteps that aren\'t yours', 'a shotgun, carried low'][Math.floor(Math.random() * 3)]).then(() => { busy = false; }, () => { busy = false; });
-      break;
-    }
+    const kind = [joeDoorSlam, joePeek, joeScurry][n++ % 3];
+    const p = kind(fwd); if (!p) { const q = joePeek(fwd) || joeScurry(fwd); if (!q) return; busy = true; q.then(done, done); return; }
+    busy = true; p.then(done, done);
   });
 }
+function inFront(fwd, p, cone = 0.55) { const P = G.player.pos, dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz) || 1; return (dx * fwd.x + dz * fwd.z) / d > cone; }
+// he's in the doorway ahead, looks right at you, and the door slams and locks before you get there
+function joeDoorSlam(fwd) {
+  const L = G.level, P = G.player.pos;
+  const cands = Object.values(L.doors).filter((d) => d.id !== 'h' && !d.locked && d.force === null && d.wx !== undefined)
+    .filter((d) => { const dd = Math.hypot(d.wx - P.x, d.wz - P.z); return dd > 6 && dd < 17 && inFront(fwd, V(d.wx, 0, d.wz)) && L.los(P, V(d.wx, 0, d.wz)); });
+  if (!cands.length) return null;
+  const d = cands[(Math.random() * cands.length) | 0];
+  const v = V(d.wx - P.x, 0, d.wz - P.z).normalize();
+  const at = V(d.wx + v.x * 1.1, 0, d.wz + v.z * 1.1), away = V(d.wx + v.x * 5, 0, d.wz + v.z * 5);
+  if (!L.passable(L.cellX(away.x), L.cellX(away.z))) return null;
+  return (async () => {
+    L.setDoor(d.id, { force: true });
+    const j = joeNpc(at, Math.atan2(-v.x, -v.z), 'peek'); j.peekSide = Math.random() < 0.5 ? -1 : 1;
+    A.play('heartbeat', 0.8); HUD.caption('someone in the doorway. watching you.');
+    await wait(1.3);
+    j.state = 'crouch'; j.root.rotation.y = Math.atan2(v.x, v.z); j.lookTarget = null;
+    tween(1.1, (k) => j.root.position.lerpVectors(at, away, k), ease.linear);
+    await wait(0.35);
+    L.setDoor(d.id, { force: false, locked: true }); A.at('door', V(d.wx, 1.5, d.wz), 1.4); A.at('boom', V(d.wx, 1.5, d.wz), 0.35, 0.3); G.shake = Math.max(G.shake, 0.2);
+    HUD.caption('the door slams. locked from the other side.');
+    await wait(1); removeNpc(j);
+    await wait(5);
+    if (d.locked && d.force === false) L.setDoor(d.id, { locked: false, force: null });
+  })();
+}
+// crouched behind a corner you can see, leaning out to look at you, then gone back around it
+function joePeek(fwd) {
+  const L = G.level, P = G.player.pos, ok = (q) => L.passable(L.cellX(q.x), L.cellX(q.z));
+  for (let i = 0; i < 24; i++) {
+    const a = rand(-0.5, 0.5), dist = rand(8, 17);
+    const dx = fwd.x * Math.cos(a) - fwd.z * Math.sin(a), dz = fwd.x * Math.sin(a) + fwd.z * Math.cos(a);
+    const p = V(P.x + dx * dist, 0, P.z + dz * dist);
+    if (!ok(p) || !L.los(P, p)) continue;
+    for (let k = 0; k < 8; k++) {
+      const ang = k / 8 * Math.PI * 2, h = V(p.x + Math.cos(ang) * 1.6, 0, p.z + Math.sin(ang) * 1.6);
+      if (!ok(h) || L.los(P, h) || !L.los(p, h)) continue;
+      return (async () => {
+        const j = joeNpc(h, Math.atan2(P.x - h.x, P.z - h.z), 'crouch');
+        const side = ((p.x - h.x) * (P.z - h.z) - (p.z - h.z) * (P.x - h.x)) > 0 ? 1 : -1;
+        const edge = V(h.x + (p.x - h.x) * 0.55, 0, h.z + (p.z - h.z) * 0.55);
+        await tween(0.5, (q) => j.root.position.lerpVectors(h, edge, q));
+        j.state = 'peek'; j.peekSide = side; j.root.rotation.y = Math.atan2(P.x - edge.x, P.z - edge.z);
+        A.play('heartbeat', 0.7); HUD.caption(STALKCAPS[(Math.random() * STALKCAPS.length) | 0]);
+        await wait(rand(1.1, 1.8));
+        j.state = 'crouch'; j.lookTarget = null; j.root.rotation.y = Math.atan2(h.x - edge.x, h.z - edge.z);
+        A.at('step', edge, 0.5, 'metal');
+        await tween(0.4, (q) => j.root.position.lerpVectors(edge, h, q));
+        removeNpc(j);
+      })();
+    }
+  }
+  return null;
+}
+// a low, fast shape scurrying across the far end of the corridor, from cover to cover
+function joeScurry(fwd) {
+  const L = G.level, P = G.player.pos, ok = (q) => L.passable(L.cellX(q.x), L.cellX(q.z));
+  for (let i = 0; i < 16; i++) {
+    const a = rand(-0.4, 0.4), dist = rand(9, 19);
+    const dx = fwd.x * Math.cos(a) - fwd.z * Math.sin(a), dz = fwd.x * Math.sin(a) + fwd.z * Math.cos(a);
+    const p = V(P.x + dx * dist, 0, P.z + dz * dist);
+    if (!ok(p) || !L.los(P, p)) continue;
+    const side = Math.random() < 0.5 ? -1 : 1, px = -dz * side, pz = dx * side;
+    const a0 = V(p.x - px * 2, 0, p.z - pz * 2), b = V(p.x + px * 2.8, 0, p.z + pz * 2.8);
+    if (!ok(a0) || !ok(b) || !L.los(a0, b)) continue;
+    A.play('heartbeat', 0.7); A.at('step', p, 0.6, 'metal');
+    return joeGlimpse(a0, b, 1.3, STALKCAPS[(Math.random() * STALKCAPS.length) | 0]);
+  }
+  return null;
+}
+
+// ---- the ship comes apart: a window blows, the air screams out, and THOUSANDS of keys pour in through the hole.
+// The torrent is one Points cloud of flat key sprites (cheap enough for a Chromebook).
+let KEYSPRITE = null;
+function keySprite() {
+  if (KEYSPRITE) return KEYSPRITE;
+  KEYSPRITE = canvasTex(64, 64, (x) => { x.strokeStyle = '#ffd25a'; x.fillStyle = '#ffd25a'; x.lineWidth = 6; drawKey(x, 18, 32, 11, rand(-0.3, 0.3), false); x.fillStyle = '#3a1a00'; x.fillRect(12, 27, 4, 4); x.fillRect(20, 27, 4, 4); });
+  return KEYSPRITE;
+}
+function breachSpot(ref, near, maxD = 22, needSeen = false) {
+  const L = ref.level, S = L.S, D = [[0, -1], [0, 1], [-1, 0], [1, 0]], out = [];
+  for (const [x, z, k] of (L.windows || [])) {
+    const c = V((x + 0.5) * S, 0, (z + 0.5) * S), d = D[k];
+    const p = V(c.x + d[0] * S * 0.5, 1.6, c.z + d[1] * S * 0.5);
+    const dist = Math.hypot(p.x - near.x, p.z - near.z);
+    if (dist > 4 && dist < maxD && L.los(near, c)) out.push({ p, n: V(-d[0], 0, -d[1]), c, dist });
+  }
+  // you have to SEE it: windows in front of the camera first
+  const fwd = new THREE.Vector3(); G.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+  const seen = out.filter((o) => inFront(fwd, o.p, 0.35));
+  const list = seen.length || needSeen ? seen : out;
+  list.sort((a, b) => a.dist - b.dist);
+  return list.length ? list[Math.min(list.length - 1, (Math.random() * 2) | 0)] : null;
+}
+async function hullBreach(ref, { dur = 6, big = 1, needSeen = false } = {}) {
+  const b = breachSpot(ref, G.player.pos, 22, needSeen); if (!b) return false;
+  const low = G.quality === 'low', N = Math.round((low ? 700 : 2400) * big);
+  // the window goes
+  A.at('shatter', b.p, 2.2); A.at('boom', b.p, 1, 0.8); A.play('creak', 0.8); A.play('glitch', 0.5);
+  G.fx.burst(b.p, new THREE.Color(0xcfe8ff), 90, 12, 0.06, 1.2, 3); G.fx.burst(b.p, new THREE.Color(0xffa040), 40, 9, 0.05, 0.6, 6);
+  G.shake = Math.max(G.shake, 0.9); G.glitchT = 0.5; G.expoKick = 0.4; HUD.caption('a window BLOWS OUT');
+  if (ref.float) ref.float.fling(b.p, 11);
+  A.loop('wind', true);
+  // the torrent
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
+  for (let i = 0; i < N; i++) { life[i] = -rand(0, dur * 0.8); pos[i * 3 + 1] = -999; }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ map: keySprite(), size: 0.46, transparent: true, alphaTest: 0.3, depthWrite: false, sizeAttenuation: true, color: 0xffffff });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; G.world.add(pts);
+  const sh = new THREE.Vector3(); let t = 0, done = false;
+  const P = G.player;
+  const stop = track((dt) => {
+    t += dt;
+    const emitting = t < dur;
+    for (let i = 0; i < N; i++) {
+      const j = i * 3;
+      if (life[i] < 0) {
+        life[i] += dt;
+        if (life[i] >= 0) {
+          if (!emitting) { life[i] = -99; continue; }
+          pos[j] = b.p.x + rand(-0.6, 0.6); pos[j + 1] = b.p.y + rand(-0.6, 0.6); pos[j + 2] = b.p.z + rand(-0.6, 0.6);
+          const sp = rand(5, 14);
+          sh.set(b.n.x + rand(-0.55, 0.55), rand(-0.35, 0.45), b.n.z + rand(-0.55, 0.55)).normalize().multiplyScalar(sp);
+          vel[j] = sh.x; vel[j + 1] = sh.y; vel[j + 2] = sh.z;
+        }
+        continue;
+      }
+      life[i] += dt;
+      // swirl around the room, bounce off floor/ceiling, slow down
+      const sw = Math.sin(t * 3 + i) * 2.5;
+      vel[j] += -vel[j + 2] * 0.6 * dt + sw * dt; vel[j + 2] += vel[j] * 0.6 * dt; vel[j + 1] -= 1.5 * dt;
+      vel[j] *= 1 - dt * 0.35; vel[j + 1] *= 1 - dt * 0.35; vel[j + 2] *= 1 - dt * 0.35;
+      pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
+      if (pos[j + 1] < 0.1) { pos[j + 1] = 0.1; vel[j + 1] = Math.abs(vel[j + 1]) * 0.5; }
+      if (pos[j + 1] > 3.3) { pos[j + 1] = 3.3; vel[j + 1] = -Math.abs(vel[j + 1]) * 0.5; }
+      if (life[i] > 4.5) { life[i] = emitting ? -rand(0, 0.5) : -99; pos[j + 1] = -999; }
+    }
+    geo.attributes.position.needsUpdate = true;
+    mat.opacity = t < dur + 2 ? 1 : Math.max(0, 1 - (t - dur - 2) / 1.5);
+    // the room is breathing out through the hole: it pulls at you
+    if (emitting && G.mode === 'play' && !P.drag) { const dx = b.p.x - P.pos.x, dz = b.p.z - P.pos.z, d = Math.hypot(dx, dz) || 1; const pull = Math.max(0, 1 - d / 14) * 3.2; P.pos.x += dx / d * pull * dt; P.pos.z += dz / d * pull * dt; G.shake = Math.max(G.shake, 0.25); }
+    if (Math.random() < dt * 3) { A.at('jingle', b.p, 1.2, 30); }
+    if (Math.random() < dt * 1.4) G.fx.burst(V(b.p.x + rand(-3, 3), 3.3, b.p.z + rand(-3, 3)), new THREE.Color(0xffb050), 14, 5, 0.04, 0.5, 9);   // sparks from the ceiling
+    if (t > dur + 3.6 && !done) { done = true; stop(); pts.removeFromParent(); geo.dispose(); mat.dispose(); }
+  });
+  await wait(0.8); HUD.caption('KEYS. THOUSANDS OF THEM. POURING IN THROUGH THE HOLE', 0, 'jingle');
+  if (ref.flicker !== undefined) ref.flicker = 1.5;
+  await wait(Math.max(0.5, dur - 1));
+  // the emergency shutter slams down over the hole
+  const shut = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.4, 0.25), new THREE.MeshStandardMaterial({ color: 0x3a3a36, roughness: 0.6, metalness: 0.6 }));
+  shut.position.copy(b.p).addScaledVector(b.n, 0.12); shut.position.y = 1.75; shut.lookAt(shut.position.clone().add(b.n)); G.world.add(shut);
+  tween(0.35, (k) => { shut.position.y = 5 - k * 3.25; }, ease.in);
+  await wait(0.35); A.at('boom', b.p, 1.2, 0.6); A.at('door', b.p, 1.4); G.shake = Math.max(G.shake, 0.6); HUD.caption('emergency shutter SLAMS down');
+  A.loop('wind', false);
+  return true;
+}
+
+// the crew fight back: when keys are in range they shoulder a rifle and shoot. Light damage; mostly it's
+// so they aren't standing around useless while you do all the work.
+function ally(a, { range = 26, dmg = 5, rest = null, gun = 'rifle' } = {}) {
+  const g = gun === 'rifle' ? M.makeRifle() : M.makeShotgun();
+  g.root.visible = false; a.hold('R', g.root); g.root.rotation.set(-Math.PI / 2 + 0.15, 0, 0); g.root.position.set(0, -0.06, 0.03);
+  let cd = rand(0.5, 1), tgt = null, look = 0; const mp = new THREE.Vector3(), tp = new THREE.Vector3();
+  const restState = rest || a.state;
+  const stop = track((dt) => {
+    if (G.mode !== 'play' || !G.enemies) return;
+    look -= dt;
+    if (look <= 0) {
+      look = 0.4; tgt = null; let bd = range;
+      const p = a.root.position;
+      for (const e of G.enemies) { if (e.dead || !e.cfg) continue; const d = Math.hypot(e.pos.x - p.x, e.pos.z - p.z); if (d < bd && (!G.level || G.level.los(p, e.pos))) { bd = d; tgt = e; } }
+    }
+    if (!tgt || tgt.dead) { if (a.state === 'aim') { a.state = restState; a.lookTarget = null; g.root.visible = false; } return; }
+    if (a.state !== 'aim') { a.state = 'aim'; g.root.visible = true; HUD.caption(`${a.name || 'crew'} opens fire`); }
+    const p = a.root.position, yaw = Math.atan2(tgt.pos.x - p.x, tgt.pos.z - p.z);
+    let dy = yaw - 0.12 - a.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.root.rotation.y += dy * Math.min(1, dt * 8);
+    a.lookTarget = tgt.pos;
+    cd -= dt;
+    if (cd <= 0 && Math.abs(dy) < 0.4) {
+      cd = gun === 'rifle' ? rand(0.12, 0.2) : rand(0.8, 1.1);
+      if (Math.random() < 0.18) cd += rand(0.6, 1.2);    // short bursts
+      a.hands.R.getWorldPosition(mp); mp.y += 0.05;
+      tp.copy(tgt.pos).add(V(rand(-0.3, 0.3), rand(-0.2, 0.3), rand(-0.3, 0.3)));
+      G.fx.tracer(mp, tp); G.fx.burst(mp, new THREE.Color(0xffd070), 4, 3, 0.04, 0.08, 0);
+      A.at(gun, mp, gun === 'rifle' ? 0.45 : 0.7); a.recoil = 1;
+      if (Math.random() < 0.55) tgt.damage(dmg, tp.clone().sub(mp).normalize(), tp, false);
+    }
+  });
+  return () => { stop(); g.root.removeFromParent(); if (a.state === 'aim') a.state = restState; };
+}
+
+// crew just living: wandering their part of the ship, stopping to do things; when you need them they jog to their post
+function life(a, post, { r = 6, acts = ['idle'], postState = 'idle', postYaw = null } = {}) {
+  const L = G.level, ok = (q) => L.passable(L.cellX(q.x), L.cellX(q.z));
+  const ctl = { mode: 'wait', t: rand(1, 3), tgt: null, speed: 1.3, done: null, onArrive: null };
+  const moveCol = () => { if (a.col) { const p = a.root.position; a.col.minX = p.x - 0.35; a.col.maxX = p.x + 0.35; a.col.minZ = p.z - 0.35; a.col.maxZ = p.z + 0.35; } };
+  const pickSpot = () => {
+    for (let i = 0; i < 12; i++) { const q = V(post.x + rand(-r, r), 0, post.z + rand(-r, r)); if (ok(q) && L.los(post, q) && L.los(a.root.position, q)) return q; }
+    return post.clone();
+  };
+  ctl.stop = track((dt) => {
+    if (ctl.mode === 'off' || a.state === 'talk' || a.state === 'film') return;
+    const p = a.root.position;
+    if (ctl.mode === 'wait') { ctl.t -= dt; if (ctl.t <= 0) { ctl.tgt = Math.random() < 0.35 ? post.clone() : pickSpot(); ctl.mode = 'go'; ctl.speed = 1.3; a.state = 'walk'; } return; }
+    if (ctl.mode === 'go' || ctl.mode === 'jog') {
+      const dx = ctl.tgt.x - p.x, dz = ctl.tgt.z - p.z, d = Math.hypot(dx, dz);
+      if (d < 0.15) {
+        if (ctl.mode === 'jog') { ctl.mode = 'post'; a.state = postState; if (postYaw != null) a.root.rotation.y = postYaw; ctl.done && ctl.done(); return; }
+        ctl.mode = 'wait'; ctl.t = rand(3, 8); a.state = pick(acts); return;
+      }
+      const yaw = Math.atan2(dx, dz); let dy = yaw - a.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.root.rotation.y += dy * Math.min(1, dt * 6);
+      const st = Math.min(d, ctl.speed * dt); p.x += dx / d * st; p.z += dz / d * st; moveCol();
+    }
+  });
+  // "I need you" -> he jogs over to where the job is
+  ctl.toPost = () => new Promise((res) => {
+    if (ctl.mode === 'post') return res();
+    if (a.root.position.distanceTo(post) < 0.3) { ctl.mode = 'post'; a.state = postState; if (postYaw != null) a.root.rotation.y = postYaw; return res(); }
+    ctl.tgt = post.clone(); ctl.mode = 'jog'; ctl.speed = 3.4; a.state = 'run'; ctl.done = res;
+    if (!L.los(a.root.position, post)) { a.root.position.copy(pickSpot()); }   // never get stuck behind a wall
+  });
+  ctl.release = () => { ctl.mode = 'wait'; ctl.t = rand(2, 5); };
+  return ctl;
+}
+function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
 
 async function use(pos, label, opts = {}) {
   let done = false;
@@ -324,8 +551,9 @@ function removeNpc(a) {
 }
 // Joe, where he shouldn't be: crosses the far end of a room and is gone
 function joeGlimpse(from, to, dur = 4, cap = 'someone is out there') {
-  const j = npc('joe', from, Math.atan2(to.x - from.x, to.z - from.z), 'walk', { collide: false, suitColor: 0x15171c }); delete speakers.JOE;
-  const sg = M.makeShotgun(); sg.root.scale.setScalar(1.15); sg.root.rotation.set(-1.2, 0, 0); holdProp(j, sg.root, 'R');
+  // crouched and quick: he's an intruder, not a crewmate going for a walk
+  const j = joeNpc(from, Math.atan2(to.x - from.x, to.z - from.z), 'crouch'); j.lookTarget = null;
+  dur = Math.min(dur, Math.max(1.1, from.distanceTo(to) / 4.2));
   if (cap) HUD.caption(cap);
   return tween(dur, (k) => { j.root.position.lerpVectors(from, to, k); }, ease.linear).then(() => removeNpc(j));
 }
@@ -395,7 +623,7 @@ function shipLights(ref, mood) { // mood: normal | alarm | dark
 async function prologue() {
   speakers = {};
   const ref = padWorld();
-  ref.crew.forEach((a) => { speakers[a.key.toUpperCase()] = a; a.lookTarget = V(0, 1.6, 8); });
+  [...ref.crew, ...ref.crew10].forEach((a) => { speakers[a.key.toUpperCase()] = a; a.lookTarget = V(0, 1.6, 8); });
   G.clockDate = 'MAR 14 2011'; G.clockBase = 20 * 3600 + 41 * 60;
   A.loop('wind', true); A.musicIntensity(0.1);
   await cut(async () => {
@@ -404,19 +632,21 @@ async function prologue() {
     HUD.fade(1);
     await fadeTo(0, 2);
     await card('LAUNCH COMPLEX 39B · FLORIDA', 'MARCH 14, 2011', 'T-MINUS 00:42:00', 3);
-    HUD.news('NASA JUPITER MISSION', 'Historic journey to Jupiter begins tonight', 'NASA CONFIRMS CREW OF ODYSSEY 9 • MISSION EXPECTED TO REACH JUPITER BY LATE AUGUST • OFFICIAL OBJECTIVE: ATMOSPHERIC OBSERVATION • CREW OF SIX PHOTOGRAPHED AT THE PAD TONIGHT • BACKUP VEHICLE ODYSSEY 10 ON STANDBY FOR A MAY LAUNCH • ');
+    HUD.news('NASA JUPITER MISSION', 'Historic journey to Jupiter begins tonight', 'ODYSSEY 9 CREW OF FOUR: BAKER, DARREN, FORREST, MATEO • CHASE SHIP ODYSSEY 10 LAUNCHES MARCH 18 WITH FLIGHT DIRECTOR NICK STEWART AND CAPCOM JOE BARTOLOZZI ABOARD • ODYSSEY 10 WILL RELAY ALL COMMS FROM FOUR DAYS BEHIND • OFFICIAL OBJECTIVE: ATMOSPHERIC OBSERVATION • ');
     camTo(V(0, 1.55, 6.2), V(0, 1.3, 0), 7, ease.out);
-    await say('ANCHOR', 'Good evening. Tonight, six people are about to make history: the first crewed mission to Jupiter.', 4.5);
+    await say('ANCHOR', 'Good evening. Tonight, four people are about to make history: the first crewed mission to Jupiter.', 4.5);
     await say('ANCHOR', 'Mission commander Case Owen Baker and his crew posed for one last photo before boarding the Odyssey 9.', 4.5);
     await say('DARREN', 'MOM! We going to JUPITER! Ain\'t no way! SIUUU!', 3.2);
     await say('CASE', 'Somebody tell me they packed snacks. Five months is a long time.', 3.4);
     await say('FORREST', 'I\'ve flown a thousand hours in the simulator. This is just a really big sim. Right?', 3.8);
     await say('MATEO', '...As long as it\'s far away from here.', 3);
-    await say('JOE', 'I\'ll be your voice from Houston. Don\'t make me look bad, Case.', 3.2);
-    await say('NICK', 'Flight is go. Let\'s make history, boys.', 3);
+    camTo(V(4.4, 0.85, 3.4), V(6.0, 2.15, -1.2), 2.2, ease.inOut);   // low and looking up, so the faces clear the news banner
+    await say('ANCHOR', 'Behind the rope line: the Odyssey 10 chase crew. They launch four days later and fly behind Odyssey 9 the whole way, relaying every call.', 5.2);
+    await say('JOE', '(Odyssey 10 CAPCOM) I\'ll be on Ten, four days behind you, Case. Every call goes through me. Don\'t make me look bad.', 4.4);
+    await say('NICK', '(Odyssey 10 · Flight Director) Flight is go. See you boys out there.', 3);
     HUD.news(null);
     await fadeTo(1, 0.8);
-    ref.crew.forEach((a) => { a.root.visible = false; });
+    [...ref.crew, ...ref.crew10].forEach((a) => { a.root.visible = false; });
     camSet(V(70, 6, 75), V(0, 30, -45));
     G.vhsBoost = 0.25;
     await fadeTo(0, 1);
@@ -438,7 +668,7 @@ async function prologue() {
       G.camera.position.x += rand(-1, 1) * G.shake * 0.15; G.camera.position.y += rand(-1, 1) * G.shake * 0.15;
     };
     G.updaters.push(up);
-    await say('ANCHOR', '...and liftoff of Odyssey 9. Six explorers are on their way to Jupiter.', 4);
+    await say('ANCHOR', '...and liftoff of Odyssey 9. Four explorers are on their way to Jupiter. Odyssey 10 follows on Friday.', 4.4);
     camTo(V(55, 10, 60), V(0, 90, -45), 6, ease.inOut);
     await wait(5.5);
     await fadeTo(1, 1.5);
@@ -462,6 +692,9 @@ async function ch1() {
   const matteo = npc('matteo', V(80, 0, 85), Math.PI / 4, 'eat');
   const cup = PROP.pudding(); matteo.hold('L', cup);
   const forest = npc('forest', V(43.5, 0, 7.2), Math.PI, 'pilot', { collide: false });
+  // before anything goes wrong, they're just living here
+  const dLife = life(darren, V(34, 0, 71.6), { r: 5, acts: ['fix', 'idle', 'fix'], postState: 'fix', postYaw: Math.PI });
+  const mLife = life(matteo, V(80, 0, 85), { r: 5, acts: ['eat', 'idle'], postState: 'eat', postYaw: Math.PI / 4 });
   // ambient clanks while Darren works
   let clank = 0; G.updaters.push((dt) => { if (darren.state === 'fix' && (clank -= dt) < 0) { clank = rand(1.2, 2.6); A.at('hit', V(34, 1, 71), 0.25); } });
   G.clockDate = 'AUG 29 2011'; G.clockBase = 3 * 3600 + 12 * 60;
@@ -477,7 +710,9 @@ async function ch1() {
   await say('O9 COMPUTER', 'Good morning, Commander Baker. Day one hundred sixty-eight. Jupiter orbit insertion in four hours.');
   await say('CASE', 'Morning, Mom. What\'s for breakfast?');
   await say('O9 COMPUTER', 'Pudding cups. You have eaten the rest.');
-  await say('JOE', 'Odyssey, Houston. Morning, Case! Comms delay is forty-one minutes, so... just laugh at my jokes in advance.');
+  await say('JOE', '(radio, from Odyssey 10) Odyssey Nine, this is Ten. Morning, Case! Relay lag is forty seconds, so... just laugh at my jokes in advance.');
+  await say('CASE', 'Morning, Joe. How\'s the view from four days back?');
+  await say('JOE', '(radio, from Odyssey 10) Same stars. Worse coffee.', 2.4);
   // armory
   objective('Grab your rifle from the armory locker', V(71, 0, 38.2), 'ARMORY');
   await use(V(71, 0, 38.4), 'Open armory locker', { r: 2.4 });
@@ -496,7 +731,9 @@ async function ch1() {
   L.setDoor('e', { locked: false });
   HUD.setLoc('DECK 2 · ENGINEERING');
   objective('Check on Darren in Engineering', V(34, 0, 71.6), 'DARREN');
+  waitFor(() => G.player.pos.distanceTo(V(34, 0, 71.6)) < 14).then(() => dLife.toPost(), () => {});
   await use(V(34, 0, 72.2), 'Talk to Darren', { r: 3 });
+  await dLife.toPost(); dLife.stop();
   darren.state = 'talk'; darren.lookTarget = G.camera.position;
   darren.root.rotation.y = 0;
   await say('DARREN', 'Yo hold on, hold on, I\'m recording. Say hi to the vlog, Case. When I blow up this footage gonna be worth MILLIONS.', 4);
@@ -523,7 +760,9 @@ async function ch1() {
   }, () => {});
   await waitFor(() => G.player.pos.x > 68 && G.player.pos.z > 68);
   HUD.setLoc('DECK 2 · CARGO BAY');
+  mLife.toPost();
   await use(V(80, 0, 85), 'Talk to Mateo', { r: 3 });
+  await mLife.toPost(); mLife.stop();
   matteo.state = 'talk'; matteo.lookTarget = G.camera.position; cup.visible = false;
   await say('MATEO', 'Don\'t get too close to the case, Commander.');
   await say('CASE', 'Mateo... is that a key? You brought a key to Jupiter?');
@@ -550,7 +789,9 @@ async function ch1() {
     await say('CASE', 'What kind of signal?');
     await say('NICK', '...It sounds like keys, Case.', 3);
     await say('NICK', 'But we didn\'t upload that correction tonight. Not from Flight. That command came from... the CAPCOM console.', 4.6);
-    await say('JOE', '...Must be a glitch on our end, Flight. I\'ll look into it.', 3.2);
+    await say('JOE', '(radio) ...Must be a glitch on our end, Flight. I\'ll look into it.', 3.2);
+    await say('NICK', '...Joe, you\'re in the comms module. I can see the door from here. Why is your signal coming in so strong?', 4);
+    await say('JOE', '(radio) Solar weather, Nick. I\'ll look into it.', 2.4);
     ref.flicker = 2.2; A.play('glitch', 0.7); A.play('jingle', 1, -0.4, 0.2, 14); A.play('jingle', 1, 0.4, 0.6, 14);
     await wait(1); A.play('boom', 0.5, 0, 0, 0.4); G.shake = 0.5;
     await say('O9 COMPUTER', 'Warning. Unidentified motion detected in the ventilation system.', 3.4);
@@ -620,10 +861,19 @@ async function ch2() {
   await waitFor(() => G.player.pos.z > 44);
   HUD.setLoc('DECK 1 · COMMONS');
   objective('Clear the commons');
+  // Mateo comes running up from the cargo bay with a rifle: he's not leaving you to do this alone
+  const mHelp = npc('matteo', V(60, 0, 54), -Math.PI / 2, 'run', { collide: false });
+  tween(1.4, (k) => { mHelp.root.position.x = 60 - k * 3.5; }).then(() => { mHelp.state = 'idle'; });
+  const mhA = ally(mHelp, { range: 24, dmg: 5, rest: 'idle' });
+  say('MATEO', 'Commander! I heard them in the walls! I\'m with you!', 2.6);
   await wave([0, 1, 2, 3, 4].map((i) => ['key', ventP(ref, 'commons', i), 'vent']), 0.5);
   await wait(4);
   await wave([['key', ventP(ref, 'commons', 0), 'vent'], ['key', ventP(ref, 'commons', 3), 'vent'], ['key', ventP(ref, 'commons', 4), 'vent']], 0.6);
   await cleared();
+  mhA();
+  say('MATEO', 'The case. The KEY. I have to watch it. I\'ll hold the cargo bay!', 3);
+  mHelp.state = 'run'; mHelp.root.rotation.y = Math.PI / 2;
+  tween(2.2, (k) => { mHelp.root.position.x = 56.5 + k * 9; }).then(() => removeNpc(mHelp), () => {});
   L.setDoor('e', { locked: false });
   spawnPickup('ammo', V(50, 0, 62)); spawnPickup('health', V(42, 0, 62));
   objective('Get to Engineering', V(46, 0, 70), 'ENGINEERING');
@@ -747,6 +997,18 @@ async function ch3() {
   giveLoadout(1);
   G.player.reset(V(46, 0, 71), Math.PI);
   G.player.setFlashlight(true);
+  await camScene('CMDR. BAKER · PERSONAL CAM', 'DAY 168 · 04:17', 'LOG 10 — "the trash can"', async () => {
+    const c = npc('case', V(40, 0, 70.5), Math.PI / 2, 'film', { collide: false });
+    const torch = new THREE.SpotLight(0xfff2d8, 30, 9, 0.6, 0.5, 1.4); G.world.add(torch); G.world.add(torch.target);
+    const stop = selfie(c, { dist: 0.5, side: -0.08, up: 0.02 });
+    const tl = track(() => { torch.position.copy(G.camera.position); c.head.getWorldPosition(torch.target.position); torch.intensity = Math.random() < 0.04 ? 4 : 30; });
+    await fadeTo(0, 0.4);
+    await say('CASE', '(whispering) Day one sixty-eight. Four seventeen A.M. Power\'s out. Life support\'s on reserve.', 4.2);
+    await say('CASE', 'Darren\'s dead. I put him in a trash can. I put my best friend in a fucking trash can.', 4.4);
+    A.play('jingle', 0.4, 0.7, 0, 6); HUD.caption('jingling, in the dark behind him', 1);
+    await say('CASE', '...If somebody finds this. It\'s not a loose bolt. It was never a loose bolt.', 4);
+    stop(); tl(); torch.removeFromParent(); torch.target.removeFromParent(); removeNpc(c);
+  });
   await cut(async () => {
     camSet(V(46, 1.7, 71), V(46, 1.5, 80));
     await fadeTo(0, 1.5);
@@ -800,8 +1062,8 @@ async function ch3() {
   await say('O9 COMPUTER', 'Main power restored.');
   await wait(0.6);
   ref.alarm = 1; A.loop('alarm', true);
-  await say('JOE', 'Odyssey, Houston. We\'re reading a major course change. You\'re descending toward Europa.');
-  await say('JOE', 'Case... who is flying the ship?');
+  await say('JOE', '(radio, "from Odyssey 10") Odyssey Nine, Ten. We\'re reading a major course change. You\'re descending toward Europa.');
+  await say('JOE', '(radio) Case... who is flying the ship?');
   await say('CASE', '(under his breath) ...Same words as the tape.', 2.4);
   A.play('glitch', 0.5);
   await say('FORREST', 'Don\'t worry, Commander. I\'ve got the wheel. They showed me where to go.', 4, { radio: true });
@@ -864,12 +1126,12 @@ async function joeRoom(ref) {
     { t: '   NOT CASE. case carries them home. CASE HAS TO LIVE.', size: 30, col: '#7a0d0d' },
     { t: 'THEY LEAVE MY FAMILY ALONE IF I FEED THEM.  THEY PROMISED.', size: 28 },
   ];
-  plane(7.4, 2.9, scrawlTex(W), V(14, 1.75, 76.2));
+  plane(7.4, 2.9, scrawlTex(W), V(14, 1.75, 76.42));   // off the wall panels so nothing hides it
   // west wall: keys, keys, keys
   const pages = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => keyPageTex(i));
   for (let row = 0; row < 6; row++) for (let col = 0; col < 13; col++) {
     if (Math.random() < 0.12) continue;
-    plane(0.62, 0.78, pages[(row * 13 + col) % 8], V(8.2, 0.55 + row * 0.46 + rand(-0.05, 0.05), 77 + col * 0.8 + rand(-0.1, 0.1)), Math.PI / 2, 0, rand(-0.25, 0.25));
+    plane(0.62, 0.78, pages[(row * 13 + col) % 8], V(8.42 + row * 0.002 + col * 0.0007, 0.55 + row * 0.46 + rand(-0.05, 0.05), 77.4 + col * 0.76 + rand(-0.1, 0.1)), Math.PI / 2, 0, rand(-0.25, 0.25));
   }
   for (let i = 0; i < 26; i++) plane(0.62, 0.78, pages[i % 8], V(rand(9, 19), 0.012 + i * 0.0004, rand(77, 87)), rand(0, PI2), -Math.PI / 2);   // and all over the floor
   for (let i = 0; i < 10; i++) plane(0.62, 0.78, pages[(i + 3) % 8], V(rand(9, 19), 3.5, rand(77, 87)), rand(0, PI2), Math.PI / 2);     // and the ceiling
@@ -904,12 +1166,19 @@ async function joeRoom(ref) {
   objective(''); HUD.setLoc('DECK 2 · ??? · NOT ON ANY SCHEMATIC'); A.play('jingle', 0.3, -0.5, 0, 4);
   await say('CASE', '(whispering) ...What the fuck is this.', 2.4);
   let found = 0, busy = false; const N = 5; const its = [];
-  const upd = () => objective(`Search the room (${found}/${N})`);
+  // a real objective: what's left to look at, and a marker on the nearest one
+  const upd = () => {
+    const left = its.filter((o) => !o.done);
+    if (!left.length) { HUD.setObjective(`Search Joe's room (${found}/${N})`); return; }
+    const P = G.player.pos, near = left.reduce((b, o) => (Math.hypot(o.pos.x - P.x, o.pos.z - P.z) < Math.hypot(b.pos.x - P.x, b.pos.z - P.z) ? o : b));
+    HUD.setObjective(`Search Joe's room (${found}/${N}) · still to check: ${left.map((o) => o.short).join(', ')}`, V(near.pos.x, 0, near.pos.z), near.short.toUpperCase());
+  };
+  const SHORT = { 'Read the wall': 'the writing', 'Look at the drawings': 'the drawings', 'Play the tape': 'the tape deck', 'Look at the suit': 'the black suit', 'Look at the circle': 'the circle' };
   const item = (pos, label, fn) => {
-    const it = { pos, label, r: 2.3, enabled: true, use: async () => {
+    const it = { pos, label, short: SHORT[label] || label, r: 2.3, enabled: true, use: async () => {
       if (busy) return; busy = true; its.forEach((o) => { o.enabled = false; });
       const k = G.interactables.indexOf(it); if (k >= 0) G.interactables.splice(k, 1);
-      try { await fn(); } finally { found++; busy = false; its.forEach((o) => { o.enabled = true; }); upd(); }
+      it.done = true; try { await fn(); } finally { found++; busy = false; its.forEach((o) => { o.enabled = true; }); A.play('beep', 0.5); upd(); }
     } };
     its.push(it); G.interactables.push(it);
   };
@@ -927,10 +1196,10 @@ async function joeRoom(ref) {
   });
   item(V(16.2, 1, 86.6), 'Play the tape', async () => {
     A.play('click', 0.9); HUD.caption('tape deck clicks, reels turn');
-    await say('JOE', '(tape) Odyssey, Houston. Morning, Case! Comms delay is forty-one minutes, so... just laugh at my jokes in advance.', 5, { radio: true });
+    await say('JOE', '(tape) Odyssey Nine, this is Ten. Morning, Case! Relay lag is forty seconds, so... just laugh at my jokes in advance.', 5, { radio: true });
     await say('CASE', '...That\'s this morning. Word for word.', 2.6);
     A.play('click', 0.6);
-    await say('JOE', '(tape, labelled "04:40") Odyssey, Houston. We\'re reading a major course change. You\'re descending toward Europa.', 5, { radio: true });
+    await say('JOE', '(tape, labelled "04:40") Odyssey Nine, Ten. We\'re reading a major course change. You\'re descending toward Europa.', 5, { radio: true });
     await say('JOE', '(tape) Case... who is flying the ship?', 2.6, { radio: true });
     A.play('click', 0.9);
     await say('CASE', 'He recorded it. Before it happened. He was never in Houston. He\'s HERE. He\'s been here the whole fucking time.', 5);
@@ -942,11 +1211,15 @@ async function joeRoom(ref) {
   });
   item(V(14, 0.4, 82.3), 'Look at the circle', async () => {
     await say('CASE', 'Our pictures. Darren, Forrest, Mateo... crossed out. Mine\'s circled.', 3.6);
-    await say('JOE', '(journal) Day 1. Stowed away behind engineering. Nobody reads the schematics. The tape does my job for me in Houston.', 5.4, { radio: false });
+    await say('JOE', '(journal) Day 1. I\'m supposed to be on Odyssey Ten. Instead I\'m behind Nine\'s engineering bay. Nobody reads the schematics.', 5.4, { radio: false });
+    await say('JOE', '(journal) Nick thinks I\'m sealed in Ten\'s comms module with space flu. I talk to him through the radio. From here.', 5.4, { radio: false });
     await say('JOE', '(journal) Day 88. Keys on my pillow. They took my family\'s house keys. They said they know the way home.', 5.2, { radio: false });
     await say('JOE', '(journal) They want the crew. One at a time. If I feed them, they leave my family alone. ...I\'m sorry, Speed.', 5.4, { radio: false });
   });
+  upd(); A.play('beep', 0.5);
+  const reMark = {}; reMark.stop = track((dt) => { reMark.t = (reMark.t || 0) - dt; if (reMark.t <= 0 && !busy) { reMark.t = 1.5; upd(); } });
   await waitFor(() => found >= N);
+  reMark.stop();
   objective('');
   // and then the bulb dies
   await wait(0.6);
@@ -981,6 +1254,18 @@ async function ch4() {
   A.loop('hum', true);
   giveLoadout(2);
   G.player.reset(V(46, 0, 72), 0);
+  await camScene('CMDR. BAKER · PERSONAL CAM', 'DAY 168 · 06:10', 'LOG 11 — "wrong way"', async () => {
+    // pressed up against the commons' west windows; Europa hangs out there, much too close
+    const e0 = ref.europa.position.clone(); ref.europa.position.set(-180, 10, 30);
+    const rig = handheld(V(37.2, 1.6, 52), V(-180, 10, 30), 1.3);
+    await fadeTo(0, 0.5);
+    HUD.caption('the camera pressed to the window');
+    await say('CASE', '(off camera, shaky) That\'s Europa. See that? That\'s Europa. We are not supposed to be anywhere near it.', 4.6);
+    await say('CASE', 'Forrest locked himself in the cockpit. He\'s not answering. The keys are in the vents. I can hear the hull bending.', 4.8);
+    A.play('creak', 0.8); G.shake = 0.3;
+    await say('CASE', '...Joe\'s still on the radio like nothing\'s happening. Like he can\'t hear any of this.', 3.8);
+    rig.stop(); ref.europa.position.copy(e0);
+  });
   await cut(async () => {
     camSet(V(46, 1.7, 72), V(46, 1.6, 60));
     await fadeTo(0, 1.2);
@@ -988,6 +1273,17 @@ async function ch4() {
   }, { letterbox: false });
   play(); haunt({ flicker: true }); joeStalker();
   objective('Get to the cockpit', V(46, 0, 22), 'COCKPIT');
+  // the reactor's back but the ship is coming apart: windows blow, keys pour in, the hull groans
+  { let bt = 5, busy = false, n = 0;
+    const brk = track((dt) => {
+      if (busy || G.mode !== 'play' || G.scripted || G.forceLook) return;
+      if ((bt -= dt) > 0) return;
+      busy = true; bt = n++ === 0 ? rand(22, 30) : rand(32, 48);
+      hullBreach(ref, { dur: n === 1 ? 7 : 5, big: n === 1 ? 1 : 0.7, needSeen: true }).then((ok) => { busy = false; if (!ok) { bt = 0.7; n--; } }, () => { busy = false; });
+    });
+    const groan = track(() => { if (Math.random() < 0.004) { A.play('creak', rand(0.4, 0.8)); G.shake = Math.max(G.shake, 0.15); } });
+    G.ch4Breaks = () => { brk(); groan(); };
+  }
   spawnPickup('ammo', V(40, 0, 62)); spawnPickup('ammo', V(52, 0, 48));
   await waitFor(() => G.player.pos.z < 65);
   HUD.setLoc('DECK 1 · COMMONS');
@@ -1009,6 +1305,7 @@ async function ch4() {
     wave([['key', ventP(ref, 'corridor', 1), 'vent'], ['key', ventP(ref, 'corridor', 0), 'vent'], ['key', ventP(ref, 'corridor', 2), 'vent']], 1.4);
   } });
   await holdP;
+  if (G.ch4Breaks) { G.ch4Breaks(); G.ch4Breaks = null; }
   G.enemies.forEach((e) => { if (e.cfg && !e.dead) e.die(new THREE.Vector3(0, 1, 0)); });
   L.setDoor('c', { locked: false, force: true });
   // orbiting keys around Forrest
@@ -1046,16 +1343,46 @@ async function ch4() {
     await say('CASE', 'Forrest, what the fuck— PULL UP! PULL THE FUCK UP!', 2.4);
     camTo(V(46, 1.8, 13), V(46, 0, -200), 2.5);
     const e0 = ref.europa.scale.x;
-    tween(7, (k) => { ref.europa.scale.setScalar(e0 + k * 5); ref.europa.position.z = -260 + k * 140; }, ease.in);
-    G.updaters.push(() => { G.shake = Math.min(1.2, G.shake + 0.03); });
-    await say('JOE', 'Odyssey, Houston. Odyssey, we are losing your sig—', 2.6);
-    A.play('glitch', 1);
+    // the surface comes up to meet you: the planet swells, the hull heats, everything loose flies forward
+    tween(7.5, (k) => { ref.europa.scale.setScalar(e0 + k * k * 6); ref.europa.position.z = -260 + k * 170; ref.europa.position.y = -20 + k * 18; }, ease.in);
+    const heat = new THREE.PointLight(0xff6a1a, 0, 30, 1.4); heat.position.set(46, 2.2, 4.5); G.world.add(heat);
+    let dive = 0;
+    const shk = track((dt) => {
+      dive += dt; const k = Math.min(1, dive / 7.5);
+      G.shake = Math.min(1.6, 0.3 + k * 1.4); heat.intensity = k * k * 60 * (0.8 + Math.random() * 0.4);
+      if (Math.random() < k * 0.8) G.fx.fire(V(46 + rand(-3, 3), rand(1.2, 3), 4.2), 1, 0.5 + k);                     // re-entry flame licking the windshield
+      if (Math.random() < k * 0.5) G.fx.burst(V(46 + rand(-2, 2), rand(1, 3), 5), new THREE.Color(0xffd0a0), 6, 14, 0.03, 0.4, 0);
+      if (Math.random() < dt * (1 + k * 4)) A.play('creak', 0.5 + k * 0.5);
+    });
+    if (ref.float) ref.float.fling(V(46, 1.5, 0), 8);
+    await say('JOE', '(radio) Odyssey Nine, Ten. Odyssey, we are losing your sig—', 2.6);
+    A.play('glitch', 1); A.play('shatter', 0.8, 0.4); HUD.caption('the windshield cracks');
     await say('O9 COMPUTER', 'Pull up. Pull up. Terrain. Terrain.', 2.6);
-    await wait(1.5);
-    A.play('boom', 1.4, 0, 0, 2); A.scream(1, 1);
-    await fadeTo(1, 0.15, '#fff');
+    await wait(1.3);
+    // IMPACT
+    shk();
+    A.play('boom', 2.2, 0, 0, 3); A.play('boom', 1.6, -0.6, 0.08, 2); A.play('shatter', 1.6); A.play('crit', 1.2); A.scream(1, 1);
+    HUD.caption('IMPACT');
+    const c0 = G.camera.position.clone();
+    await fadeTo(0.9, 0.05, '#fff');
+    G.shake = 2.4; G.glitchT = 1.6; G.fx.burst(V(46, 2, 7), new THREE.Color(0xffb050), 120, 16, 0.06, 1, 8);
+    fadeTo(0, 0.25, '#fff');
+    await tween(0.3, (k) => { G.camera.position.set(c0.x + k * 0.6, c0.y - k * 0.9, c0.z - k * 2.6); G.camera.lookAt(46 + k * 2, 1.5 - k * 3.5, 0); G.camera.rotation.z += k * 0.9; }, ease.out);   // thrown into the console
+    A.play('hit', 1.4);
+    await fadeTo(1, 0.08, '#000');
     A.stopAllLoops();
-    await wait(0.4);
+    // nothing. then the ringing
+    A.play('ring', 1);
+    await wait(2.2);
+    // a glimpse: on the floor, cockpit on its side, fire and smoke
+    camSet(V(45, 0.35, 10.5), V(44, 1.4, 6)); G.camera.rotation.z = 0.55;
+    heat.intensity = 18; heat.position.set(44.5, 1.2, 7);
+    const burn = track(() => { if (Math.random() < 0.5) G.fx.fire(V(44 + rand(-1.5, 1.5), 0.8, 6.5 + rand(-1, 1)), 1, 0.7); if (Math.random() < 0.3) G.fx.smoke(V(45, 1.2, 7), 1, 1.2, undefined, 1.5, 2.5, 0.6, 0.5); });
+    HUD.caption('fire. smoke. the cockpit is on its side');
+    await fadeTo(0.15, 0.6);
+    await wait(1.6);
+    await fadeTo(1, 0.4); await fadeTo(0.25, 0.3); await wait(0.6);
+    burn(); heat.removeFromParent();
     await fadeTo(1, 0.8, '#000');
     await wait(0.6);
     await lastWords({ name: 'FORREST TUCKER WALDRON', role: 'PILOT · ODYSSEY 9', quote: 'Hey, Commander. You might wanna hold on to something.', meta: 'AUG 30 2011 · EUROPA APPROACH · IMPACT' });
@@ -1112,6 +1439,8 @@ async function ch5() {
     pk.baseY = 0.7;
   });
   spawnPickup('ammo', V(40, 0, 150)); spawnPickup('health', V(66, 0, 160)); spawnPickup('ammo', V(30, 0, 128));
+  // Mateo doesn't just kneel there: he covers you from the wreck
+  const mAlly = ally(matteo, { range: 34, dmg: 6, rest: 'kneel' });
   // keep the waypoint on the nearest remaining cell
   G.updaters.push(() => {
     if (cells >= 3 || G.mode !== 'play') return;
@@ -1122,6 +1451,7 @@ async function ch5() {
   await waitFor(() => cells >= 3);
   await wait(1.5);
   await cleared();
+  mAlly();
   // Mateo runs, chased by keys (the meme)
   const chasers = [];
   for (let i = 0; i < 9; i++) { const k = M.makeKey('key'); k.group.scale.setScalar(0.42); k.group.position.set(matteo.root.position.x + rand(-12, 12), -2, matteo.root.position.z + rand(-12, 12)); G.world.add(k.group); chasers.push({ k, off: V(rand(-2.5, 2.5), rand(1.2, 2.6), rand(1, 4)), sp: rand(0.8, 1.2) }); }
@@ -1219,6 +1549,17 @@ async function ch6() {
   G.player.reset(V(50, 0, 50), 0);
   G.vhsBoost = 0.12;
   const boss = new MasterKey(V(50, 0, 31)); G.enemies.push(boss); G.boss = boss;
+  await camScene('CMDR. BAKER · HELMET CAM', 'AUG 29 2011 · 07:28', 'LOG 12 — "tell them he was right"', async () => {
+    const c = npc('case', V(50, 0, 53), Math.PI, 'film', { collide: false, helmet: true });
+    const stop = selfie(c, { dist: 0.7, side: 0.12, up: 0.1 });
+    await fadeTo(0, 0.5);
+    HUD.caption('wind howling across the ice');
+    await say('CASE', '(breathing hard) Europa. Seven twenty-eight. Forrest is dead. Mateo is... under the ice. I watched them take him.', 5);
+    await say('CASE', 'If anybody ever finds this camera: Mateo was right. About everything. Tell them he was right.', 4.6);
+    A.play('keys', 0.6, 0, 0, 0.6); HUD.caption('"keys..." from somewhere under the ice');
+    await say('CASE', '...And Joe. Joe Bartolozzi was never on Odyssey Ten. Somebody needs to know that.', 4.2);
+    stop(); removeNpc(c);
+  });
   await cut(async () => {
     camSet(V(50, 2.5, 56), V(50, 8, 10));
     await fadeTo(0, 1.5);
@@ -1237,13 +1578,13 @@ async function ch6() {
     tween(3, (k) => { ref.fisGlow.intensity = k * 80; ref.fissure.material.emissive.setRGB(0.6 * k, 0.3 * k, 0); });
     await say('NICK', 'Case... the signal... it isn\'t a signal. It\'s a lock. And something is turning it. From HERE. Someone in this room—', 4.6);
     A.play('radio', 0.9); A.play('glitch', 0.6);
-    await say('JOE', 'Case. It\'s Joe. I locked Flight out of the loop. It\'s just you and me now, buddy.', 4.2);
+    await say('JOE', 'Case. It\'s Joe. I locked Nick out of the loop. It\'s just you and me now, buddy.', 4.2);
     await say('CASE', 'Joe...?', 1.6);
     await say('JOE', 'They found me in 2009. Same as Mateo. Keys in my mailbox. In my car. In my daughter\'s lunchbox.', 4.8);
     await say('JOE', 'They said if I brought them a door, they\'d leave my family alone. Mateo was the key. You guys were the delivery.', 5);
     await say('CASE', 'YOU sent us here? You uploaded the fucking course?!', 2.8);
-    await say('JOE', 'I opened the lock. And Case? I was never in Houston.', 3.4);
-    await say('JOE', 'Forty-one minute delay, and I answered every call in two seconds. Nobody ever fucking noticed.', 4.6);
+    await say('JOE', 'I opened the lock. And Case? I was never on Odyssey Ten.', 3.4);
+    await say('JOE', 'Forty-second relay lag, and I answered every call in two. Nick slid pudding under a door to an empty room for five months. Nobody ever fucking noticed.', 5.6);
     await say('JOE', 'I\'ve been in your cargo bay since launch, buddy. Darren saw my face. So I used the shotgun.', 4.6);
     await say('CASE', 'You... you killed Darren. You piece of SHIT. You fucking killed Darren!', 3.4);
     await say('JOE', 'The keys would\'ve done worse. I\'m sorry, Case. I really am. ...They want you too.', 4.2);
@@ -1321,9 +1662,55 @@ function raySph(o, d, c, r, maxT) {
   const d2 = ox * ox + oy * oy + oz * oz - tca * tca; if (d2 > r * r) return -1;
   const t = tca - Math.sqrt(r * r - d2); return t > 0 && t < maxT ? t : -1;
 }
+// Case can't keep his feet: he backs into the bunk, goes down, and his eyes close over the lens
+async function fallAsleep(ref) {
+  shipLights(ref, 'normal'); A.loop('hum', true);
+  const lamp = new THREE.PointLight(0xffd9a8, 4, 7, 1.6); lamp.position.set(18, 1.4, 31.6); G.world.add(lamp);
+  await cut(async () => {
+    G.canSkip = false;
+    const p0 = V(18, 1.68, 35.2), look = V(18, 1.45, 30.5);
+    camSet(p0, look); HUD.lids(0.35);
+    await fadeTo(0, 1.2);
+    HUD.caption('heavy breathing'); A.play('heartbeat', 0.5);
+    // drowsy sway, a couple of slow blinks
+    await tween(1.6, (k) => { HUD.lids(0.35 + Math.sin(k * Math.PI * 2) * 0.3); G.camera.position.set(p0.x + Math.sin(k * 5) * 0.06, p0.y - k * 0.05, p0.z); G.camera.lookAt(look.x + Math.sin(k * 3) * 0.3, look.y - k * 0.2, look.z); G.camera.rotation.z = Math.sin(k * 4) * 0.08; }, ease.linear);
+    HUD.caption('his legs walk him backwards');
+    // the legs go: stumbling steps backwards, the view lurching with each one
+    const p1 = V(18.2, 1.6, 37.4);
+    await tween(1.8, (k) => {
+      const step = Math.abs(Math.sin(k * Math.PI * 4));
+      G.camera.position.set(p0.x + (p1.x - p0.x) * k + Math.sin(k * 13) * 0.05, p0.y - 0.05 - step * 0.07 - k * 0.1, p0.z + (p1.z - p0.z) * k);
+      G.camera.lookAt(look.x + Math.sin(k * 9) * 0.4, look.y - 0.2 + k * 0.5, look.z);
+      G.camera.rotation.z = Math.sin(k * 7) * 0.16 + k * 0.2; HUD.lids(0.2 + step * 0.25);
+      if (step > 0.97) A.play('step', 0.45, 0, 0, 'metal');
+    }, ease.linear);
+    // and he goes down: the camera tips back to the ceiling and hits the floor
+    HUD.caption('he falls');
+    const c0 = G.camera.position.clone();
+    await tween(0.7, (k) => {
+      G.camera.position.set(c0.x, c0.y - (c0.y - 0.32) * k * k, c0.z + k * 0.6);
+      G.camera.lookAt(c0.x + 0.3 + k * 0.4, c0.y - 0.2 + k * 2.6, c0.z - 2.5 + k * 0.9); G.camera.rotation.z += k * 0.35;   // tipping back: the ceiling swings into view
+    }, ease.in);
+    A.play('hit', 1); A.play('boom', 0.35, 0, 0, 0.3); G.shake = 0.7; G.glitchT = 0.5; HUD.caption('he hits the floor');
+    await wait(1.2);
+    // the eyes close over the lens: flutter, try to stay open, lose
+    HUD.caption('his eyes close');
+    await tween(0.6, (k) => HUD.lids(0.2 + k * 0.6), ease.inOut);
+    await tween(0.5, (k) => HUD.lids(0.8 - k * 0.45), ease.out);
+    await tween(1.4, (k) => HUD.lids(0.35 + k * 0.65), ease.inOut);
+    A.play('heartbeat', 0.4); await wait(1.4);
+  }, { letterbox: false, skippable: false });
+  lamp.removeFromParent();
+}
 async function nightmare() {
   const ref = shipWorld(); speakers = {};
-  shipLights(ref, 'dark'); A.loop('alarm', false); A.loop('dread', true); A.musicIntensity(0); A.bgm('dream');
+  await fallAsleep(ref);
+  HUD.fade(1); HUD.lids(0); clearNPCs();
+  shipLights(ref, 'dark'); A.loop('hum', false); A.loop('alarm', false); A.loop('dread', true); A.musicIntensity(0); A.bgm('dream');
+  // the dream is purple
+  const fog0 = G.scene.fog; G.scene.fog = new THREE.FogExp2(0x3a1660, 0.045); HUD.dreamTint(true);
+  const pur = new THREE.HemisphereLight(0x9a5cff, 0x1a0630, 0.9); G.world.add(pur);
+  gloveTint(0x1c1d22);
   G.clockDate = 'AUG 29 2011'; G.clockBase = 3 * 3600 + 48 * 60;
   HUD.setLoc('DECK 2 · COMMONS · ? ? ?');
   G.glitchBase = 0.12; G.vhsBoost = 0.45;
@@ -1343,12 +1730,17 @@ async function nightmare() {
     k.group.position.set(tp.x + Math.cos(a) * 0.55, tp.y + 0.45 + Math.sin(a * 2) * 0.15, tp.z + Math.sin(a) * 0.55);
     k.group.lookAt(tp.x, tp.y + 0.3, tp.z); k.update(dt, 0.9); k.glow = 0.9;
   }));
-  await fadeTo(0, 1.6);
+  // the eyes open again... but not his
+  HUD.lids(1); HUD.fade(0);
+  await tween(1.6, (k) => HUD.lids(1 - k), ease.inOut);
+  await cut(async () => { await card('CASE\'S DREAM', 'YOU ARE JOE.', 'Joe\'s black gloves. Joe\'s shotgun. Case can only watch.', 3.6); }, { letterbox: false, skippable: false });
+  HUD.setLoc('DREAM · YOU ARE JOE BARTOLOZZI');
   play(); P.controls = true;
+  HUD.caption('you look down: black gloves. this body isn\'t Case\'s. it\'s Joe\'s.');
   A.play('jingle', 1.2, 0, 0, 30); HUD.caption('a horde of keys, carrying something');
   await tween(4, (k) => { m.root.position.z = 38 + k * 17; }, ease.inOut);
   m.lookTarget = G.camera.position;
-  HUD.caption('this is Case\'s dream. but these are not Case\'s hands. they\'re Joe\'s.');
+  HUD.caption('he\'s looking at YOU. he thinks you\'re Joe. you ARE Joe.');
   await say('MATEO', 'Joe? JOE! Oh thank God. Get me down. Get me the fuck DOWN, man!', 3.6);
   await say('MATEO', '...Joe? Why you got a shotgun, Joe? ...Joe. Talk to me.', 3.4);
   m.lookTarget = G.camera.position;
@@ -1406,13 +1798,14 @@ async function nightmare() {
   HUD.caption('he runs');
   tween(1.6, (k) => { me.root.position.set(39.5 + k * 6.5, 0, 46 - k * 4); }).then(() => { me.root.visible = false; });
   await wait(1.2);
-  await say('JOE', 'Go back to sleep, Commander.', 2.8, { radio: true });
+  await say('JOE', '(your mouth, Joe\'s voice) Go back to sleep, Commander.', 2.8, { radio: false });
   A.play('jingle', 1.4, 0, 0, 30); A.play('keys', 1.3, 0, 0.2, 0.7); G.glitchT = 1;
   await fadeTo(1, 0.1, '#fff');
   // cleanup: it was a dream
   G.enemies.splice(G.enemies.indexOf(tgt), 1); pin(); flick();
   P.owned = ow; P.hasWeapon = hw; P.cur = wc; P.refreshVM(); sgw.mag = am[0]; sgw.reserve = am[1];
   A.loop('dread', false); A.bgm(null); G.glitchBase = 0; G.vhsBoost = 0; objective('');
+  G.scene.fog = fog0; HUD.dreamTint(false); pur.removeFromParent(); gloveTint(null);
   await fadeTo(1, 0.4, '#000');
   clearWorld(); speakers = {};
 }
@@ -1439,6 +1832,20 @@ async function ch7() {
   const pollos = npc('pollos', V(52, 0, 51), Math.atan2(-6, -7), 'eat'); const cup = PROP.pudding(); pollos.hold('L', cup);
   const nick = npc('nick', V(48.5, 0, 7.2), PI, 'sit', { collide: false });
   G.player.reset(V(17.5, 0, 34.5), -PI / 2 - 0.5);
+  // two days earlier, on Kai's stream: Odyssey 10 just living
+  await camScene('KAI · LIVE · ODYSSEY 10', 'AUG 31 2011 · 19:02', 'STREAM VOD — "WE CAUGHT A POD"', async () => {
+    kai.state = 'film'; const stop = selfie(kai, { dist: 0.75, side: 0.18 });
+    pollos.lookTarget = G.camera.position;
+    await fadeTo(0, 0.4);
+    await say('KAI', 'CHAT! Day one sixty-six on Odyssey Ten. We caught a WHOLE escape pod. Commander Baker\'s in there knocked out cold!', 4.8);
+    await say('KAI', 'Nick says don\'t open it. Chat says open it. Chat, I\'m not opening it. ...I\'m thinking about opening it.', 4.4);
+    await say('POLLOS', '(from the commons) DON\'T open it!', 2);
+    await say('KAI', 'And shout out Joe, still locked in the comms module with space flu. Five months, chat. Type "get well Joe."', 4.6);
+    A.play('jingle', 0.3, -0.6, 0, 5); HUD.caption('faint jingling from the cargo bay', -1);
+    await say('KAI', '...Y\'all hear that? Chat\'s spamming keys. Why is chat spamming keys?', 3.4);
+    stop(); pollos.lookTarget = null;
+  });
+  kai.lookTarget = null;
   await cut(async () => {
     camSet(V(16.4, 0.95, 34.6), V(20.6, 1.55, 32.4));
     kai.lookTarget = G.camera.position;
@@ -1448,8 +1855,16 @@ async function ch7() {
     await say('KAI', 'Chat. CHAT. He\'s awake! Case Baker is AWAKE! Two point one million watching, let\'s GOOO!', 4.4);
     await say('CASE', '...Where am I?', 2);
     await say('KAI', 'Odyssey Ten, bro! We caught your pod like a pop fly. Two days ago. You been knocked out the whole time.', 4.6);
-    await say('CASE', 'Ten. There is no Odyssey Ten.', 2.6);
-    await say('KAI', 'There is now. Backup ship. Launched in May. Nick picked the crew himself. Me, Lacy, Pollos. Chat voted.', 4.6);
+    await say('CASE', 'Ten. You\'re on Ten. ...Where\'s Joe?', 2.6);
+    await say('KAI', 'Joe? Joe\'s been sealed in the comms module since launch, bro. Space flu. We slide pudding under the door. Nick, me, Lacy, Pollos... and Joe. Chat voted.', 5.4);
+    await say('CASE', 'Kai. Open the comms module.', 2.4);
+    await say('KAI', '...Aight. Aight, chat, we doing it.', 2.2);
+    A.play('door', 0.8, 0.5); HUD.caption('a hatch hisses open down the corridor');
+    await wait(1.4);
+    await say('LACY', '(down the corridor) ...Kai. It\'s empty. It\'s been empty. There\'s a tape deck on a loop and like four hundred pudding cups.', 4.8);
+    A.play('radio', 0.5); HUD.caption('tape hiss: "...must be a glitch on our end, Flight..."');
+    await say('KAI', '...Chat. Joe was never on this ship.', 2.8);
+    await say('CASE', 'No. He was on mine.', 2.4);
     await say('CASE', 'Kai. Did anybody scan my pod before you brought it inside?', 3.4);
     await say('KAI', '...Scan it for what?', 2.2);
     A.play('jingle', 0.3, 0.7, 0, 6); HUD.caption('faint jingling', 1, 'jingle');
@@ -1566,10 +1981,13 @@ async function ch7() {
   await say('POLLOS', 'CASE! Here! Take it, take it! I don\'t know why a science ship has an armory and I am NOT complaining!', 4);
   giveLoadout(2); A.play('pump', 0.8);
   objective('Survive');
+  cup.visible = false; const pAlly = ally(pollos, { range: 22, dmg: 4, rest: 'panic', gun: 'shotgun' });   // Pollos grabs the emergency shotgun
+  say('POLLOS', 'OKAY. OKAY! I GOT ONE OF THESE! HOW DO YOU— OKAY IT WORKS!', 3);
   await wave([0, 1, 2, 3, 4].map((i) => ['key', ventP(ref, 'commons', i), 'vent']), 0.6);
   await wait(3);
   await wave([['key', ventP(ref, 'commons', 1), 'vent'], ['key', ventP(ref, 'commons', 2), 'vent'], ['key', ventP(ref, 'commons', 3), 'vent']], 0.6);
   await cleared();
+  pAlly(); cup.visible = true;
   objective('');
   // ---- capture: Pollos. The ring.
   pollos.state = 'talk';
@@ -1683,8 +2101,11 @@ async function ch7() {
   objective('Prime the pod');
   spawn('deadbolt', V(80, 0, 80)); A.play('roar', 0.8);
   const cargoWave = wave([['key', ventP(ref, 'cargo', 0), 'vent'], ['key', ventP(ref, 'cargo', 1), 'vent'], ['key', ventP(ref, 'cargo', 2), 'vent']], 1.2);
+  const nAlly = ally(nick, { range: 24, dmg: 6, rest: 'panic' });   // Nick covers you while the pod primes
+  say('NICK', 'Prime it! I got your back, Case! GO!', 2.4);
   await use(V(75.4, 0, 86.4), 'Prime the pod', { r: 2.8, hold: 5 });
   await cargoWave; await cleared();
+  nAlly();
   objective('Board the pod', V(75.4, 0, 86.4), 'POD');
   await use(V(75.4, 0, 86.4), 'Board the pod', { r: 2.8 });
   objective('');
@@ -2090,8 +2511,8 @@ async function joeConfession() {
   await fadeTo(1, 1);
   await card('', 'MARCH 2014', 'THREE YEARS LATER · audio recovered from the Bartolozzi residence', 3.6);
   A.play('radio', 0.6); HUD.caption('tape hiss');
-  await say('JOE', '(on tape) My name is Joseph Bartolozzi. I was CAPCOM for Odyssey Nine. Somebody needs to know what I did.', 5.2, { radio: true });
-  await say('JOE', '(on tape) I was never in Houston. I was in the cargo bay the whole goddamn time. Nobody ever fucking asked.', 5, { radio: true });
+  await say('JOE', '(on tape) My name is Joseph Bartolozzi. I was supposed to be CAPCOM aboard Odyssey Ten. Somebody needs to know what I did.', 5.2, { radio: true });
+  await say('JOE', '(on tape) I was never on Ten. I was in Nine\'s cargo bay the whole goddamn time. Nobody ever fucking asked.', 5, { radio: true });
   // what Joe saw
   clearWorld(); speakers = {};
   const ref = shipWorld(); shipLights(ref, 'dark'); A.loop('alarm', false);
@@ -2294,7 +2715,7 @@ const LOGS = [
     f.lookTarget = G.camera.position; f.state = 'wave';
     await say('FORREST', 'Is that... is that every pudding cup on the ship?', 2.8);
     await say('CASE', 'Nine of my pudding cups. I want that on the record. Nine.', 3.4);
-    await say('JOE', '(radio) Odyssey, Houston. Happy birthday, Forrest! ...You\'ll hear this in forty-one minutes, so I\'m singing to the past. Weird job.', 5.2, { radio: true });
+    await say('JOE', '(radio, from Odyssey 10) Odyssey Nine, Ten. Happy birthday, Forrest! ...Relay lag\'s forty seconds, so I\'m singing to the past. Weird job.', 5.2, { radio: true });
     await say('DARREN', 'Bro, when we get back I\'m streaming EVERYTHING. Millions watching. "Speed in Space." It\'s gonna be crazy.', 5);
     await say('CASE', 'Nobody\'s gonna watch you kick a ball for six hours, Darren.', 3);
     f.state = 'idle';
@@ -2444,14 +2865,24 @@ const LOGS = [
   } },
 ];
 
+// a camcorder clip in the middle of a chapter: same OSD, same song, but the chapter's world and people stay put
+async function camScene(cam, day, title, fn) {
+  await cut(async () => {
+    HUD.fade(1); HUD.letterbox(false); G.glitchBase = 0;
+    logOSD(true, cam, day, title); A.bgm('cam');
+    let tc = 0; const tcs = track((dt) => { tc += dt; const f = (n) => String(Math.floor(n)).padStart(2, '0'); $id('logtc').textContent = `${f(tc / 60)}:${f(tc % 60)}:${f((tc * 30) % 30)}`; });
+    try { await fn(); await logEnd(); } finally { tcs(); }
+  }, { letterbox: false });
+  logOSD(false); A.bgm(null); G.glitchBase = 0;
+}
 async function runLog(ref, L) {
   await cut(async () => {
     clearNPCs(); G.glitchBase = 0;
     HUD.fade(1); HUD.letterbox(false);
     logOSD(true, L.cam, L.day, L.title);
     G.clockDate = ''; let tc = 0; const tcs = track((dt) => { tc += dt; const f = (n) => String(Math.floor(n)).padStart(2, '0'); $id('logtc').textContent = `${f(tc / 60)}:${f(tc % 60)}:${f((tc * 30) % 30)}`; });
-    A.bgm('cam');
-    try { await L.run(ref); await logEnd(); } finally { tcs(); A.bgm(null); }
+    A.bgm('cam');             // one song for the whole run of tapes: it keeps going from log to log
+    try { await L.run(ref); await logEnd(); } finally { tcs(); }
   }, { letterbox: false });
   G.glitchBase = 0; clearNPCs();
 }
@@ -2466,7 +2897,7 @@ async function logsChapter() {
     await card('BAKER ARCHIVE', 'CAMERA LOGS', 'Personal recordings made aboard Odyssey 9. Released to the public by Cmdr. Case Owen Baker after his return to Earth, 2012.', 5);
   }, { letterbox: false });
   for (const L of LOGS) { if (G.run !== G.runAtLogs) break; await runLog(ref, L); }
-  logOSD(false);
+  logOSD(false); A.bgm(null);
   await card('', 'THE NEXT MORNING', 'AUGUST 29, 2011 · DAY 168', 3);
 }
 // play one log from the menu archive
@@ -2475,7 +2906,7 @@ export async function playLog(i) {
   A.loop('hum', true);
   G.player.reset(V(18, 0, 34), 0);
   await runLog(ref, LOGS[i]);
-  logOSD(false);
+  logOSD(false); A.bgm(null);
 }
 export const LOG_LIST = LOGS.map((l) => ({ title: l.title, day: l.day, cam: l.cam }));
 
@@ -2492,5 +2923,5 @@ export const CHAPTERS = [
 ];
 
 // test hooks
-if (typeof window !== 'undefined') window.__story = { knows: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); const left = await caseKnows(); window.__knowsLeft = left; window.__knowsDone = true; }, lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait };
+if (typeof window !== 'undefined') window.__story = { breach: () => hullBreach(G.shipRef, { dur: 6 }), knows: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); const left = await caseKnows(); window.__knowsLeft = left; window.__knowsDone = true; }, lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait };
 if (typeof window !== 'undefined') Object.assign(window.__story, { epi: async () => { clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; HUD.show(false); HUD.letterbox(true); await blackboxScene(); await landingScene(); await afterScene(); window.__epiDone = 1; } });

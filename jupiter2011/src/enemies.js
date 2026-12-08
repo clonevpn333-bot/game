@@ -8,6 +8,7 @@ import { spawnPickup } from './player.js';
 const V3 = THREE.Vector3;
 const tv = new V3(), tv2 = new V3(), tv3 = new V3();
 
+const live0 = () => G.enemies.filter((e) => !e.dead && e.cfg).length;
 function raySphere(o, d, c, r, maxT) {
   const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z;
   const b = ox * d.x + oy * d.y + oz * d.z, cc = ox * ox + oy * oy + oz * oz - r * r;
@@ -210,7 +211,7 @@ export class MasterKey {
     this.root = new THREE.Group(); this.root.add(this.model.group); G.scene.add(this.root);
     this.center = center.clone();
     this.pos = new V3(center.x, -14, center.z); this.vel = new V3();
-    this.maxHp = 4600; this.hp = this.maxHp; this.dead = false; this.active = false;
+    this.maxHp = 3400; this.hp = this.maxHp; this.dead = false; this.active = false;
     this.state = 'hidden'; this.st = 0; this.t = 0; this.theta = Math.PI / 2; this.cool = 3; this.phase = 1;
     this.yaw = Math.PI; this.light = new THREE.PointLight(0xffc040, 0, 26, 1.5); G.scene.add(this.light);
     this.tele = new THREE.Mesh(new THREE.RingGeometry(3.2, 4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a20, transparent: true, opacity: 0, depthWrite: false }));
@@ -245,7 +246,7 @@ export class MasterKey {
           if (this.phase >= 2) opts.push('slam', 'slam');
           if (this.phase >= 3) opts.push('charge', 'charge');
           const live = G.enemies.filter((e) => !e.dead && e.cfg).length;
-          let pickd = pick(opts); if (pickd === 'summon' && live > 5) pickd = 'volley';
+          let pickd = pick(opts); if (pickd === 'summon' && (live > 2 || this.t - (this.lastSummon || -99) < 18)) pickd = 'volley';   // a few helpers, not an army
           this.setState(pickd);
         }
         break;
@@ -271,13 +272,13 @@ export class MasterKey {
         mouth = 1; target = tv2.copy(this.pos); spd = 1;
         if (this.st > 0.2 && !this.roared) { this.roared = true; A.play('roar', 0.8); }
         if (this.st > 1.0 && !this.summoned) {
-          this.summoned = true;
-          const n = this.phase === 1 ? 3 : 4;
+          this.summoned = true; this.lastSummon = this.t;
+          const n = this.phase === 3 ? 3 : 2;
           for (let i = 0; i < n; i++) {
             const e = G.enemyMgr.spawn('key', this.mouthPos().clone().add(new V3(rand(-2, 2), -1, rand(-2, 2))), 'none');
             e.vel.set(rand(-8, 8), rand(-2, 2), rand(4, 9));
           }
-          if (this.phase === 3) G.enemyMgr.spawn('deadbolt', this.mouthPos().clone().add(new V3(0, -2, 3)), 'none');
+          if (this.phase === 3 && live0() === n) G.enemyMgr.spawn('deadbolt', this.mouthPos().clone().add(new V3(0, -2, 3)), 'none');
         }
         if (this.st > 2) { this.roared = false; this.summoned = false; this.cool = rand(2, 3); this.setState('idle'); }
         break;

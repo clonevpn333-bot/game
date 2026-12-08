@@ -187,10 +187,10 @@ addEventListener('blur', () => { input.down.clear(); input.mouseL = input.mouseR
 canvas.addEventListener('mousedown', (e) => {
   A.init();
   if (G.mode === 'play' && !G.paused && !document.pointerLockElement && !isTouch) lock();
-  if (e.button === 0) input.mouseL = true; if (e.button === 2) input.mouseR = true;
+  if (e.button === 0) input.mouseL = true; if (e.button === 2) input.aim = !input.aim;   // right-click / two-finger tap toggles aim, no holding
   if (G.mode === 'cut') G.advance = true;
 });
-addEventListener('mouseup', (e) => { if (e.button === 0) input.mouseL = false; if (e.button === 2) input.mouseR = false; });
+addEventListener('mouseup', (e) => { if (e.button === 0) input.mouseL = false; });
 addEventListener('mousemove', (e) => { if (G.mode === 'play' && !G.paused && (document.pointerLockElement || G.noLock)) { input.dx += e.movementX || 0; input.dy += e.movementY || 0; } });
 addEventListener('wheel', (e) => { if (G.mode === 'play') input.wheel = Math.sign(e.deltaY); }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());

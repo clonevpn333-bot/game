@@ -314,3 +314,26 @@ export function makeShotgun() {
   leftHand(pump, new V3(0, 0, 0), 0.03);
   return { root: g, gun, pump, muzzle, adsY: -0.056, name: 'BREACHER 12G' };
 }
+
+// two gloved hands, gun holstered, fists balled in somebody's collar: what you see while hauling a body
+export function makeDragHands() {
+  const mt = mats(), g = new THREE.Group();
+  const fab = new THREE.MeshStandardMaterial({ color: 0xd9dcd6, roughness: 0.95 });
+  const blood = new THREE.MeshStandardMaterial({ color: 0x5a0404, roughness: 0.3 });
+  for (const sd of [-1, 1]) {
+    const h = new THREE.Group(); h.position.set(sd * 0.09, -0.2, -0.36); h.rotation.set(-0.5, sd * 0.25, sd * 0.35); g.add(h);
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), mt.glove); fist.scale.set(1.15, 0.85, 1.25); h.add(fist);
+    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0125, 0.03, 4, 8), mt.glove); f.position.set(-0.03 + i * 0.02, -0.02, -0.035); f.rotation.x = 1.3; h.add(f); }
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.03, 4, 8), mt.glove); thumb.position.set(-sd * 0.045, 0.01, -0.02); thumb.rotation.set(0.5, 0, sd * 1.1); h.add(thumb);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.07, 14), mt.gloveDark || mt.glove); cuff.position.set(0, 0.0, 0.07); cuff.rotation.x = Math.PI / 2; h.add(cuff);
+    const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.42, 14), fab); sl.position.set(sd * 0.04, -0.04, 0.3); sl.rotation.set(Math.PI / 2 - 0.25, 0, -sd * 0.18); h.add(sl);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), blood); b.position.set(sd * 0.01, 0.03, 0.01); b.scale.set(1.3, 0.4, 1); h.add(b);
+  }
+  // the collar bunched in between the fists
+  const col = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.025, 8, 18, Math.PI), fab); col.position.set(0, -0.23, -0.43); col.rotation.set(-1.1, 0, Math.PI); g.add(col);
+  g.visible = false;
+  return g;
+}
+
+// in the dream your gloves are Joe's: black
+export function gloveTint(hex) { const m = mats(); for (const k of ['glove', 'gloveDark', 'gauntlet', 'sleeve']) if (m[k]) { m[k].userData.c0 = m[k].userData.c0 || m[k].color.getHex(); m[k].color.setHex(hex == null ? m[k].userData.c0 : (k === 'sleeve' ? 0x1a1c22 : hex)); } }

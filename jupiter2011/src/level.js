@@ -241,7 +241,7 @@ export class Level {
   // ---------- geometry ----------
   buildShip() {
     const S = this.S, H = this.H;
-    const floors = [], walls = [], windows = [];
+    const floors = [], walls = [], windows = []; this.windows = windows;
     for (let z = 0; z < this.D; z++) for (let x = 0; x < this.W; x++) {
       const t = this.type(x, z);
       if (t !== '.' && t !== 'd') continue;

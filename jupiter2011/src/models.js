@@ -260,6 +260,20 @@ export function makeAstronaut(o = {}) {
         tg.hipY = 0.2; tg.tX = 0.3 + Math.sin(t * 5.5) * 0.07; tg.tZ = Math.sin(t * 2.3) * 0.06;
         tg.lsX = -1.35 + Math.sin(t * 6) * 0.08; tg.rsX = -1.35 + Math.sin(t * 6) * 0.08; tg.lsZ = -0.3; tg.rsZ = 0.3; tg.lE = -1.25; tg.rE = -1.25;
         tg.hX = -0.4 + Math.sin(t * 7.5) * 0.06;
+      } else if (st === 'crouch') { // sneaking: low, fast little steps, shotgun held across the body
+        a.phase += dt * 8.5; const p = a.phase;
+        tg.hipY = 0.64 + Math.abs(Math.sin(p)) * 0.03; tg.tX = 0.55; tg.hX = -0.42;
+        tg.lhX = -1.05 - Math.sin(p) * 0.45; tg.rhX = -1.05 + Math.sin(p) * 0.45;
+        tg.lK = 1.55 + Math.max(0, Math.cos(p)) * 0.4; tg.rK = 1.55 + Math.max(0, -Math.cos(p)) * 0.4;
+        tg.rsX = -0.75; tg.rE = -0.9; tg.rsZ = -0.1; tg.lsX = -0.95; tg.lE = -1.1; tg.lsZ = 0.35;
+      } else if (st === 'peek') { // squatting behind cover, leaning out just far enough to look
+        tg.hipY = 0.58; tg.lhX = -1.35; tg.rhX = -0.75; tg.lK = 1.75; tg.rK = 1.3;
+        tg.tX = 0.38; tg.tZ = (a.peekSide || 1) * 0.42; tg.hZ = -(a.peekSide || 1) * 0.25; tg.hX = -0.25;
+        tg.rsX = -0.7; tg.rE = -1.0; tg.lsX = -0.5; tg.lE = -1.2; tg.lsZ = 0.3;
+      } else if (st === 'aim') { // shouldering a rifle, small recoil kicks
+        const r = a.recoil = Math.max(0, (a.recoil || 0) - dt * 6);
+        tg.rsX = -1.45 - r * 0.3; tg.rsZ = -0.12; tg.rE = -0.3 + r * 0.2; tg.lsX = -1.4 - r * 0.3; tg.lsZ = 0.5; tg.lE = -0.75;
+        tg.tY = -0.12; tg.tX = 0.1 - r * 0.08; tg.hX = 0.05; tg.hY = 0.1; tg.lhX = -0.2; tg.lK = 0.3; tg.rhX = 0.25; tg.rK = 0.2;
       } else if (st === 'limp') {
         tg.tX = 0.5; tg.hX = 0.6; tg.lsZ = 0.3; tg.rsZ = -0.3; tg.lK = 0.6; tg.rK = 0.4; tg.lhX = -0.4;
       }
@@ -278,17 +292,42 @@ export function makeAstronaut(o = {}) {
       L.sh.rotation.set(cur.lsX, cur.lsY, cur.lsZ); L.el.rotation.x = cur.lE; L.hand.rotation.x = cur.lwX;
       R.sh.rotation.set(cur.rsX, cur.rsY, cur.rsZ); R.el.rotation.x = cur.rE; R.hand.rotation.set(cur.rwX, 0, cur.rwZ);
       LL.hp.rotation.x = cur.lhX; RL.hp.rotation.x = cur.rhX; LL.kn.rotation.x = cur.lK; RL.kn.rotation.x = cur.rK;
+      // the dead: eyes shut, and the damage shows
+      if (st === 'limp' && !a.wounded) { a.wounded = true; a.eyesShut = true; addWounds(a); }
       // blink + talk
       a.blink -= dt;
-      eyes.children.forEach((e) => { e.scale.y = a.blink < 0.12 ? 0.12 : 1; });
+      eyes.children.forEach((e) => { e.scale.y = a.eyesShut ? 0.05 : a.blink < 0.12 ? 0.12 : 1; });
       if (a.blink < 0) a.blink = rand(2, 5);
       const mb = mouth.userData.base;
       if (a.talk > 0) { a.talk -= dt; mouth.scale.set(mb.x * (1 - Math.abs(Math.sin(t * 9)) * 0.25), mb.y * (1 + Math.abs(Math.sin(t * 17)) * 2.6), mb.z); }
       else mouth.scale.copy(mb);
     },
   };
+  a._wf = front; a._bulk = bulk; a._hf = VH.front; a._ey = VH.eyeY;
   a.update(0.016);
   return a;
+}
+// blood-soaked tears in the suit, a gash on the face, a dark trickle from the hairline
+const WOUND = { geo: null, m: null, m2: null };
+function addWounds(a) {
+  if (!WOUND.geo) {
+    WOUND.geo = new THREE.SphereGeometry(1, 10, 8);
+    WOUND.m = new THREE.MeshStandardMaterial({ color: 0x4a0202, roughness: 0.25, metalness: 0.05, emissive: 0x120000 });
+    WOUND.m2 = new THREE.MeshStandardMaterial({ color: 0x8a0a06, roughness: 0.35 });
+  }
+  const add = (par, x, y, z, sx, sy, sz, m, rz = 0) => { const w = new THREE.Mesh(WOUND.geo, m); w.position.set(x, y, z); w.scale.set(sx, sy, sz); w.rotation.z = rz; par.add(w); return w; };
+  const b = a._bulk || 1, f = a._wf || 0.2;
+  for (let i = 0; i < 4; i++) {          // torn, soaked patches on the chest and belly
+    const x = rand(-0.14, 0.14) * b, y = rand(0.15, 0.6);
+    add(a.torso, x, y, f * 0.93, rand(0.05, 0.09), rand(0.04, 0.1), 0.03, WOUND.m2, rand(-1, 1));
+    add(a.torso, x + rand(-0.015, 0.015), y, f * 0.95, rand(0.02, 0.035), rand(0.015, 0.03), 0.025, WOUND.m, rand(-1, 1));
+  }
+  add(a.torso, rand(-0.1, 0.1), 0.35, -f * 0.95, 0.09, 0.12, 0.03, WOUND.m2);   // exit wound on the back
+  const hf = a._hf || 0.2, ey = a._ey || 0.1;
+  add(a.head, 0.06, ey + 0.09, hf + 0.004, 0.045, 0.012, 0.012, WOUND.m, 0.5);   // gash over the brow
+  add(a.head, 0.075, ey - 0.02, hf + 0.002, 0.008, 0.07, 0.008, WOUND.m2);       // blood running down the face
+  add(a.head, -0.04, ey - 0.12, hf + 0.006, 0.03, 0.012, 0.01, WOUND.m2);        // from the mouth
+  for (const s of [a.L, a.R]) add(s.el, 0, -0.12, 0.07, 0.05, 0.06, 0.02, WOUND.m2);
 }
 
 export const CREW = {

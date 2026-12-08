@@ -504,3 +504,36 @@ export function dressShip(ref) {
   lineWalls(ref, reserved);
   return baked;
 }
+
+// ---- zero-g: the loose stuff of five months in space, drifting and tumbling through the rooms ----
+export function floaters(level, n = 40) {
+  const root = new THREE.Group(); root.name = 'floaters';
+  const water = new THREE.MeshStandardMaterial({ color: 0xbfe4ff, roughness: 0.02, metalness: 0.2, transparent: true, opacity: 0.5 });
+  const makers = [() => P.pudding(), () => P.pudding(), () => P.pudding(), () => P.mug(), () => P.drink(), () => P.wrench(), () => P.tablet(), () => P.headphones(), () => P.controller(),
+    () => P.photo((Math.random() * 9) | 0), () => P.note(pick(['DON\'T EAT MY PUDDING', 'chat says hi', 'SIUUU', 'day 120??', 'who keeps jingling']), pick(['#f7e463', '#8ef0c4', '#ffb3c7'])),
+    () => { const g = new THREE.Group(); add(g, new THREE.SphereGeometry(rand(0.03, 0.07), 12, 10), water); return g; }];
+  const items = [], cells = [];
+  for (let z = 0; z < level.D; z++) for (let x = 0; x < level.W; x++) if (level.type(x, z) === '.') cells.push([x, z]);
+  for (let i = 0; i < n && cells.length; i++) {
+    const [cx, cz] = cells[(Math.random() * cells.length) | 0];
+    const o = pick(makers)(); o.scale.multiplyScalar(rand(1, 1.25));
+    const a = new THREE.Vector3((cx + rand(0.2, 0.8)) * level.S, rand(0.9, 2.7), (cz + rand(0.2, 0.8)) * level.S);
+    o.position.copy(a); o.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+    o.traverse((m) => { m.castShadow = false; });
+    root.add(o);
+    items.push({ o, a, ph: rand(0, 6.3), amp: new THREE.Vector3(rand(0.15, 0.5), rand(0.1, 0.3), rand(0.15, 0.5)), sp: rand(0.12, 0.3), spin: new THREE.Vector3(rand(-0.6, 0.6), rand(-0.6, 0.6), rand(-0.6, 0.6)) });
+  }
+  let t = 0;
+  const update = (dt) => {
+    t += dt;
+    for (const f of items) {
+      if (f.flung) { f.o.position.addScaledVector(f.v, dt); f.o.rotation.x += f.spin.x * dt * 6; f.o.rotation.z += f.spin.z * dt * 6; continue; }
+      const k = t * f.sp + f.ph;
+      f.o.position.set(f.a.x + Math.sin(k) * f.amp.x, f.a.y + Math.sin(k * 1.37) * f.amp.y, f.a.z + Math.cos(k * 0.83) * f.amp.z);
+      f.o.rotation.x += f.spin.x * dt; f.o.rotation.y += f.spin.y * dt; f.o.rotation.z += f.spin.z * dt;
+    }
+  };
+  // when the hull goes, everything loose gets sucked toward the breach
+  const fling = (to, speed = 14) => { for (const f of items) { if (f.flung) continue; f.flung = true; f.v = to.clone().sub(f.o.position).normalize().multiplyScalar(speed * rand(0.6, 1.3)); } };
+  return { root, items, update, fling };
+}

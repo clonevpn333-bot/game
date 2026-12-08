@@ -1,9 +1,10 @@
 // Builds and tears down the environment for each chapter.
+import { gloveTint } from './viewmodel.js';
 import { THREE, G, rand } from './core.js';
 import * as M from './models.js';
 import * as TX from './textures.js';
 import { buildShip, buildEuropa } from './maps.js';
-import { dressShip } from './clutter.js';
+import { dressShip, floaters } from './clutter.js';
 import { resetHandheld } from './handheld.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
@@ -23,7 +24,7 @@ export function clearWorld() {
   G.forceLook = null; G.fear = 0; G.glitchBase = 0; G.vmLightLevel = 0.95; if (G.lens) G.lens.clear();
   document.getElementById('logosd')?.classList.add('hide'); { const rs = document.getElementById('recship'); if (rs) rs.textContent = 'ODYSSEY 9'; }
   A.stopAllLoops(); A.musicIntensity(0.1);
-  HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false); HUD.psa(null);
+  HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false); HUD.psa(null); HUD.lids(0); HUD.dreamTint(false); gloveTint(null);
   G.vhsBoost = 0; resetHandheld(); G.shipRef = null; G.scripted = false;
 }
 
@@ -49,6 +50,9 @@ export function shipWorld(opts = {}) {
   ref.emergency = [[11.5, 2.5], [11.5, 8], [12.5, 13.5], [10.5, 19.5], [19.5, 20.5], [5, 8], [18, 8], [19.5, 13.5]].map(([cx, cz]) => {
     const l = new THREE.PointLight(0xff2a14, 0, 16, 1.5); l.position.set(cx * 4, 3.2, cz * 4); G.world.add(l); return l;
   });
+  // zero-g: loose junk drifts through every room
+  ref.float = floaters(ref.level, G.quality === 'low' ? 22 : 44); G.world.add(ref.float.root);
+  G.updaters.push((dt) => ref.float.update(dt));
   ref.alarm = 0; ref.power = 1; ref.blackout = 0; G.shipRef = ref;
   G.updaters.push((dt) => {
     const L = ref.level;
@@ -147,10 +151,21 @@ export function padWorld() {
   G.world.add(new THREE.HemisphereLight(0x5c74b8, 0x2a2520, 0.7));
   const moon = new THREE.Mesh(new THREE.SphereGeometry(14, 32, 16), new THREE.MeshBasicMaterial({ color: 0xf3efe2, fog: false })); moon.position.set(160, 220, -600); G.world.add(moon);
   const blaze = new THREE.PointLight(0xffa040, 0, 300, 1.2); blaze.position.set(0, 4, -38); G.world.add(blaze); ref.blaze = blaze;
-  ref.crew = ['joe', 'darren', 'matteo', 'forest', 'case', 'nick'].map((k, i) => {
-    const a = M.makeAstronaut({ ...M.CREW[k], state: i === 0 ? 'poseL' : i === 5 ? 'poseR' : 'pose' });
-    a.root.position.set((i - 2.5) * 0.86, 0, 0); G.world.add(a.root); G.npcs.push(a); a.key = k; return a;
+  // the Odyssey 9 crew of four, posing for the photo...
+  ref.crew = ['darren', 'matteo', 'forest', 'case'].map((k, i) => {
+    const a = M.makeAstronaut({ ...M.CREW[k], state: i === 0 ? 'poseL' : i === 3 ? 'poseR' : 'pose' });
+    a.root.position.set((i - 1.5) * 0.9, 0, 0); G.world.add(a.root); G.npcs.push(a); a.key = k; return a;
   });
+  // ...and, off to the side behind a rope line, the Odyssey 10 chase crew who launch four days later. Joe is one of THEM.
+  ref.crew10 = ['nick', 'joe', 'kai', 'lacy', 'pollos'].map((k, i) => {
+    const a = M.makeAstronaut({ ...M.CREW[k], suitColor: 0x34507e, state: i === 1 ? 'wave' : 'idle' });
+    a.root.position.set(4.3 + i * 0.82, 0, -1.1 - Math.abs(i - 2) * 0.12); a.root.rotation.y = -0.35; G.world.add(a.root); G.npcs.push(a); a.key = k; return a;
+  });
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+    x.fillStyle = '#122a52'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#fff'; x.font = 'bold 44px Oswald, Arial'; x.textAlign = 'center'; x.fillText('ODYSSEY 10 · CHASE CREW', 256, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.6), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); sign.position.set(5.95, 0.45, -0.2); sign.rotation.y = -0.35; G.world.add(sign);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 4.2, 6), new THREE.MeshStandardMaterial({ color: 0x8a1020 })); rope.rotation.z = Math.PI / 2; rope.rotation.y = -0.35; rope.position.set(5.95, 0.85, -0.25); G.world.add(rope); }
   G.updaters.push(() => { ref.tower.beacon.visible = Math.sin(G.gameTime * 4) > 0; });
   return ref;
 }

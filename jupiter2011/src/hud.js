@@ -113,11 +113,15 @@ export const HUD = {
   card(c1, c2, c3) { $('c1').textContent = c1 || ''; $('c2').textContent = c2 || ''; $('c3').textContent = c3 || ''; const h = /CREW OF|LAST WORDS/.test(c1 || '') ? handleOf(c2) : ''; $('c4').textContent = h; $('card').classList.toggle('on', !!(c1 || c2 || c3)); },
   news(h1, h2, tick) {
     const n = $('news');
-    if (!h1) { n.classList.add('hide'); return; }
+    if (!h1) { n.classList.add('hide'); document.body.classList.remove('newson'); return; }
     n.classList.remove('hide'); $('nh1').textContent = h1; $('nh2').textContent = h2; $('ntick').textContent = tick;
+    document.body.style.setProperty('--newsH', (n.offsetHeight + 34) + 'px'); document.body.classList.add('newson');
   },
   boss(on, frac = 1) { $('boss').classList.toggle('hide', !on); $('bossi').style.width = (clamp(frac, 0, 1) * 100).toFixed(1) + '%'; },
   fade(v) { $('fade').style.opacity = v; },
+  // 0 = eyes open, 1 = shut
+  lids(k) { const h = (Math.max(0, Math.min(1, k)) * 58).toFixed(2) + 'vh'; const l = $('lids'); l.children[0].style.height = h; l.children[1].style.height = h; },
+  dreamTint(on) { $('dreamtint').style.opacity = on ? 1 : 0; },
   skip(on) { $('skip').classList.toggle('hide', !on); },
   update(dt) {
     const p = G.player;
