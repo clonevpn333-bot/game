@@ -12,7 +12,7 @@ import { HUD } from './hud.js';
 export function clearWorld() {
   G.enemyMgr.clear(); G.fx.reset(); HUD.lastWords(null); A.deathSongEnd(0.3);
   G.pickups.forEach((p) => p.mesh.removeFromParent()); G.pickups.length = 0;
-  G.interactables.length = 0; G.npcs.length = 0; G.updaters.length = 0;
+  G.interactables.length = 0; G.npcs.length = 0; G.updaters.length = 0; G.walkers = [];
   if (G.level) { G.level.dispose(); G.level = null; }
   if (G.world) G.scene.remove(G.world);
   G.world = new THREE.Group(); G.scene.add(G.world);

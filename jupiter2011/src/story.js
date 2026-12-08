@@ -448,25 +448,73 @@ function ally(a, { range = 26, dmg = 5, rest = null, gun = 'rifle' } = {}) {
   return () => { stop(); g.root.removeFromParent(); if (a.state === 'aim') a.state = restState; };
 }
 
-// crew just living: wandering their part of the ship, stopping to do things; when you need them they jog to their post
-function life(a, post, { r = 6, acts = ['idle'], postState = 'idle', postYaw = null } = {}) {
+// little grid pathfinder so crew can walk real routes through doors and corridors
+function gridPath(from, to) {
+  const L = G.level, W = L.W, D = L.D, ok = (x, z) => L.passable(x, z);
+  const s0 = L.cellX(from.z) * W + L.cellX(from.x), goal = L.cellX(to.z) * W + L.cellX(to.x);
+  const prev = new Int32Array(W * D).fill(-1); const q = [s0]; prev[s0] = s0;
+  for (let h = 0; h < q.length && prev[goal] === -1; h++) {
+    const c = q[h], x = c % W, z = (c / W) | 0;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz; if (!ok(nx, nz)) continue; const n = nz * W + nx; if (prev[n] !== -1) continue; prev[n] = c; q.push(n); }
+  }
+  if (prev[goal] === -1) return null;
+  const pts = []; for (let c = goal; c !== s0; c = prev[c]) pts.push(L.center(c % W, (c / W) | 0)); pts.reverse();
+  if (pts.length) pts[pts.length - 1] = V(to.x, 0, to.z); else pts.push(V(to.x, 0, to.z));
+  // cut corners wherever a straight walk (with shoulder room) stays on open floor
+  const clear = (a, b) => {
+    const d = Math.hypot(b.x - a.x, b.z - a.z) || 1, n = Math.ceil(d / 0.5), px = -(b.z - a.z) / d * 0.45, pz = (b.x - a.x) / d * 0.45;
+    for (let i = 0; i <= n; i++) { const k = i / n, x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k; for (const sg of [-1, 0, 1]) if (!ok(L.cellX(x + px * sg), L.cellX(z + pz * sg))) return false; }
+    return true;
+  };
+  const out = []; let cur = V(from.x, 0, from.z);
+  for (let i = 0; i < pts.length;) { let j = pts.length - 1; while (j > i && !clear(cur, pts[j])) j--; out.push(pts[j]); cur = pts[j]; i = j + 1; }
+  return out;
+}
+// a one-liner in passing; never talks over the story
+function bark(a, who, text) {
+  const el = document.getElementById('subs');
+  if (G.mode !== 'play' || G.lineWait || (el && el.innerText.trim())) return false;
+  const id = ++lineId; HUD.sub(who, text, false); a.talk = 1.6;
+  wait(clamp(1.4 + text.length * 0.045, 2, 3.6)).then(() => { if (id === lineId) HUD.sub(null); }, () => {});
+  return true;
+}
+// crew just living: walking their routes around the ship, stopping to do things, saying hi as you pass.
+// When the story needs one of them, toPost() makes them jog there (through doors, around corners).
+function life(a, post, { spots = null, r = 6, acts = ['idle'], postState = 'idle', postYaw = null, who = null, barks = [], dwell = [3, 7] } = {}) {
   const L = G.level, ok = (q) => L.passable(L.cellX(q.x), L.cellX(q.z));
-  const ctl = { mode: 'wait', t: rand(1, 3), tgt: null, speed: 1.3, done: null, onArrive: null };
+  const ctl = { mode: 'wait', t: rand(0.5, 2), path: null, i: 0, speed: 1.4, done: null, barkT: rand(0.3, 0.8), saidHi: false, last: null };
+  (G.walkers = G.walkers || []).push(a);
   const moveCol = () => { if (a.col) { const p = a.root.position; a.col.minX = p.x - 0.35; a.col.maxX = p.x + 0.35; a.col.minZ = p.z - 0.35; a.col.maxZ = p.z + 0.35; } };
   const pickSpot = () => {
-    for (let i = 0; i < 12; i++) { const q = V(post.x + rand(-r, r), 0, post.z + rand(-r, r)); if (ok(q) && L.los(post, q) && L.los(a.root.position, q)) return q; }
+    if (spots) { const pool = spots.filter((q) => q !== ctl.last && q.distanceTo(a.root.position) > 2); const q = pick(pool.length ? pool : spots); ctl.last = q; return q; }
+    for (let i = 0; i < 12; i++) { const q = V(post.x + rand(-r, r), 0, post.z + rand(-r, r)); if (ok(q)) return q; }
     return post.clone();
   };
+  const goTo = (q, jog) => {
+    const path = gridPath(a.root.position, q); if (!path) return false;
+    ctl.path = path; ctl.i = 0; ctl.mode = jog ? 'jog' : 'go'; ctl.speed = jog ? 3.4 : rand(1.2, 1.6); a.state = jog ? 'run' : 'walk'; a.lookTarget = null;
+    return true;
+  };
+  const tmp = V();
   ctl.stop = track((dt) => {
     if (ctl.mode === 'off' || a.state === 'talk' || a.state === 'film') return;
-    const p = a.root.position;
-    if (ctl.mode === 'wait') { ctl.t -= dt; if (ctl.t <= 0) { ctl.tgt = Math.random() < 0.35 ? post.clone() : pickSpot(); ctl.mode = 'go'; ctl.speed = 1.3; a.state = 'walk'; } return; }
+    const p = a.root.position, pp = G.player && G.player.pos;
+    // notice the Commander walking by
+    const near = pp && Math.hypot(pp.x - p.x, pp.z - p.z) < 5.5 && L.los(p, pp);
+    if (near && (ctl.mode === 'wait' || ctl.mode === 'go')) {
+      a.lookTarget = G.camera.position;
+      if ((ctl.barkT -= dt) <= 0 && barks.length && who) { if (bark(a, who, ctl.saidHi ? pick(barks.slice(1)) || barks[0] : barks[0])) { ctl.saidHi = true; ctl.barkT = rand(14, 24); } else ctl.barkT = 1; }
+    } else if (ctl.mode === 'wait' && a.lookTarget === G.camera.position) a.lookTarget = null;
+    if (ctl.mode === 'wait') { ctl.t -= dt; if (ctl.t <= 0 && !goTo(pickSpot(), false)) ctl.t = 1; return; }
     if (ctl.mode === 'go' || ctl.mode === 'jog') {
-      const dx = ctl.tgt.x - p.x, dz = ctl.tgt.z - p.z, d = Math.hypot(dx, dz);
+      const tgt = ctl.path[ctl.i], dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
       if (d < 0.15) {
-        if (ctl.mode === 'jog') { ctl.mode = 'post'; a.state = postState; if (postYaw != null) a.root.rotation.y = postYaw; ctl.done && ctl.done(); return; }
-        ctl.mode = 'wait'; ctl.t = rand(3, 8); a.state = pick(acts); return;
+        if (++ctl.i < ctl.path.length) return;
+        if (ctl.mode === 'jog') { ctl.mode = 'post'; a.state = postState; if (postYaw != null) a.root.rotation.y = postYaw; const f = ctl.done; ctl.done = null; f && f(); return; }
+        ctl.mode = 'wait'; ctl.t = rand(dwell[0], dwell[1]); a.state = pick(acts); return;
       }
+      // don't walk straight through the Commander: wait a beat
+      if (pp && ctl.mode === 'go') { tmp.set(p.x + dx / d * 0.9, 0, p.z + dz / d * 0.9); if (Math.hypot(pp.x - tmp.x, pp.z - tmp.z) < 0.7) { a.state = 'idle'; return; } a.state = 'walk'; }
       const yaw = Math.atan2(dx, dz); let dy = yaw - a.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.root.rotation.y += dy * Math.min(1, dt * 6);
       const st = Math.min(d, ctl.speed * dt); p.x += dx / d * st; p.z += dz / d * st; moveCol();
     }
@@ -475,10 +523,12 @@ function life(a, post, { r = 6, acts = ['idle'], postState = 'idle', postYaw = n
   ctl.toPost = () => new Promise((res) => {
     if (ctl.mode === 'post') return res();
     if (a.root.position.distanceTo(post) < 0.3) { ctl.mode = 'post'; a.state = postState; if (postYaw != null) a.root.rotation.y = postYaw; return res(); }
-    ctl.tgt = post.clone(); ctl.mode = 'jog'; ctl.speed = 3.4; a.state = 'run'; ctl.done = res;
-    if (!L.los(a.root.position, post)) { a.root.position.copy(pickSpot()); }   // never get stuck behind a wall
+    if (ctl.mode === 'jog') { const f = ctl.done; ctl.done = () => { f && f(); res(); }; return; }
+    ctl.done = res;
+    if (!goTo(post, true)) { a.root.position.copy(post); moveCol(); ctl.mode = 'post'; a.state = postState; if (postYaw != null) a.root.rotation.y = postYaw; ctl.done = null; res(); }
   });
   ctl.release = () => { ctl.mode = 'wait'; ctl.t = rand(2, 5); };
+  const stop0 = ctl.stop; ctl.stop = () => { stop0(); const w = G.walkers, k = w.indexOf(a); if (k >= 0) w.splice(k, 1); };
   return ctl;
 }
 function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
@@ -687,16 +737,25 @@ async function ch1() {
   const ref = shipWorld(); shipLights(ref, 'normal');
   const L = ref.level;
   L.setDoor('c', { locked: true }); L.setDoor('e', { locked: true }); L.setDoor('b', { locked: true }); L.setDoor('d', { locked: true });
-  const darren = npc('darren', V(34, 0, 71.6), Math.PI, 'fix');
+  // before anything goes wrong, they're just living here: up and about in the quarters, corridor and commons,
+  // right where you walk. When the story needs one of them, they jog to their post.
+  const QTR = [V(16, 0, 28), V(24, 0, 36), V(22, 0, 27)];
+  const HALL = [V(36, 0, 30), V(46, 0, 30), V(55, 0, 30), V(46, 0, 22), V(46, 0, 39)];
+  const COM = [V(40, 0, 47), V(55, 0, 47), V(58, 0, 58), V(41, 0, 60), V(48, 0, 51), V(52, 0, 61)];
+  const darren = npc('darren', V(40, 0, 30), Math.PI / 2, 'walk');
   const wrench = PROP.wrench(); darren.hold('R', wrench);
-  const matteo = npc('matteo', V(80, 0, 85), Math.PI / 4, 'eat');
+  const matteo = npc('matteo', V(52, 0, 48), Math.PI / 4, 'eat');
   const cup = PROP.pudding(); matteo.hold('L', cup);
-  const forest = npc('forest', V(43.5, 0, 7.2), Math.PI, 'pilot', { collide: false });
-  // before anything goes wrong, they're just living here
-  const dLife = life(darren, V(34, 0, 71.6), { r: 5, acts: ['fix', 'idle', 'fix'], postState: 'fix', postYaw: Math.PI });
-  const mLife = life(matteo, V(80, 0, 85), { r: 5, acts: ['eat', 'idle'], postState: 'eat', postYaw: Math.PI / 4 });
-  // ambient clanks while Darren works
-  let clank = 0; G.updaters.push((dt) => { if (darren.state === 'fix' && (clank -= dt) < 0) { clank = rand(1.2, 2.6); A.at('hit', V(34, 1, 71), 0.25); } });
+  const forest = npc('forest', V(24, 0, 31), -Math.PI / 2, 'idle', { collide: false });
+  const dLife = life(darren, V(34, 0, 71.6), { spots: [...HALL, ...COM.slice(0, 4)], acts: ['fix', 'idle', 'wave', 'fix'], postState: 'fix', postYaw: Math.PI, who: 'DARREN',
+    barks: ['CASE! Good morning, bro! JUPITER DAY! SIUUU!', 'You hear that jingle last night? ...No? Okay. Okay.', 'Bro, I\'m vlogging the whole Jupiter thing. Every second.', 'I fixed the coffee machine. Don\'t ask what I fixed it with.'] });
+  const mLife = life(matteo, V(80, 0, 85), { spots: [...COM, HALL[0], HALL[4]], acts: ['eat', 'idle', 'eat'], postState: 'eat', postYaw: Math.PI / 4, who: 'MATEO', dwell: [4, 9],
+    barks: ['...Morning, Commander.', 'Don\'t mind me. Walking helps.', '(quietly) Can you hear it humming?', 'Last pudding cup. Don\'t tell Darren.'] });
+  const fLife = life(forest, V(43.5, 0, 7.2), { spots: [...QTR, ...HALL.slice(0, 3), COM[0], COM[4]], acts: ['idle', 'idle', 'wave'], postState: 'pilot', postYaw: Math.PI, who: 'FORREST', dwell: [3, 6],
+    barks: ['Morning, Commander. Four hours to Jupiter.', 'I keep checking the window like it\'s gonna be there already.', 'Coffee\'s out again. I\'m blaming Darren.', 'Autopilot\'s got her. I\'m stretching my legs.'] });
+  if (typeof window !== 'undefined') window.__story.life = { d: dLife, m: mLife, f: fLife };
+  // ambient clanks while Darren works on something
+  let clank = 0; G.updaters.push((dt) => { if (darren.state === 'fix' && (clank -= dt) < 0) { clank = rand(1.2, 2.6); A.at('hit', darren.root.position.clone().setY(1), 0.25); } });
   G.clockDate = 'AUG 29 2011'; G.clockBase = 3 * 3600 + 12 * 60;
   HUD.setLoc('DECK 1 · CREW QUARTERS');
   A.loop('hum', true); A.musicIntensity(0.12);
@@ -731,7 +790,7 @@ async function ch1() {
   L.setDoor('e', { locked: false });
   HUD.setLoc('DECK 2 · ENGINEERING');
   objective('Check on Darren in Engineering', V(34, 0, 71.6), 'DARREN');
-  waitFor(() => G.player.pos.distanceTo(V(34, 0, 71.6)) < 14).then(() => dLife.toPost(), () => {});
+  dLife.toPost();   // he's off wandering: he jogs back down to Engineering
   await use(V(34, 0, 72.2), 'Talk to Darren', { r: 3 });
   await dLife.toPost(); dLife.stop();
   darren.state = 'talk'; darren.lookTarget = G.camera.position;
@@ -752,6 +811,7 @@ async function ch1() {
   // Mateo
   L.setDoor('b', { locked: false }); L.setDoor('d', { locked: false });
   objective('Check on Mateo in the Cargo Bay', V(80, 0, 85), 'MATEO');
+  mLife.toPost();   // he heads back to his case
   // somebody in a black suit, gone around the corner before you're sure
   waitFor(() => G.player.pos.z < 66 && G.player.pos.z > 46 && G.player.pos.x > 40).then(() => {
     L.setDoor('b', { force: true });
@@ -760,7 +820,6 @@ async function ch1() {
   }, () => {});
   await waitFor(() => G.player.pos.x > 68 && G.player.pos.z > 68);
   HUD.setLoc('DECK 2 · CARGO BAY');
-  mLife.toPost();
   await use(V(80, 0, 85), 'Talk to Mateo', { r: 3 });
   await mLife.toPost(); mLife.stop();
   matteo.state = 'talk'; matteo.lookTarget = G.camera.position; cup.visible = false;
@@ -776,7 +835,9 @@ async function ch1() {
   L.setDoor('c', { locked: false });
   HUD.setLoc('DECK 1 · COCKPIT');
   objective('Report to the cockpit', V(46, 0, 11), 'COCKPIT');
+  fLife.toPost();   // Forrest hurries back to his seat ahead of you
   await reach(V(46, 0, 11), 4.5);
+  fLife.stop(); forest.root.position.set(43.5, 0, 7.2); forest.root.rotation.y = Math.PI; forest.state = 'pilot';
   objective('');
   forest.lookTarget = G.camera.position;
   await cut(async () => {

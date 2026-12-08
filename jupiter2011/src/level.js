@@ -197,6 +197,7 @@ export class Level {
         const near = (p, r) => Math.abs(p.x - d.wx) < r && Math.abs(p.z - d.wz) < r;
         if (pp && near(pp, 4.6)) want = 1;
         else for (const e of G.enemies) if (!e.dead && near(e.pos, 3.6)) { want = 1; break; }
+        if (!want && G.walkers) for (const w of G.walkers) if (near(w.root.position, 3.4)) { want = 1; break; }
       }
       if (want !== d.target) { d.target = want; if (d.wx !== undefined) A.at('door', new THREE.Vector3(d.wx, 1.5, d.wz), 0.8); }
       const prev = d.open;
