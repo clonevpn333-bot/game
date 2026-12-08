@@ -2536,7 +2536,8 @@ function watcher(a, name, { fov = 0.55, range = 13, lines = null } = {}) { const
 function unwatch(a) { const i = watchers.findIndex((w) => w.a === a); if (i >= 0) watchers.splice(i, 1); }
 const tcase = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 function stealth({ zone = null } = {}) {
-  watchers.length = 0; let caught = false;
+  // patrols/scanners register first; stealth() only watches them (and clears them when it stops)
+  let caught = false; G.watchers = watchers;   // exposed for tests
   const P = G.player.pos, from = V(), to = V();
   const stop = track((dt) => {
     if (G.mode !== 'play' || caught) return;
@@ -2610,7 +2611,7 @@ function keyDrift(center, n = 10, r = 6) {
 // J1 – REINSTATED: forge the papers, ride the cargo lift, hide in the pudding
 // ---------------------------------------------------------------------
 async function joe1() {
-  speakers = {};
+  speakers = {}; watchers.length = 0;
   padWorld().crew.forEach((a) => { a.root.visible = false; });
   G.clockDate = 'AUG 26 2011'; G.clockBase = 21 * 3600 + 2 * 60;
   A.loop('wind', true);
@@ -2691,7 +2692,7 @@ async function joe1() {
 // J2 – ON ACCIDENT: the airlock
 // ---------------------------------------------------------------------
 async function joe2() {
-  speakers = {};
+  speakers = {}; watchers.length = 0;
   const ref = shipWorld(); shipLights(ref, 'normal');
   const L = ref.level;
   for (const d of ['c', 'e', 'k', 'l', 'd', 'm', 'p', 'r']) L.setDoor(d, { locked: true });
@@ -2812,7 +2813,7 @@ async function joe2() {
 // J3 – HELLO?: the fake death, the suit, the vents, Darren, the grate, the comms
 // ---------------------------------------------------------------------
 async function joe3() {
-  speakers = {};
+  speakers = {}; watchers.length = 0;
   const ref = shipWorld(); shipLights(ref, 'normal');
   const L = ref.level;
   for (const d of ['c', 'k', 'l', 'd', 'm', 'p', 'r', 'e']) L.setDoor(d, { locked: true });
@@ -2978,7 +2979,7 @@ async function joe3() {
 // J4 – THE ICE: Europa. The keys take Mateo down, and spit him back out. Go for the head.
 // ---------------------------------------------------------------------
 async function joe4() {
-  speakers = {};
+  speakers = {}; watchers.length = 0;
   const ref = europaWorld();
   ref.pod.root.visible = false; if (ref.podCol) ref.podCol.on = false;
   blackSuit(); crewStrip({ rakai: 'LOST', joe: 'SIGNAL LOST', darren: 'SIGNAL LOST', forest: 'CONNECTION LOST', matteo: 'MISSING' });
