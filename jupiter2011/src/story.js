@@ -510,7 +510,7 @@ async function ch2() {
   await wait(1.4);
   joe.root.rotation.y = Math.atan2(46.6 - j1.x, 69.6 - j1.z); HUD.caption('he turns toward the camera');
   await wait(1.6);
-  joe.root.rotation.y += PI; joe.state = 'walk';
+  joe.root.rotation.y += Math.PI; joe.state = 'walk';
   await tween(2.4, (k) => { joe.root.position.lerpVectors(j1, V(56, 0, 77.5), k); }, ease.linear);
   joe.root.visible = false; shadowLamp.removeFromParent();
   say('CASE', '(breathing hard)', 1.6);
@@ -1001,7 +1001,7 @@ async function nightmare() {
       G.fx.gore(wp, l.st === 1 ? 1.6 : 0.9, dir); G.fx.drip(wp, 40, 12); G.fx.pool(V(wp.x, 0, wp.z), 0.6 + off * 0.3, 4);
       HUD.redFlash(); G.glitchT = 0.4;
       if (l.st === 0) { A.scream(0, 0.6); say('MATTEO', off === 1 ? 'AAAAH! FUCK! MY LEG! JOE! What the FUCK, Joe?!' : '(screaming) NO NO NO NO— STOP! STOP! PLEASE!', 3); }
-      else { A.play('hit', 1.2); G.shake = 0.6; }
+      else { A.play('hit', 1.2); G.shake = 0.6; HUD.sub(null); m.talk = 0; }
     },
   };
   G.enemies.push(tgt);
