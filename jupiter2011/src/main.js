@@ -14,7 +14,8 @@ import { HUD } from './hud.js';
 import { FX } from './fx.js';
 import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
-import { CHAPTERS, LOG_LIST, playLog } from './story.js';
+import { CHAPTERS, JOE_CHAPTERS, LOG_LIST, playLog } from './story.js';
+const LIST = () => (G.campaign === 'joe' ? JOE_CHAPTERS : CHAPTERS);
 import { clearWorld, spaceWorld } from './worlds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -236,6 +237,7 @@ function buildTouch() {
   btn('SWAP', '4vw', '50vh', () => { input.swap = true; });
   btn('LIGHT', '16vw', '40vh', () => { input.pressed.add('KeyF'); });
   btn('NV', '28vw', '24vh', () => { input.pressed.add('KeyN'); });
+  btn('DUCK', '28vw', '40vh', () => { input.pressed.add('KeyC'); });
   btn('II', '4vw', '82vh', () => { if (G.mode === 'play' || G.mode === 'cut') pause(true); });
 }
 
@@ -255,8 +257,8 @@ function showMenu(id, push = true) {
 function back() { menuStack.pop(); showMenu(menuStack[menuStack.length - 1] || null, false); }
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { A.play('ui'); back(); }));
 document.querySelectorAll('.btn').forEach((b) => b.addEventListener('mouseenter', () => A.play('ui', 0.4)));
-$('bNew').onclick = () => { A.init(); A.play('ui'); G.lock(); startChapter(0); };
-$('bCont').onclick = () => { A.init(); A.play('ui'); G.lock(); startChapter(save.unlocked || 0); };
+$('bNew').onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = 'main'; startChapter(0); };
+$('bCont').onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = 'main'; startChapter(save.unlocked || 0); };
 $('bLogs').onclick = () => { A.play('ui'); buildLogList(); showMenu('mLogs'); };
 function buildLogList() {
   const el = $('loglist'); el.innerHTML = '';
@@ -277,7 +279,8 @@ async function startLog(i) {
   clearWorld(); G.chapter = 1; G.joeRevealed = false;
   try { await playLog(i); if (run === G.run) toMenu(); } catch (e) { if (e !== CANCEL) console.error(e); }
 }
-$('bChap').onclick = () => { A.play('ui'); buildChapterList(); showMenu('mChap'); };
+$('bChap').onclick = () => { A.play('ui'); buildChapterList('main'); showMenu('mChap'); };
+$('bJoe').onclick = () => { A.play('ui'); buildChapterList('joe'); showMenu('mChap'); };
 $('bSet').onclick = $('bPSet').onclick = () => { A.play('ui'); showMenu('mSet'); };
 $('bHelp').onclick = () => { A.play('ui'); showMenu('mHelp'); };
 // open the game in a new blob: tab. The whole page is copied into a blob URL,
@@ -302,14 +305,16 @@ $('bResume').onclick = () => resume();
 $('bRestart').onclick = () => { resume(true); G.lock(); startChapter(G.chapter); };   // from the top of the chapter
 $('bQuit').onclick = $('bQuit2').onclick = () => { resume(true); toMenu(); };
 $('bRetry').onclick = () => { A.play('ui'); G.lock(); startChapter(G.chapter, { fromCp: true }); };   // from the last checkpoint
-function buildChapterList() {
+function buildChapterList(kind = 'main') {
   const el = $('chlist'); el.innerHTML = '';
-  CHAPTERS.forEach((c, i) => {
+  const joe = kind === 'joe', list = joe ? JOE_CHAPTERS : CHAPTERS, open = joe ? (save.joeUnlocked || 0) : (save.unlocked || 0);
+  $('chtag').textContent = joe ? 'JOE\'S TAPES · J.B. PERSONAL CAM' : 'SELECT RECORDING';
+  list.forEach((c, i) => {
     const b = document.createElement('button'); b.className = 'chc';
-    const lock = i > (save.unlocked || 0);
+    const lock = i > open;
     b.innerHTML = `<i>${c.label}</i><span>${lock ? '▮▮▮▮▮▮' : c.title}</span><small>${lock ? 'RECORDING CORRUPTED' : c.sub}</small>`;
-    b.disabled = i > (save.unlocked || 0);
-    b.onclick = () => { A.init(); A.play('ui'); G.lock(); startChapter(i); };
+    b.disabled = lock;
+    b.onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = kind; startChapter(i); };
     el.appendChild(b);
   });
 }
@@ -359,16 +364,18 @@ async function startChapter(i, { fromCp = false } = {}) {
   await new Promise((r) => setTimeout(r, 60));
   if (run !== G.run) return;
   clearWorld();
-  G.chapter = i; if (i > (save.unlocked || 0)) { save.unlocked = i; persist(); }
+  G.chapter = i; G.deadMsg = null; G.deadTitle = null;
+  if (G.campaign === 'joe') { if (i > (save.joeUnlocked || 0)) { save.joeUnlocked = i; persist(); } }
+  else if (i > (save.unlocked || 0)) { save.unlocked = i; persist(); }
   G.player.reset(new THREE.Vector3(), 0); G.dmgFlash = 0; G.kills = 0;
   if (isTouch) $('touch').classList.remove('hide');
   A.music(true);
-  const ch = CHAPTERS[i];
+  const list = LIST(), ch = list[i];
   try {
     await ch.run();
     if (run !== G.run) return;
-    if (i + 1 < CHAPTERS.length) startChapter(i + 1);
-    else { save.unlocked = Math.max(save.unlocked, CHAPTERS.length - 1); persist(); toMenu(); }
+    if (i + 1 < list.length) startChapter(i + 1);
+    else { if (G.campaign === 'joe') save.joeUnlocked = list.length - 1; else save.unlocked = Math.max(save.unlocked, list.length - 1); persist(); toMenu(); }
   } catch (e) {
     if (e !== CANCEL) { console.error(e); }
   }
@@ -384,7 +391,8 @@ G.onDeath = () => {
   const run = G.run;
   setTimeout(() => {
     if (run !== G.run) return;
-    $('deadsub').textContent = ['The keys got you.', 'Jingle jingle.', 'Locked out. Permanently.', 'Signal lost. Black box still recording.'][Math.floor(Math.random() * 4)];
+    $('deadtitle').textContent = G.deadTitle || (G.campaign === 'joe' ? 'JOE DOWN' : 'COMMANDER DOWN');
+    $('deadsub').textContent = G.deadMsg || ['The keys got you.', 'Jingle jingle.', 'Locked out. Permanently.', 'Signal lost. Black box still recording.'][Math.floor(Math.random() * 4)];
     menuStack = []; showMenu('mDead');
   }, 1800);
 };
@@ -470,7 +478,7 @@ function frame() {
 
 // ---------- boot ----------
 async function boot() {
-  loadBar(25, 'building the Odyssey 9');
+  loadBar(25, 'loading the Black Box');
   await new Promise((r) => setTimeout(r, 30));
   G.fx = new FX(scene);
   G.player = new Player();

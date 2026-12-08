@@ -18,12 +18,12 @@ export function clearWorld() {
   if (G.world) G.scene.remove(G.world);
   G.world = new THREE.Group(); G.scene.add(G.world);
   G.scene.fog = null; G.scene.background = new THREE.Color(0); G.lowGrav = false; G.scene.environmentIntensity = 0.35;
-  G.player.setFlashlight(false); G.player.hasWeapon = false; G.player.owned = [false, false]; G.player.refreshVM();
-  G.player.weapons.forEach((w) => { w.mag = w.magSize; w.reserve = w.id === 'rifle' ? 150 : 24; w.reloading = false; });
+  G.player.setFlashlight(false); G.player.hasWeapon = false; G.player.owned = [false, false, false]; G.player.crouch = false; G.player.refreshVM();
+  G.player.weapons.forEach((w) => { w.mag = w.magSize; w.reserve = w.id === 'rifle' ? 150 : w.id === 'gatling' ? 600 : 24; w.reloading = false; });
   G.boss = null; G.dropsOn = true;
   if (G.cam) { G.cam.nv = false; G.cam.batt = 1; } G.expoKick = 0;
   G.forceLook = null; G.fear = 0; G.glitchBase = 0; G.vmLightLevel = 0.95; if (G.lens) G.lens.clear();
-  document.getElementById('logosd')?.classList.add('hide'); { const rs = document.getElementById('recship'); if (rs) rs.textContent = 'ODYSSEY 9'; }
+  document.getElementById('logosd')?.classList.add('hide'); { const cw = document.getElementById('crew'); if (cw) { cw.style.display = 'none'; cw.innerHTML = ''; } const sk = document.getElementById('sneak'); if (sk) sk.style.display = 'none'; } { const rs = document.getElementById('recship'); if (rs) rs.textContent = 'THE BLACK BOX'; }
   A.stopAllLoops(); A.musicIntensity(0.1);
   HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false); HUD.psa(null); HUD.lids(0); HUD.dreamTint(false); gloveTint(null);
   G.vhsBoost = 0; resetHandheld(); G.shipRef = null; G.scripted = false;
@@ -91,7 +91,6 @@ export function shipWorld(opts = {}) {
     r.rings.forEach((g, i) => { g.rotation.z += dt * (i % 2 ? 1 : -1) * (0.6 + ref.power * 1.4); });
     r.coreM.emissiveIntensity = ref.power ? 2.5 + Math.sin(G.gameTime * 3) * 0.6 : 0.15;
     r.light.intensity = ref.power ? 30 : 0;
-    const ck = ref.containment.key; ck.update(dt, 0); ck.group.rotation.y += dt * 0.6; ck.group.position.y = 1.45 + Math.sin(G.gameTime * 1.5) * 0.06;
   });
   return ref;
 }

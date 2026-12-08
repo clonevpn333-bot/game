@@ -197,7 +197,7 @@ export function patchTex() {
   x.fillStyle = g; x.beginPath(); x.arc(150, 135, 42, 0, Math.PI * 2); x.fill();
   // swoosh
   x.strokeStyle = '#ff3b2f'; x.lineWidth = 9; x.beginPath(); x.ellipse(128, 132, 108, 34, -0.35, Math.PI * 0.95, Math.PI * 2.1); x.stroke();
-  x.fillStyle = '#fff'; x.font = 'bold 34px Arial'; x.textAlign = 'center'; x.fillText('ODYSSEY 9', 120, 100);
+  x.fillStyle = '#fff'; x.font = 'bold 34px Arial'; x.textAlign = 'center'; x.fillText('BLACK BOX', 120, 100);
   x.font = 'bold 22px Arial'; x.fillText('JUPITER 2011', 118, 205);
   x.strokeStyle = '#d9d9d9'; x.lineWidth = 6; x.beginPath(); x.arc(128, 128, 122, 0, Math.PI * 2); x.stroke();
   return (cache.patch = T(c));
@@ -239,7 +239,7 @@ export function screenTex(lines, col = '#59ff9c', bg = '#04140c', title = '') {
   return T(c);
 }
 
-export function crateTex(label = 'ODYSSEY 9') {
+export function crateTex(label = 'BLACK BOX') {
   const k = 'crate' + label;
   if (cache[k]) return cache[k];
   const s = 256, c = cv(s, s), x = c.getContext('2d');

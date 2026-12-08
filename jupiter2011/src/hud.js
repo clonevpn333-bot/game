@@ -6,7 +6,7 @@ const pv = new THREE.Vector3();
 
 export const SPEAKERS = {
   CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff', RAKAI: '#7dffb0', 'MISSION CONTROL': '#c9a0ff',
-  'O9 COMPUTER': '#9fb3c8', ANCHOR: '#ffffff', '???': '#ffcf6b',
+  'O9 COMPUTER': '#9fb3c8', 'SHIP COMPUTER': '#9fb3c8', 'POD COMPUTER': '#9fb3c8', ANCHOR: '#ffffff', '???': '#ffcf6b',
 };
 // who they are online (or would be, a few years after this tape)
 export const HANDLE = {
@@ -72,6 +72,33 @@ export const HUD = {
     }
     const tag = document.createElement('div'); tag.className = 'tag'; tag.innerHTML = 'Blackbox Audio<br>(Disturbing Content, Be Advised)'; el.appendChild(tag);
     el.classList.add('on');
+  },
+  // the crew strip: a little live portrait per crewmate, top left. When a body cam drops off, it goes dark.
+  crew(list) {
+    const el = $('crew'); if (!el) return; el.innerHTML = ''; this.crewEls = {};
+    if (!list) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    for (const m of list) {
+      const d = document.createElement('div'); d.className = 'cm' + (m.dark ? ' dark' : '');
+      const cv = document.createElement('canvas'); cv.width = m.pic.width; cv.height = m.pic.height; cv.getContext('2d').drawImage(m.pic, 0, 0); d.appendChild(cv);
+      const s = document.createElement('span'); s.textContent = m.dark ? (m.label || 'SIGNAL LOST') : m.name; d.appendChild(s);
+      el.appendChild(d); this.crewEls[m.key] = d;
+    }
+  },
+  // Joe's tapes: how close anybody is to noticing you. v 0..1, null hides it.
+  sneak(v, who = '') {
+    const el = $('sneak'); if (!el) return;
+    if (v == null) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    const st = v >= 1 ? 'SEEN' : v > 0.5 ? 'SUSPICIOUS' : v > 0.02 ? 'NOTICING' : 'HIDDEN';
+    el.className = st.toLowerCase();
+    el.querySelector('i').style.width = Math.round(Math.min(1, v) * 100) + '%';
+    el.querySelector('b').textContent = st + (who && v > 0.02 ? ' · ' + who : '');
+    el.querySelector('s').textContent = G.player && G.player.crouch ? 'CROUCHED' : '';
+  },
+  crewDark(key, label = 'SIGNAL LOST') {
+    const d = this.crewEls && this.crewEls[key]; if (!d || d.classList.contains('dark')) return false;
+    d.classList.add('dark', 'blink'); d.querySelector('span').textContent = label; setTimeout(() => d.classList.remove('blink'), 1800); return true;
   },
   bbLine(key, text, dead) { const r = this.bbRows && this.bbRows[key]; if (!r) return; r.querySelector('.t').textContent = text || ''; if (dead) r.classList.add('dead'); },
   // a government broadcast that very much wants you to stay calm

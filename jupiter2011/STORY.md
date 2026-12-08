@@ -37,7 +37,9 @@ A found-footage parody. Everything here is fiction; WNX NEWS and "the agency" ar
 ## Joe's tapes (play as Joe)
 | # | Chapter | Beats |
 |---|---|---|
-| J1 | REINSTATED | Forge the papers, sneak aboard, get "caught". |
-| J2 | ON ACCIDENT | The airlock button. Rakai. Smile for nobody. |
-| J3 | HELLO? | Fake your death, put on the suit, let them in, the duct, Darren. Stand at the grate. Walk away. |
-| J4 | THE ICE | Take the second pod down to Europa. The keys drag Mateo into the ice and back out. Go for the head and miss. He runs. |
+| J1 | REINSTATED | Forge the papers. Sneak past the techs and Rakai, stash the shotgun in pallet 9, hide in a pudding crate. Launch. "Six." |
+| J2 | ON ACCIDENT | Pull the override fuse unseen. "Lean" on the airlock panel. Rakai. "Accident." |
+| J3 | HELLO? | "Hello?", smash the body cam, black suit, open the hold vents, sneak past Case and Mateo, the duct, Darren ("swear on it"). Stand at the grate: "not yet". Cut the comms, open the flight deck vents. Walk away. |
+| J4 | THE ICE | Pod three down to Europa; pod two is empty. The keys drag Mateo into the ice and back out. Go for the head and miss. He runs. |
+
+**Stealth (Joe's tapes):** C / CTRL / DUCK crouches. Anyone with a sight cone fills the meter (HIDDEN → NOTICING → SUSPICIOUS → SEEN). Crouching and distance slow it, sprinting is loud, and being seen restarts the tape.

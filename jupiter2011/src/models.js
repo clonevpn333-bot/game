@@ -548,7 +548,7 @@ export function makeShuttleStack() {
   finM.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, 1, 0), new V3(0, 0, 1), new V3(1, 0, 0)));
   for (const [x, y] of [[0, 0], [-1.2, 0.6], [1.2, 0.6]]) mk(Cyl(0.5, 0.9, 1.8, 16), MAT.darkMetal, x, -0.6 + y * 0.2, 1.2 - y, orb);
   // name lettering on ET
-  const label = mk(new THREE.PlaneGeometry(2.2, 11), new THREE.MeshStandardMaterial({ map: vertTextTex('ODYSSEY 9'), transparent: true, roughness: 0.8 }), 0, base + 25, 4.22, g, { shadow: false });
+  const label = mk(new THREE.PlaneGeometry(2.2, 11), new THREE.MeshStandardMaterial({ map: vertTextTex('THE BLACK BOX'), transparent: true, roughness: 0.8 }), 0, base + 25, 4.22, g, { shadow: false });
   label.position.set(-4.1, base + 25, 0.6); label.rotation.y = -PI / 2 + 0.15;
   const flames = new THREE.Group(); g.add(flames);
   const fmat = new THREE.MeshBasicMaterial({ color: 0xffd8a0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });

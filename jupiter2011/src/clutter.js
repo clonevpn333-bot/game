@@ -18,7 +18,7 @@ function labelTex(title, sub, bg, fg) {
   x.fillStyle = 'rgba(255,255,255,0.85)'; x.fillRect(8, 26, 112, 44);
   x.fillStyle = fg; x.font = 'bold 15px Arial'; x.textAlign = 'center'; x.fillText(title, 64, 46);
   x.font = '10px Arial'; x.fillText(sub, 64, 62);
-  x.fillStyle = 'rgba(0,0,0,0.5)'; x.font = '9px Arial'; x.fillText('ODYSSEY 9 · FOOD SYSTEM', 64, 16);
+  x.fillStyle = 'rgba(0,0,0,0.5)'; x.font = '9px Arial'; x.fillText('BLACK BOX · FOOD SYSTEM', 64, 16);
   for (let i = 0; i < 12; i++) { x.fillStyle = '#000'; x.fillRect(14 + i * 3, 78, i % 3 ? 1 : 2, 12); }
   return (cache[k] = tex(c));
 }
@@ -29,7 +29,7 @@ function screenTex(kind) {
     x.fillStyle = '#7ec8ff'; x.fillRect(0, 0, 256, 160);
     for (let i = 0; i < 16; i++) for (let j = 0; j < 6; j++) { x.fillStyle = j < 2 ? '#5aa83c' : pick(['#8a5a34', '#7a7a7a', '#9a6a40']); x.fillRect(i * 16, 64 + j * 16, 16, 16); x.strokeStyle = 'rgba(0,0,0,.25)'; x.strokeRect(i * 16, 64 + j * 16, 16, 16); }
     x.fillStyle = '#ddd'; x.fillRect(96, 30, 64, 34); x.fillStyle = '#c33'; x.fillRect(118, 44, 18, 20);
-    x.fillStyle = '#fff'; x.font = 'bold 12px Arial'; x.fillText('ODYSSEY 9 (BUILD MODE)', 8, 16);
+    x.fillStyle = '#fff'; x.font = 'bold 12px Arial'; x.fillText('BLACK BOX (BUILD MODE)', 8, 16);
   } else if (kind === 'edit') { // video editor: Darren's vlog
     x.fillStyle = '#16181d'; x.fillRect(0, 0, 256, 160);
     x.fillStyle = '#2a2f3a'; x.fillRect(8, 8, 150, 90); x.fillStyle = '#f2c14e'; x.fillRect(40, 30, 50, 50);
@@ -90,7 +90,7 @@ function posterTex() {
   const pg = x.createRadialGradient(128, 230, 10, 128, 230, 110); pg.addColorStop(0, '#f2d0a4'); pg.addColorStop(0.6, '#c98a52'); pg.addColorStop(1, 'rgba(120,60,30,0)');
   x.fillStyle = pg; x.beginPath(); x.arc(128, 230, 100, 0, PI * 2); x.fill();
   x.strokeStyle = 'rgba(120,60,30,.5)'; x.lineWidth = 6; for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(128, 200 + i * 14, 98, 8, 0, 0, PI); x.stroke(); }
-  x.fillStyle = '#f4efe6'; x.font = 'bold 30px Arial'; x.textAlign = 'center'; x.fillText('ODYSSEY 9', 128, 52);
+  x.fillStyle = '#f4efe6'; x.font = 'bold 30px Arial'; x.textAlign = 'center'; x.fillText('BLACK BOX', 128, 52);
   x.font = '14px Arial'; x.fillText('FIRST CREW TO JUPITER · 2011', 128, 76);
   x.font = '11px Arial'; x.fillText('BAKER · WATKINS · WALDRON · ALGO', 128, 100);
   return (cache.poster = tex(c));

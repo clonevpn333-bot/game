@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Jupiter 2011</title>
-<meta name="claude:search" content="A fan-made 3D first-person shooter parody of the Jupiter Tragedy 2011 internet meme. Play as Commander Case Owen Baker aboard the Odyssey 9, fighting golden keys with faces through a spaceship and across the ice of Europa, with cutscenes, a boss fight and a found-footage black box look. Similar to sci-fi horror shooters.">
+<meta name="claude:search" content="A fan-made 3D first-person shooter parody of the Jupiter Tragedy 2011 internet meme. Play as Commander Case Owen Baker aboard the Black Box, a huge food freighter that ended up near Jupiter, fighting keys with faces, with cutscenes, a boss fight and a found-footage black box look. Similar to sci-fi horror shooters.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -20,6 +20,19 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hide{display:none!important}
 #hud{position:fixed;inset:0;pointer-events:none;font-family:'VT323',monospace;text-shadow:0 0 6px rgba(0,0,0,.9)}
 #rec{position:absolute;left:22px;top:16px;font-size:24px;line-height:1.05;letter-spacing:1px}
+#sneak{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:none;width:min(300px,60vw);text-align:center;font-size:18px;letter-spacing:2px;text-shadow:0 0 4px #000}
+#sneak .bar{height:6px;border:1px solid #fff6;margin-top:3px;background:#0008}
+#sneak .bar i{display:block;height:100%;width:0;background:#e8e2d4;transition:width .12s}
+#sneak.suspicious .bar i,#sneak.noticing .bar i{background:#ffb347}#sneak.seen .bar i{background:#ff3b3b}
+#sneak.seen b{color:#ff4d4d}#sneak.hidden b{color:#9fd5a8}
+#sneak s{display:block;text-decoration:none;font-size:13px;color:#aaa;margin-top:2px}
+#crew{position:absolute;left:22px;top:100px;display:none;gap:6px;pointer-events:none}
+#crew .cm{width:44px;text-align:center;font-size:12px;line-height:1.05;letter-spacing:.5px;color:#e8e2d4;text-shadow:0 0 3px #000}
+#crew .cm canvas{width:44px;height:50px;display:block;border:1px solid #fff5;transition:filter 1.6s}
+#crew .cm.dark canvas{filter:grayscale(1) brightness(.15);border-color:#ff3b3b88}
+#crew .cm.dark span{color:#ff5a5a}
+#crew .cm.blink{animation:crb .3s steps(2) 6}
+@keyframes crb{50%{opacity:.2}}
 #rec b{color:var(--red);animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 #obj{position:absolute;right:22px;top:16px;max-width:min(420px,60vw);text-align:right;font-size:22px;line-height:1.1}
@@ -225,13 +238,15 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
 #touch .stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
 #touch .tb{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font:16px 'VT323',monospace;pointer-events:auto;display:grid;place-content:center}
 #touch .look{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto}
-@media (max-width:600px){#rec{font-size:18px}#obj .o{font-size:19px}#ammo .n{font-size:40px}#vit{bottom:auto;top:84px;left:16px;width:40vw}#ammo{top:70px;bottom:auto}}
+@media (max-width:600px){#crew{top:150px;left:16px}#crew .cm{width:34px;font-size:10px}#crew .cm canvas{width:34px;height:39px}#rec{font-size:18px}#obj .o{font-size:19px}#ammo .n{font-size:40px}#vit{bottom:auto;top:84px;left:16px;width:40vw}#ammo{top:70px;bottom:auto}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud" class="hide">
-  <div id="rec"><b>●</b> REC &nbsp;BLACK BOX // <span id="recship">ODYSSEY 9</span><br><span id="clock">AUG 29 2011 03:12:44</span><br><span id="loc" style="color:var(--dim)"></span></div>
+  <div id="rec"><b>●</b> REC &nbsp;FLT RECORDER // <span id="recship">THE BLACK BOX</span><br><span id="clock">AUG 29 2011 03:12:44</span><br><span id="loc" style="color:var(--dim)"></span></div>
+  <div id="crew"></div>
+  <div id="sneak"><b>HIDDEN</b><div class="bar"><i></i></div><s></s></div>
   <div id="obj"><div class="t">OBJECTIVE</div><div class="o" id="objt"></div></div>
   <div id="vit"><div class="lab"><span id="bpmh">♥</span> <span id="bpm">HR 072</span> BPM &nbsp;·&nbsp; SUIT <span id="o2">O₂ 98%</span></div><div class="bar" id="hpbar"><i id="hp"></i></div>
     <div class="cam"><span id="batt"><i id="batti"></i></span> <span id="battp">100%</span> &nbsp;SP &nbsp;<span id="nvlab">NIGHT SHOT [N]</span> &nbsp;<span id="aflab">AF</span></div></div>
@@ -263,18 +278,19 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
 
 <div id="mMain" class="menu main hide">
   <div class="vf"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>
-    <div class="vfl"><b>● REC</b> ODYSSEY 9 · FLIGHT RECORDER · CH-02</div>
+    <div class="vfl"><b>● REC</b> THE BLACK BOX · FLIGHT RECORDER · CH-02</div>
     <div class="vfr">FILE 08-29-2011<br><span>CLASSIFIED · EYES ONLY</span></div>
     <div class="vfb"><span id="mmtc">00:00:00:00</span> · PLAYBACK 1.0× · SIGNAL <em>▮▮▮▯</em></div>
   </div>
   <div class="mm">
     <div class="mtag"><span></span>RECOVERED FLIGHT DATA</div>
     <h1 class="logo" data-t="JUPITER"><span>JUPITER</span><b>2011</b></h1>
-    <div class="logosub">THE ODYSSEY 9 TRAGEDY</div>
+    <div class="logosub">THE BLACK BOX TRAGEDY</div>
     <nav class="mlist">
-      <button class="mi" id="bNew"><i>01</i><span>NEW MISSION</span><small>Begin at the launch pad · March 14, 2011</small></button>
+      <button class="mi" id="bNew"><i>01</i><span>NEW MISSION</span><small>Begin at the launch pad · August 26, 2011</small></button>
       <button class="mi" id="bCont"><i>02</i><span>CONTINUE</span><small id="bContSub">No recording in progress</small></button>
       <button class="mi" id="bChap"><i>03</i><span>CHAPTERS</span><small>Replay any recovered recording</small></button>
+      <button class="mi" id="bJoe"><i>J</i><span>JOE'S TAPES</span><small>Play as Joe · sneak aboard · nothing is an accident</small></button>
       <button class="mi" id="bLogs"><i>04</i><span>CAMERA LOGS</span><small>The crew's own videos · Baker Archive</small></button>
       <button class="mi" id="bSet"><i>05</i><span>SETTINGS</span><small>Graphics, sound, mouse</small></button>
       <button class="mi" id="bHelp"><i>06</i><span>CONTROLS</span><small>Keyboard, mouse and touch</small></button>
@@ -283,7 +299,7 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
   </div>
   <div class="disc">A fan-made parody of an internet meme. The mission never happened.<br>Not affiliated with NASA, any news network, or anyone depicted. Best with headphones.</div>
 </div>
-<div id="mChap" class="menu hide"><div class="panel" style="width:min(760px,94vw)"><div class="tag">SELECT RECORDING</div><div class="chgrid" id="chlist"></div><button class="btn" data-back>◀ BACK</button></div></div>
+<div id="mChap" class="menu hide"><div class="panel" style="width:min(760px,94vw)"><div class="tag" id="chtag">SELECT RECORDING</div><div class="chgrid" id="chlist"></div><button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mLogs" class="menu hide"><div class="panel" style="width:min(760px,94vw)"><div class="tag">BAKER ARCHIVE · PUBLIC RELEASE 2012</div><div class="chgrid" id="loglist"></div><button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mSet" class="menu hide"><div class="panel"><div class="tag">SETTINGS</div>
   <label class="set">Mouse sensitivity <input type="range" id="sSens" min="0.2" max="3" step="0.05"></label>
@@ -296,15 +312,15 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
   <button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mHelp" class="menu hide"><div class="panel"><div class="tag">CONTROLS</div><div class="keys">
   <b>W A S D</b><span>Move</span><b>MOUSE</b><span>Look</span><b>LEFT CLICK</b><span>Fire</span><b>RIGHT CLICK</b><span>Aim on / off (tap once)</span>
-  <b>R</b><span>Reload</span><b>1 / 2 / WHEEL</b><span>Switch weapon</span><b>SHIFT</b><span>Sprint</span><b>SPACE</b><span>Jump</span>
+  <b>R</b><span>Reload</span><b>1 / 2 / WHEEL</b><span>Switch weapon</span><b>SHIFT</b><span>Sprint</span><b>SPACE</b><span>Jump</span><b>C / CTRL</b><span>Crouch (sneak)</span>
   <b>E</b><span>Interact / talk</span><b>F</b><span>Helmet light</span><b>N</b><span>Camera night shot (uses battery)</span><b>HOLD TAB</b><span>Show objective marker</span><b>SPACE / CLICK</b><span>Next line of dialogue</span><b>ENTER</b><span>Skip cutscene</span><b>ESC</b><span>Pause</span></div>
   <div class="small">On touch screens: left stick moves, drag the right side to look, buttons fire, aim, reload, jump and interact.</div>
   <button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mPause" class="menu hide"><div class="panel"><div class="tag">PLAYBACK PAUSED</div><div class="title" style="font-size:52px">PAUSED</div>
   <button class="btn" id="bResume">▶ RESUME</button><button class="btn" id="bRestart">↺ RESTART CHAPTER</button><button class="btn" id="bPSet">▶ SETTINGS</button><button class="btn" id="bQuit">◀ MAIN MENU</button></div></div>
-<div id="mDead" class="menu hide"><div class="panel"><div class="tag" style="color:var(--red)">SIGNAL LOST</div><div class="title" style="font-size:56px">COMMANDER DOWN</div><div class="sub" id="deadsub">The keys got you.</div>
+<div id="mDead" class="menu hide"><div class="panel"><div class="tag" style="color:var(--red)">SIGNAL LOST</div><div class="title" style="font-size:56px" id="deadtitle">COMMANDER DOWN</div><div class="sub" id="deadsub">The keys got you.</div>
   <button class="btn" id="bRetry">↺ RETRY FROM CHAPTER START</button><button class="btn" id="bQuit2">◀ MAIN MENU</button></div></div>
-<div id="loading"><div>DECRYPTING FLIGHT RECORDER…</div><div class="bar"><i id="loadi" style="width:10%"></i></div><div id="loadmsg" style="font-size:18px;color:var(--dim)">building the Odyssey 9</div></div>
+<div id="loading"><div>DECRYPTING FLIGHT RECORDER…</div><div class="bar"><i id="loadi" style="width:10%"></i></div><div id="loadmsg" style="font-size:18px;color:var(--dim)">loading the Black Box</div></div>
 <script>/*GAME*/</script>
 </body>
 </html>

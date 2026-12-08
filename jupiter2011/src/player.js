@@ -44,7 +44,7 @@ export class Player {
   get weapon() { return this.hasWeapon ? this.weapons[this.cur] : null; }
   reset(pos, yaw = 0) {
     this.pos.copy(pos); this.pos.y = 0; this.vel.set(0, 0, 0); this.vy = 0; this.yaw = yaw; this.pitch = 0;
-    this.health = 100; this.alive = true; this.recoil = 0; this.ads = false; this.lastHurt = -10; this.controls = true; this.roll = 0;
+    this.health = 100; this.alive = true; this.crouch = false; this.eye = 1.68; this.recoil = 0; this.ads = false; this.lastHurt = -10; this.controls = true; this.roll = 0;
     for (const w of this.weapons) { w.reloading = false; w.cd = 0; }
   }
   give(i, silent) {
@@ -160,9 +160,12 @@ export class Player {
       mx += inp.stick.x; mz += inp.stick.y;
     }
     const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+    if (playing && (inp.pressed.has('KeyC') || inp.pressed.has('ControlLeft'))) { this.crouch = !this.crouch; A.play('step', 0.2, 0, 0, 'metal'); }
     const sprint = playing && (inp.down.has('ShiftLeft') || inp.down.has('ShiftRight') || inp.sprint) && mz > 0.3 && !this.ads;
+    if (sprint) this.crouch = false;
     this.sprinting = sprint;
-    const speed = (this.drag ? 2.4 : sprint ? 8.4 : 5.4) * (this.ads ? 0.6 : 1) * (G.lowGrav ? 0.92 : 1);   // drag: hauling a body
+    this.eye = damp(this.eye, this.crouch ? 1.05 : 1.68, 10, dt);
+    const speed = (this.drag ? 2.4 : sprint ? 8.4 : this.crouch ? 2.6 : 5.4) * (this.ads ? 0.6 : 1) * (G.lowGrav ? 0.92 : 1);   // drag: hauling a body
     fwd.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); rgt.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const wx = (fwd.x * mz + rgt.x * mx) * speed, wz = (fwd.z * mz + rgt.z * mx) * speed;
     const acc = this.onGround ? 11 : (G.lowGrav ? 2 : 4);
@@ -178,7 +181,7 @@ export class Player {
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (this.onGround) {
       this.bobT += hs * dt * 1.25; this.stepDist += hs * dt;
-      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.stepSide = -(this.stepSide || 1); jolt(sprint ? 0.011 : 0.006, 0.004 * this.stepSide, 0.002 * this.stepSide); }
+      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', this.crouch ? 0.14 : 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.stepSide = -(this.stepSide || 1); jolt(sprint ? 0.011 : 0.006, 0.004 * this.stepSide, 0.002 * this.stepSide); }
     }
     this.bobAmt = damp(this.bobAmt, this.onGround ? Math.min(1, hs / 5.4) : 0, 8, dt);
     // ----- weapon -----

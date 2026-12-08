@@ -32,7 +32,7 @@ export class KeyEnemy {
     this.t = 0; this.st = 0; this.seed = rand(0, 100); this.yaw = rand(0, 6); this.cool = rand(0.6, 1.6);
     this.orbit = rand(-1, 1); this.jT = rand(0.5, 3); this.from = from; this.state = 'spawn';
     this.spawnDur = from === 'none' ? 0.01 : from === 'vent' ? 0.8 : 1.3;
-    this.startY = from === 'vent' ? (G.level.H - 0.2) : from === 'ice' ? -2.2 : pos.y || c.hover;
+    this.startY = from === 'vent' ? (pos.y > 2.5 ? pos.y - 0.2 : G.level.H - 0.2) : from === 'ice' ? -2.2 : pos.y || c.hover;
     this.pos.y = this.startY;
     if (from === 'ice') { G.fx.dust(new V3(pos.x, 0.3, pos.z), 25, 0.7); A.at('boom', this.pos, 0.25, 0.3); }
     A.at('jingle', this.pos, type === 'deadbolt' ? 1.4 : 0.9, type === 'deadbolt' ? 12 : 6);

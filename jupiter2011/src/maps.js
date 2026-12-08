@@ -1,4 +1,4 @@
-// Map layouts and set dressing for the Odyssey 9 interior and the surface of Europa.
+// Map layouts and set dressing for the Odyssey 9 (THE BLACK BOX) interior and the surface of Europa.
 import { THREE, rand } from './core.js';
 import * as M from './models.js';
 import { Level } from './level.js';
@@ -122,8 +122,8 @@ export function buildShip(opts = {}) {
   for (const z of [70, 86]) { const p = add(M.makePipeRun(30), 42, z + (z < 80 ? -1.6 : 1.6), 0); }
 
   // --- cargo ---
-  for (const [x, z, w, h] of [[71, 75, 1.6, 1.6], [71, 89.5, 2, 1.2], [86, 75, 1.4, 2.2], [71, 77, 1.2, 1.0]]) { const c = add(M.makeCrate(w, h, w, 'ODYSSEY 9'), x, z, rand(-0.2, 0.2)); L.colliderFor(c, w, w, h, 0.1); }
-  ref.containment = M.makeContainment(); add(ref.containment.root, 82.5, 87.5); L.addCollider(81.6, 83.4, 86.6, 88.4, 2.4);
+  for (const [x, z, w, h] of [[71, 75, 1.6, 1.6], [71, 89.5, 2, 1.2], [86, 75, 1.4, 2.2], [71, 77, 1.2, 1.0]]) { const c = add(M.makeCrate(w, h, w, 'BLACK BOX'), x, z, rand(-0.2, 0.2)); L.colliderFor(c, w, w, h, 0.1); }
+  { const c = add(M.makeCrate(1.8, 1.6, 1.8, 'BLACK BOX · LOT 9'), 82.5, 87.5, 0.15); L.colliderFor(c, 1.8, 1.8, 1.6); }
 
   // --- FOOD HOLD A: industrial pallet racks, four storeys of rations, forklift aisles between ---
   ref.racks = [];
@@ -165,9 +165,31 @@ export function buildShip(opts = {}) {
   }
   // --- POD BAY: two escape pods in their cradles ---
   ref.pods = [];
-  for (const [x, z] of [[56, 118], [80, 118]]) {
+  for (const [x, z] of [[56, 118], [80, 118], [68, 120]]) {
     const pod = M.makeEscapePod(); pod.root.position.set(x, 0, z); pod.root.rotation.y = PI; if (pod.flames) pod.flames.visible = false; R.add(pod.root);
     L.addCollider(x - 1.9, x + 1.9, z - 1.9, z + 1.9, 3.5); ref.pods.push(pod);
+  }
+  // --- CARGO AIRLOCK 2: a booth against the east hull of Food Hold A. Glass on the hold side, a big door to space on the other ---
+  {
+    const A = { x0: 151, x1: 156, z0: 42, z1: 50 }; ref.airlock = A;
+    const steel = new THREE.MeshStandardMaterial({ color: 0x5a6068, metalness: 0.7, roughness: 0.45 });
+    const haz = new THREE.MeshStandardMaterial({ map: hazardTex(), roughness: 0.6, metalness: 0.3 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, depthWrite: false });
+    const bx = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; R.add(o); return o; };
+    bx(5, 0.04, 8, haz, 153.5, 0.02, 46);
+    bx(5, 3.6, 0.2, steel, 153.5, 1.8, 42); bx(5, 3.6, 0.2, steel, 153.5, 1.8, 50);
+    bx(5, 0.2, 8.2, steel, 153.5, 3.6, 46);                                   // its own low roof inside the tall hold
+    bx(0.2, 0.9, 8, steel, 151, 0.45, 46); bx(0.2, 0.8, 8, steel, 151, 3.2, 46);   // inner wall: steel below and above...
+    bx(0.06, 1.9, 8, glass, 151, 1.85, 46);                                   // ...glass between
+    for (const z of [42.2, 44.7, 47.3, 49.8]) bx(0.14, 1.9, 0.12, steel, 151, 1.85, z);
+    A.outer = bx(0.16, 3.1, 3.6, haz, 155.8, 1.6, 46);                         // the door to space
+    const stars = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.0), new THREE.MeshBasicMaterial({ map: starPatch(), fog: false }));
+    stars.position.set(155.94, 1.55, 46); stars.rotation.y = -PI / 2; R.add(stars); A.stars = stars;
+    A.beacon = new THREE.PointLight(0xff3020, 0, 10, 1.6); A.beacon.position.set(153.5, 3.2, 46); R.add(A.beacon);
+    const con = M.makeConsole(['CARGO AIRLOCK 2', 'INNER: SEALED', 'OUTER: SEALED', 'PRESS: 101.3 kPa'], '#ffb347', 'AIRLOCK');
+    add(con, 149.9, 51.6, -PI / 2); L.addCollider(149.4, 150.4, 50.8, 52.4, 1.2); A.console = con;
+    L.addCollider(150.8, 151.2, 41.8, 50.2, 4); L.addCollider(151, 156, 41.8, 42.2, 4); L.addCollider(151, 156, 49.8, 50.2, 4);
+    sign('CARGO AIRLOCK 2', 150.86, 3.25, 46, -PI / 2, '#ffb347');
   }
   { const gc = add(M.makeCrate(2.2, 1.1, 1.4, 'M134 · PARTS'), 68, 106, 0.1); L.colliderFor(gc, 2.2, 1.4, 1.1); ref.gunCrate = gc; }
   sign('FOOD HOLD A', 97.68, 3.0, 54, -PI / 2); sign('FOOD HOLD A', 89.68, 3.0, 82, -PI / 2);
@@ -249,4 +271,20 @@ function stencilCrate() {
   x.fillStyle = '#1c1c1c'; x.font = 'bold 18px monospace'; x.fillText('RATIONS', 26, 56); x.font = '11px monospace'; x.fillText('BLACK BOX · LOT 9', 14, 78); x.fillText('PUDDING / 400 CT', 14, 94);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function pickLabel() { const l = ['ODYSSEY 9', 'RATIONS', 'O2', 'SAMPLES', 'HANDLE W/ CARE']; return l[Math.floor(Math.random() * l.length)]; }
+function pickLabel() { const l = ['BLACK BOX', 'RATIONS', 'O2', 'SAMPLES', 'HANDLE W/ CARE']; return l[Math.floor(Math.random() * l.length)]; }
+
+// yellow/black chevrons for anything that opens onto vacuum
+function hazardTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#d8a21a'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#141414';
+  for (let i = -128; i < 256; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 16, 0); x.lineTo(i + 16 + 128, 128); x.lineTo(i + 128, 128); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// what's behind the outer door
+function starPatch() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 224; const x = c.getContext('2d');
+  x.fillStyle = '#010104'; x.fillRect(0, 0, 256, 224);
+  for (let i = 0; i < 160; i++) { const v = 120 + Math.random() * 135; x.fillStyle = `rgb(${v},${v},${v + 10})`; const r = Math.random() < 0.08 ? 1.6 : 0.8; x.fillRect(Math.random() * 256, Math.random() * 224, r, r); }
+  const g = x.createRadialGradient(40, 200, 4, 40, 200, 90); g.addColorStop(0, 'rgba(230,170,110,.9)'); g.addColorStop(0.5, 'rgba(160,100,60,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 100, 160, 124);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
