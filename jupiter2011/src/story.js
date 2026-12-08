@@ -1389,7 +1389,7 @@ async function joeConfession() {
   await say('JOE', '(on tape) And Case was just... standing there. Hundred-yard stare.', 3.6, { radio: true });
   c.state = 'panic'; HUD.caption('Case is crying');
   await say('CASE', '(crying) ...Darren...', 2.2);
-  c.state = 'run'; c.root.rotation.y = PI; HUD.caption('he runs');
+  c.state = 'run'; c.root.rotation.y = Math.PI; HUD.caption('he runs');
   await tween(1.2, (k) => { c.root.position.z = 66.8 - k * 4; });
   c.root.visible = false;
   await say('JOE', '(on tape) Then he ran. ...He came back for the camera, though. Course he did.', 4, { radio: true });
