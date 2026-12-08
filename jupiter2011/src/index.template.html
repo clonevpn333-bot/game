@@ -81,6 +81,21 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6}
 #card{position:fixed;inset:0;display:grid;place-content:center;text-align:center;z-index:7;pointer-events:none;opacity:0;transition:opacity 1s}
 #card.on{opacity:1}
+#bb{position:fixed;inset:0;z-index:9;display:none;background:#000;overflow:hidden;pointer-events:none;font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#fff}
+#bb.on{display:block}
+#bb .c{position:absolute;top:3vh;display:flex;flex-direction:column;gap:1.6vh}
+#bb .c.l{left:2vw}#bb .c.r{left:50vw}
+#bb .row{display:flex;align-items:center;gap:2vw;height:21vh}
+#bb .row canvas{height:21vh;width:auto;display:block;transition:filter 1.2s}
+#bb .row.dead canvas{filter:grayscale(1) brightness(.85)}
+#bb .row .t{font-size:clamp(14px,3.3vh,34px);line-height:1.2;max-width:34vw;white-space:pre-line}
+#bb .tag{position:absolute;right:2vw;bottom:2.5vh;background:#fff;color:#000;font:600 clamp(9px,1.5vh,14px)/1.15 Arial,sans-serif;text-align:center;padding:.3vh .6vw}
+#bb .mem{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh}
+#bb .mem h2{font:400 clamp(18px,4.4vh,44px) 'Segoe UI',Arial,sans-serif;margin:0;opacity:0;transition:opacity 2s}
+#bb .mem .ppl{display:flex;gap:1.2vw}
+#bb .mem .p{opacity:0;transition:opacity 2s;text-align:center;font-size:clamp(11px,2.2vh,22px)}
+#bb .mem .p canvas{height:26vh;width:auto;display:block;filter:grayscale(1) contrast(1.1)}
+#bb .mem .on{opacity:1}
 #lw{position:fixed;inset:0;z-index:9;display:none;background:#000;overflow:hidden;pointer-events:none}
 #lw.on{display:block}
 #lwcol{position:absolute;left:5vw;top:0;width:90vw}
@@ -209,7 +224,7 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
 <div id="ccap"></div>
 <div id="letter"></div>
 <div id="news" class="hide"><div class="live">LIVE</div><div class="row"><div class="logo"><b>WNX</b><span>NEWS</span></div><div class="txt"><div class="h1" id="nh1"></div><div class="h2" id="nh2"></div></div></div><div class="tick"><div id="ntick"></div></div></div>
-<div id="lw"><div id="lwcol"></div></div>
+<div id="lw"><div id="lwcol"></div></div><div id="bb"></div>
 <div id="redflash"></div>
 <div id="card"><div class="c1" id="c1"></div><div class="c2" id="c2"></div><div class="c3" id="c3"></div></div>
 <div id="skip" class="hide">HOLD [ENTER] / TAP TO SKIP</div>

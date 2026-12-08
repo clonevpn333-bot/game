@@ -159,7 +159,7 @@ export class Player {
     const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
     const sprint = playing && (inp.down.has('ShiftLeft') || inp.down.has('ShiftRight') || inp.sprint) && mz > 0.3 && !this.ads;
     this.sprinting = sprint;
-    const speed = (sprint ? 8.4 : 5.4) * (this.ads ? 0.6 : 1) * (G.lowGrav ? 0.92 : 1);
+    const speed = (this.drag ? 2.4 : sprint ? 8.4 : 5.4) * (this.ads ? 0.6 : 1) * (G.lowGrav ? 0.92 : 1);   // drag: hauling a body
     fwd.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); rgt.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const wx = (fwd.x * mz + rgt.x * mx) * speed, wz = (fwd.z * mz + rgt.z * mx) * speed;
     const acc = this.onGround ? 11 : (G.lowGrav ? 2 : 4);

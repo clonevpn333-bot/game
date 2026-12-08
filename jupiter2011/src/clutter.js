@@ -25,7 +25,7 @@ function labelTex(title, sub, bg, fg) {
 function screenTex(kind) {
   const k = 'scr' + kind; if (cache[k]) return cache[k];
   const c = canvas(256, 160), x = c.getContext('2d');
-  if (kind === 'blocks') { // a blocky building game on Forest's laptop
+  if (kind === 'blocks') { // a blocky building game on Forrest's laptop
     x.fillStyle = '#7ec8ff'; x.fillRect(0, 0, 256, 160);
     for (let i = 0; i < 16; i++) for (let j = 0; j < 6; j++) { x.fillStyle = j < 2 ? '#5aa83c' : pick(['#8a5a34', '#7a7a7a', '#9a6a40']); x.fillRect(i * 16, 64 + j * 16, 16, 16); x.strokeStyle = 'rgba(0,0,0,.25)'; x.strokeRect(i * 16, 64 + j * 16, 16, 16); }
     x.fillStyle = '#ddd'; x.fillRect(96, 30, 64, 34); x.fillStyle = '#c33'; x.fillRect(118, 44, 18, 20);
@@ -78,7 +78,7 @@ function boardTex() {
   // tally marks
   for (let g = 0; g < 18; g++) { const gx = 210 + (g % 9) * 32, gy = 20 + Math.floor(g / 9) * 44; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(gx + i * 6, gy); x.lineTo(gx + i * 6, gy + 30); x.stroke(); } x.beginPath(); x.moveTo(gx - 3, gy + 26); x.lineTo(gx + 22, gy + 4); x.stroke(); }
   x.fillStyle = '#c0392b'; x.font = '16px cursive';
-  ['CHORES:', 'Mon  - Darren (galley)', 'Tue  - Forest (filters)', 'Wed  - Matteo (cargo)', 'Thu  - Case (NOT the snacks)'].forEach((l, i) => x.fillText(l, 24, 112 + i * 24));
+  ['CHORES:', 'Mon  - Darren (galley)', 'Tue  - Forrest (filters)', 'Wed  - Mateo (cargo)', 'Thu  - Case (NOT the snacks)'].forEach((l, i) => x.fillText(l, 24, 112 + i * 24));
   x.fillStyle = '#1e8449'; x.fillText('pudding left: 3  :(', 300, 150);
   x.fillStyle = '#7d3c98'; x.fillText('who keeps hearing', 300, 186); x.fillText('jingling?? -D', 300, 208);
   return (cache.board = tex(c));
@@ -233,7 +233,7 @@ export const P = {
   note(text, col) { const g = new THREE.Group(); add(g, new THREE.PlaneGeometry(0.08, 0.08), printed(noteTex(text, col || '#f7e463')), 0, 0, 0, 0, 0, rand(-0.15, 0.15)); return g; },
   board() { const g = new THREE.Group(); add(g, RB(1.6, 0.8, 0.03, 0.01), M.alu(), 0, 0, -0.016); add(g, new THREE.PlaneGeometry(1.52, 0.74), printed(boardTex()), 0, 0, 0.001); return g; },
   poster() { const g = new THREE.Group(); add(g, new THREE.PlaneGeometry(0.6, 0.84), printed(posterTex()), 0, 0, 0); return g; },
-  keyDrawings() { // Matteo's drawings: pages covered in keys
+  keyDrawings() { // Mateo's drawings: pages covered in keys
     const g = new THREE.Group();
     const k = 'keys'; if (!cache[k]) { const c = canvas(96, 120), x = c.getContext('2d'); x.fillStyle = '#efece2'; x.fillRect(0, 0, 96, 120); x.strokeStyle = '#333'; x.lineWidth = 2; for (let i = 0; i < 7; i++) { const px = rand(14, 82), py = rand(14, 100), s = rand(6, 12); x.beginPath(); x.arc(px, py, s, 0, PI * 2); x.moveTo(px + s, py); x.lineTo(px + s * 3, py); x.lineTo(px + s * 3, py + s * 0.8); x.stroke(); x.fillStyle = '#333'; x.fillRect(px - 3, py - 2, 2, 2); x.fillRect(px + 1, py - 2, 2, 2); } x.fillStyle = '#a00'; x.font = 'bold 13px cursive'; x.fillText('THEY FOLLOW', 8, 114); cache[k] = tex(c); }
     for (let i = 0; i < 4; i++) add(g, new THREE.PlaneGeometry(0.2, 0.25), printed(cache[k]), (i % 2) * 0.22, Math.floor(i / 2) * -0.27, 0, 0, 0, rand(-0.15, 0.15));
@@ -342,7 +342,7 @@ function lockerBank(w) {
     add(g, new THREE.BoxGeometry(0.02, 0.18, 0.03), M.alu(), x + lw / 2 - 0.12, 1.1, d + 0.01);
     for (let v = 0; v < 5; v++) add(g, new THREE.BoxGeometry(lw * 0.55, 0.012, 0.01), M.dark(), x, 1.85 + v * 0.04, d + 0.005);
     if (Math.random() < 0.6) { const ph = P.photo(Math.floor(rand(0, 99))); ph.position.set(x + rand(-0.1, 0.1), 1.45, d + 0.006); g.add(ph); }
-    if (Math.random() < 0.4) { const nt = P.note(pick(['DO NOT OPEN', 'mine', 'CASE', 'DARREN', 'FOREST', 'MATTEO', 'spare socks', 'lol']), pick(['#f7e463', '#9fe0ff', '#ffb0c8'])); nt.position.set(x + rand(-0.12, 0.12), 1.25, d + 0.007); g.add(nt); }
+    if (Math.random() < 0.4) { const nt = P.note(pick(['DO NOT OPEN', 'mine', 'CASE', 'DARREN', 'FORREST', 'MATEO', 'spare socks', 'lol']), pick(['#f7e463', '#9fe0ff', '#ffb0c8'])); nt.position.set(x + rand(-0.12, 0.12), 1.25, d + 0.007); g.add(nt); }
   }
   return g;
 }
@@ -414,11 +414,11 @@ export function dressShip(ref) {
   const col = (x0, x1, z0, z1, h = 1) => L.addCollider(x0, x1, z0, z1, h);
   const TABLE = 0.76;
 
-  // ===== cockpit: Forest's corner and a lot of coffee =====
+  // ===== cockpit: Forrest's corner and a lot of coffee =====
   put(P.laptop('blocks'), 33.4, 1.06, 9.2, PI / 2);
   put(P.mug(), 39.0, 1.02, 5.7); put(P.mug(), 52.8, 1.02, 5.8, 1); put(P.drink(), 47.2, 1.02, 5.8, 0.4);
   put(P.headphones(), 44.6, 1.02, 5.9, 0.6);
-  for (let i = 0; i < 5; i++) put(P.note(pick(['CHECK O2', 'pitch -1.3!!', 'Forest pls stop', 'DSN @ 04:00', 'SIUUU', 'buy milk']), pick(['#f7e463', '#9fe0ff', '#ffb0c8'])), 36.8 + i * 1.1, 1.75 + (i % 2) * 0.12, 4.15);
+  for (let i = 0; i < 5; i++) put(P.note(pick(['CHECK O2', 'pitch -1.3!!', 'Forrest pls stop', 'DSN @ 04:00', 'SIUUU', 'buy milk']), pick(['#f7e463', '#9fe0ff', '#ffb0c8'])), 36.8 + i * 1.1, 1.75 + (i % 2) * 0.12, 4.15);
   put(P.photo(1), 50.8, 1.8, 4.15); put(P.photo(2), 51.0, 1.62, 4.15);
   cable(R, new THREE.Vector3(33, 3.4, 6), new THREE.Vector3(38, 3.4, 4.3), 0.4);
   cable(R, new THREE.Vector3(54, 3.4, 4.3), new THREE.Vector3(59, 3.4, 8), 0.35, M.cableY());
@@ -478,7 +478,7 @@ export function dressShip(ref) {
   put(P.trashBag(), 25.2, 0, 71);
   put(P.drink(), 26.3, 1.4, 85.2);
 
-  // ===== cargo: Matteo's nest =====
+  // ===== cargo: Mateo's nest =====
   put(P.sleepingBag(M.fabricGrey()), 90.6, 0, 85, -PI / 2);
   put(P.keyDrawings(), 70.5, 1.25, 75.83);
   put(P.laundry(M.fabricGreen()), 88.6, 0, 90.2, 0.4);

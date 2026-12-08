@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const pv = new THREE.Vector3();
 
 export const SPEAKERS = {
-  CASE: '#ffb347', DARREN: '#4fd1ff', FOREST: '#9be564', MATTEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff',
+  CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff',
   'O9 COMPUTER': '#9fb3c8', ANCHOR: '#ffffff', '???': '#ffcf6b',
 };
 
@@ -49,6 +49,29 @@ export const HUD = {
   },
   letterbox(on) { $('letter').classList.toggle('on', on); },
   // the edit cuts away from the footage to the person's last words, over the frame where it happened
+  // blackbox transcript: portraits in two columns, lines appear next to whoever is speaking
+  blackbox(o) {
+    const el = $('bb'); if (!o) { el.classList.remove('on'); el.innerHTML = ''; return; }
+    el.innerHTML = ''; this.bbRows = {};
+    for (const [side, list] of [['l', o.left], ['r', o.right]]) {
+      const c = document.createElement('div'); c.className = 'c ' + side; el.appendChild(c);
+      for (const m of list) {
+        const r = document.createElement('div'); r.className = 'row';
+        const cv = document.createElement('canvas'); cv.width = m.pic.width; cv.height = m.pic.height; cv.getContext('2d').drawImage(m.pic, 0, 0); r.appendChild(cv);
+        const t = document.createElement('div'); t.className = 't'; r.appendChild(t); c.appendChild(r); this.bbRows[m.key] = r;
+      }
+    }
+    const tag = document.createElement('div'); tag.className = 'tag'; tag.innerHTML = 'Blackbox Audio<br>(Disturbing Content, Be Advised)'; el.appendChild(tag);
+    el.classList.add('on');
+  },
+  bbLine(key, text, dead) { const r = this.bbRows && this.bbRows[key]; if (!r) return; r.querySelector('.t').textContent = text || ''; if (dead) r.classList.add('dead'); },
+  memorial(list) {
+    const el = $('bb'); if (!list) { el.classList.remove('on'); el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="mem"><h2>To those who we\'ve lost...</h2><div class="ppl"></div></div>'; el.classList.add('on');
+    const ppl = el.querySelector('.ppl'); const items = [];
+    for (const m of list) { const d = document.createElement('div'); d.className = 'p'; const cv = document.createElement('canvas'); cv.width = m.pic.width; cv.height = m.pic.height; cv.getContext('2d').drawImage(m.pic, 0, 0); d.appendChild(cv); d.appendChild(document.createTextNode(m.name)); ppl.appendChild(d); items.push(d); }
+    return { title: el.querySelector('h2'), items };
+  },
   lastWords(o) {
     const el = $('lw');
     if (!o) { el.classList.remove('on'); return; }

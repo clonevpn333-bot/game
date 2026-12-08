@@ -79,13 +79,14 @@ export function makeAstronaut(o = {}) {
   const hips = new THREE.Group(); hips.position.y = 0.98; rig.add(hips);
   const torso = new THREE.Group(); hips.add(torso);
   const pupilM = MAT.pupil.clone();
-  const S = MAT.suit;
+  const S = o.suitColor ? new THREE.MeshStandardMaterial({ color: o.suitColor, roughness: 0.88, metalness: 0 }) : MAT.suit;   // civ: a jacket / hoodie instead of a suit
 
   mk(Sph(0.2), S, 0, 0.02, 0, hips, { sx: bulk * 1.05, sy: 0.7, sz: 0.85 });
   const front = 0.205 * (belly ? 1.18 : 1);
   mk(Cap(0.25, 0.34, 8, 16), S, 0, 0.36, 0, torso, { sx: bulk, sz: 0.82 * (belly ? 1.18 : 1) });
   if (belly) mk(Sph(0.25), S, 0, 0.22, 0.05, torso, { sx: bulk * 0.95, sy: 0.85, sz: 0.95 });
   mk(Tor(0.15, 0.045, 8, 20), MAT.joint, 0, 0.7, 0, torso, { rx: PI / 2 });
+  if (!o.civ) {
   // chest control unit
   mk(Box(0.26, 0.15, 0.07), MAT.suitDark, 0, 0.42, front, torso);
   [[0xff3b2f, -0.07], [0x3b8bff, 0], [0xffd23b, 0.07]].forEach(([c, x]) => mk(Box(0.035, 0.035, 0.02), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.6 }), x, 0.44, front + 0.04, torso, { shadow: false }));
@@ -106,6 +107,7 @@ export function makeAstronaut(o = {}) {
   mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, 0.16, 0.38, -0.4, torso);
   mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, -0.16, 0.38, -0.4, torso);
 
+  }
   // head
   const head = new THREE.Group(); head.position.y = 0.78; head.scale.setScalar(1.44); torso.add(head);
   const neckM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.skin || SKIN.light).multiplyScalar(0.85), roughness: 0.8 });
@@ -293,8 +295,8 @@ export const CREW = {
   // Odyssey 9
   case: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: HAIR.ginger, beard: 0.16, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
   darren: { face: 'darren', name: 'Darren', hair: 'curly', hairColor: HAIR.black, skin: SKIN.dark, bulk: 1.0, height: 0.99 },
-  forest: { face: 'forest', name: 'Forest', iris: 0x4f7a5a, hair: 'shaggy', hairColor: HAIR.blonde, browColor: 0x8a6a3a, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
-  matteo: { face: 'algo', name: 'Matteo', hair: 'bald', skin: SKIN.tan, bulk: 1.55, belly: true, height: 0.95 },
+  forest: { face: 'forest', name: 'Forrest', iris: 0x4f7a5a, hair: 'shaggy', hairColor: HAIR.blonde, browColor: 0x8a6a3a, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
+  matteo: { face: 'algo', name: 'Mateo', hair: 'bald', skin: SKIN.tan, bulk: 1.55, belly: true, height: 0.95 },
   // Houston
   joe: { face: 'joe', name: 'Joe', hair: 'short', hairColor: HAIR.blonde, browColor: 0x9a7a45, iris: 0x4a6a8a, skin: SKIN.light, bulk: 1.0, height: 1.0 },
   // Odyssey 10
@@ -315,7 +317,7 @@ function keyGeometry() {
   if (KEYGEO) return KEYGEO;
   // block face in the MARCHLIGHT style: heavy brow, big nose, thick lips (vertex colour darkens the gold)
   const KF = 0.21, FB = blockBuilder(), kb = (w, h, d, x, y, z, c, rz = 0) => FB.add(rbox(w, h, d, 0.25), x, y, z, new THREE.Color(c, c, c), 0, 0, rz);
-  // the key's face IS Matteo's face, cast in gold: wide oval, fat cheeks, small close eyes, double chin
+  // the key's face IS Mateo's face, cast in gold: wide oval, fat cheeks, small close eyes, double chin
   const kr = (w, h, d, r, x, y, z, c) => FB.add(rbox(w, h, d, r), x, y, z, new THREE.Color(c, c, c), 0, 0, 0);
   { const ov = new THREE.SphereGeometry(0.5, 20, 14); ov.scale(0.82, 0.68, 0.3); FB.add(ov, 0, -0.04, KF - 0.1, new THREE.Color(0.9, 0.9, 0.9), 0, 0, 0); }   // wide oval face
   kr(0.62, 0.2, 0.2, 0.45, 0, 0.21, KF - 0.15, 0.93);                      // shaved dome
