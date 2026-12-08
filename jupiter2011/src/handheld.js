@@ -68,7 +68,7 @@ function updateDrop(cam, dt) {
     if (k >= 1) {
       d.phase = 'bounce'; d.t = 0;
       A.play('hit', 1.1); A.play('step', 0.9, 0, 0, G.level && G.level.style === 'ice' ? 'ice' : 'metal');
-      G.glitchT = Math.max(G.glitchT || 0, 0.7); G.shake = 0; if (G.cam) { G.cam.hunt = 1.4; G.cam.focus = 0.9; }
+      G.glitchT = Math.max(G.glitchT || 0, 0.7); G.shake = 0; if (G.cam) { G.cam.hunt = 0.5; G.cam.focus = 0.6; }
       G.expoKick = -0.25;
     }
   } else if (d.phase === 'bounce') {

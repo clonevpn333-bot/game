@@ -26,9 +26,9 @@ export const SHIP_ROWS = [
   '###########e########.##', // 16 engineering door e
   '######.........#####d##', // 17 cargo door d
   '######.........##.....#', // 18
-  '######....S....##..M..#', // 19
-  '######.........##.....#', // 20
-  '######.........##.....#', // 21
+  '##...#....S....##..M..#', // 19 (behind the west wall: a room on no schematic)
+  '##...h.........##.....#', // 20 hidden panel h
+  '##...#.........##.....#', // 21
   '#################.....#', // 22
   '#######################', // 23
 ];
@@ -113,6 +113,7 @@ export function buildShip(opts = {}) {
     const v = M.makeVent(); v.position.set((cx + 0.5) * S, L.H - 0.04, (cz + 0.5) * S); R.add(v);
     return { pos: new THREE.Vector3((cx + 0.5) * S, L.H - 0.3, (cz + 0.5) * S), mesh: v };
   });
+  L.setDoor('h', { locked: true });           // Joe's room stays shut unless a chapter says otherwise
   return ref;
 }
 

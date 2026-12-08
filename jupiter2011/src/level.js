@@ -367,6 +367,12 @@ export class Level {
       if (d.axis === 'x') g.rotation.y = PI / 2;
       this.root.add(g);
       d.panels = [];
+      if (id === 'h') {                      // a secret panel: it looks like the wall around it, no frame, no lamp
+        const hm = new THREE.MeshStandardMaterial({ color: 0x6c7077, roughness: 0.75, metalness: 0.35 });
+        for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(S / 2, H, 0.3), hm); p.receiveShadow = true; p.position.set(s * S / 4, H / 2, 0); g.add(p); d.panels.push(p); }
+        d.p0 = new THREE.Vector3(-S / 4, H / 2, 0); d.p1 = new THREE.Vector3(S / 4, H / 2, 0); d.slide = new THREE.Vector3(1, 0, 0);
+        continue;
+      }
       for (const s of [-1, 1]) {
         const p = new THREE.Mesh(new THREE.BoxGeometry(S / 2, H, 0.22), panelMat);
         p.castShadow = true; p.receiveShadow = true;

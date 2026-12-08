@@ -24,7 +24,7 @@ export function clearWorld() {
   document.getElementById('logosd')?.classList.add('hide'); { const rs = document.getElementById('recship'); if (rs) rs.textContent = 'ODYSSEY 9'; }
   A.stopAllLoops(); A.musicIntensity(0.1);
   HUD.setObjective(''); HUD.sub(null); HUD.prompt(null); HUD.boss(false); HUD.news(null); HUD.card(); HUD.letterbox(false);
-  G.vhsBoost = 0; resetHandheld();
+  G.vhsBoost = 0; resetHandheld(); G.shipRef = null; G.scripted = false;
 }
 
 function starsAndJupiter(jpos, jr, lit) {
@@ -49,7 +49,7 @@ export function shipWorld(opts = {}) {
   ref.emergency = [[11.5, 2.5], [11.5, 8], [12.5, 13.5], [10.5, 19.5], [19.5, 20.5], [5, 8], [18, 8], [19.5, 13.5]].map(([cx, cz]) => {
     const l = new THREE.PointLight(0xff2a14, 0, 16, 1.5); l.position.set(cx * 4, 3.2, cz * 4); G.world.add(l); return l;
   });
-  ref.alarm = 0; ref.power = 1;
+  ref.alarm = 0; ref.power = 1; ref.blackout = 0; G.shipRef = ref;
   G.updaters.push((dt) => {
     const L = ref.level;
     const pulse = 0.5 + 0.5 * Math.sin(G.gameTime * 5);
@@ -69,6 +69,17 @@ export function shipWorld(opts = {}) {
       L.lights.forEach((l) => { l.intensity = on ? l.userData.base : l.userData.base * 0.05; });
       L.lampMat.emissiveIntensity = on ? 3 : 0.1; L.shaftMat.opacity = on ? 0.03 : 0.003;
       if (ref.flicker <= 0) setPower(ref, ref.power);
+    }
+    // the keys break in and everything dies: no lights, no strips, no emergency red. Then it stutters back.
+    if (ref.blackout > 0) {
+      ref.blackout -= dt;
+      const back = ref.blackout < 0.9, on = back && Math.random() > 0.5;
+      L.lights.forEach((l) => { l.intensity = on ? l.userData.base * 0.7 : 0; });
+      L.lampMat.emissiveIntensity = on ? 2 : 0.02; L.shaftMat.opacity = 0;
+      L.stripMat.emissiveIntensity = on ? 0.4 : 0.02;
+      ref.emergency.forEach((l) => { l.intensity = on ? 2 : 0; });
+      ref.hemi.intensity = 0.015; G.vmLightLevel = 0.12;
+      if (ref.blackout <= 0) { setPower(ref, ref.power); ref.onLightsBack && ref.onLightsBack(); }
     }
     // reactor animation
     const r = ref.reactor;

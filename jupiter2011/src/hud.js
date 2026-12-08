@@ -8,6 +8,14 @@ export const SPEAKERS = {
   CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff',
   'O9 COMPUTER': '#9fb3c8', ANCHOR: '#ffffff', '???': '#ffcf6b',
 };
+// who they are online (or would be, a few years after this tape)
+export const HANDLE = {
+  CASE: 'caseoh', DARREN: 'ishowspeed', JOE: 'joe bartolozzi', MATEO: 'meximutt', FORREST: 'kreekcraft',
+  KAI: 'kai cenat', LACY: 'lacy', POLLOS: 'los pollos tv', NICK: 'jynxzi',
+};
+const ALIAS = { JOSEPH: 'JOE', BARTOLOZZI: 'JOE', NICHOLAS: 'NICK', MATTEO: 'MATEO', FOREST: 'FORREST' };
+const handleOf = (name) => { let n = (name || '').toUpperCase(); for (const a in ALIAS) n = n.replace(a, ALIAS[a]); const k = Object.keys(HANDLE).find((h) => n === h || n.includes(h)); return k ? HANDLE[k] : ''; };
+const smallTag = (txt, cls = 'hn') => { const sm = document.createElement('small'); sm.className = cls; sm.textContent = txt; return sm; };
 
 export const HUD = {
   objective: '', wpPos: null, wpLabel: '', hitT: 0, dmgT: [],
@@ -27,13 +35,14 @@ export const HUD = {
     setTimeout(() => i.classList.add('out'), 2200); setTimeout(() => i.remove(), 2900);
   },
   setLoc(t) { $('loc').textContent = t; },
-  sub(who, text) {
+  sub(who, text, wait = false) {
     const el = $('subs');
     if (!text) { el.innerHTML = ''; return; }
     el.innerHTML = '';
     const s = document.createElement('span');
-    if (who) { const b = document.createElement('b'); b.textContent = who + ': '; b.style.color = SPEAKERS[who] || '#fff'; s.appendChild(b); }
+    if (who) { const b = document.createElement('b'); b.style.color = SPEAKERS[who] || '#fff'; b.appendChild(document.createTextNode(who)); const h = HANDLE[who]; if (h) b.appendChild(smallTag(' @' + h.replace(/ /g, ''))); b.appendChild(document.createTextNode(': ')); s.appendChild(b); }
     s.appendChild(document.createTextNode(text));
+    if (wait) { const n = document.createElement('i'); n.className = 'nx'; n.textContent = G.touch ? ' ▸ tap' : ' ▸ SPACE'; s.appendChild(n); }
     el.appendChild(s);
   },
   prompt(text, key = 'E', hold = -1) {
@@ -69,7 +78,7 @@ export const HUD = {
     const el = $('bb'); if (!list) { el.classList.remove('on'); el.innerHTML = ''; return; }
     el.innerHTML = '<div class="mem"><h2>To those who we\'ve lost...</h2><div class="ppl"></div></div>'; el.classList.add('on');
     const ppl = el.querySelector('.ppl'); const items = [];
-    for (const m of list) { const d = document.createElement('div'); d.className = 'p'; const cv = document.createElement('canvas'); cv.width = m.pic.width; cv.height = m.pic.height; cv.getContext('2d').drawImage(m.pic, 0, 0); d.appendChild(cv); d.appendChild(document.createTextNode(m.name)); ppl.appendChild(d); items.push(d); }
+    for (const m of list) { const d = document.createElement('div'); d.className = 'p'; const cv = document.createElement('canvas'); cv.width = m.pic.width; cv.height = m.pic.height; cv.getContext('2d').drawImage(m.pic, 0, 0); d.appendChild(cv); d.appendChild(document.createTextNode(m.name)); const h = handleOf(m.name); if (h) { d.appendChild(document.createElement('br')); d.appendChild(smallTag(h)); } ppl.appendChild(d); items.push(d); }
     return { title: el.querySelector('h2'), items };
   },
   lastWords(o) {
@@ -79,7 +88,7 @@ export const HUD = {
     for (const c of o.crew) {
       const t = document.createElement('div'); t.className = 'tile';
       const pic = document.createElement('div'); pic.className = 'pic'; const cv = document.createElement('canvas'); cv.width = c.pic.width; cv.height = c.pic.height; cv.getContext('2d').drawImage(c.pic, 0, 0); pic.appendChild(cv);
-      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name; pic.appendChild(nm); t.appendChild(pic);
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name; const h = handleOf(c.key); if (h) { nm.appendChild(document.createElement('br')); nm.appendChild(smallTag(h)); } pic.appendChild(nm); t.appendChild(pic);
       if (c.key === o.who) { const q = document.createElement('div'); q.className = 'qt'; q.id = 'lwq'; t.appendChild(q); me = t; }
       col.appendChild(t);
     }
@@ -90,8 +99,9 @@ export const HUD = {
     col.style.transition = 'transform 1.2s cubic-bezier(.3,.7,.3,1)'; col.style.transform = `translateY(calc(50vh - ${off}px))`;
   },
   lastWordsType(t) { $('lwq').textContent = t; },
+  lastWordsNext(on) { const q = $('lwq'); if (!q) return; let n = q.parentNode.querySelector('.lwn'); if (on && !n) { n = document.createElement('div'); n.className = 'lwn'; n.textContent = G.touch ? '▸ tap to continue' : '▸ SPACE to continue'; q.parentNode.appendChild(n); } else if (!on && n) n.remove(); },
   redFlash() { const r = $('redflash'); r.style.transition = 'none'; r.style.opacity = 1; void r.offsetWidth; r.style.transition = 'opacity 1.4s'; r.style.opacity = 0; },
-  card(c1, c2, c3) { $('c1').textContent = c1 || ''; $('c2').textContent = c2 || ''; $('c3').textContent = c3 || ''; $('card').classList.toggle('on', !!(c1 || c2 || c3)); },
+  card(c1, c2, c3) { $('c1').textContent = c1 || ''; $('c2').textContent = c2 || ''; $('c3').textContent = c3 || ''; const h = /CREW OF|LAST WORDS/.test(c1 || '') ? handleOf(c2) : ''; $('c4').textContent = h; $('card').classList.toggle('on', !!(c1 || c2 || c3)); },
   news(h1, h2, tick) {
     const n = $('news');
     if (!h1) { n.classList.add('hide'); return; }

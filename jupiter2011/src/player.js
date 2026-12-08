@@ -58,7 +58,7 @@ export class Player {
   setFlashlight(on) { this.flashOn = on; this.flash.intensity = on ? 70 : 0; }
 
   hurt(dmg, from) {
-    if (!this.alive || G.mode !== 'play' || G.godMode) return;
+    if (!this.alive || G.mode !== 'play' || G.godMode || G.scripted || G.drop) return;
     this.health -= dmg; this.lastHurt = G.gameTime;
     G.dmgFlash = Math.min(1, (G.dmgFlash || 0) + 0.6 + dmg / 60);
     G.shake = Math.max(G.shake, 0.25 + dmg / 60); jolt(0.02 + dmg / 900, (Math.random() - 0.5) * 0.04);
@@ -166,7 +166,7 @@ export class Player {
     this.vel.x = damp(this.vel.x, wx, acc, dt); this.vel.z = damp(this.vel.z, wz, acc, dt);
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
     const g = G.lowGrav ? 4.2 : 16;
-    if (playing && (inp.pressed.has('Space') || inp.jump) && this.onGround) { this.vy = G.lowGrav ? 5.2 : 5.0; this.onGround = false; inp.jump = false; }
+    if (playing && (inp.pressed.has('Space') || inp.jump) && this.onGround && !G.lineWait) { this.vy = G.lowGrav ? 5.2 : 5.0; this.onGround = false; inp.jump = false; }
     this.vy -= g * dt; this.pos.y += this.vy * dt;
     if (this.pos.y <= 0) { if (!this.onGround && this.vy < -3) { A.play('step', 0.6, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.landKick = 0.08; jolt(0.03, 0.01); } this.pos.y = 0; this.vy = 0; this.onGround = true; }
     if (G.level.hasCeil && this.pos.y + this.eye > G.level.H - 0.15) { this.pos.y = G.level.H - 0.15 - this.eye; this.vy = Math.min(0, this.vy); }

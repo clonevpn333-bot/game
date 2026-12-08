@@ -110,10 +110,10 @@ const vhs = new ShaderPass({
       vec3 col = vec3(texture2D(tDiffuse, uv + dir * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - dir * ca).b);
       // autofocus hunting: the whole image goes soft, then snaps back
       if (focus > 0.01) {
-        float fr = focus * 0.0055;
+        float fr = focus * 0.0032;
         vec3 b = texture2D(tDiffuse, uv + vec2(fr, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(fr, 0.0)).rgb + texture2D(tDiffuse, uv + vec2(0.0, fr * 1.7)).rgb + texture2D(tDiffuse, uv - vec2(0.0, fr * 1.7)).rgb
                + texture2D(tDiffuse, uv + vec2(fr, fr) * 0.7).rgb + texture2D(tDiffuse, uv - vec2(fr, fr) * 0.7).rgb;
-        col = mix(col, b / 6.0, clamp(focus * 1.4, 0.0, 1.0));
+        col = mix(col, b / 6.0, clamp(focus * 1.1, 0.0, 0.8));
       }
       // auto-exposure: lags behind sudden light changes, gain adds noise
       col *= expo;
@@ -172,11 +172,13 @@ addEventListener('resize', resize);
 const input = { down: new Set(), pressed: new Set(), dx: 0, dy: 0, mouseL: false, mouseR: false, wheel: 0, stick: { x: 0, y: 0 } };
 G.input = input;
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+G.touch = isTouch;
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
   input.down.add(e.code); input.pressed.add(e.code);
   if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.code === 'Enter') requestSkip();
+  if (e.code === 'Space' || (G.mode === 'cut' && (e.code === 'KeyE' || e.code === 'KeyF'))) G.advance = true;
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play' || G.mode === 'cut') { if (!document.pointerLockElement || e.code === 'KeyP') pause(true); } else if (G.paused) resume(); }
   A.init();
 });
@@ -186,7 +188,7 @@ canvas.addEventListener('mousedown', (e) => {
   A.init();
   if (G.mode === 'play' && !G.paused && !document.pointerLockElement && !isTouch) lock();
   if (e.button === 0) input.mouseL = true; if (e.button === 2) input.mouseR = true;
-  if (G.mode === 'cut') requestSkip();
+  if (G.mode === 'cut') G.advance = true;
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) input.mouseL = false; if (e.button === 2) input.mouseR = false; });
 addEventListener('mousemove', (e) => { if (G.mode === 'play' && !G.paused && (document.pointerLockElement || G.noLock)) { input.dx += e.movementX || 0; input.dy += e.movementY || 0; } });
@@ -216,7 +218,7 @@ function buildTouch() {
   const end = (e) => { for (const p of e.changedTouches) if (p.identifier === sid) { sid = null; input.stick.x = input.stick.y = 0; input.sprint = false; knob.style.transform = ''; } };
   stick.addEventListener('touchmove', move, { passive: true }); stick.addEventListener('touchend', end); stick.addEventListener('touchcancel', end);
   const look = $('tlook'); let lid = null, lx = 0, ly = 0;
-  look.addEventListener('touchstart', (e) => { const p = e.changedTouches[0]; lid = p.identifier; lx = p.clientX; ly = p.clientY; A.init(); if (G.mode === 'cut') requestSkip(); }, { passive: true });
+  look.addEventListener('touchstart', (e) => { const p = e.changedTouches[0]; lid = p.identifier; lx = p.clientX; ly = p.clientY; A.init(); if (G.mode === 'cut') G.advance = true; }, { passive: true });
   look.addEventListener('touchmove', (e) => { for (const p of e.changedTouches) if (p.identifier === lid) { input.dx += (p.clientX - lx) * 1.6; input.dy += (p.clientY - ly) * 1.6; lx = p.clientX; ly = p.clientY; } }, { passive: true });
   look.addEventListener('touchend', () => { lid = null; });
   const btn = (label, right, bottom, on, off) => {
@@ -226,7 +228,7 @@ function buildTouch() {
   };
   btn('FIRE', '4vw', '18vh', () => { input.fire = true; }, () => { input.fire = false; });
   btn('AIM', '4vw', '34vh', () => { input.aim = !input.aim; });
-  btn('JUMP', '16vw', '8vh', () => { input.jump = true; });
+  btn('JUMP', '16vw', '8vh', () => { input.jump = true; G.advance = true; });
   btn('USE', '16vw', '24vh', () => { input.use = true; input.useTap = true; }, () => { input.use = false; });
   btn('RLD', '28vw', '8vh', () => { input.reload = true; });
   btn('SWAP', '4vw', '50vh', () => { input.swap = true; });
@@ -237,6 +239,8 @@ function buildTouch() {
 
 // ---------- cutscene skip ----------
 function requestSkip() { if (G.mode === 'cut' && G.canSkip) G.skipping = true; }
+$('skip').addEventListener('click', (e) => { e.stopPropagation(); requestSkip(); });
+$('skip').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); requestSkip(); }, { passive: false });
 
 // ---------- menus ----------
 const menus = ['mMain', 'mChap', 'mSet', 'mHelp', 'mPause', 'mDead'];
@@ -263,7 +267,7 @@ function buildLogList() {
   });
 }
 async function startLog(i) {
-  G.run++; const run = G.run;
+  G.run++; G.lineWait = false; G.scripted = false; const run = G.run;
   G.skipping = false; G.paused = false; G.mode = 'cut';
   showMenu(null, false); menuStack = []; HUD.fade(1);
   await new Promise((r) => setTimeout(r, 60));
@@ -294,6 +298,7 @@ const bindRange = (id, key, fn) => { const el = $(id); el.value = G.settings[key
 bindRange('sSens', 'sens'); bindRange('sVol', 'vol', () => A.setVolume(G.settings.vol)); bindRange('sMus', 'music', () => A.setMusicVolume(G.settings.music));
 $('sVhs').checked = G.settings.vhs; $('sVhs').onchange = () => { G.settings.vhs = $('sVhs').checked; persist(); };
 $('sCap').checked = G.settings.captions !== false; $('sCap').onchange = () => { G.settings.captions = $('sCap').checked; persist(); };
+$('sAuto').checked = !!G.settings.dialogAuto; $('sAuto').onchange = () => { G.settings.dialogAuto = $('sAuto').checked; persist(); };
 $('sInv').checked = G.settings.invert; $('sInv').onchange = () => { G.settings.invert = $('sInv').checked; persist(); };
 {
   const lab = document.createElement('label'); lab.className = 'set';
@@ -316,7 +321,7 @@ function resume(silent) {
 
 // ---------- chapter flow ----------
 function toMenu() {
-  G.run++; G.skipping = false; G.paused = false;
+  G.run++; G.lineWait = false; G.scripted = false; G.skipping = false; G.paused = false;
   if (document.pointerLockElement) document.exitPointerLock();
   clearWorld(); spaceWorld();
   G.mode = 'menu'; HUD.show(false); HUD.fade(0); $('touch').classList.add('hide');
@@ -326,7 +331,7 @@ function toMenu() {
 }
 G.toMenu = toMenu;
 async function startChapter(i) {
-  G.run++; const run = G.run;
+  G.run++; G.lineWait = false; G.scripted = false; const run = G.run;
   G.skipping = false; G.paused = false; G.mode = 'cut';
   showMenu(null, false); menuStack = [];
   HUD.fade(1);
@@ -352,6 +357,9 @@ G.lock = () => { if (!isTouch) lock(); };
 G.onDeath = () => {
   G.mode = 'dead'; A.play('heartbeat', 1); A.musicIntensity(0);
   if (document.pointerLockElement) document.exitPointerLock();
+  // stop the story right here so nothing keeps playing on top of a dead player
+  G.run++; G.lineWait = false; G.scripted = false; G.forceLook = null; G.scripted = false; G.player.drag = false;
+  HUD.lastWords(null); HUD.sub(null); HUD.letterbox(false); HUD.card(); HUD.fade(0); HUD.prompt(null);
   const run = G.run;
   setTimeout(() => {
     if (run !== G.run) return;
@@ -382,13 +390,13 @@ function updateCamcorder(dt) {
   c.ang += (ang - c.ang) * Math.min(1, dt * 8);
   smear.mat.uniforms.k.value = clamp(0.18 + c.ang * 0.09, 0.18, 0.62) * (G.quality === 'low' ? 0.8 : 1);
   c.afT -= dt;
-  if (c.ang > 2.6 || G.glitchT > 0.6) c.hunt = Math.max(c.hunt, 0.7);
-  else if (c.afT < 0 && G.mode !== 'menu') { c.afT = 18 + Math.random() * 25; c.hunt = 0.9; }
+  if (c.ang > 6 || G.glitchT > 1.2) c.hunt = Math.max(c.hunt, 0.3);
+  else if (c.afT < 0 && G.mode !== 'menu') { c.afT = 50 + Math.random() * 50; c.hunt = 0.35; }
   const wasHunting = c.hunt > 0; c.hunt = Math.max(0, c.hunt - dt);
   if (wasHunting && c.hunt === 0) c.lockT = 0.5;
   c.lockT = Math.max(0, c.lockT - dt);
-  const ftarget = c.hunt > 0 ? (0.35 + 0.65 * Math.abs(Math.sin(c.hunt * 11))) * Math.min(1, c.hunt * 2.5) : 0;
-  c.focus += (ftarget - c.focus) * Math.min(1, dt * 14);
+  const ftarget = c.hunt > 0 ? (0.25 + 0.45 * Math.abs(Math.sin(c.hunt * 13))) * Math.min(1, c.hunt * 3) : 0;
+  c.focus += (ftarget - c.focus) * Math.min(1, dt * (ftarget < c.focus ? 22 : 14));
   vhs.uniforms.focus.value = c.focus * (G.settings.vhs ? 1 : 0.3);
   // exposure drifts back to normal after the light changes
   G.expoKick *= Math.exp(-dt * 1.3);
