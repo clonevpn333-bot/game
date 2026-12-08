@@ -268,7 +268,7 @@ function buildLogList() {
 }
 async function startLog(i) {
   G.run++; G.lineWait = false; G.scripted = false; const run = G.run;
-  G.skipping = false; G.paused = false; G.mode = 'cut';
+  G.skipping = false; G.paused = false; G.mode = 'cut'; A.bgm(null);
   showMenu(null, false); menuStack = []; HUD.fade(1);
   await new Promise((r) => setTimeout(r, 60));
   if (run !== G.run) return;
@@ -327,12 +327,12 @@ function toMenu() {
   G.mode = 'menu'; HUD.show(false); HUD.fade(0); $('touch').classList.add('hide');
   $('bCont').disabled = !(save.unlocked > 0); $('bContSub').textContent = save.unlocked > 0 ? `Resume · ${CHAPTERS[save.unlocked].label} · ${CHAPTERS[save.unlocked].title}` : 'No recording in progress';
   menuStack = []; showMenu('mMain');
-  A.music(true); A.musicIntensity(0.05); A.musicBpm(90);
+  A.music(true); A.musicIntensity(0.05); A.musicBpm(90); A.bgm('menu');
 }
 G.toMenu = toMenu;
 async function startChapter(i) {
   G.run++; G.lineWait = false; G.scripted = false; const run = G.run;
-  G.skipping = false; G.paused = false; G.mode = 'cut';
+  G.skipping = false; G.paused = false; G.mode = 'cut'; A.bgm(null);
   showMenu(null, false); menuStack = [];
   HUD.fade(1);
   await new Promise((r) => setTimeout(r, 60));
@@ -355,7 +355,7 @@ async function startChapter(i) {
 G.startChapter = startChapter;
 G.lock = () => { if (!isTouch) lock(); };
 G.onDeath = () => {
-  G.mode = 'dead'; A.play('heartbeat', 1); A.musicIntensity(0);
+  G.mode = 'dead'; A.play('heartbeat', 1); A.musicIntensity(0); A.bgm(null);
   if (document.pointerLockElement) document.exitPointerLock();
   // stop the story right here so nothing keeps playing on top of a dead player
   G.run++; G.lineWait = false; G.scripted = false; G.forceLook = null; G.scripted = false; G.player.drag = false;

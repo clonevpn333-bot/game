@@ -5,6 +5,9 @@ import DEATH_B64 from './assets/death.ogg';
 import SCREAM_B64 from './assets/scream.ogg';
 import HORDE_B64 from './assets/horde.ogg';
 import OUTRO_B64 from './assets/outro.ogg';
+import CAM_B64 from './assets/camcorder.ogg';
+import DREAM_B64 from './assets/dream.ogg';
+import MENU_B64 from './assets/menu.ogg';
 
 let ctx = null, master, sfx, music, amb, noiseBuf, comp;
 const tmp = new THREE.Vector3();
@@ -31,6 +34,75 @@ function osc(type, f, t, dur, dest) {
 }
 function filt(type, f, q = 1) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
 
+// ---- gunshots: baked once into stereo samples (crack + blast + chest thump + bolt + metal-hull tail) ----
+// cheaper than building a node graph per shot, and much meatier
+function biq(x, type, f, q) {
+  const w = 2 * Math.PI * f / ctx.sampleRate, cs = Math.cos(w), al = Math.sin(w) / (2 * q);
+  let b0, b1, b2;
+  if (type === 'lp') { b0 = (1 - cs) / 2; b1 = 1 - cs; b2 = b0; } else if (type === 'hp') { b0 = (1 + cs) / 2; b1 = -(1 + cs); b2 = b0; } else { b0 = al; b1 = 0; b2 = -al; }
+  const a0 = 1 + al, a1 = -2 * cs / a0, a2 = (1 - al) / a0; b0 /= a0; b1 /= a0; b2 /= a0;
+  const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; }
+  return y;
+}
+function hullVerb(x, delays, fb, damp) {
+  const sr = ctx.sampleRate, out = new Float32Array(x.length), pre = Math.floor(sr * 0.009);
+  for (const ms of delays) {
+    const d = Math.floor(sr * ms / 1000), buf = new Float32Array(d); let p = 0, lp = 0;
+    for (let i = 0; i < x.length; i++) { const o = buf[p]; lp = o * (1 - damp) + lp * damp; buf[p] = (i >= pre ? x[i - pre] : 0) + lp * fb; p = (p + 1) % d; out[i] += o; }
+  }
+  for (const [ms, g] of [[5.1, 0.6], [1.7, 0.6]]) {
+    const d = Math.floor(sr * ms / 1000), buf = new Float32Array(d); let p = 0;
+    for (let i = 0; i < out.length; i++) { const b = buf[p], v = out[i]; buf[p] = v + b * g; out[i] = b - v * g; p = (p + 1) % d; }
+  }
+  return out;
+}
+const GUN = {
+  rifle: { dur: 0.95, crack: 0.0022, bf: 1150, bq: 0.8, bt: 0.03, f0: 58, f1: 150, tt: 0.05, drive: 2.4, fb: 0.8, wet: 0.3, damp: 0.38, ring: 390, bolt: [0.042, 0.07] },
+  shotgun: { dur: 1.6, crack: 0.0034, bf: 640, bq: 0.7, bt: 0.07, f0: 40, f1: 112, tt: 0.12, drive: 3.2, fb: 0.85, wet: 0.42, damp: 0.32, ring: 300, bolt: [] },
+};
+const gunBufs = {};
+function bakeGun(kind) {
+  const P = GUN[kind], sr = ctx.sampleRate, n = Math.floor(sr * P.dur), out = [];
+  for (let v = 0; v < 3; v++) {
+    const j = 1 + (v - 1) * 0.07, nz = new Float32Array(n);
+    for (let i = 0; i < n; i++) nz[i] = Math.random() * 2 - 1;
+    const hi = biq(nz, 'hp', 2600, 0.7), body = biq(nz, 'bp', P.bf * j, P.bq), mid = biq(nz, 'lp', 4200, 0.7), clk = biq(nz, 'bp', 3300, 6);
+    const dry = new Float32Array(n); let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      let x = hi[i] * Math.exp(-t / P.crack) * 1.5;                                   // supersonic crack
+      if (t < 0.0014) x += Math.sin(Math.PI * 2 * t / 0.0014) * 1.2;                 // N-wave snap
+      x += body[i] * Math.exp(-t / (P.bt * j)) * 3.2 + mid[i] * Math.exp(-t / (P.bt * 0.45)) * 1.1;   // the blast
+      const f = P.f0 * j + (P.f1 - P.f0) * Math.exp(-t / 0.016); ph += 2 * Math.PI * f / sr;
+      x += Math.sin(ph) * Math.exp(-t / P.tt) * Math.min(1, t / 0.0008) * 1.3;         // the thump you feel in your chest
+      for (const b of P.bolt) if (t >= b) x += clk[i] * Math.exp(-(t - b) / 0.006) * 0.9;   // bolt cycling
+      dry[i] = x;
+    }
+    const td = Math.tanh(P.drive); let pk = 0;
+    for (let i = 0; i < n; i++) { dry[i] = Math.tanh(dry[i] * P.drive) / td; pk = Math.max(pk, Math.abs(dry[i])); }
+    for (let i = 0; i < n; i++) dry[i] /= pk;
+    const src = biq(dry, 'lp', 3000, 0.7), buf = ctx.createBuffer(2, n, sr);
+    const L = hullVerb(src, [31.7, 37.1, 41.3, 44.9], P.fb, P.damp), R = hullVerb(src, [33.3, 38.9, 42.7, 46.1], P.fb, P.damp);
+    const rL = biq(L, 'bp', P.ring, 5), rR = biq(R, 'bp', P.ring * 1.06, 5);
+    let m = 0; const ch = [new Float32Array(n), new Float32Array(n)];
+    for (let i = 0; i < n; i++) {
+      ch[0][i] = dry[i] + (L[i] + rL[i] * 0.6) * P.wet * 0.25; ch[1][i] = dry[i] + (R[i] + rR[i] * 0.6) * P.wet * 0.25;
+      m = Math.max(m, Math.abs(ch[0][i]), Math.abs(ch[1][i]));
+    }
+    const fo = Math.floor(n * 0.25);
+    for (let c = 0; c < 2; c++) { const d = ch[c]; for (let i = 0; i < n; i++) d[i] *= (0.95 / m) * (i > n - fo ? (n - i) / fo : 1); buf.getChannelData(c).set(d); }
+    out.push(buf);
+  }
+  gunBufs[kind] = out;
+}
+let lastShot = -1;
+function shot(kind, t, o) {
+  if (!gunBufs[kind]) bakeGun(kind);
+  const b = gunBufs[kind]; let k = (Math.random() * b.length) | 0; if (k === lastShot) k = (k + 1) % b.length; lastShot = k;
+  const s = ctx.createBufferSource(); s.buffer = b[k]; s.playbackRate.value = rand(0.95, 1.05); s.connect(o); s.start(t);
+}
+
 // closed captions for sound effects
 const CAPS = {
   jingle: 'keys jingling', keys: '"keys... keys..."', roar: 'metallic roar', glitch: 'signal distortion', boom: 'explosion',
@@ -46,21 +118,8 @@ function caption(name, pan, loop) {
 }
 
 const S = {
-  rifle(t, o) {
-    const g = ctx.createGain(); env(g, t, 0.002, 1, 0.14); g.connect(o);
-    const bp = filt('bandpass', 1400, 0.6); bp.connect(g); noise(t, 0.2, bp, 1.2);
-    const g2 = ctx.createGain(); env(g2, t, 0.002, 0.9, 0.12); g2.connect(o);
-    const os = osc('sine', 160, t, 0.15, g2); os.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-    const g3 = ctx.createGain(); env(g3, t, 0.001, 0.4, 0.03); g3.connect(o);
-    const hp = filt('highpass', 4000); hp.connect(g3); noise(t, 0.05, hp);
-  },
-  shotgun(t, o) {
-    const g = ctx.createGain(); env(g, t, 0.002, 1.2, 0.38); g.connect(o);
-    const lp = filt('lowpass', 2600); lp.connect(g); noise(t, 0.45, lp, 0.8);
-    const g2 = ctx.createGain(); env(g2, t, 0.002, 1.2, 0.3); g2.connect(o);
-    const os = osc('sine', 110, t, 0.35, g2); os.frequency.exponentialRampToValueAtTime(30, t + 0.3);
-    S.pump(t + 0.32, o, 0.5);
-  },
+  rifle(t, o) { shot('rifle', t, o); },
+  shotgun(t, o) { shot('shotgun', t, o); S.pump(t + 0.36, o, 0.55); },
   pump(t, o, v = 1) {
     for (const [dt, f] of [[0, 1800], [0.14, 1200]]) {
       const g = ctx.createGain(); env(g, t + dt, 0.001, 0.35 * v, 0.05); g.connect(o);
@@ -237,6 +296,37 @@ function setChord(i, t) {
   const ch = CHORDS[i % CHORDS.length];
   M.pads.forEach((o, k) => o.frequency.setTargetAtTime(mtof(ch[k % 3] - (k >= 3 ? 12 : 0)), t, 0.4));
 }
+
+// ---- background tracks: menu theme, camcorder logs, dreams (one at a time, looped, decoded on demand) ----
+const BG = { want: null, name: null, src: null, g: null, bufs: {}, loading: {} };
+const BG_DEF = {
+  menu: [MENU_B64, 0.5, 'eerie synth music'],
+  cam: [CAM_B64, 0.8, 'uneasy music, like an old home video'],
+  dream: [DREAM_B64, 0.55, 'warped, dreamlike music'],
+};
+function bgApply() {
+  if (!ctx) return;
+  const w = BG.want;
+  if (BG.name === w && (BG.src || !w)) return;
+  if (BG.src) {
+    const { src, g } = BG; g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.35);
+    setTimeout(() => { try { src.stop(); } catch (e) { } g.disconnect(); }, 1600);
+    BG.src = null; BG.g = null;
+  }
+  BG.name = w;
+  if (!w) return;
+  // keep memory low on cheap laptops: the menu theme and the in-game tracks are never both held
+  for (const k of Object.keys(BG.bufs)) if ((k === 'menu') !== (w === 'menu')) delete BG.bufs[k];
+  const buf = BG.bufs[w];
+  if (!buf) {
+    if (!BG.loading[w]) { BG.loading[w] = 1; decode(BG_DEF[w][0]).then((b) => { BG.loading[w] = 0; if (b) BG.bufs[w] = b; if (BG.want === w && !BG.src) { BG.name = null; bgApply(); } }); }
+    return;
+  }
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const g = ctx.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(BG_DEF[w][1], ctx.currentTime, 0.5);
+  src.connect(g); g.connect(music); src.start(); BG.src = src; BG.g = g;
+  if (G.caption) G.caption('♪ ' + BG_DEF[w][2], 0, 'bgm');
+}
 // ---- recorded tracks: main theme (seamless loop), death song, the scream ----
 const TR = { horde: null, main: null, death: null, scream: null, mainSrc: null, mainGain: null, mainLp: null, dSrc: null, duck: 0, screams: {} };
 const MAIN_LEN = 2892548 / 48000;          // exact loop length of main.ogg
@@ -298,8 +388,8 @@ function musicTick() {
   const I = M.intensity;
   if (TR.mainSrc) {
     // the theme is always there: muffled and low while exploring, wide open in a fight, gone while someone dies
-    const now = ctx.currentTime, g = TR.duck ? 0.0001 : (0.32 + I * 0.68) * 0.8;
-    TR.mainGain.gain.setTargetAtTime(g, now, TR.duck ? 0.5 : 1.2);
+    const duck = TR.duck || BG.src, now = ctx.currentTime, g = duck ? 0.0001 : (0.32 + I * 0.68) * 0.8;
+    TR.mainGain.gain.setTargetAtTime(g, now, duck ? 0.5 : 1.2);
     TR.mainLp.frequency.setTargetAtTime(650 + Math.pow(I, 1.4) * 15000, now, 0.8);
     return;
   }
@@ -338,6 +428,8 @@ function musicTick() {
 export const A = {
   get ready() { return !!ctx; },
   get tracks() { return TR; },
+  get bgmNow() { return BG.src ? BG.name : null; },
+  get guns() { return gunBufs; },
   init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -350,7 +442,8 @@ export const A = {
     sfx = ctx.createGain(); sfx.connect(master);
     amb = ctx.createGain(); amb.connect(master);
     music = ctx.createGain(); music.gain.value = G.settings.music; music.connect(master);
-    loadTracks();
+    loadTracks(); bgApply();
+    setTimeout(() => { try { bakeGun('rifle'); bakeGun('shotgun'); } catch (e) { } }, 400);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   },
@@ -378,6 +471,7 @@ export const A = {
   // the outro song, over the epilogue
   outro(vol = 0.95) {
     if (!ctx || !TR.outro) return 0;
+    this.bgm(null);
     this.outroEnd(0.05); this.deathSongEnd(0.3); TR.duck = 1;
     const src = ctx.createBufferSource(); src.buffer = TR.outro; const g = ctx.createGain(); g.gain.value = vol;
     src.connect(g); g.connect(music); src.start();
@@ -411,6 +505,8 @@ export const A = {
     const g = ctx.createGain(); g.gain.value = vol; s.connect(g); g.connect(sfx); s.start();
     G.caption && G.caption(SCREAMCAPS[Math.min(6, n)], 0, 'scream');
   },
+  // background track: 'menu' | 'cam' | 'dream' | null
+  bgm(name) { BG.want = name || null; bgApply(); },
   music(on) { if (!ctx) return; if (on) musicStart(); },
   musicIntensity(v) { M.target = v; },
   musicBpm(b) { M.bpm = b; },

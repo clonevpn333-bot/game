@@ -1323,7 +1323,7 @@ function raySph(o, d, c, r, maxT) {
 }
 async function nightmare() {
   const ref = shipWorld(); speakers = {};
-  shipLights(ref, 'dark'); A.loop('alarm', false); A.loop('dread', true); A.musicIntensity(0);
+  shipLights(ref, 'dark'); A.loop('alarm', false); A.loop('dread', true); A.musicIntensity(0); A.bgm('dream');
   G.clockDate = 'AUG 29 2011'; G.clockBase = 3 * 3600 + 48 * 60;
   HUD.setLoc('DECK 2 · COMMONS · ? ? ?');
   G.glitchBase = 0.12; G.vhsBoost = 0.45;
@@ -1412,7 +1412,7 @@ async function nightmare() {
   // cleanup: it was a dream
   G.enemies.splice(G.enemies.indexOf(tgt), 1); pin(); flick();
   P.owned = ow; P.hasWeapon = hw; P.cur = wc; P.refreshVM(); sgw.mag = am[0]; sgw.reserve = am[1];
-  A.loop('dread', false); G.glitchBase = 0; G.vhsBoost = 0; objective('');
+  A.loop('dread', false); A.bgm(null); G.glitchBase = 0; G.vhsBoost = 0; objective('');
   await fadeTo(1, 0.4, '#000');
   clearWorld(); speakers = {};
 }
@@ -2365,6 +2365,7 @@ const LOGS = [
   } },
   { id: 7, day: 'DAY 140 · 04:12', cam: 'CMDR. BAKER · PERSONAL CAM', title: 'LOG 07 — "bad dream"', async run(ref) {
     // the dream first: engineering, red, wrong
+    A.bgm('dream');
     setPower(ref, false); ref.alarm = 1; G.glitchBase = 0.16; G.vhsBoost = 0.55;
     const red = new THREE.PointLight(0xff2010, 22, 14, 1.4); red.position.set(50.5, 2.6, 71.5); G.world.add(red);
     const d = npc('darren', V(50, 0, 72), Math.atan2(47 - 50, 66.8 - 72), 'panic', { collide: false });
@@ -2383,6 +2384,7 @@ const LOGS = [
     HUD.fade(1); A.play('glitch', 1); HUD.caption('SHOTGUN BLAST');
     await wait(1.4);
     rig.stop(); red.removeFromParent(); clearNPCs(); setPower(ref, true); ref.alarm = 0; G.glitchBase = 0; G.vhsBoost = 0;
+    A.bgm('cam');
     // awake: Case's bunk, whispering into his own camera
     const lamp = new THREE.PointLight(0xffd9a8, 3, 5, 1.6); lamp.position.set(18, 1.2, 31.5); G.world.add(lamp);
     const c = npc('case', V(18, 0, 30.4), 0, 'film', { collide: false });
@@ -2448,7 +2450,8 @@ async function runLog(ref, L) {
     HUD.fade(1); HUD.letterbox(false);
     logOSD(true, L.cam, L.day, L.title);
     G.clockDate = ''; let tc = 0; const tcs = track((dt) => { tc += dt; const f = (n) => String(Math.floor(n)).padStart(2, '0'); $id('logtc').textContent = `${f(tc / 60)}:${f(tc % 60)}:${f((tc * 30) % 30)}`; });
-    try { await L.run(ref); await logEnd(); } finally { tcs(); }
+    A.bgm('cam');
+    try { await L.run(ref); await logEnd(); } finally { tcs(); A.bgm(null); }
   }, { letterbox: false });
   G.glitchBase = 0; clearNPCs();
 }
