@@ -266,6 +266,11 @@ export function makeAstronaut(o = {}) {
         tg.lhX = -1.05 - Math.sin(p) * 0.45; tg.rhX = -1.05 + Math.sin(p) * 0.45;
         tg.lK = 1.55 + Math.max(0, Math.cos(p)) * 0.4; tg.rK = 1.55 + Math.max(0, -Math.cos(p)) * 0.4;
         tg.rsX = -0.75; tg.rE = -0.9; tg.rsZ = -0.1; tg.lsX = -0.95; tg.lE = -1.1; tg.lsZ = 0.35;
+      } else if (st === 'huddle') { // sat on the floor, knees up, arms round them, shaking (fits in a duct)
+        const sh = Math.sin(t * 31) * 0.012 + Math.sin(t * 17) * 0.01;
+        tg.hipY = 0.24; tg.lhX = -1.35; tg.rhX = -1.25; tg.lK = 2.1; tg.rK = 2.0;
+        tg.tX = 0.32 + sh; tg.tZ = sh; tg.hX = 0.12 + sh * 2;
+        tg.lsX = -1.1; tg.rsX = -1.1; tg.lsZ = -0.25; tg.rsZ = 0.25; tg.lE = -1.3; tg.rE = -1.3;
       } else if (st === 'peek') { // squatting behind cover, leaning out just far enough to look
         tg.hipY = 0.58; tg.lhX = -1.35; tg.rhX = -0.75; tg.lK = 1.75; tg.rK = 1.3;
         tg.tX = 0.38; tg.tZ = (a.peekSide || 1) * 0.42; tg.hZ = -(a.peekSide || 1) * 0.25; tg.hX = -0.25;
@@ -336,6 +341,7 @@ export const CREW = {
   darren: { face: 'darren', name: 'Darren', hair: 'curly', hairColor: HAIR.black, skin: SKIN.dark, bulk: 1.0, height: 0.99 },
   forest: { face: 'forest', name: 'Forrest', iris: 0x4f7a5a, hair: 'shaggy', hairColor: HAIR.blonde, browColor: 0x8a6a3a, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
   matteo: { face: 'algo', name: 'Mateo', hair: 'bald', skin: SKIN.tan, bulk: 1.55, belly: true, height: 0.95 },
+  rakai: { face: 'rakai', name: 'Rakai', hair: 'fade', hairColor: HAIR.black, beard: true, beardStyle: 'stubble', skin: 0x5a3a26, iris: 0x2a1a10, bulk: 1.02, height: 1.0 },
   // Houston
   joe: { face: 'joe', name: 'Joe', hair: 'short', hairColor: HAIR.blonde, browColor: 0x9a7a45, iris: 0x4a6a8a, skin: SKIN.light, bulk: 1.0, height: 1.0 },
   // Odyssey 10

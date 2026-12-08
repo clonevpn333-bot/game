@@ -278,9 +278,8 @@ function joeDoorSlam(fwd) {
     await wait(0.35);
     L.setDoor(d.id, { force: false, locked: true }); A.at('door', V(d.wx, 1.5, d.wz), 1.4); A.at('boom', V(d.wx, 1.5, d.wz), 0.35, 0.3); G.shake = Math.max(G.shake, 0.2);
     HUD.caption('the door slams. locked from the other side.');
-    await wait(1); removeNpc(j);
-    await wait(5);
-    if (d.locked && d.force === false) L.setDoor(d.id, { locked: false, force: null });
+    try { await wait(1); removeNpc(j); await wait(3); }
+    finally { if (G.level === L && d.locked && d.force === false) L.setDoor(d.id, { locked: false, force: null }); }   // never strands you behind it
   })();
 }
 // crouched behind a corner you can see, leaning out to look at you, then gone back around it
@@ -571,11 +570,24 @@ function qteHold(label, dur = 4, onSlip = null, key = null) {
 }
 // a camcorder floating where you'll walk past it, red light blinking: walk up, press E, watch the tape
 function tapeProp(pos) {
-  const cam = PROP.camcorder(); cam.position.copy(pos); G.world.add(cam);
-  const led = new THREE.PointLight(0xff2020, 0.8, 2.2, 1.6); led.position.copy(pos).add(V(0, 0.08, 0)); G.world.add(led);
-  const p0 = pos.clone();
-  const stop = track(() => { cam.position.y = p0.y + Math.sin(G.time * 1.2) * 0.05; cam.rotation.y += 0.004; cam.rotation.z = Math.sin(G.time * 0.7) * 0.2; led.intensity = Math.sin(G.time * 5) > 0 ? 0.9 : 0.1; });
-  return { cam, remove: () => { stop(); cam.removeFromParent(); led.removeFromParent(); } };
+  // drifting in zero-g: slow loops, tumbling, a blinking red light and a soft glow so you can spot it across a room
+  const cam = PROP.camcorder(); cam.scale.setScalar(1.7); cam.position.copy(pos); G.world.add(cam);
+  const led = new THREE.PointLight(0xff2020, 1.2, 3.5, 1.4); G.world.add(led);
+  const glow = new THREE.PointLight(0xfff2d8, 1.4, 4.5, 1.6); G.world.add(glow);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.12, depthWrite: false }));
+  G.world.add(halo);
+  const p0 = pos.clone(), ph = rand(0, 6); let beep = 1;
+  const stop = track((dt) => {
+    const t = G.time * 0.45 + ph;
+    cam.position.set(p0.x + Math.sin(t) * 0.55, p0.y + Math.sin(t * 1.7) * 0.22, p0.z + Math.sin(t * 0.8) * Math.cos(t) * 0.45);
+    cam.rotation.x += dt * 0.35; cam.rotation.y += dt * 0.55; cam.rotation.z = Math.sin(t * 0.9) * 0.6;
+    const on = Math.sin(G.time * 5) > 0;
+    led.position.copy(cam.position).add(V(0, 0.1, 0)); led.intensity = on ? 1.4 : 0.15;
+    glow.position.copy(cam.position); glow.intensity = 1.1 + Math.sin(G.time * 2) * 0.4;
+    halo.position.copy(cam.position); halo.material.opacity = 0.08 + (on ? 0.08 : 0);
+    if ((beep -= dt) < 0) { beep = 2.2; A.at('beep', cam.position, 0.25); }
+  });
+  return { cam, remove: () => { stop(); cam.removeFromParent(); led.removeFromParent(); glow.removeFromParent(); halo.removeFromParent(); } };
 }
 // play a camera log right here, in the middle of a chapter, then hand the ship back exactly as it was
 async function watchTape(ref, id) {
@@ -596,7 +608,8 @@ async function watchTape(ref, id) {
 async function findTape(ref, id, pos, what) {
   const t = tapeProp(pos);
   objective(what, V(pos.x, 0, pos.z), 'TAPE');
-  await use(V(pos.x, 0, pos.z), 'Watch the tape', { r: 2.4 });
+  HUD.caption('a camcorder beeping somewhere nearby');
+  await use(V(pos.x, 0, pos.z), 'Grab the floating camcorder', { r: 3.4 });
   objective(''); t.remove(); A.play('click', 0.7); HUD.caption('the tape clicks in');
   await watchTape(ref, id);
 }
@@ -971,7 +984,7 @@ async function ductScene(ref) {
   const fill = new THREE.PointLight(0x8a9bb0, 0.5, 4, 1.6); fill.position.set(0, 1.0, -1.6); set.add(fill);
   const blast = new THREE.PointLight(0xfff0d0, 0, 14, 1.4); blast.position.set(2.4, 1.2, -3.0); set.add(blast);
   const alarmT = track(() => { red.intensity = 10 + Math.max(0, Math.sin(G.time * 3)) * 10; });
-  const darren = npc('darren', D(0, 0, -3.15), 0, 'crouch', { collide: false });
+  const darren = npc('darren', D(0, 0, -3.15), 0, 'huddle', { collide: false });
   const lampD = new THREE.SpotLight(0xfff0d8, 5, 6, 0.6, 0.6, 1.5); G.world.add(lampD); G.world.add(lampD.target);
   const lampT = track(() => { darren.head.getWorldPosition(lampD.position); lampD.target.position.copy(G.camera.position); lampD.intensity = darren.root.visible ? 4 + Math.random() : 0; });
   const passing = [];
@@ -3377,4 +3390,9 @@ export const CHAPTERS = [
 
 // test hooks
 if (typeof window !== 'undefined') window.__story = { breach: () => hullBreach(G.shipRef, { dur: 6 }), knows: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); const left = await caseKnows(); window.__knowsLeft = left; window.__knowsDone = true; }, lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait };
+if (typeof window !== 'undefined') Object.assign(window.__story, {
+  // map check: build the ship and park the camera
+  view: (mood = 'normal') => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; const ref = shipWorld(); shipLights(ref, mood); G.mode = 'cut'; HUD.show(false); HUD.fade(0); window.__ref = ref; return true; },
+  cam: (p, l) => camSet(V(...p), V(...l)),
+});
 if (typeof window !== 'undefined') Object.assign(window.__story, { epi: async () => { clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; HUD.show(false); HUD.letterbox(true); await blackboxScene(); await landingScene(); await afterScene(); window.__epiDone = 1; } });

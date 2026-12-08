@@ -7,30 +7,38 @@ const PI = Math.PI;
 
 // Legend: # wall, w window, . floor, lowercase = door id, Uppercase = named marker (floor)
 export const SHIP_ROWS = [
-  '########wwwwwww########', // 0
-  '########.......########', // 1  cockpit
-  '########...F...########', // 2
-  '########.......########', // 3
-  '###########c###########', // 4  cockpit door
-  '###########.###########', // 5
-  '###....####.####....###', // 6
-  '###....q.......a....###', // 7  quarters door q / armory door a
-  '###.P..####.####....###', // 8
-  '###....####.####....###', // 9
-  '###########.###########', // 10
-  '#########.......#######', // 11 commons
-  '########w.......#######', // 12
-  '########w...G...b....##', // 13 cargo corridor door b
-  '########w.......####.##', // 14
-  '#########.......####.##', // 15
-  '###########e########.##', // 16 engineering door e
-  '######.........#####d##', // 17 cargo door d
-  '######.........##.....#', // 18
-  '##...#....S....##..M..#', // 19 (behind the west wall: a room on no schematic)
-  '##...h.........##.....#', // 20 hidden panel h
-  '##...#.........##.....#', // 21
-  '#################.....#', // 22
-  '#######################', // 23
+  '########wwwwwww#########################', // 0
+  '########.......#########################', // 1
+  '########...F...#########################', // 2
+  '########.......#########################', // 3
+  '###########c############################', // 4
+  '###########.############################', // 5
+  '###....####.####....####################', // 6
+  '###....q.......a....#####..............#', // 7
+  '###.P..####.####....#####..............#', // 8
+  '###....####.####....#####..............#', // 9
+  '###########.#############..............#', // 10
+  '#########.......#########..............#', // 11
+  '########w.......#########..............#', // 12
+  '########w...G...b.......n..............#', // 13
+  '########w.......####.####......A.......#', // 14
+  '#########.......####.####..............#', // 15
+  '###########e########.####..............#', // 16
+  '######.........#####d####..............#', // 17
+  '######.........##.....###..............#', // 18
+  '##...#....S....##..M..###..............#', // 19
+  '##...h.........##.....k.l..............#', // 20
+  '##...#.........##.....###..............#', // 21
+  '#################.....#########m########', // 22
+  '###################p#####..............#', // 23
+  '###################.#####..............#', // 24
+  '###########............##..............#', // 25
+  '###########............##......B.......#', // 26
+  '###########.....E.......r..............#', // 27
+  '###########............##..............#', // 28
+  '###########............##..............#', // 29
+  '###########............##..............#', // 30
+  '########################################', // 31
 ];
 
 export const SHIP_VENTS = {
@@ -39,6 +47,9 @@ export const SHIP_VENTS = {
   commons: [[10, 12], [14, 14], [12, 11], [10, 15], [15, 12]],
   engineering: [[7, 18], [13, 20], [8, 21], [12, 17], [14, 18], [6, 20]],
   cargo: [[18, 20], [20, 21], [19, 13]],
+  hold: [[26, 9], [33, 8], [37, 13], [26, 19], [37, 20], [31, 15]],
+  freezer: [[26, 24], [37, 29], [31, 30]],
+  podbay: [[12, 26], [22, 26], [17, 30], [12, 30]],
 };
 
 export function buildShip(opts = {}) {
@@ -53,8 +64,15 @@ export function buildShip(opts = {}) {
     { cx: 19.5, cz: 13.5, int: 14 },
     { cx: 8, cz: 19.5, int: 18, color: 0x9fe8ff },
     { cx: 19.5, cz: 20.5, int: 18, color: 0xffe9c8 },
+    // the food holds and the pod bay: big sodium lamps up in the dark
+    { cx: 28.5, cz: 10.5, int: 40, color: 0xffd9a0, y: 8, dist: 30 }, { cx: 35.5, cz: 10.5, int: 40, color: 0xffd9a0, y: 8, dist: 30 },
+    { cx: 28.5, cz: 17.5, int: 40, color: 0xffd9a0, y: 8, dist: 30 }, { cx: 35.5, cz: 17.5, int: 40, color: 0xffd9a0, y: 8, dist: 30 },
+    { cx: 22, cz: 13.5, int: 14 },
+    { cx: 28.5, cz: 26.5, int: 30, color: 0xa8e0ff, y: 5.6, dist: 24 }, { cx: 35.5, cz: 27.5, int: 30, color: 0xa8e0ff, y: 5.6, dist: 24 },
+    { cx: 14.5, cz: 27.5, int: 30, color: 0xe8f0ff, y: 6, dist: 24 }, { cx: 20, cz: 27.5, int: 30, color: 0xe8f0ff, y: 6, dist: 24 },
   ];
-  const L = new Level({ rows: SHIP_ROWS, style: 'ship', S: 4, H: 3.6, lights });
+  const tall = [{ x0: 25, z0: 7, x1: 38, z1: 21, h: 10 }, { x0: 25, z0: 23, x1: 38, z1: 30, h: 7 }, { x0: 11, z0: 25, x1: 22, z1: 30, h: 7.5 }];
+  const L = new Level({ rows: SHIP_ROWS, style: 'ship', S: 4, H: 3.6, lights, tall });
   const R = L.root, S = L.S;
   const add = (o, x, z, ry = 0, y = 0) => { o.position.set(x, y, z); o.rotation.y = ry; R.add(o); return o; };
   const ref = { level: L };
@@ -107,11 +125,60 @@ export function buildShip(opts = {}) {
   for (const [x, z, w, h] of [[71, 75, 1.6, 1.6], [71, 89.5, 2, 1.2], [86, 75, 1.4, 2.2], [71, 77, 1.2, 1.0]]) { const c = add(M.makeCrate(w, h, w, 'ODYSSEY 9'), x, z, rand(-0.2, 0.2)); L.colliderFor(c, w, w, h, 0.1); }
   ref.containment = M.makeContainment(); add(ref.containment.root, 82.5, 87.5); L.addCollider(81.6, 83.4, 86.6, 88.4, 2.4);
 
+  // --- FOOD HOLD A: industrial pallet racks, four storeys of rations, forklift aisles between ---
+  ref.racks = [];
+  {
+    const up = [], shelf = [], box = [], RX = [108, 118, 128, 138, 148];   // rack runs along z
+    for (const x of RX) {
+      const z0 = 34, z1 = (x === 128) ? 58 : 82;   // the middle run stops short: a cross-aisle to the far end
+      for (let z = z0; z <= z1; z += 4) { up.push([x - 1.1, z]); up.push([x + 1.1, z]); }
+      for (const y of [0.15, 2.3, 4.5, 6.7]) shelf.push([x, (z0 + z1) / 2, y, z1 - z0]);
+      for (let z = z0 + 2; z < z1; z += 4) for (const y of [0.15, 2.3, 4.5, 6.7]) if (Math.random() < 0.82) box.push([x + rand(-0.15, 0.15), z + rand(-0.3, 0.3), y, rand(0.85, 1.25)]);
+      L.addCollider(x - 1.4, x + 1.4, z0 - 0.4, z1 + 0.4, 8.6);
+      ref.racks.push({ x, z0, z1 });
+    }
+    // the second half of the middle run, past the cross-aisle
+    { const x = 128, z0 = 66, z1 = 82; for (let z = z0; z <= z1; z += 4) { up.push([x - 1.1, z]); up.push([x + 1.1, z]); }
+      for (const y of [0.15, 2.3, 4.5, 6.7]) shelf.push([x, (z0 + z1) / 2, y, z1 - z0]);
+      for (let z = z0 + 2; z < z1; z += 4) for (const y of [0.15, 2.3, 4.5, 6.7]) if (Math.random() < 0.82) box.push([x, z, y, rand(0.85, 1.25)]);
+      L.addCollider(x - 1.4, x + 1.4, z0 - 0.4, z1 + 0.4, 8.6); }
+    const yellow = new THREE.MeshStandardMaterial({ color: 0xd8a21a, roughness: 0.6, metalness: 0.4 });
+    const blue = new THREE.MeshStandardMaterial({ color: 0x2c4f86, roughness: 0.55, metalness: 0.5 });
+    const im = (geo, mat, list, fn) => { const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(); list.forEach((it, i) => { fn(it, o); o.updateMatrix(); m.setMatrixAt(i, o.matrix); o.scale.set(1, 1, 1); }); m.castShadow = false; m.receiveShadow = true; R.add(m); return m; };
+    im(new THREE.BoxGeometry(0.14, 8.4, 0.14), blue, up, ([x, z], o) => o.position.set(x, 4.2, z));
+    im(new THREE.BoxGeometry(2.4, 0.1, 1), yellow, shelf, ([x, z, y, len], o) => { o.position.set(x, y + 0.05, z); o.scale.set(1, 1, len); });
+    const crateM = new THREE.MeshStandardMaterial({ map: stencilCrate(), roughness: 0.8 });
+    im(new THREE.BoxGeometry(1.9, 1, 1.9), crateM, box, ([x, z, y, h], o) => { o.position.set(x, y + 0.1 + h * 0.85 / 2 + 0.05, z); o.scale.set(1, h * 0.85, 1); o.rotation.y = (Math.random() - 0.5) * 0.08; });
+    // floor stripes for the forklift lanes, a forklift, loose pallets
+    const lane = new THREE.MeshBasicMaterial({ color: 0xc9a227 });
+    for (const x of [103, 113, 123, 133, 143, 153]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 52).rotateX(-PI / 2), lane); m.position.set(x, 0.012, 58); R.add(m); }
+    const fork = M.makeCrate(1.6, 1.8, 2.6, 'FORKLIFT 03'); add(fork, 123, 88 - 7, 0.2); L.colliderFor(fork, 1.6, 2.6, 1.8);
+    for (const [x, z] of [[103, 40], [113, 70], [143, 46], [153, 64]]) { const c = add(M.makeCrate(1.8, 1.1, 1.8, 'RATIONS'), x, z, rand(-0.4, 0.4)); L.colliderFor(c, 1.8, 1.8, 1.1, 0.1); }
+  }
+  // --- FOOD HOLD B: the freezer. Frost, hanging plastic, a wall of pudding ---
+  {
+    const frost = new THREE.MeshStandardMaterial({ color: 0xcfe6f2, roughness: 0.35, metalness: 0.2 });
+    for (const [x, z] of [[108, 100], [108, 116], [124, 100], [124, 116], [140, 100], [140, 116], [152, 108]]) {
+      const c = add(M.makeCrate(2.6, 2.4, 3.2, 'PUDDING · KEEP FROZEN'), x, z, 0); L.colliderFor(c, 2.6, 3.2, 2.4);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 3.3), frost); cap.position.set(x, 2.46, z); R.add(cap);
+    }
+  }
+  // --- POD BAY: two escape pods in their cradles ---
+  ref.pods = [];
+  for (const [x, z] of [[56, 118], [80, 118]]) {
+    const pod = M.makeEscapePod(); pod.root.position.set(x, 0, z); pod.root.rotation.y = PI; if (pod.flames) pod.flames.visible = false; R.add(pod.root);
+    L.addCollider(x - 1.9, x + 1.9, z - 1.9, z + 1.9, 3.5); ref.pods.push(pod);
+  }
+  { const gc = add(M.makeCrate(2.2, 1.1, 1.4, 'M134 · PARTS'), 68, 106, 0.1); L.colliderFor(gc, 2.2, 1.4, 1.1); ref.gunCrate = gc; }
+  sign('FOOD HOLD A', 97.68, 3.0, 54, -PI / 2); sign('FOOD HOLD A', 89.68, 3.0, 82, -PI / 2);
+  sign('FREEZER', 126, 3.0, 88.32, 0); sign('POD BAY', 78, 3.0, 92.32, 0);
+
   // --- ceiling vents ---
   ref.vents = {};
   for (const k in SHIP_VENTS) ref.vents[k] = SHIP_VENTS[k].map(([cx, cz]) => {
-    const v = M.makeVent(); v.position.set((cx + 0.5) * S, L.H - 0.04, (cz + 0.5) * S); R.add(v);
-    return { pos: new THREE.Vector3((cx + 0.5) * S, L.H - 0.3, (cz + 0.5) * S), mesh: v };
+    const tr = L.tallAt && L.tallAt(cx, cz), h = tr ? tr.h : L.H;
+    const v = M.makeVent(); v.position.set((cx + 0.5) * S, h - 0.04, (cz + 0.5) * S); R.add(v);
+    return { pos: new THREE.Vector3((cx + 0.5) * S, h - 0.3, (cz + 0.5) * S), mesh: v };
   });
   L.setDoor('h', { locked: true });           // Joe's room stays shut unless a chapter says otherwise
   return ref;
@@ -175,5 +242,11 @@ export function buildEuropa() {
     runAway: new THREE.Vector3(14, 0, 176),
   };
   return ref;
+}
+function stencilCrate() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#7a6440'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#4e3f27'; x.lineWidth = 6; x.strokeRect(3, 3, 122, 122);
+  x.fillStyle = '#1c1c1c'; x.font = 'bold 18px monospace'; x.fillText('RATIONS', 26, 56); x.font = '11px monospace'; x.fillText('BLACK BOX · LOT 9', 14, 78); x.fillText('PUDDING / 400 CT', 14, 94);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function pickLabel() { const l = ['ODYSSEY 9', 'RATIONS', 'O2', 'SAMPLES', 'HANDLE W/ CARE']; return l[Math.floor(Math.random() * l.length)]; }

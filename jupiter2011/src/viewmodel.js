@@ -337,3 +337,25 @@ export function makeDragHands() {
 
 // in the dream your gloves are Joe's: black
 export function gloveTint(hex) { const m = mats(); for (const k of ['glove', 'gloveDark', 'gauntlet', 'sleeve']) if (m[k]) { m[k].userData.c0 = m[k].userData.c0 || m[k].color.getHex(); m[k].color.setHex(hex == null ? m[k].userData.c0 : (k === 'sleeve' ? 0x1a1c22 : hex)); } }
+
+// the M134: six barrels on a motor, a belt into a big ammo can. Case built it out of a crate.
+export function makeGatling() {
+  const mt = mats();
+  const g = new THREE.Group(), gun = new THREE.Group(); g.add(gun);
+  const box = (w, h, d, m, x, y, z, par = gun) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); par.add(o); return o; };
+  box(0.12, 0.12, 0.22, mt.metal, 0, 0, 0.02);                 // motor housing
+  box(0.04, 0.09, 0.05, mt.poly, 0, -0.1, 0.07);               // grip
+  box(0.14, 0.11, 0.13, mt.fde, 0.1, -0.07, 0.04);             // ammo can
+  box(0.02, 0.02, 0.12, mt.steel, 0.05, -0.01, -0.02);         // belt chute
+  const barrels = new THREE.Group(); barrels.position.set(0, 0, -0.09); gun.add(barrels);
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * PI * 2, b = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.46, 8).rotateX(PI / 2), mt.steel);
+    b.position.set(Math.cos(a) * 0.028, Math.sin(a) * 0.028, -0.23); barrels.add(b);
+  }
+  for (const z of [-0.06, -0.3, -0.44]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 12).rotateX(PI / 2), mt.metal2); c.position.z = z; barrels.add(c); }
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, -0.56); gun.add(muzzle);
+  rightHand(gun, new V3(0, -0.13, 0.08), -0.2, 0.024);
+  const lh = new THREE.Group(); gun.add(lh); leftHand(lh, new V3(-0.075, 0.03, -0.06), 0.036);
+  g.position.y = -0.02;
+  return { root: g, gun, barrels, muzzle, adsY: -0.13, name: 'M134 · "THE GUN"' };
+}

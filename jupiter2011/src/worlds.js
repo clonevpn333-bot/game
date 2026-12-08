@@ -153,12 +153,12 @@ export function padWorld() {
   const moon = new THREE.Mesh(new THREE.SphereGeometry(14, 32, 16), new THREE.MeshBasicMaterial({ color: 0xf3efe2, fog: false })); moon.position.set(160, 220, -600); G.world.add(moon);
   const blaze = new THREE.PointLight(0xffa040, 0, 300, 1.2); blaze.position.set(0, 4, -38); G.world.add(blaze); ref.blaze = blaze;
   // the Odyssey 9 crew of four, posing for the photo...
-  ref.crew = ['darren', 'matteo', 'forest', 'case'].map((k, i) => {
-    const a = M.makeAstronaut({ ...M.CREW[k], state: i === 0 ? 'poseL' : i === 3 ? 'poseR' : 'pose' });
-    a.root.position.set((i - 1.5) * 0.9, 0, 0); G.world.add(a.root); G.npcs.push(a); a.key = k; return a;
+  ref.crew = ['darren', 'rakai', 'matteo', 'forest', 'case'].map((k, i) => {
+    const a = M.makeAstronaut({ ...M.CREW[k], state: i === 0 ? 'poseL' : i === 4 ? 'poseR' : 'pose' });
+    a.root.position.set((i - 2) * 0.9, 0, 0); G.world.add(a.root); G.npcs.push(a); a.key = k; return a;
   });
   // ...and, off to the side behind a rope line, the Odyssey 10 chase crew who launch four days later. Joe is one of THEM.
-  ref.crew10 = ['nick', 'joe', 'kai', 'lacy', 'pollos'].map((k, i) => {
+  ref.crew10 = [].map((k, i) => {
     const a = M.makeAstronaut({ ...M.CREW[k], suitColor: 0x34507e, state: i === 1 ? 'wave' : 'idle' });
     a.root.position.set(4.3 + i * 0.82, 0, -1.1 - Math.abs(i - 2) * 0.12); a.root.rotation.y = -0.35; G.world.add(a.root); G.npcs.push(a); a.key = k; return a;
   });

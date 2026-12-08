@@ -13,6 +13,7 @@ export class Level {
   constructor(def) {
     this.def = def;
     this.S = def.S || 4; this.H = def.H || 3.6; this.style = def.style || 'ship';
+    this.tall = def.tall || [];   // [{x0,z0,x1,z1,h}] cell rects with a high ceiling (cargo holds)
     this.hasCeil = this.style === 'ship';
     const rows = def.rows;
     this.D = rows.length; this.W = Math.max(...rows.map((r) => r.length));
@@ -121,7 +122,7 @@ export class Level {
   raycast(o, d, maxT = 200) {
     let best = { t: maxT, nx: 0, ny: 0, nz: 0, kind: null };
     if (d.y < -1e-6) { const t = -o.y / d.y; if (t < best.t) best = { t, nx: 0, ny: 1, nz: 0, kind: 'floor' }; }
-    if (this.hasCeil && d.y > 1e-6) { const t = (this.H - o.y) / d.y; if (t < best.t) best = { t, nx: 0, ny: -1, nz: 0, kind: 'ceil' }; }
+    if (this.hasCeil && d.y > 1e-6) { const tr = this.tallAt && this.tallAt(this.cellX(o.x), this.cellX(o.z)); const t = ((tr ? tr.h : this.H) - o.y) / d.y; if (t < best.t) best = { t, nx: 0, ny: -1, nz: 0, kind: 'ceil' }; }
     if (Math.abs(d.x) + Math.abs(d.z) > 1e-6) {
       const w = this.dda(o.x, o.z, d.x, d.z, best.t, true);
       if (w) best = { t: w.t, nx: w.nx, ny: 0, nz: w.nz, kind: 'wall' };
@@ -263,7 +264,10 @@ export class Level {
     const KIT = wallSet(S, H), floorMat = floorSet().mat, ceilMat = ceilSet().mat, wallMat = KIT.mat;
     this.mats = { floorMat, ceilMat, wallMat };
     inst(new THREE.PlaneGeometry(S, S).rotateX(-PI / 2), floorMat, floors, ([x, z], p) => p.set((x + 0.5) * S, 0, (z + 0.5) * S));
-    inst(new THREE.PlaneGeometry(S, S).rotateX(PI / 2), ceilMat, floors, ([x, z], p) => p.set((x + 0.5) * S, H, (z + 0.5) * S));
+    const tallAt = (x, z) => this.tall.find((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
+    this.tallAt = tallAt;
+    const lowFloors = floors.filter(([x, z]) => !tallAt(x, z));
+    inst(new THREE.PlaneGeometry(S, S).rotateX(PI / 2), ceilMat, lowFloors, ([x, z], p) => p.set((x + 0.5) * S, H, (z + 0.5) * S));
     const wallPlace = ([x, z, k], p, eu, inset = 0, y = 0) => {
       const cx = (x + 0.5) * S, cz = (z + 0.5) * S;
       if (k === 0) { p.set(cx, y, z * S + inset); eu.set(0, 0, 0); }
@@ -292,7 +296,22 @@ export class Level {
     inst(new THREE.BoxGeometry(0.42, H, 0.42), MAT.suitDark, [...ribs.values()], ([a, b], p) => p.set(a, H / 2, b));
     // ceiling lamps
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 3 });
-    const lamps = floors.filter(([x, z]) => (x + z) % 2 === 0 && this.type(x, z) === '.');
+    const lamps = lowFloors.filter(([x, z]) => (x + z) % 2 === 0 && this.type(x, z) === '.');
+    // tall holds: plated upper walls, girders, a high ceiling and big industrial lamps
+    if (this.tall.length) {
+      const up = [], tops = [], girders = [], hl = [];
+      for (const w of walls) { const r = tallAt(w[0], w[1]); if (r) up.push([...w, r.h]); }
+      for (const [x, z] of floors) { const r = tallAt(x, z); if (r) { tops.push([x, z, r.h]); if (x % 3 === 0) girders.push([x, z, r.h]); if (x % 3 === 1 && z % 3 === 1) hl.push([x, z, r.h]); } }
+      const plate = new THREE.MeshStandardMaterial({ color: 0x4a5058, roughness: 0.75, metalness: 0.55 });
+      inst(new THREE.PlaneGeometry(S, 1).translate(0, 0.5, 0), plate, up, (w, p, eu, sc) => { wallPlace(w, p, eu, 0.02, H); sc.set(1, w[3] - H, 1); });
+      inst(new THREE.PlaneGeometry(S, S).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.9, metalness: 0.4 }), tops, ([x, z, h], p) => p.set((x + 0.5) * S, h, (z + 0.5) * S));
+      inst(new THREE.BoxGeometry(0.35, 0.7, S), MAT.suitDark, girders, ([x, z, h], p) => p.set(x * S, h - 0.35, (z + 0.5) * S));
+      this.holdLampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe6b8, emissiveIntensity: 3.2 });
+      inst(new THREE.CylinderGeometry(0.55, 0.85, 0.5, 12), this.holdLampMat, hl, ([x, z, h], p) => p.set((x + 0.5) * S, h - 1.6, (z + 0.5) * S));
+      inst(new THREE.CylinderGeometry(0.02, 0.02, 1.4, 4), MAT.darkMetal, hl, ([x, z, h], p) => p.set((x + 0.5) * S, h - 0.7, (z + 0.5) * S));
+      const tallRibs = [...ribs.values()].filter(([a, b]) => tallAt(Math.floor(a / S - 0.01), Math.floor(b / S - 0.01)) || tallAt(Math.floor(a / S), Math.floor(b / S)));
+      inst(new THREE.BoxGeometry(0.42, 1, 0.42), MAT.suitDark, tallRibs, ([a, b], p, eu, sc) => { const r = tallAt(Math.floor(a / S - 0.01), Math.floor(b / S - 0.01)) || tallAt(Math.floor(a / S), Math.floor(b / S)); p.set(a, H + (r.h - H) / 2, b); sc.set(1, r.h - H, 1); });
+    }
     inst(new THREE.BoxGeometry(1.8, 0.06, 0.7), this.lampMat, lamps, ([x, z], p) => p.set((x + 0.5) * S, H - 0.03, (z + 0.5) * S));
     this.shaftMat = new THREE.MeshBasicMaterial({ map: shaftTex(), color: 0xb8ccf0, transparent: true, opacity: 0.03, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const shafts = inst(new THREE.CylinderGeometry(0.75, 1.9, H - 0.1, 20, 1, true).translate(0, -(H - 0.1) / 2, 0), this.shaftMat, lamps, ([x, z], p) => p.set((x + 0.5) * S, H - 0.05, (z + 0.5) * S));
@@ -302,7 +321,7 @@ export class Level {
     inst(new THREE.PlaneGeometry(S, 0.9).translate(0, 0.45, 0), aoMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.105, 0));
     inst(new THREE.PlaneGeometry(S, 1.1).rotateZ(PI).translate(0, -0.55, 0).rotateX(-PI / 2), aoMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.1, 0.006));
     const aoC = new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, color: 0x000000, opacity: 0.4 });
-    inst(new THREE.PlaneGeometry(S, 0.9).translate(0, 0.45, 0).rotateX(PI / 2), aoC, walls, (w, p, eu) => wallPlace(w, p, eu, 0.5, H - 0.006));
+    inst(new THREE.PlaneGeometry(S, 0.9).translate(0, 0.45, 0).rotateX(PI / 2), aoC, walls.filter((w) => !tallAt(w[0], w[1])), (w, p, eu) => wallPlace(w, p, eu, 0.5, H - 0.006));
     // windows
     const glass = new THREE.MeshStandardMaterial({ color: 0x9cc7ff, roughness: 0.02, metalness: 0.9, transparent: true, opacity: 0.12, depthWrite: false });
     for (const w of windows) {

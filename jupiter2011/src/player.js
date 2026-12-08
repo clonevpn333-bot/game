@@ -1,6 +1,6 @@
 // First-person controller, weapons, viewmodel animation, interaction and pickups.
 import { THREE, G, clamp, damp, rand, lerp } from './core.js';
-import { makeRifle, makeShotgun, makeDragHands } from './viewmodel.js';
+import { makeRifle, makeShotgun, makeGatling, makeDragHands } from './viewmodel.js';
 import * as TX from './textures.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
@@ -13,6 +13,7 @@ function weaponDefs() {
   return [
     { id: 'rifle', name: 'M-11 CARBINE', model: makeRifle(), mag: 30, magSize: 30, reserve: 120, maxReserve: 300, rate: 0.088, dmg: 17, pellets: 1, spread: 0.014, adsSpread: 0.003, kick: 0.011, reloadTime: 1.5, auto: true, sound: 'rifle', cd: 0, reloading: false, rt: 0 },
     { id: 'shotgun', name: 'BREACHER 12G', model: makeShotgun(), mag: 6, magSize: 6, reserve: 18, maxReserve: 48, rate: 0.78, dmg: 12, pellets: 10, spread: 0.075, adsSpread: 0.055, kick: 0.05, reloadTime: 0.5, auto: false, sound: 'shotgun', cd: 0, reloading: false, rt: 0, pumpT: 1 },
+    { id: 'gatling', name: 'M134 · "THE GUN"', model: makeGatling(), mag: 300, magSize: 300, reserve: 600, maxReserve: 900, rate: 0.042, dmg: 13, pellets: 1, spread: 0.032, adsSpread: 0.02, kick: 0.005, reloadTime: 2.8, auto: true, sound: 'rifle', cd: 0, reloading: false, rt: 0, spin: 0 },
   ];
 }
 
@@ -21,7 +22,7 @@ export class Player {
     this.pos = new V3(); this.vel = new V3();
     this.yaw = 0; this.pitch = 0; this.health = 100; this.alive = true;
     this.eye = 1.68; this.vy = 0; this.onGround = true;
-    this.hasWeapon = false; this.owned = [false, false]; this.cur = 0;
+    this.hasWeapon = false; this.owned = [false, false, false]; this.cur = 0;
     this.ads = false; this.adsT = 0; this.bobT = 0; this.bobAmt = 0; this.recoil = 0; this.recoilYaw = 0;
     this.lastHurt = -10; this.stepDist = 0; this.swayX = 0; this.swayY = 0; this.kick = 0; this.switchT = 0;
     this.holdT = 0; this.holdTarget = null; this.controls = true; this.roll = 0;
@@ -112,7 +113,7 @@ export class Player {
       if (i < 3) G.fx.tracer(muzzleW, p);
     }
     G.fx.muzzle(muzzleW);
-    A.play(w.sound, w.id === 'rifle' ? 0.55 : 0.8);
+    A.play(w.sound, w.id === 'rifle' ? 0.55 : w.id === 'gatling' ? 0.42 : 0.8);
     this.recoil += w.kick * (this.ads ? 0.6 : 1); this.recoilYaw += rand(-1, 1) * w.kick * 0.35;
     this.kick = 1;
     w.flash.forEach((f) => { f.visible = true; f.rotation.z = rand(0, 6.28); });
@@ -124,6 +125,7 @@ export class Player {
     if (w.reloading || w.mag >= w.magSize || w.reserve <= 0) return;
     w.reloading = true; w.rt = 0; w.stage = 0;
     if (w.id === 'rifle') { A.play('magout', 0.7, 0, 0.25); A.play('magin', 0.8, 0, 0.95); A.play('bolt', 0.7, 0, 1.3); }
+    if (w.id === 'gatling') { A.play('magout', 0.8, 0, 0.3); A.play('hit', 0.5, 0, 1.2); A.play('magin', 0.9, 0, 2.0); A.play('bolt', 0.8, 0, 2.5); G.caption && G.caption('feeding a new belt', 0, 'belt'); }
   }
 
   update(dt) {
@@ -187,14 +189,23 @@ export class Player {
       if (playing) {
         if (inp.pressed.has('Digit1')) this.switchTo(0);
         if (inp.pressed.has('Digit2')) this.switchTo(1);
-        if (inp.wheel) { const n = (this.cur + 1) % 2; if (this.owned[n]) this.switchTo(n); inp.wheel = 0; }
-        if (inp.swap) { const n = (this.cur + 1) % 2; if (this.owned[n]) this.switchTo(n); inp.swap = false; }
+        if (inp.pressed.has('Digit3')) this.switchTo(2);
+        const next = () => { for (let k = 1; k <= 3; k++) { const n = (this.cur + k) % 3; if (this.owned[n]) return n; } return this.cur; };
+        if (inp.wheel) { this.switchTo(next()); inp.wheel = 0; }
+        if (inp.swap) { this.switchTo(next()); inp.swap = false; }
         if (inp.pressed.has('KeyR') || inp.reload) { this.startReload(w); inp.reload = false; }
       }
       if (!playing || sprint || this.drag) inp.aim = false;   // sprinting or hauling drops the aim
       this.ads = playing && inp.aim && !w.reloading && this.switchT <= 0;
       const trigger = playing && (inp.mouseL || inp.fire) && !sprint && !this.drag && this.switchT <= 0;
-      if (trigger && w.cd <= 0) {
+      // the gatling has to spin up before it fires, and whines while it does
+      if (w.id === 'gatling') {
+        const want = trigger && !w.reloading && w.mag > 0;
+        const was = w.spin; w.spin = clamp(w.spin + (want ? dt / 0.45 : -dt / 0.8), 0, 1);
+        if (want && was === 0) A.play('glitch', 0.18);
+        if (w.spin > 0.05) { w.model.barrels.rotation.z += dt * (6 + w.spin * 40); if ((this.whirT = (this.whirT || 0) - dt) < 0) { this.whirT = 0.12; A.play('click', 0.06 + w.spin * 0.1); } }
+      }
+      if (trigger && w.cd <= 0 && (w.id !== 'gatling' || w.spin >= 1)) {
         if (w.reloading && w.id === 'shotgun' && w.mag > 0) { w.reloading = false; A.play('pump', 0.6); }
         if (!w.reloading) {
           if (w.mag > 0 && (w.auto || !this.triggerHeld)) this.fire(w);
@@ -205,7 +216,7 @@ export class Player {
       // reload progress
       if (w.reloading) {
         w.rt += dt;
-        if (w.id === 'rifle' && w.rt >= w.reloadTime) {
+        if ((w.id === 'rifle' || w.id === 'gatling') && w.rt >= w.reloadTime) {
           const n = Math.min(w.magSize - w.mag, w.reserve); w.mag += n; w.reserve -= n; w.reloading = false;
         } else if (w.id === 'shotgun' && w.rt >= w.reloadTime) {
           w.rt = 0; w.mag++; w.reserve--; A.play('magin', 0.5);
@@ -284,6 +295,9 @@ export class Player {
         m.mag.position.y = -0.06 + my; m.mag.visible = !(k >= 0.42 && k < 0.55);
         m.leftHand.position.y = k > 0.12 && k < 0.8 ? my * 0.9 - 0.03 : 0;
         if (k > 0.82) g.rotation.x += Math.sin((k - 0.82) / 0.18 * Math.PI) * 0.1;
+      } else if (w.id === 'gatling') {
+        const k = w.rt / w.reloadTime, tilt = Math.sin(Math.min(1, k * 1.1) * Math.PI);
+        g.rotation.set(tilt * 0.25, -tilt * 0.3, -tilt * 0.5); g.position.y = -tilt * 0.06;
       } else {
         g.rotation.set(0.15, 0.1, 0.45); g.position.y = -0.03;
         const k = w.rt / w.reloadTime;

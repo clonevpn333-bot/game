@@ -5,13 +5,13 @@ const $ = (id) => document.getElementById(id);
 const pv = new THREE.Vector3();
 
 export const SPEAKERS = {
-  CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff',
+  CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff', RAKAI: '#7dffb0', 'MISSION CONTROL': '#c9a0ff',
   'O9 COMPUTER': '#9fb3c8', ANCHOR: '#ffffff', '???': '#ffcf6b',
 };
 // who they are online (or would be, a few years after this tape)
 export const HANDLE = {
   CASE: 'caseoh', DARREN: 'ishowspeed', JOE: 'joe bartolozzi', MATEO: 'meximutt', FORREST: 'kreekcraft',
-  KAI: 'kai cenat', LACY: 'lacy', POLLOS: 'los pollos tv', NICK: 'jynxzi',
+  KAI: 'kai cenat', RAKAI: 'rakai', LACY: 'lacy', POLLOS: 'los pollos tv', NICK: 'jynxzi',
 };
 const ALIAS = { JOSEPH: 'JOE', BARTOLOZZI: 'JOE', NICHOLAS: 'NICK', MATTEO: 'MATEO', FOREST: 'FORREST' };
 const handleOf = (name) => { let n = (name || '').toUpperCase(); for (const a in ALIAS) n = n.replace(a, ALIAS[a]); const k = Object.keys(HANDLE).find((h) => n === h || n.includes(h)); return k ? HANDLE[k] : ''; };
