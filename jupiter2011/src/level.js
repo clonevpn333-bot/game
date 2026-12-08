@@ -14,7 +14,7 @@ export class Level {
     this.def = def;
     this.S = def.S || 4; this.H = def.H || 3.6; this.style = def.style || 'ship';
     this.tall = def.tall || [];   // [{x0,z0,x1,z1,h}] cell rects with a high ceiling (cargo holds)
-    this.hasCeil = this.style === 'ship';
+    this.hasCeil = this.style === 'ship' || !!def.ceil;
     const rows = def.rows;
     this.D = rows.length; this.W = Math.max(...rows.map((r) => r.length));
     this.cells = new Array(this.W * this.D);
@@ -38,7 +38,7 @@ export class Level {
     this.flow = new Int16Array(this.W * this.D);
     this.flowCell = -1; this.flowDirty = true;
     this.root = new THREE.Group();
-    if (this.style === 'ship') this.buildShip(); else this.buildIce();
+    if (this.style === 'ship') this.buildShip(); else if (this.style !== 'void') this.buildIce();   // 'void': collision only, the scene builds its own look
     this.buildDoors();
     (def.lights || []).forEach((l) => this.addLight(l));
   }
