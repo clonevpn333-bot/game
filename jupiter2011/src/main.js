@@ -278,6 +278,27 @@ async function startLog(i) {
 $('bChap').onclick = () => { A.play('ui'); buildChapterList(); showMenu('mChap'); };
 $('bSet').onclick = $('bPSet').onclick = () => { A.play('ui'); showMenu('mSet'); };
 $('bHelp').onclick = () => { A.play('ui'); showMenu('mHelp'); };
+// open the game inside an about:blank tab (a full-window frame that loads this same page)
+{
+  const b = $('bBlank'), sub = $('bBlankSub');
+  if (window.top !== window) b.style.display = 'none';   // already running inside one
+  b.onclick = () => {
+    A.play('ui');
+    const w = window.open('about:blank', '_blank');
+    if (!w) { sub.textContent = 'Pop-up blocked: allow pop-ups for this page and try again'; return; }
+    const d = w.document;
+    d.title = document.title;
+    d.body.style.cssText = 'margin:0;padding:0;overflow:hidden;background:#000';
+    const f = d.createElement('iframe');
+    f.src = location.href.split('#')[0];
+    f.allow = 'autoplay; fullscreen; pointer-lock; gamepad';
+    f.setAttribute('allowfullscreen', '');
+    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;display:block';
+    d.body.appendChild(f);
+    f.focus();
+    sub.textContent = 'Opened in a new tab';
+  };
+}
 $('bResume').onclick = () => resume();
 $('bRestart').onclick = () => { resume(true); G.lock(); startChapter(G.chapter); };
 $('bQuit').onclick = $('bQuit2').onclick = () => { resume(true); toMenu(); };
