@@ -10,6 +10,7 @@ import { A } from './audio.js';
 import { HUD } from './hud.js';
 
 export function clearWorld() {
+  if (G.streamEnd) { G.streamEnd(); G.streamEnd = null; }
   G.enemyMgr.clear(); G.fx.reset(); HUD.lastWords(null); A.deathSongEnd(0.3);
   G.pickups.forEach((p) => p.mesh.removeFromParent()); G.pickups.length = 0;
   G.interactables.length = 0; G.npcs.length = 0; G.updaters.length = 0; G.walkers = [];

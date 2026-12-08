@@ -24,6 +24,8 @@ const loadBar = (p, msg) => { $('loadi').style.width = p + '%'; if (msg) $('load
 const SAVE_KEY = 'jupiter2011.v1';
 let save = { unlocked: 0, settings: {} };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) { /* storage unavailable */ }
+// saves from the 9-chapter cut: map them onto the 6-chapter one
+if (!save.v) { save.unlocked = [0, 0, 1, 2, 3, 3, 4, 4, 5][save.unlocked || 0] || 0; save.v = 2; }
 Object.assign(G.settings, save.settings || {});
 function persist() { try { save.settings = G.settings; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }
 function detectQuality() {
@@ -272,7 +274,7 @@ async function startLog(i) {
   showMenu(null, false); menuStack = []; HUD.fade(1);
   await new Promise((r) => setTimeout(r, 60));
   if (run !== G.run) return;
-  clearWorld(); G.chapter = 1;
+  clearWorld(); G.chapter = 1; G.joeRevealed = false;
   try { await playLog(i); if (run === G.run) toMenu(); } catch (e) { if (e !== CANCEL) console.error(e); }
 }
 $('bChap').onclick = () => { A.play('ui'); buildChapterList(); showMenu('mChap'); };
@@ -297,9 +299,9 @@ $('bHelp').onclick = () => { A.play('ui'); showMenu('mHelp'); };
   };
 }
 $('bResume').onclick = () => resume();
-$('bRestart').onclick = () => { resume(true); G.lock(); startChapter(G.chapter); };
+$('bRestart').onclick = () => { resume(true); G.lock(); startChapter(G.chapter); };   // from the top of the chapter
 $('bQuit').onclick = $('bQuit2').onclick = () => { resume(true); toMenu(); };
-$('bRetry').onclick = () => { A.play('ui'); G.lock(); startChapter(G.chapter); };
+$('bRetry').onclick = () => { A.play('ui'); G.lock(); startChapter(G.chapter, { fromCp: true }); };   // from the last checkpoint
 function buildChapterList() {
   const el = $('chlist'); el.innerHTML = '';
   CHAPTERS.forEach((c, i) => {
@@ -348,7 +350,8 @@ function toMenu() {
   A.music(true); A.musicIntensity(0.05); A.musicBpm(90); A.bgm('menu');
 }
 G.toMenu = toMenu;
-async function startChapter(i) {
+async function startChapter(i, { fromCp = false } = {}) {
+  if (!fromCp || G.cpChapter !== i) { G.cpChapter = i; G.cpStage = 0; }
   G.run++; G.lineWait = false; G.scripted = false; const run = G.run;
   G.skipping = false; G.paused = false; G.mode = 'cut'; A.bgm(null);
   showMenu(null, false); menuStack = [];

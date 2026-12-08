@@ -42,6 +42,7 @@ export function camDrop({ look = null, at = null, side = Math.random() < 0.5 ? -
     const score = (hit / len) * open(p) - Math.abs(a) * 0.04 - (dd > dist ? 0.03 : 0);
     if (score > best) { best = score; p1 = p; tgt = t; }
   }
+  if (!p1) { p1 = cam.position.clone().addScaledVector(base, dist * 0.5); tgt = look ? look.clone() : p1.clone().addScaledVector(base, 4).setY(0.9); }   // boxed in: drop it at your feet
   p1.y = floor;
   tm.lookAt(p1, tgt, Y); const q1 = new THREE.Quaternion().setFromRotationMatrix(tm);
   q1.multiply(tq.setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * (1.0 + Math.random() * 0.3)));      // lying on its side

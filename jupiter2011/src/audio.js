@@ -519,10 +519,12 @@ export const A = {
     this.outroEnd(0.05); this.deathSongEnd(0.3); TR.duck = 1;
     const src = ctx.createBufferSource(); src.buffer = TR.outro; const g = ctx.createGain(); g.gain.value = vol;
     src.connect(g); g.connect(music); src.start();
-    const o = { src, g }; TR.oSrc = o; src.onended = () => { if (TR.oSrc === o) { TR.oSrc = null; TR.duck = 0; } };
+    const o = { src, g, t0: ctx.currentTime }; TR.oSrc = o; src.onended = () => { if (TR.oSrc === o) { TR.oSrc = null; TR.duck = 0; } };
     G.caption && G.caption('outro song: "Jupiter 2011 Incident (Christmas Kids Remix)"', 0, 'outro');
     return TR.outro.duration;
   },
+  // seconds into the outro song, or -1 when it isn't playing
+  outroTime() { const o = TR.oSrc; return o && ctx ? ctx.currentTime - o.t0 : -1; },
   outroEnd(fade = 2) {
     const o = TR.oSrc; if (!o || !ctx) return; TR.oSrc = null; TR.duck = 0;
     o.g.gain.setTargetAtTime(0.0001, ctx.currentTime, Math.max(0.03, fade / 4));
