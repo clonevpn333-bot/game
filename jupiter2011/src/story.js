@@ -2747,7 +2747,7 @@ function chargeProp(at, ry = 0) {
   const stop = track(() => { led.material.color.setHex(armed ? (Math.sin(G.time * 8) > 0 ? 0xff2010 : 0x300800) : (Math.sin(G.time * 2) > 0.9 ? 0x30ff40 : 0x103010)); });
   return { g, arm() { armed = true; }, get armed() { return armed; }, stop };
 }
-function stdChargeSpots() { return [{ p: V(42, 0, 80.75), at: 'ENGINEERING · REACTOR' }, { p: V(103, 0, 31), at: 'FOOD HOLD A · NW' }, { p: V(153, 0, 85), at: 'FOOD HOLD A · SE' }, { p: V(124, 0, 100), at: 'FOOD HOLD B' }]; }
+function stdChargeSpots() { return [{ p: V(42, 0, 80.75), at: 'ENGINEERING · REACTOR' }, { p: V(103, 0, 31), at: 'FOOD HOLD A · NW' }, { p: V(153, 0, 85), at: 'FOOD HOLD A · SE' }, { p: V(126.1, 0, 100), at: 'FOOD HOLD B' }]; }
 
 // ---- keep your cool: breathe with the pulse. Hold while it swells, let go while it shrinks.
 // Fall out of rhythm and your heart climbs; too high and whoever's looking hears you.
