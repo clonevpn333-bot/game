@@ -10,14 +10,14 @@ import { gloveTint } from './viewmodel.js';
 import {
   V, say, cut, play, camSet, camTo, fadeTo, card, objective, near, reach, npc, track, horror, portrait, PORTKEY,
   lastWords, ally, qteMash, qteHold, use, spawn, wave, cleared, giveLoadout, removeNpc, parts, deathMoment, stealth, watcher,
-  patrol, recShip, visor, holdProp, phoneProp, resetSpeakers, setSpeaker, sneakHint,
+  patrol, scanner, unwatch, recShip, visor, holdProp, phoneProp, resetSpeakers, setSpeaker, sneakHint,
 } from './story.js';
 import { cradleWorld, CR, planetWorld, LS, cavernWorld, CV, basementWorld, facilityWorld, QF, staticFrame, plainKey } from './m2world.js';
 
 const PI = Math.PI;
-const M2C = ['nickeh', 'kai', 'lacy', 'pollos', 'donut', 'fair'];
-const NM = { nickeh: 'NICK', kai: 'KAI', lacy: 'LACY', pollos: 'POLLOS', donut: 'DR DONUT', fair: 'FAIR', hollis: 'HOLLIS', pratt: 'DR. PRATT', vance: 'VANCE', case27: 'CASE', tech: 'LAB TECH', guard: 'GUARD', matteo: 'MATEO' };
-Object.assign(PORTKEY, { 'DR DONUT': 'donut', FAIR: 'fair', HOLLIS: 'hollis', 'DR. PRATT': 'pratt', VANCE: 'vance', 'LAB TECH': 'tech' });
+const M2C = ['nickeh', 'kai', 'lacy', 'pollos', 'donut', 'fair', 'ron', 'ohne', 'jason'];
+const NM = { nickeh: 'NICK', kai: 'KAI', lacy: 'LACY', pollos: 'POLLOS', donut: 'DR DONUT', fair: 'FAIR', hollis: 'HOLLIS', pratt: 'DR. PRATT', vance: 'VANCE', case27: 'CASE', tech: 'LAB TECH', guard: 'GUARD', matteo: 'MATEO', ron: 'RON', ohne: 'OHNE', jason: 'JASON', mercer: 'MERCER' };
+Object.assign(PORTKEY, { RON: 'ron', OHNE: 'ohne', JASON: 'jason', MERCER: 'mercer', 'DR DONUT': 'donut', FAIR: 'fair', HOLLIS: 'hollis', 'DR. PRATT': 'pratt', VANCE: 'vance', 'LAB TECH': 'tech' });
 
 // ---------------- helpers ----------------
 let PLAYER = 'NICK';
@@ -168,14 +168,18 @@ function cradleCrew(ref, o = {}) {
   if (o.hollis) c.hollis = cn('hollis', o.hollisAt || CR.ring(60), PI / 2, 'fix');
   if (o.pratt) c.pratt = cn('pratt', o.prattAt || V(58, 0, 6), 0, 'idle');
   if (o.vance) c.vance = cn('vance', o.vanceAt || V(42, 0, 6.2), PI, 'idle');
+  if (o.ron) c.ron = cn('ron', o.ronAt || V(12.5, 0, 10), -PI * 0.8, 'idle');
+  if (o.ohne) c.ohne = cn('ohne', o.ohneAt || V(55.5, 0, 26.5), PI / 2, 'idle');
+  if (o.jason) c.jason = cn('jason', o.jasonAt || V(39.5, 0, 26.5), PI * 0.6, 'idle');
+  if (o.mercer) c.mercer = cn('mercer', o.mercerAt || CR.ring(66), -PI / 2, 'idle');
   return c;
 }
 async function m1() {
   crewSetup();
-  const ref = cradleWorld(); A.loop('cradle', true);
+  const ref = cradleWorld({ rot: 0.06 }); A.loop('cradle', true);
   G.clockDate = 'JAN 02 2027'; G.clockBase = 8 * 3600 + 30 * 60;
   HUD.setLoc('THE CRADLE · BUNKS · DAY 1');
-  const c = cradleCrew(ref, { hollis: true, pratt: true, vance: true });
+  const c = cradleCrew(ref, { hollis: true, pratt: true, vance: true, ron: true, ohne: true, jason: true, mercer: true });
   G.player.reset(V(42, 0, 27), 0); lookAt(V(42, 1.5, 18));
   strip();
   await cut(async () => {
@@ -223,16 +227,37 @@ async function m1() {
       await me('Ha! Fair enough.', 1.6);
       await say('KAI', '(over the ring speakers) Fair don\'t talk, Nick. Never has. Not once. Not on stream, not off. That\'s just Fair.', 4.2, { radio: true });
     } },
+    { a: c.ron, at: () => c.ron.root.position, run: async () => {
+      await say('RON', 'Nick! Den\'s set up. Two controllers. Zero ping, bro. We are the closest any human has EVER been to the servers.', 4.2);
+      await me('The servers are on Earth, Ron. We\'re going the other way.', 2.6);
+      await say('RON', '...Don\'t say that to me. Don\'t say that to me on day one.', 3);
+    } },
+    { a: c.ohne, at: () => c.ohne.root.position, run: async () => {
+      await say('OHNE', 'Commander. Rate my cargo. Crate forty-one? Factory new. Crate forty-two? Battle-scarred. Somebody dropped it.', 4.2);
+      await me('They\'re food crates, Ohne.', 1.8);
+      await say('OHNE', 'Everything has a float, Nick. Everything.', 2.4);
+      await say('OHNE', '(quieter) Weird thing though. Three crates in here are stamped for the drill bay. No contents on the manifest. None. In any market, that\'s a red flag.', 4.8);
+      await me('Ask Hollis, eh? He loaded the stores.', 2.2);
+      await say('OHNE', 'Yeah. ...Yeah, I\'ll ask Hollis.', 2.2);
+    } },
+    { a: c.jason, at: () => c.jason.root.position, run: async () => {
+      await say('JASON', 'NICK. Chat said I can\'t do a backflip in point-nine g. Watch. WATCH—', 3);
+      A.play('hurt', 0.4); HUD.caption('a thud · a bunk ladder rattles');
+      await say('JASON', 'I\'m good! I\'m good. Chat, I\'m good. That counted.', 2.6);
+      await me('Jason, Pratt is gonna kill you.', 2);
+      await say('JASON', 'Pratt\'s gonna CLIP me, Nick. That\'s content.', 2.6);
+    } },
   ];
   const barks = [
     { a: c.hollis, line: ['HOLLIS', 'Ring\'s at point-nine-two g, Commander. She\'ll hold. She\'ll hold for four hundred days.'] },
     { a: c.pratt, line: ['DR. PRATT', 'Vitals when you have a minute, Commander. Everybody gets weighed on Sundays. Everybody.'] },
     { a: c.vance, line: ['VANCE', 'Six cryo pods. Hope we never need \'em, eh? That\'s what you say, right? "Eh?"'] },
+    { a: c.mercer, line: ['MERCER', 'Lieutenant Mercer, ship security. Don\'t mind me, Commander. I\'m only here for the paperwork.'] },
   ];
   let busy = false, done = 0;
   const upd = () => {
     const P = G.player.pos, left = visits.filter((v) => !v.done).sort((a, b) => a.at().distanceTo(P) - b.at().distanceTo(P));
-    const n = left[0]; objective(`Say good morning to the crew (${done}/5)`, n ? n.at() : null, n ? NM[n.a.key] : '');
+    const n = left[0]; objective(`Say good morning to the crew (${done}/${visits.length})`, n ? n.at() : null, n ? NM[n.a.key] : '');
   };
   upd();
   const stopV = track(() => {
@@ -245,7 +270,7 @@ async function m1() {
     }
     for (const b of barks) { if (b.done || !near(b.a.root.position, 3)) continue; b.done = true; busy = true; b.a.lookTarget = G.camera.position; faceTo(b.a, G.player.pos); say(b.line[0], b.line[1], 3.6).then(() => { busy = false; }, () => {}); return; }
   });
-  await waitFor(() => done >= 5);
+  await waitFor(() => done >= visits.length);
   stopV();
   // MOVIE NIGHT
   G.clockBase = 20 * 3600 + 5 * 60 - G.gameTime;
@@ -259,7 +284,8 @@ async function m1() {
     const seat = (a, p, ry) => { a.root.position.set(p.x, 0, p.z); a.root.rotation.y = ry; a.state = 'sit'; a.lookTarget = null; if (a.col) a.col.on = false; };
     if (c.kai.hold) c.kai.hold('R', null);
     seat(c.kai, ref.seats[0], PI); seat(c.donut, ref.seats[1], PI); seat(c.pollos, ref.seats[2], -PI / 2); seat(c.lacy, ref.seats[3], -PI / 2); seat(c.fair, ref.seats[4], PI / 2);
-    for (const a of [c.hollis, c.pratt, c.vance]) removeNpc(a);
+    seat(c.ron, V(11.2, 0, 10.6), PI); seat(c.ohne, V(8.6, 0, 10.6), PI); c.jason.root.position.set(12.8, 0, 6.6); c.jason.state = 'sit'; c.jason.root.rotation.y = -PI / 2;
+    for (const a of [c.hollis, c.pratt, c.vance, c.mercer]) removeNpc(a);
     ref.tv.draw = (x, w, h, t) => { x.fillStyle = '#04040c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { x.fillStyle = '#fff'; x.fillRect((i * 53 + t * 30 * (1 + i % 3)) % w, (i * 37) % h, 1, 1); } const sx = (t * 25) % (w + 60) - 40; x.fillStyle = '#c8c0b0'; x.fillRect(sx, h * 0.45, 40, 10); x.fillRect(sx + 10, h * 0.42, 14, 4); x.fillStyle = '#ffb347'; x.fillRect(sx - 6, h * 0.47, 6, 5); x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.fillText('SPACE BUS III: THE RETURN', 8, 16); };
     camSet(V(12.5, 1.6, 11.6), V(9.5, 0.9, 8));
     A.loop('cradle', false); A.play('ui', 0.5);
@@ -269,6 +295,9 @@ async function m1() {
     await say('POLLOS', 'Popcorn\'s real, by the way. Day one only. Enjoy it.', 2.6);
     await say('DR DONUT', 'Lacy picked last time. Lacy\'s on thin ice, bro. 💀', 2.8);
     await say('LACY', 'It was a good movie.', 1.8);
+    await say('JASON', 'Chat\'s voting. Chat says it\'s mid. Chat is RIGHT.', 2.6);
+    await say('RON', 'Ohne\'s gonna price the popcorn. Watch.', 2.2);
+    await say('OHNE', 'Minimal wear. Point-oh-seven. I\'d hold.', 2.4);
     camTo(V(10, 1.5, 11), V(10, 1.75, 4.2), 3);
     await wait(2.5);
     // the TV changes channel by itself
@@ -281,7 +310,7 @@ async function m1() {
     await say('"NICK"', '(from the TV, in your voice) Let\'s go, eh.', 2.8, { radio: true });
     HUD.caption('nobody moves');
     camTo(V(10, 1.4, 6.5), V(10, 1.0, 10.2), 1.6);
-    for (const a of [c.kai, c.donut, c.pollos, c.lacy]) a.lookTarget = G.camera.position;
+    for (const a of [c.kai, c.donut, c.pollos, c.lacy, c.ron, c.ohne, c.jason]) a.lookTarget = G.camera.position;
     await wait(1.8);
     await me('...I didn\'t say that.', 2.2);
     c.fair.state = 'idle'; c.fair.root.position.set(13.6, 0, 8); c.fair.lookTarget = V(10, 1.75, 4.1);
@@ -298,7 +327,7 @@ async function m1() {
 // =====================================================================
 async function m2a() {   // DAY 98: the strike
   crewSetup();
-  const ref = cradleWorld(); A.loop('cradle', true); strip();
+  const ref = cradleWorld({ rot: 0.3 }); A.loop('cradle', true); strip();
   G.clockDate = 'APR 09 2027'; G.clockBase = 14 * 3600 + 12 * 60;
   HUD.setLoc('THE CRADLE · GALLEY · DAY 98');
   const c = cradleCrew(ref, { kai: false, lacy: false, donutAt: V(26, 0, 10.4) });
@@ -322,12 +351,15 @@ async function m2a() {   // DAY 98: the strike
   await say('POLLOS', r > 0.5 ? 'You got it. You got it. ...Nick.' : 'It\'s shut. It\'s shut. ...Nick.', 2.2);
   await say('POLLOS', 'That was half the food. Half of it. Gone. Out the side of the ship.', 3.4);
   await me('Okay. Okay. We ration. We\'re gonna be okay, eh. We\'re gonna be okay.', 3.4);
+  await say('OHNE', '(radio) Nick. The stores hatch. The metal\'s bent OUT. Outward. A rock doesn\'t hit you from the inside.', 4.2, { radio: true });
+  await say('MERCER', '(radio) Security has it, Ohne. Micrometeorite. It\'s in the report.', 3, { radio: true });
+  await say('OHNE', '(radio) ...There\'s already a report?', 2.2, { radio: true });
   await nannyTalk('Everything is going to be okay!', 2);
   await fadeTo(1, 1);
 }
 async function m2b() {   // DAY 140: half rations. Vance isn't sleeping.
   crewSetup();
-  const ref = cradleWorld(); A.loop('cradle', true); strip();
+  const ref = cradleWorld({ rot: 0.5 }); A.loop('cradle', true); strip();
   G.clockDate = 'MAY 21 2027'; G.clockBase = 19 * 3600;
   HUD.setLoc('THE CRADLE · GALLEY · DAY 140');
   const c = cradleCrew(ref, { lacy: false, kaiAt: V(25, 0, 10.4), donutAt: V(26.8, 0, 10.4), fairAt: V(28.2, 0, 8.6), pollosAt: V(26, 0, 6.9), vance: true });
@@ -365,7 +397,7 @@ async function m2b() {   // DAY 140: half rations. Vance isn't sleeping.
 }
 async function m2c() {   // DAY 171: Vance is gone. Never shown.
   crewSetup();
-  const ref = cradleWorld(); strip();
+  const ref = cradleWorld({ rot: 0.62 }); strip();
   G.clockDate = 'JUN 21 2027'; G.clockBase = 6 * 3600 + 40 * 60;
   HUD.setLoc('THE CRADLE · THE RING · DAY 171');
   const c = cradleCrew(ref, { lacy: false, donut: false, kai: false, fair: false, pratt: true, prattAt: V(42, 0, 15.2), pollos: false });
@@ -399,7 +431,7 @@ async function m2c() {   // DAY 171: Vance is gone. Never shown.
 }
 async function m2d() {   // DAY 188: Pratt is missing. The freezer.
   crewSetup();
-  const ref = cradleWorld(); A.loop('cradle', true); strip();
+  const ref = cradleWorld({ rot: 0.75 }); A.loop('cradle', true); strip();
   G.clockDate = 'JUL 08 2027'; G.clockBase = 2 * 3600 + 14 * 60;
   HUD.setLoc('THE CRADLE · DAY 188 · 02:14');
   ref.lamps.forEach((l) => { l.intensity *= 0.45; });
@@ -444,7 +476,7 @@ async function m2d() {   // DAY 188: Pratt is missing. The freezer.
 }
 async function m2e() {   // DAY 212: Hollis on the big TV. A choice that isn't one.
   crewSetup();
-  const ref = cradleWorld(); strip();
+  const ref = cradleWorld({ rot: 0.85 }); strip();
   G.clockDate = 'AUG 01 2027'; G.clockBase = 21 * 3600;
   HUD.setLoc('THE CRADLE · THE DEN · DAY 212');
   const c = cradleCrew(ref, { hollis: true, hollisAt: V(60, 0, 26) });
@@ -501,7 +533,7 @@ async function m3a() {
   HUD.setLoc('LOCKSMITH · LANDING SITE');
   A.loop('wind', true);
   const hel = { helmet: true, collide: false };
-  const c = { lacy: cn('lacy', V(37, 0, 81), PI, 'idle', hel), pollos: cn('pollos', V(43.5, 0, 82), PI, 'idle', hel), donut: cn('donut', V(41, 0, 80.5), PI, 'idle', hel), fair: cn('fair', V(39, 0, 83), PI, 'idle', hel) };
+  const c = { lacy: cn('lacy', V(37, 0, 81), PI, 'idle', hel), pollos: cn('pollos', V(43.5, 0, 82), PI, 'idle', hel), donut: cn('donut', V(41, 0, 80.5), PI, 'idle', hel), fair: cn('fair', V(39, 0, 83), PI, 'idle', hel), jason: cn('jason', V(35, 0, 82.4), PI, 'idle', hel) };
   G.player.reset(V(40, 0, 83.6), 0); lookAt(LS.dig);
   await cut(async () => {
     HUD.fade(1); await hardCut('AUGUST 4, 2027 · DAY 215', 'LOCKSMITH', 'no sun · no sky · just glass', 2.6);
@@ -511,11 +543,12 @@ async function m3a() {
     await say('KAI', '(radio, from the lander) Chat, we on a PLANET. Nobody\'s ever stood here, chat. Nobody!', 3.6, { radio: true });
     await say('DR DONUT', 'It\'s glass. It\'s ALL glass. Nick. Nick, I\'m about to dig so hard.', 3.4);
     await say('POLLOS', 'Gold in the cracks. Look at that. We\'re rich, boys.', 2.8);
+    await say('JASON', 'Chat! First person to backflip on another planet! ...I\'m not doing it. Chat, I\'m scared. It\'s too quiet.', 4);
     await me('Okay, crew! Dig site first, then the beacon. Let\'s go, eh!', 2.8);
   });
   play(); HUD.caption('stay with Dr Donut', 0, 'hint');
   objective('Walk Dr Donut to the dig site', LS.dig, 'DIG');
-  walkTo(c.donut, V(LS.dig.x - 2, 0, LS.dig.z + 2.4), 1.6); walkTo(c.lacy, V(LS.dig.x - 4, 0, LS.dig.z + 3.5), 1.5); walkTo(c.pollos, V(LS.dig.x + 2.5, 0, LS.dig.z + 3), 1.5); walkTo(c.fair, V(LS.dig.x + 0.5, 0, LS.dig.z + 4.6), 1.5);
+  walkTo(c.jason, V(LS.dig.x - 5.5, 0, LS.dig.z + 5), 1.5); walkTo(c.donut, V(LS.dig.x - 2, 0, LS.dig.z + 2.4), 1.6); walkTo(c.lacy, V(LS.dig.x - 4, 0, LS.dig.z + 3.5), 1.5); walkTo(c.pollos, V(LS.dig.x + 2.5, 0, LS.dig.z + 3), 1.5); walkTo(c.fair, V(LS.dig.x + 0.5, 0, LS.dig.z + 4.6), 1.5);
   await reach(V(LS.dig.x, 0, LS.dig.z + 3), 4);
   objective('');
   c.donut.state = 'dig'; faceTo(c.donut, LS.dig);
@@ -534,7 +567,7 @@ async function m3a() {
   // the beacon
   objective('Follow the beacon to pod two', LS.pod, 'POD TWO');
   A.play('beep', 0.4);
-  walkTo(c.lacy, V(LS.pod.x - 5, 0, LS.pod.z + 4), 1.8); walkTo(c.pollos, V(LS.pod.x + 3, 0, LS.pod.z + 5), 1.8); walkTo(c.fair, V(LS.pod.x - 1, 0, LS.pod.z + 4.2), 1.6); walkTo(c.donut, V(LS.pod.x + 5, 0, LS.pod.z + 2), 1.8);
+  walkTo(c.jason, V(LS.pod.x - 6.5, 0, LS.pod.z + 6), 1.7); walkTo(c.lacy, V(LS.pod.x - 5, 0, LS.pod.z + 4), 1.8); walkTo(c.pollos, V(LS.pod.x + 3, 0, LS.pod.z + 5), 1.8); walkTo(c.fair, V(LS.pod.x - 1, 0, LS.pod.z + 4.2), 1.6); walkTo(c.donut, V(LS.pod.x + 5, 0, LS.pod.z + 2), 1.8);
   await reach(LS.pod, 6);
   objective('');
   // Mateo, in cryo, under the frost
@@ -570,6 +603,7 @@ async function m3b() {
   A.loop('wind', true);
   const hel = { helmet: true, collide: false };
   const lacy = cn('lacy', V(LS.pod.x - 4, 0, LS.pod.z + 5), PI, 'idle', hel), pollos = cn('pollos', V(LS.pod.x + 2.4, 0, LS.pod.z + 4), PI, 'fix', hel);
+  const jason = cn('jason', V(LS.pod.x - 6.5, 0, LS.pod.z + 6), PI, 'idle', hel);
   const donut = cn('donut', V(LS.pod.x + 5, 0, LS.pod.z + 3), PI, 'idle', hel), fair = cn('fair', V(LS.pod.x - 1, 0, LS.pod.z + 5.5), PI, 'idle', hel);
   G.player.reset(V(LS.pod.x, 0, LS.pod.z + 9), 0); lookAt(LS.pod);
   // the ground wakes
@@ -602,7 +636,7 @@ async function m3b() {
     await say('KAI', '(radio, very far away) Nick? Nick! Fair, get the rope, get the— NICK!', 3, { radio: true });
     await hardCut('', 'DOWN', '', 2);
   });
-  removeNpc(lacy); removeNpc(pollos); removeNpc(donut); removeNpc(fair);
+  removeNpc(lacy); removeNpc(pollos); removeNpc(donut); removeNpc(fair); removeNpc(jason);
 }
 
 // =====================================================================
@@ -619,6 +653,12 @@ async function m4a() {
   A.loop('lullaby', true); mo.sweep.amp = 0.75; mo.sweep.period = 11;
   await cut(async () => {
     HUD.fade(1); HUD.lids(1);
+    await wait(1.4);
+    await say('JASON', '(radio, whispering) Nick? Nick, you there? I fell somewhere else. I can\'t see anything. My light\'s broke.', 4, { radio: true });
+    await say('JASON', '(radio) There\'s something down here with me. It\'s talking. It\'s talking in Lacy\'s voice, Nick, but Lacy\'s with YOU—', 4.2, { radio: true });
+    await say('JASON', '(radio) Chat, I\'m— no. No no no, get OFF—', 2, { radio: true });
+    await wait(A.radioDeath({ who: 'Jason', stabs: 4, pitch: 1.08 }));
+    lost('jason', 'TAKEN');
     await wait(1.4);
     await say('KAI', '(radio, crackling) Nick! Nick, you good?! Nick! I can see your light! Fair\'s at the hole, we got a rope down, east side!', 4.4, { radio: true });
     await fadeTo(0, 0.4); await tween(2, (k) => HUD.lids(1 - k));
@@ -650,36 +690,67 @@ async function m4a() {
     lacy.lookTarget = voiceAt; lacy.state = 'idle';
     camSet(V(G.player.pos.x + 1, 1.7, G.player.pos.z + 2.5), V(lacy.root.position.x, 1.3, lacy.root.position.z));
     await say('LACY', 'Nick? ...You\'re right here. You\'re right here, so who—', 3);
-    A.play('whoosh', 1); A.play('jingle', 1.2, -0.8, 0, 20);
-    const from = lacy.root.position.clone();
+    // the big one folds herself down to the size of a person. then she runs.
+    camSet(V(G.player.pos.x - 1, 1.6, G.player.pos.z + 1.5), V(CV.mother.x, 10, CV.mother.z));
+    A.play('crit', 1); A.play('creak', 1); HUD.caption('bones cracking · hundreds of them · she is folding herself down');
+    await Promise.all([mo.setSize(1.25, 2.4), camTo(V(G.player.pos.x - 1, 1.6, G.player.pos.z + 1.5), V(CV.mother.x, 1, CV.mother.z + 2), 2.4)]);
+    mo.wake = 1; A.play('roar', 0.7);
+    const lp = lacy.root.position.clone();
+    const follow = track(() => { const p = mo.root.position; G.camera.lookAt(p.x, 0.9, p.z); });
+    await mo.moveTo(V(lp.x - 2.2, 0, lp.z - 1.6), 17);
+    lacy.lookTarget = mo.head.getWorldPosition(V()); A.play('roar', 1); HUD.caption('she rears up · arms wide · her jaw unhinges');
+    await mo.lunge(lp);
+    follow(); A.play('whoosh', 1); A.play('jingle', 1.2, -0.8, 0, 20);
     lacy.state = 'dragged';
+    const drag = track(() => { const p = mo.root.position; lacy.root.position.set(p.x + Math.sin(mo.root.rotation.y) * 0.8, 0, p.z + Math.cos(mo.root.rotation.y) * 0.8); });
     camTo(V(G.player.pos.x + 1, 1.7, G.player.pos.z + 2.5), voiceAt, 0.6);
-    await tween(0.9, (k) => { lacy.root.position.lerpVectors(from, voiceAt.clone().setY(0), k * k); });
-    removeNpc(lacy);
+    await Promise.race([mo.moveTo(V(6, 0, 18), 14), wait(1.1)]);
+    drag(); removeNpc(lacy);
     await deathMoment('lacy', ['LACY', 'over here', 'IT USED YOUR VOICE', 'you\'re right here', 'so who'], { hue: 2.2 });
     lost('lacy', 'TAKEN');
-    mo.sweep.target = null;
+    mo.stop(); mo.sweep.target = null;
     await fadeTo(0, 0.6);
   });
+  await lastWords({ name: 'Jason', key: 'jason', crew: M2C, quote: 'Chat, I\'m scared. It\'s too quiet.' });
   await lastWords({ name: 'Lacy', key: 'lacy', crew: M2C, quote: 'Nick? You\'re right here. So who—' });
 }
 async function m4b() {
   resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
-  const ref = cavernWorld(); const mo = ref.mother; strip({ lacy: 'TAKEN' });
+  const ref = cavernWorld(); const mo = ref.mother; strip({ lacy: 'TAKEN', jason: 'TAKEN' });
   mo.addFace('lacy', mo.spots[mo.nextSpot++], { emerge: 0.25 });
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600 + 600;
   HUD.setLoc('UNDER LOCKSMITH');
   G.player.reset(V(36, 0, 31), 0); G.player.setFlashlight(true); G.player.crouch = true; lookAt(CV.exit);
   const hel = { helmet: true, collide: false };
   const pollos = cn('pollos', V(38, 0, 32.4), 0, 'crouch', hel), donut = cn('donut', V(35, 0, 32.6), 0, 'crouch', hel);
-  A.loop('lullaby', true); mo.wake = 0.7; mo.sweep.amp = 0.8; mo.sweep.period = 9;
+  // she's still small. she's between you and the rope, and she's looking.
+  A.loop('lullaby', true); mo.wake = 0.8; mo.sing = 0.4;
+  mo.size = 1.25; mo.root.scale.setScalar(1.25); mo.root.position.set(48, 0, 22); mo.sweep.on = false;
+  await cut(async () => {
+    camSet(V(36, 0.9, 32), V(48, 0.8, 22));
+    HUD.caption('clicking · in the dark ahead · something the size of a person, on all fours');
+    await me('(whispering) She\'s small now. She\'s hunting. She\'s between us and the rope.', 3.4);
+    await say('DR DONUT', '(whispering) Low. Stay low. Don\'t let her face point at you.', 2.8);
+  });
   play(); sneakHint();
-  objective('Get to the rope', CV.exit, 'ROPE');
-  watcher(mo.gaze, 'THE MOTHER', { fov: 0.982, range: 75, lines: ['(in Lacy\'s voice) Nick? You\'re right here.', '(every voice at once) There you are.'], title: 'SHE SEES YOU', rate: 0.55, msg: 'You looked at the big one. Stay in the dark between her eyes.' });
+  objective('Get to the rope · she hunts by sight · keep out of her face', CV.exit, 'ROPE');
+  watcher(mo, 'THE MOTHER', { fov: 0.55, range: 15, lines: ['(in Lacy\'s voice, right behind you) Nick? You\'re right here.', '(every voice at once) There you are.'], title: 'SHE FOUND YOU', rate: 0.8, msg: 'She hunts by sight. Stay behind her, stay low, and move when she looks away.' });
   const unst = stealth();
+  // caught: she rears up and comes for the camera
+  const strikeW = track(() => { const w = (G.watchers || []).find((x) => x.a === mo); if (w && w.m >= 1 && !mo._struck) { mo._struck = true; hunting = false; mo.lunge(G.player.pos); A.play('roar', 1); } });
+  // the hunt: prowl between spots, stop, look around; drift toward wherever the player was last heard
+  let hunting = true; mo.ctl = { stop: () => { hunting = false; mo.stop(); } };
+  (async () => {
+    const spots = [V(48, 0, 22), V(56, 0, 26), V(58, 0, 15), V(47, 0, 13), V(41, 0, 21)]; let i = 0;
+    while (hunting) {
+      const P = G.player.pos, heard = G.player.sprinting && Math.hypot(P.x - mo.root.position.x, P.z - mo.root.position.z) < 14;
+      await mo.moveTo(heard ? P.clone() : spots[i++ % spots.length], heard ? 6 : 1.4); if (!hunting) break;
+      for (let k = 0; k < 2 && hunting; k++) { const y0 = mo.root.rotation.y, y1 = y0 + rand(-1.7, 1.7); A.at('keys', mo.root.position, 0.5); await tween(0.7, (e) => { mo.root.rotation.y = y0 + (y1 - y0) * e; }); await wait(rand(0.8, 1.6)); }
+    }
+  })();
   const follow = track((dt) => { const P = G.player.pos; [[donut, -1.4, 1.6], [pollos, 1.4, 1.6]].forEach(([a, dx, dz]) => { const tgt = V(P.x + dx, 0, P.z + dz), p = a.root.position, d = Math.hypot(tgt.x - p.x, tgt.z - p.z); if (d > 0.6) { a.state = G.player.crouch ? 'crouch' : 'walk'; faceTo(a, tgt); p.x += (tgt.x - p.x) * Math.min(1, dt * 1.4); p.z += (tgt.z - p.z) * Math.min(1, dt * 1.4); } else a.state = G.player.crouch ? 'peek' : 'idle'; }); });
   await reach(V(CV.exit.x - 2, 0, CV.exit.z + 4), 5);
-  follow(); unst();
+  follow(); unst(); strikeW(); hunting = false; mo.stop();
   objective('');
   // the shaft's half collapsed. Pollos winches the pod. Donut digs. She wakes up.
   await cut(async () => {
@@ -690,8 +761,17 @@ async function m4b() {
   });
   donut.root.position.set(64.5, 0, 10.5); donut.state = 'dig'; faceTo(donut, CV.exit);
   pollos.root.position.set(67.5, 0, 12.5); pollos.state = 'fix';
-  mo.wake = 1; mo.sweep.target = Math.atan2(CV.exit.x - CV.mother.x, CV.exit.z - CV.mother.z) - 0.1; A.play('roar', 1); G.shake = 0.8;
-  HUD.caption('the singing stops · every eye turns · toward the drill');
+  // she unfolds. all the way up.
+  await cut(async () => {
+    mo.root.position.set(CV.mother.x, 0, CV.mother.z - 2); mo.root.rotation.y = Math.atan2(CV.exit.x - CV.mother.x, CV.exit.z - CV.mother.z);
+    camSet(V(60, 1.6, 16), V(CV.mother.x, 2, CV.mother.z));
+    HUD.caption('the singing stops · bones cracking · she is unfolding');
+    A.play('creak', 1); A.play('roar', 1); G.shake = 0.8; mo.mode = 'scream';
+    await Promise.all([mo.setSize(14, 3.2), camTo(V(60, 1.6, 16), V(CV.mother.x, 16, CV.mother.z), 3.2)]);
+    mo.mode = 'idle'; mo.sing = 1;
+  });
+  mo.wake = 1; mo.sweep.on = true; mo.sweep.target = Math.atan2(CV.exit.x - CV.mother.x, CV.exit.z - CV.mother.z) - 0.1;
+  HUD.caption('every eye turns · toward the drill');
   play(); giveLoadout(1);
   objective('Hold them off while Donut digs');
   A.loop('rumble', true);
@@ -708,6 +788,9 @@ async function m4b() {
     const from = pollos.root.position.clone(), to = V(52, 0, 4); pollos.state = 'dragged';
     await tween(1, (k) => pollos.root.position.lerpVectors(from, to, k * k));
     removeNpc(pollos);
+    // dragged off into the dark. his mic is still open.
+    camTo(V(63, 1.8, 16), V(52, 1, 2), 1.2);
+    await wait(A.radioDeath({ who: 'Pollos', stabs: 4, pitch: 0.95 }));
     await deathMoment('pollos', ['I GOT IT', 'forty-six', 'one scoop each', 'POLLOS', 'go go go'], { hue: 1.6 });
     lost('pollos', 'TAKEN'); await fadeTo(0, 0.5);
   });
@@ -725,6 +808,7 @@ async function m4b() {
     A.play('whoosh', 1); const from = donut.root.position.clone(), to = V(48, 0, 0); donut.state = 'dragged';
     await tween(1, (k) => donut.root.position.lerpVectors(from, to, k * k));
     removeNpc(donut);
+    await wait(A.radioDeath({ who: 'Donut', stabs: 5, pitch: 0.88, dur: 5 }));
     await deathMoment('donut', ['all the way down', 'SUCH A DIGGER', 'bro', 'thin ice', 'climb'], { hue: 3.0 });
     lost('donut', 'TAKEN'); await fadeTo(0, 0.5);
   });
@@ -751,10 +835,11 @@ async function m4b() {
 }
 async function m4c() {   // back on the Cradle: Hollis's pod
   crewSetup();
-  const ref = cradleWorld(); strip({ lacy: 'TAKEN', pollos: 'TAKEN', donut: 'TAKEN' });
+  const ref = cradleWorld({ rot: 0.92 }); strip({ lacy: 'TAKEN', pollos: 'TAKEN', donut: 'TAKEN', jason: 'TAKEN' });
   G.clockDate = 'AUG 05 2027'; G.clockBase = 4 * 3600;
   HUD.setLoc('THE CRADLE · CRYO');
   const kai = cn('kai', V(43.6, 0, 8.6), PI, 'idle'), fair = cn('fair', V(40.6, 0, 9), PI, 'idle');
+  const ron = cn('ron', V(45.2, 0, 9.6), PI * 1.1, 'idle'), ohne = cn('ohne', V(38.8, 0, 10), PI * 0.85, 'idle');
   const pod = ref.pods[2]; pod.gl.visible = false; pod.led.material.color.set(0xff2020);
   await cut(async () => {
     HUD.fade(1); await hardCut('AUGUST 5, 2027 · DAY 216', 'HOME', '112 days', 2.2);
@@ -770,8 +855,64 @@ async function m4c() {   // back on the Cradle: Hollis's pod
     fair.state = 'fair'; fair.lookTarget = G.camera.position;
     HUD.caption('Fair makes the sign at Nick · and doesn\'t lower his hand');
     await wait(2.4);
+    ohne.lookTarget = G.camera.position;
+    await say('OHNE', '(very quietly, close) Not here, Nick. Not where Nanny can hear. Tonight. Private channel.', 3.6);
+    await say('RON', '(quietly) Where\'s Jason? ...Nick. Where\'s Jason.', 2.8);
     await fadeTo(1, 1.6);
   });
+}
+
+
+// DAY 216, night. The Keyholders: Hollis, Mercer, and Pratt, until she wanted out. Day 98 was them.
+// The mission was never the crew. It was Mateo's pod and the plain key, and a story told first.
+async function m4d() {
+  crewSetup('N.E.30 · BODY CAM · THE CRADLE · NIGHT');
+  const ref = cradleWorld({ rot: 1.0 }); strip({ lacy: 'TAKEN', pollos: 'TAKEN', donut: 'TAKEN', jason: 'TAKEN' });
+  G.clockDate = 'AUG 05 2027'; G.clockBase = 23 * 3600 + 40 * 60;
+  HUD.setLoc('THE CRADLE · CRYO · 23:40');
+  G.player.reset(V(42, 0, 11), 0); lookAt(CR.ring(42)); G.player.setFlashlight(true); G.player.crouch = true;
+  const mercer = cn('mercer', CR.ring(52), -PI / 2, 'walk', { collide: false }), hollis = cn('hollis', V(33.5, 0, 22.5), PI, 'idle', { collide: false });
+  const ron = cn('ron', V(24.5, 0, 29.5), PI / 2, 'crouch', { collide: false });
+  await cut(async () => {
+    HUD.fade(1); await hardCut('AUGUST 5, 2027 · 23:40', 'THE KEYHOLDERS', '', 2.4);
+    camSet(V(42, 1.5, 10.5), V(42, 1.4, 16)); await fadeTo(0, 1);
+    A.play('radio', 0.6);
+    await say('OHNE', '(radio, private channel, whispering) Nick. Don\'t answer out loud. Nanny hears everything you say.', 3.8, { radio: true });
+    await say('OHNE', '(radio) Day ninety-eight wasn\'t a rock. Those three crates with no contents? Charges. The hatch blew OUT.', 4.2, { radio: true });
+    await say('OHNE', '(radio) Hollis. Mercer. Pratt too, at the start. She wanted out. That\'s why she\'s in the freezer.', 4, { radio: true });
+    await say('OHNE', '(radio) They call themselves Keyholders. It\'s all on the drive. The mission was never us, Nick. It was Mateo\'s pod. And that key.', 4.8, { radio: true });
+    await say('OHNE', '(radio) They\'re loading the return capsule right now. Get to the drill bay. Ron\'s there. Stay low. Mercer\'s on the ring.', 4.4, { radio: true });
+  });
+  play(); sneakHint();
+  objective('Get to the drill bay · stay low · Mercer is on the ring', CR.drill, 'DRILL BAY');
+  const mctl = patrol(mercer, 'MERCER', [CR.ring(52), CR.ring(30)], { lines: ['Commander. Bit late for a walk.', 'Hey. HEY. Hands where I can see them, Nick.'], title: 'DETAINED', msg: 'Mercer saw you. The Keyholders don\'t leave witnesses.' });
+  scanner(hollis, 'HOLLIS', [PI, PI / 2, PI * 1.5], { lines: ['Commander. You should be asleep.', 'Nick. Go back to bed.'], title: 'DETAINED', msg: 'Hollis saw you. Stay out of his line of sight.' });
+  const unst = stealth();
+  await Promise.race([waitFor(() => G.player.pos.x < 37 || G.player.pos.z > 22), wait(30)]);
+  // Mercer leaves the ring. She's going to the stores. Ohne's mic is still open.
+  mctl.stop(); unwatch(mercer); walkTo(mercer, CR.stores, 2.4);
+  await say('OHNE', '(radio, whispering) Nick, Mercer just left the ring. She\'s coming this way. She\'s coming in here.', 3.4, { radio: true });
+  await say('MERCER', '(radio, on Ohne\'s mic, friendly) Hey, Ohne. Whatcha appraising?', 2.8, { radio: true });
+  await say('OHNE', '(radio) Mercer. Mercer, wait, I didn\'t send it, I didn\'t send it to anybody, I—', 3, { radio: true });
+  await wait(A.radioDeath({ who: 'Ohne', stabs: 5, pitch: 0.92, dur: 4.8 }));
+  lost('ohne', 'SIGNAL LOST'); removeNpc(mercer);
+  await reach(CR.drill, 3.5);
+  unst(); objective('');
+  await cut(async () => {
+    camSet(V(27, 1.4, 26.5), V(24.5, 0.8, 29.5)); ron.lookTarget = G.camera.position;
+    await say('RON', '(whispering, shaking) Nick. Nick, he gave me this. Before. He said if he doesn\'t call back, it\'s mine.', 3.8);
+    HUD.caption('a thumb drive · OHNE written on it in marker');
+    await say('RON', 'He was gonna stream it. All of it. He was gonna stream it, Nick.', 3);
+    A.play('creak', 1); A.play('boom', 0.5); G.shake = 0.7; HUD.caption('clamps releasing · a long hiss · the whole ring lurches');
+    await nannyTalk('Return capsule away! Have a safe trip, Lieutenant Mercer! Have a safe trip, Hollis!', 3.6);
+    await say('HOLLIS', '(radio) Commander. You put me in a box and said "till we get home." I\'m going home. Ahead of you.', 4.2, { radio: true });
+    await say('HOLLIS', '(radio) The pod, the key, and the only report anybody\'s going to read. You\'ll make a good story, Nick. A sad one.', 4.6, { radio: true });
+    await say('RON', 'They took Mateo. They took MATEO.', 2.4);
+    await me('...And the key. Ron. Hold onto that drive. We bring it home. All of it.', 3.4);
+    await fadeTo(1, 1.6);
+  });
+  removeNpc(ron); removeNpc(hollis);
+  await lastWords({ name: 'Ohne', key: 'ohne', crew: M2C, quote: 'Everything has a float, Nick. Everything.' });
 }
 
 // =====================================================================
@@ -784,16 +925,16 @@ async function m5a() {
   HUD.setLoc('CASE\'S BASEMENT · 23:40');
   G.player.reset(V(14, 0, 7.6), 0); lookAt(V(14, 1.1, 4.6));
   const [mL, mC, mR] = ref.mons;
-  mR.draw = (x, w, h, t) => tvFace(x, w, h, (t | 0) % 9 < 3 ? 'nickeh' : (t | 0) % 9 < 6 ? 'kai' : 'fair', 'WNX · CRADLE HOME · 3 OF 9', t);
-  mL.draw = (x, w, h) => { x.fillStyle = '#111'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb347'; x.font = 'bold 13px monospace'; x.fillText('CASE KNOWS', 8, 18); x.fillStyle = '#ccc'; x.font = '11px monospace'; ['3 came back', 'nick · kai · fair', 'pod 2 (mateo)', 'quarantine: ???', 'NEVADA'].forEach((l, i) => x.fillText(l, 8, 38 + i * 13)); };
+  mR.draw = (x, w, h, t) => tvFace(x, w, h, (t | 0) % 9 < 3 ? 'nickeh' : (t | 0) % 9 < 6 ? 'kai' : 'fair', 'WNX · CRADLE HOME · 4 OF 13', t);
+  mL.draw = (x, w, h) => { x.fillStyle = '#111'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb347'; x.font = 'bold 13px monospace'; x.fillText('CASE KNOWS', 8, 18); x.fillStyle = '#ccc'; x.font = '11px monospace'; ['4 came back', 'nick · kai · fair · ron', 'pod 2 (mateo)', 'quarantine: ???', 'NEVADA'].forEach((l, i) => x.fillText(l, 8, 38 + i * 13)); };
   mC.draw = (x, w, h) => { x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, w, h); x.fillStyle = '#5df08a'; x.font = '10px monospace'; x.fillText('SAT · 37.2N 115.8W', 6, 14); x.strokeStyle = '#5df08a'; x.strokeRect(w * 0.3, h * 0.3, w * 0.4, h * 0.4); };
   const chat = chatBox('CASE KNOWS · 81,204 watching', '#ffb347');
   chat.auto(cm('CASE WAS RIGHT', 'he was right the whole time', 'w case', 'three out of nine', 'where is lacy', 'case dont go', 'bro is NOT going', 'case on thin ice 💀', 'fair 👌', 'go case go'));
   await cut(async () => {
     HUD.fade(1); await hardCut('DECEMBER 18, 2027 · 23:40', 'HOME', 'the Cradle came back', 2.6);
-    HUD.news('CRADLE RETURNS · 3 OF 9 CREW ALIVE · "QUARANTINE"', 'WNX NEWS', 'A PARODY NEWS NETWORK · SURVIVORS: STEWART, CENAT, AND A MINOR KNOWN ONLY AS "FAIR" · ');
+    HUD.news('CRADLE RETURNS · 4 OF 13 CREW ALIVE · "QUARANTINE"', 'WNX NEWS', 'A PARODY NEWS NETWORK · SURVIVORS: AMYOONY, CENAT, NETZ, AND A MINOR KNOWN ONLY AS "FAIR" · ');
     camSet(V(14, 1.25, 6.8), V(14, 1.1, 4.6)); await fadeTo(0, 1.4);
-    await say('CASE', 'Three. Three out of nine came back, chat. And a pod. And they took all of it to a building in the desert nobody\'s allowed to say the name of.', 5.2, { radio: false });
+    await say('CASE', 'Four. Four out of thirteen came back, chat. And a pod. And they took all of it to a building in the desert nobody\'s allowed to say the name of.', 5.2, { radio: false });
     await say('CASE', 'I said don\'t go. I said it on stream. It\'s in the VOD.', 3, { radio: false });
     await say('CASE', '...I\'m going, chat.', 2, { radio: false });
     HUD.news(null);
@@ -815,6 +956,7 @@ async function m5b() {
   // the three of them, behind the glass
   const nick = cn('nickeh', V(12, 0, 8.2), 0, 'idle', { fit: M.CREW.nickeh.offDuty }), kai = cn('kai', V(32, 0, 8.2), 0, 'sit', { fit: { top: 0xe8ecef, pants: 0xe8ecef, shoes: 0xf0f0f0 } }), fair = cn('fair', V(52, 0, 9), 0, 'idle', { fit: { top: 0xe8ecef, pants: 0xe8ecef, shoes: 0xf0f0f0 } });
   kai.root.position.set(28, 0, 6.4);
+  cn('ron', V(35.6, 0, 8.4), -0.3, 'idle', { fit: { top: 0xe8ecef, pants: 0xe8ecef, shoes: 0xf0f0f0 } });
   // guards walk the corridors
   const g1 = cn('guard', V(20, 0, 38), PI / 2, 'walk', { collide: false }), g2 = cn('guard', V(36, 0, 28), 0, 'walk', { collide: false }), g3 = cn('guard', V(50, 0, 18), -PI / 2, 'walk', { collide: false });
   patrol(g1, 'GUARD', [V(14, 0, 38), V(54, 0, 38)], { lines: ['Hey! HEY! Hands where I can see \'em!', 'Sir! This is a restricted facility!'], title: 'DETAINED', msg: 'Security caught you. Nobody believes Case anyway.' });
@@ -842,6 +984,8 @@ async function m5b() {
     await say('LAB TECH', 'Voice match: one hundred percent. Mr. Cenat?', 2.6);
     camTo(V(36, 1.6, 15), V(29, 1.2, 7), 1.4);
     await say('KAI', '(behind the glass) Chat. We back.', 2);
+    await say('RON', '(behind the glass, next to him) ...Can I get my controller back now?', 2.6);
+    await say('LAB TECH', 'One hundred percent. Both of you.', 2.2);
     await say('LAB TECH', 'One hundred percent. ...And, uh. Fair?', 2.6);
     camTo(V(46, 1.6, 15), V(52, 1.4, 8), 1.4);
     fair.state = 'fair'; fair.lookTarget = V(46, 1.6, 15);
@@ -870,7 +1014,10 @@ async function m5b() {
     camSet(V(70, 1.6, 13.5), V(70.4, 1.0, 6.5));
     tech2.lookTarget = ref.plainKey.position;
     await say('LAB TECH', '(to nobody) Huh. Just a regular key. No face, no nothing. They had a whole team on this.', 3.6);
-    await say('LAB TECH', '...Cool souvenir.', 1.8);
+    await say('HOLLIS', '(intercom, calm) Is the key logged? Good. Then the Cradle crew are just witnesses now. Witnesses can stay in quarantine forever.', 4.6, { radio: true });
+    await say('LAB TECH', 'Yes, Commander Reyes.', 1.8);
+    await say('CASE', '(whisper) ...Hollis? Hollis is supposed to be frozen in a pod on that ship.', 3, { radio: false });
+    await say('LAB TECH', '(after the intercom clicks off, to nobody) ...Cool souvenir.', 2.2);
     tech2.hold('R', ref.plainKey); tech2.state = 'idle'; HUD.caption('he drops the brass key in his coat pocket');
     await say('CASE', '(whisper) No. No no no, put it BACK—', 2.2, { radio: false });
     tech2.lookTarget = null; await walkTo(tech2, V(70, 0, 14.5), 1.6); removeNpc(tech2);
@@ -925,7 +1072,7 @@ export const M2_CHAPTERS = [
   { title: 'THE CRADLE', label: 'M2 · 01', sub: 'Jan 2027 · day one · say good morning · movie night', run: m1 },
   { title: 'DAY 212', label: 'M2 · 02', sub: 'the strike · half rations · the freezer · the big TV', run: parts(m2a, m2b, m2c, m2d, m2e) },
   { title: 'LOCKSMITH', label: 'M2 · 03', sub: 'Aug 2027 · the dig · pod two · Mateo', run: parts(m3a, m3b) },
-  { title: 'THE MOTHER', label: 'M2 · 04', sub: 'under the glass · don\'t look at the big one', run: parts(m4a, m4b, m4c) },
+  { title: 'THE MOTHER', label: 'M2 · 04', sub: 'under the glass · don\'t look at the big one', run: parts(m4a, m4b, m4c, m4d) },
   { title: 'HOME', label: 'M2 · 05', sub: 'Dec 2027 · play as Case · quarantine · 08:41', run: parts(m5a, m5b, m5c) },
 ];
 

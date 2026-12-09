@@ -10,7 +10,7 @@ import { applyHandheld, restoreHandheld } from './handheld.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { A } from './audio.js';
 import { Lens } from './lens.js';
-import { HUD, HANDLE } from './hud.js';
+import { HUD, HANDLE, FULLNAME } from './hud.js';
 import { initGuide, updateGuide } from './guide.js';
 import { FX } from './fx.js';
 import { Player } from './player.js';
@@ -410,7 +410,7 @@ async function startChapter(i, { fromCp = false } = {}) {
   if (run !== G.run) return;
   clearWorld();
   G.chapter = i; G.deadMsg = null; G.deadTitle = null;
-  { const m2 = G.campaign === 'm2'; HANDLE.NICK = m2 ? 'nickeh30' : 'jynxzi'; PORTKEY.NICK = m2 ? 'nickeh' : 'nick'; }
+  { const m2 = G.campaign === 'm2'; HANDLE.NICK = m2 ? 'nickeh30' : 'jynxzi'; FULLNAME.NICK = m2 ? 'NICHOLAS AMYOONY' : 'NICK STEWART'; PORTKEY.NICK = m2 ? 'nickeh' : 'nick'; }
   if (G.campaign === 'joe') { if (i > (save.joeUnlocked || 0)) { save.joeUnlocked = i; persist(); } }
   else if (G.campaign === 'm2') { if (i > (save.m2Unlocked || 0)) { save.m2Unlocked = i; persist(); } }
   else if (i > (save.unlocked || 0)) { save.unlocked = i; persist(); }

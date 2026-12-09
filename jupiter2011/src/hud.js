@@ -8,12 +8,18 @@ export const SPEAKERS = {
   CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff', RAKAI: '#7dffb0', 'MISSION CONTROL': '#c9a0ff',
   'O9 COMPUTER': '#9fb3c8', 'SHIP COMPUTER': '#9fb3c8', 'POD COMPUTER': '#9fb3c8', ANCHOR: '#ffffff', '???': '#ffcf6b',
   STARLING: '#c6f08a', GRANDPA: '#e6d2a0', RAY: '#e6d2a0', DAD: '#e6d2a0', BOUZE: '#ffb89a', COOK: '#9ad0ff', CAPSULE: '#9fb3c8', CHAIR: '#d8d8d8',
-  KAI: '#9cc4ea', LACY: '#e0b080', POLLOS: '#ffd27a', 'DR DONUT': '#f07aa8', FAIR: '#7ad05a', NANNY: '#f6c8e8', HOLLIS: '#b0b8c0', 'DR. PRATT': '#a8e0c8', VANCE: '#a8c0e0', 'LAB TECH': '#d8e4ea', GUARD: '#c0c0c0', CHAT: '#b48cff',
+  KAI: '#9cc4ea', LACY: '#e0b080', POLLOS: '#ffd27a', 'DR DONUT': '#f07aa8', FAIR: '#7ad05a', NANNY: '#f6c8e8', HOLLIS: '#b0b8c0', 'DR. PRATT': '#a8e0c8', VANCE: '#a8c0e0', 'LAB TECH': '#d8e4ea', GUARD: '#c0c0c0', CHAT: '#b48cff', RON: '#f2c230', OHNE: '#e8a020', JASON: '#6ad0ff', MERCER: '#9aa4b0',
 };
 // who they are online (or would be, a few years after this tape)
 export const HANDLE = {
   CASE: 'caseoh', DARREN: 'ishowspeed', JOE: 'joe bartolozzi', MATEO: 'meximutt', FORREST: 'kreekcraft',
-  KAI: 'kai cenat', RAKAI: 'rakai', LACY: 'lacy', POLLOS: 'los pollos tv', NICK: 'jynxzi', 'DR DONUT': 'dr donut',
+  KAI: 'kai cenat', RAKAI: 'rakai', LACY: 'lacy', POLLOS: 'los pollos tv', NICK: 'jynxzi', 'DR DONUT': 'dr donut', RON: 'stable ronaldo', OHNE: 'ohnepixel', JASON: 'jasontheween',
+};
+// full names, shown big on the caption label (the handle goes small beside it). Only names these people use publicly;
+// anyone without a well-known public name keeps the name they go by. Story-only characters get invented full names.
+export const FULLNAME = {
+  DARREN: 'DARREN WATKINS JR.', JOE: 'JOE BARTOLOZZI', KAI: 'KAI CENAT', NICK: 'NICK STEWART', RON: 'RANI NETZ', OHNE: 'MARK ZIMMERMAN',
+  HOLLIS: 'CMDR. HOLLIS REYES', 'DR. PRATT': 'DR. IMOGEN PRATT', VANCE: 'TEO VANCE', MERCER: 'LT. DANA MERCER', FORREST: 'FORREST WALDRON', MATEO: 'MATEO O. ALGO',
 };
 const ALIAS = { JOSEPH: 'JOE', BARTOLOZZI: 'JOE', NICHOLAS: 'NICK', MATTEO: 'MATEO', FOREST: 'FORREST' };
 const handleOf = (name) => { let n = (name || '').toUpperCase(); for (const a in ALIAS) n = n.replace(a, ALIAS[a]); const k = Object.keys(HANDLE).find((h) => n === h || n.includes(h)); return k ? HANDLE[k] : ''; };
@@ -56,7 +62,7 @@ export const HUD = {
       const tag = document.createElement('em'); tag.textContent = { room: 'IN ROOM', radio: 'RADIO // CREW CH', mimic: 'UNKNOWN SOURCE', sys: 'SYSTEM' }[k] || 'NEARBY'; top.appendChild(tag);
       const wv = document.createElement('i'); wv.className = 'wv'; for (let n = 0; n < 9; n++) { const b = document.createElement('u'); b.style.animationDelay = (-Math.random()).toFixed(2) + 's'; wv.appendChild(b); } top.appendChild(wv);
       body.appendChild(top);
-      const b = document.createElement('b'); b.style.color = SPEAKERS[who] || (mim ? '#b8b890' : '#fff'); b.appendChild(document.createTextNode(who)); const h = HANDLE[who]; if (h) b.appendChild(smallTag(' @' + h.replace(/ /g, ''))); body.appendChild(b);
+      const b = document.createElement('b'); b.style.color = SPEAKERS[who] || (mim ? '#b8b890' : '#fff'); b.appendChild(document.createTextNode(FULLNAME[who] || who)); const h = HANDLE[who]; if (h) b.appendChild(smallTag(' @' + h.replace(/ /g, ''))); body.appendChild(b);
       const s = document.createElement('span'); s.textContent = text; body.appendChild(s);
       if (wait) { const n = document.createElement('i'); n.className = 'nx'; n.textContent = G.touch ? ' ▸ tap' : ' ▸ SPACE'; s.appendChild(n); }
       box.appendChild(body);

@@ -262,9 +262,18 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
   // ================= moving: walk, or run on all fours =================
   mo.moveTo = (p, speed = 5) => new Promise((res) => { mo.target = p.clone(); mo.speed = speed; mo.sweep.on = false; mo._res = res; });
   mo.stop = () => { mo.target = null; mo.speed = 0; if (mo._res) { const r = mo._res; mo._res = null; r(); } };
+  // ================= attack: rear up, arms flung wide, jaw unhinged; then whip forward =================
+  mo.evT = 2; mo.ev = null; mo.hy = 0; mo.hr = 0; mo.locked = 0; mo.lookAt = null; mo.lunge0 = null;
+  mo.lunge = (p) => new Promise((res) => {
+    mo.lunge0 = mo.t; mo.target = null; mo.sweep.on = false;
+    if (p) root.rotation.y = Math.atan2(p.x - root.position.x, p.z - root.position.z);
+    const from = root.position.clone(), dir = V(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y)), S0 = mo.size;
+    let t = 0; const step = (dt) => { t += dt; if (t > 0.45 && t < 0.62) root.position.copy(from).addScaledVector(dir, 1.3 * S0 * (t - 0.45) / 0.17); if (t >= 0.95) { G.updaters.splice(G.updaters.indexOf(step), 1); mo.lunge0 = null; res(); } };
+    G.updaters.push(step);
+  });
   const hw = V(), tgt = V(), glow = m.body.userData.glow;
   mo.update = (dt) => {
-    mo.t += dt; const t = mo.t, S = mo.size;
+    mo.t += dt; const t = mo.t, S = mo.size, LA = mo.lookTarget || mo.lookAt;   // stealth() sets lookTarget when she starts to notice you
     if (mo.target) {
       const P = root.position, dx = mo.target.x - P.x, dz = mo.target.z - P.z, d = Math.hypot(dx, dz);
       const want = Math.atan2(dx, dz); let dy = want - root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); root.rotation.y += dy * Math.min(1, dt * 8);
@@ -274,25 +283,54 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     const run = clamp(mo.target ? mo.speed / (2.2 * S) : 0, 0, 1);
     mo.g += ((mo.target ? 1 : 0) - mo.g) * Math.min(1, dt * 6);
     mo.ph += dt * (mo.target ? mo.speed / (0.55 * S) : 0);
-    const g = mo.g, ph = mo.ph, br = Math.sin(t * 1.3);
-    // posture: hunched, breathing; drops onto all fours to run
-    hips.position.y = mo.hipY - run * 0.34 + Math.abs(Math.sin(ph)) * 0.05 * g;
-    waist.rotation.x = 0.75 + run * 0.55 + br * 0.03;
-    chest.rotation.x = 0.45 + run * 0.15 + br * 0.04;
-    chest.scale.set(1 + br * 0.025, 1, 1 + br * 0.04);
-    legs.forEach((L, i) => { const p = ph + i * PI; L.th.rotation.x = L.b[0] + Math.sin(p) * 0.55 * g - run * 0.25; L.sh.rotation.x = L.b[1] + Math.max(0, Math.sin(p + 1.2)) * 0.7 * g + run * 0.3; L.mt.rotation.x = L.b[2] - Math.max(0, Math.sin(p + 0.4)) * 0.4 * g; });
+    const g = mo.g, ph = mo.ph;
+    // stop-motion: her idle body only moves in held frames, ~11 a second, so she never looks like she's breathing right
+    const tq = Math.floor(t * 11) / 11, br = Math.sin(tq * 1.3) + Math.sin(tq * 3.1) * 0.25;
+    const stalk = mo.target && run < 0.55 ? 1 : 0;                                 // slow: the long arms plant ahead like front legs
+    const phs = stalk ? Math.floor(ph * 5) / 5 : ph;                                // and the stalk jerks, limb by limb
+    // ---- fits: every few seconds something in her goes wrong
+    if ((mo.evT -= dt) <= 0 && mo.mode === 'idle') { mo.evT = rand(1.2, 3.6) / (0.5 + mo.wake); mo.ev = { k: ['snap', 'shudder', 'crack', 'claws', 'snap', 'still'][Math.floor(rand(0, 6))], t: 0, a: rand(-1, 1) > 0 ? 1 : -1, b: rand(0.6, 1.2) }; }
+    const ev = mo.ev; if (ev) { ev.t += dt; if (ev.t > (ev.k === 'still' ? 2.2 : 1.1)) mo.ev = null; }
+    const evk = (k) => (ev && ev.k === k ? ev : null);
+    const ramp = (e, a, h, r) => (e.t < a ? e.t / a : e.t < a + h ? 1 : Math.max(0, 1 - (e.t - a - h) / r));   // snap in, hold, ease out
+    const shud = evk('shudder') ? Math.sin(t * 61) * 0.06 * (1 - evk('shudder').t / 1.1) : 0;
+    const still = evk('still') || (LA && mo.locked > 0.9) ? 0 : 1;          // the worst thing she does is stop moving
+    // ---- lunge / scream overrides
+    const L = mo.lunge0 != null ? t - mo.lunge0 : -1, rear = L < 0 ? 0 : L < 0.45 ? L / 0.45 : L < 0.62 ? 1 - (L - 0.45) / 0.17 : 0, strike = L < 0.45 ? 0 : clamp((L - 0.45) / 0.15, 0, 1);
+    const scream = mo.mode === 'scream' ? 1 : 0, wide = Math.max(scream, rear);
+    // posture: hunched, breathing; drops onto all fours to run; rears up to strike
+    hips.position.y = mo.hipY - run * 0.34 - stalk * 0.12 + Math.abs(Math.sin(phs)) * 0.05 * g + rear * 0.08;
+    waist.rotation.x = 0.75 + run * 0.55 + stalk * 0.25 + br * 0.03 * still - rear * 0.55 + strike * 0.35 * (1 - rear) + shud;
+    chest.rotation.x = 0.45 + run * 0.15 + stalk * 0.15 + br * 0.04 * still - rear * 0.55 - scream * 0.25 + shud * 0.7;
+    chest.rotation.z = shud * 0.6 + (evk('crack') ? evk('crack').a * 0.12 * ramp(evk('crack'), 0.05, 0.4, 0.5) : 0);
+    chest.scale.set(1 + br * 0.025 * still, 1, 1 + br * 0.04 * still);
+    legs.forEach((Lg, i) => { const p = phs + i * PI; Lg.th.rotation.x = Lg.b[0] + Math.sin(p) * 0.55 * g - run * 0.25 - rear * 0.3; Lg.sh.rotation.x = Lg.b[1] + Math.max(0, Math.sin(p + 1.2)) * 0.7 * g + run * 0.3 + stalk * 0.25; Lg.mt.rotation.x = Lg.b[2] - Math.max(0, Math.sin(p + 0.4)) * 0.4 * g; });
     mo.arms.forEach((a, i) => {
-      const p = ph + (i ? 0 : PI) + 0.6;
-      if (mo.mode === 'scream') { a.sh.rotation.x += (-1.9 - a.sh.rotation.x) * Math.min(1, dt * 8); a.sh.rotation.z += (a.s * 1.0 - a.sh.rotation.z) * Math.min(1, dt * 8); a.el.rotation.x = -0.2; }
-      else { a.sh.rotation.x = a.b[0] - run * 0.9 + Math.sin(p) * 0.7 * g * (0.4 + run) + Math.sin(t * 0.7 + a.ph) * 0.06; a.sh.rotation.z = a.b[1] + Math.sin(t * 0.5 + a.ph) * 0.05; a.el.rotation.x = a.b[2] - Math.max(0, Math.sin(p + 1)) * 0.6 * g; }
-      a.fj.forEach((f, k) => f.forEach((j, n) => { if (n) j.rotation.x = 0.3 + (mo.mode === 'scream' ? -0.2 : Math.sin(t * 2 + k + a.ph) * 0.12); }));
+      const p = phs + (i ? 0 : PI) + 0.6, s = a.s;
+      let rx = a.b[0] - run * 0.9 + Math.sin(p) * 0.7 * g * (0.4 + run) + Math.sin(tq * 0.7 + a.ph) * 0.06 * still, rz = a.b[1] + Math.sin(tq * 0.5 + a.ph) * 0.05 * still, ex = a.b[2] - Math.max(0, Math.sin(p + 1)) * 0.6 * g;
+      if (stalk) { rx = a.b[0] - 0.85 + Math.sin(p) * 0.75; ex = -0.15 - Math.max(0, Math.cos(p)) * 0.9; rz = a.b[1] + s * 0.25; }   // reach, plant, drag
+      if (evk('claws') && (i === (evk('claws').a > 0 ? 1 : 0))) { const e = ramp(evk('claws'), 0.06, 0.5, 0.4); rx -= 1.3 * e; ex -= 0.9 * e; }
+      // spread wide (scream, rearing), then sweep in (strike)
+      rx = rx * (1 - wide) + -2.75 * wide; rz = rz * (1 - wide) + s * 0.95 * wide; ex = ex * (1 - wide) - 1.05 * wide;   // claws up and hooked toward you
+      rx = rx * (1 - strike) + -0.35 * strike * (1 - rear); rz = rz * (1 - strike) + s * 0.15 * strike;
+      a.sh.rotation.x += (rx - a.sh.rotation.x) * Math.min(1, dt * (wide || strike ? 22 : 12)); a.sh.rotation.z += (rz - a.sh.rotation.z) * Math.min(1, dt * 14); a.el.rotation.x += (ex - a.el.rotation.x) * Math.min(1, dt * 14);
+      const spaz = evk('claws') ? Math.sin(t * 47 + i) * 0.35 : 0;
+      a.fj.forEach((f, k) => { f[0].rotation.z = (k - 1.5) * 0.13 * (1 + wide * 2.2); f.forEach((j, n) => { if (n) j.rotation.x = wide ? -0.25 + Math.sin(t * 38 + k) * 0.08 : 0.3 + Math.sin(tq * 2 + k + a.ph) * 0.12 * still + spaz; }); });
     });
-    mo.extra.forEach((a, i) => { const tw = Math.sin(t * (3 + i) + a.ph) > 0.85 ? Math.sin(t * 40) * 0.25 : 0; a.sh.rotation.x = a.b[0] + Math.sin(t * 0.9 + a.ph) * 0.2 + tw; a.el.rotation.x = -1.6 + Math.sin(t * 1.3 + a.ph) * 0.25; });
-    tail.forEach((s, i) => { s.rotation.y = Math.sin(t * 1.7 - i * 0.45) * (0.08 + g * 0.06); if (i) s.rotation.x = 0.06 - run * 0.04 + Math.sin(t * 0.9 - i * 0.3) * 0.03; });
-    // head twitches; the jaw sings or screams
+    mo.extra.forEach((a, i) => { const tw = Math.sin(t * (3 + i) + a.ph) > 0.8 ? Math.sin(t * 44 + i) * 0.35 : 0; a.sh.rotation.x = a.b[0] + Math.sin(tq * 0.9 + a.ph) * 0.2 * still + tw - wide * 1.2; a.sh.rotation.z = a.b[1] + wide * a.s * 0.5; a.el.rotation.x = -1.6 + Math.sin(tq * 1.3 + a.ph) * 0.25 * still + wide * 1.3 + tw; });
+    tail.forEach((s, i) => { s.rotation.y = Math.sin(t * (1.7 + g * 3) - i * 0.45) * (0.08 + g * 0.08 + rear * 0.1) * (still || 0.15); if (i) s.rotation.x = 0.06 - run * 0.04 + Math.sin(tq * 0.9 - i * 0.3) * 0.03 + rear * 0.04; });
+    // ---- head: locks onto you, snaps, twists like an owl; the jaw sings, screams, unhinges
+    let ly = 0, lp = 0;
+    if (LA) { head.getWorldPosition(hw); const dx = LA.x - hw.x, dz = LA.z - hw.z; let a = Math.atan2(dx, dz) - root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); ly = clamp(a, -1.9, 1.9); lp = clamp(Math.atan2((LA.y ?? 1.6) - hw.y, Math.hypot(dx, dz)), -0.9, 0.9); }
+    mo.locked += ((LA ? 1 : 0) - mo.locked) * Math.min(1, dt * 4);
+    const snap = evk('snap') ? ramp(evk('snap'), 0.05, 0.55, 0.6) : 0;
+    const wantY = LA ? ly : Math.sin(tq * 0.31) * 0.25 * still + snap * (evk('snap')?.a || 0) * 1.5 * (evk('snap')?.b || 0);
+    const wantR = LA ? 0.35 * Math.sign(ly || 1) : Math.sin(tq * 0.43) * 0.12 * still + snap * (evk('snap')?.a || 0) * 0.9;   // the head tilts, curious
+    mo.hy += (wantY - mo.hy) * Math.min(1, dt * (LA || snap ? 26 : 5)); mo.hr += (wantR - mo.hr) * Math.min(1, dt * (LA || snap ? 20 : 4));
     const tw = Math.sin(t * 0.73) > 0.92 ? Math.sin(t * 31) * 0.12 : 0;
-    head.rotation.set(HEAD_BASE - run * 0.55 + tw * 0.5, Math.sin(t * 0.31) * 0.25 + tw, Math.sin(t * 0.43) * 0.12);
-    jaw.rotation.x = mo.mode === 'scream' ? 0.7 + Math.sin(t * 40) * 0.05 : 0.04 + (0.5 + Math.sin(t * 2.4) * 0.5) * 0.24 * mo.sing;
+    head.rotation.set(HEAD_BASE - run * 0.55 - stalk * 0.2 - lp + tw * 0.5 * still - rear * 0.5 - scream * 0.75, mo.hy + tw * still, mo.hr);
+    neck.forEach((n, i) => { n.rotation.y = mo.hy * 0.12; n.rotation.z = (evk('crack') ? evk('crack').a * 0.35 * ramp(evk('crack'), 0.04, 0.4, 0.5) : 0) * (i === 1 ? 1 : 0.4); });
+    jaw.rotation.x = wide ? 1.05 + Math.sin(t * 43) * 0.06 : LA && mo.locked > 0.9 ? 0.5 + Math.sin(t * 29) * 0.03 : 0.04 + (0.5 + Math.sin(tq * 2.4) * 0.5) * 0.24 * mo.sing;
     for (const e of mo.eyes) e.scale.setScalar(0.6 + mo.wake * 0.9 + Math.sin(t * 6) * 0.08);
     glow.value = 0.04 + mo.wake * 0.22 + Math.max(0, Math.sin(t * 1.4)) * 0.08;
     for (const c of mo.cords) c.k.update(dt, 0.2);

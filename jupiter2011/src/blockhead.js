@@ -49,6 +49,10 @@ const SHAPE = {
   lacy: { w: 0.206, h: 0.222, d: 0.204, nose: [0.034, 0.044, 0.032], jaw: 1.04, lids: 0.1 },
   pollos: { w: 0.2, h: 0.222, d: 0.2, nose: [0.034, 0.046, 0.032], jaw: 1, lids: 0.15 },
   nickeh: { w: 0.198, h: 0.224, d: 0.2, nose: [0.032, 0.042, 0.03], jaw: 0.98, lids: 0, round: 0.2 },   // big friendly face, no edges
+  ron: { w: 0.194, h: 0.224, d: 0.198, nose: [0.032, 0.044, 0.03], jaw: 0.96, lids: 0, round: 0.18 },
+  ohne: { w: 0.208, h: 0.224, d: 0.204, nose: [0.036, 0.046, 0.034], jaw: 1.04, lids: 0.08 },
+  jason: { w: 0.196, h: 0.218, d: 0.198, nose: [0.034, 0.036, 0.028], jaw: 0.95, lids: 0.18, round: 0.2 },
+  mercer: { w: 0.206, h: 0.226, d: 0.204, nose: [0.036, 0.046, 0.034], jaw: 1.08, lids: 0.1 },
   donut: { w: 0.214, h: 0.218, d: 0.206, nose: [0.036, 0.04, 0.032], jaw: 1.06, lids: 0.05, round: 0.26 },
   fair: { w: 0.192, h: 0.212, d: 0.194, nose: [0.03, 0.036, 0.028], jaw: 0.94, lids: 0.18, round: 0.24 },   // young, watchful
   hollis: { w: 0.204, h: 0.23, d: 0.204, nose: [0.036, 0.048, 0.034], jaw: 1.06, lids: 0.22 },

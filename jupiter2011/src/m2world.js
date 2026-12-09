@@ -7,6 +7,8 @@ import { Level } from './level.js';
 import { blockHead } from './blockhead.js';
 import { P } from './clutter.js';
 import { makeMother } from './m2mother.js';
+import { shipRot } from './shiprot.js';
+import * as F from './furniture.js';
 export { makeMother };
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -104,14 +106,16 @@ export const CR = {
   bridge: V(10, 0, 28), drill: V(26, 0, 28), bunks: V(42, 0, 28), stores: V(58, 0, 28),
   ring: (x) => V(x, 0, 18), tv: V(10, 1.75, 4.1), freezer: V(62.4, 0, 28),
 };
-export function cradleWorld() {
-  const ref = { screens: [], lamps: [] };
+export function cradleWorld({ rot = 0 } = {}) {
+  rot = G.forceRot ?? rot;   // test hook
+  const ref = { screens: [], lamps: [], rot }; const RM = [];
   G.scene.background = new THREE.Color(0x05060a); G.scene.fog = new THREE.Fog(0x1a1612, 30, 120);
   const L = new Level({ rows: CR_ROWS, style: 'ship', S: 4, H: 3.6 }); G.level = L; G.world.add(L.root);
   // the same modelled panels, rails and strip lights as the Odyssey, but warm: cream enamel, brass, amber light
   { const wm = L.mats.wallMat.clone(); wm.color.setHex(0xf4e4c8); wm.metalness = 0.25;
     const cm = L.mats.ceilMat.clone(); cm.color.setHex(0xf2e8d6); cm.metalness = 0.2;
     const fm = L.mats.floorMat.clone(); fm.color.setHex(0xc8b49a); fm.metalness = 0.45;
+    RM.push(wm, cm, fm);
     L.root.traverse((o) => { if (!o.material) return; if (o.material === L.mats.wallMat) o.material = wm; else if (o.material === L.mats.ceilMat) o.material = cm; else if (o.material === L.mats.floorMat) o.material = fm; });
     L.stripMat.emissive.setHex(0xffc27a); L.stripMat.emissiveIntensity = 1.6; if (L.guideMat) L.guideMat.emissive.setHex(0xffa040); }
   const set = new THREE.Group(); G.world.add(set); ref.set = set;
@@ -129,7 +133,7 @@ export function cradleWorld() {
     std(0xffffff, { map: rep(tile, 2, 2), roughness: 0.4 }),       // 4 clinical tile
     std(0xb8c0c8, { roughness: 0.5, metalness: 0.3 }),             // 5 bridge deck
   ];
-  ref.mats = mats;
+  ref.mats = mats; RM.push(...mats);
   // floors laid over the deck plates: carpet where people live, tile where it's clinical, bare deck in the ring, bridge and stores
   shell(L, mats, (cx, cz) => {
     if (cz === 4 || cz === 3 || cz === 5) return { floor: null };
@@ -171,12 +175,12 @@ export function cradleWorld() {
   for (const c of [CR.den, CR.galley, CR.cryo, CR.med, CR.bridge, CR.drill, CR.bunks, CR.stores]) { const p = new THREE.PointLight(c === CR.cryo || c === CR.med || c === CR.stores ? 0xdff0ff : 0xffd6a0, 11, 13, 1.4); p.position.set(c.x, 2.8, c.z); set.add(p); ref.lamps.push(p); }
   set.add(new THREE.HemisphereLight(0xfff0dc, 0x2a2018, 0.55));
   // ---- the DEN: two couches, a rug, a TV the size of a wall
-  const fab = std(0x7a5a48, { roughness: 0.95 }), fab2 = std(0x5a6a7a, { roughness: 0.95 });
-  const couch = (x, z, ry, m) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; set.add(g); box(g, 2.6, 0.45, 0.95, m, 0, 0.25, 0); box(g, 2.6, 0.55, 0.25, m, 0, 0.72, 0.42); box(g, 0.25, 0.35, 0.95, m, -1.3, 0.55, 0); box(g, 0.25, 0.35, 0.95, m, 1.3, 0.55, 0); L.colliderFor(g, 2.8, 1.1, 0.9); return g; };
+  const fab = F.fabricMat(0x8a6450, rot), fab2 = F.fabricMat(0x56687a, rot);
+  const couch = (x, z, ry, m) => { const g = F.couch(m, { rot, pillow: F.fabricMat(0xc89a48, rot) }); g.position.set(x, 0, z); g.rotation.y = ry + PI; set.add(g); L.colliderFor(g, 2.8, 1.1, 0.9); return g; };
   couch(10, 10.4, 0, fab); couch(5.4, 8, -PI / 2, fab2); couch(14.6, 8, PI / 2, fab2);
   ref.seats = [V(9.2, 0, 10.2), V(10.8, 0, 10.2), V(5.6, 0, 7.4), V(5.6, 0, 8.8), V(14.4, 0, 8)];
   { const rug = new THREE.Mesh(new THREE.CircleGeometry(2, 32), std(0x8a3a2a, { roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(10, 0.01, 8.2); set.add(rug); }
-  box(set, 1.2, 0.4, 0.6, std(0x6a4a30), 10, 0.2, 8.2); L.addCollider(9.4, 10.6, 7.9, 8.5, 0.4);
+  { const t = F.table(1.2, 0.6, 0.42); t.position.set(10, 0, 8.2); set.add(t); } L.addCollider(9.4, 10.6, 7.9, 8.5, 0.4);
   ref.tv = makeTV(set, 6.2, 2.6, CR.tv, 0, { res: [320, 136], power: 5, light: 0xbfd0ff });
   ref.tv.draw = (x, w, h, t) => { x.drawImage(earthScreenTex.cache || (earthScreenTex.cache = earthScreenTex(7).userData.canvas), 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(0, h - 22, w, 22); x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.fillText('NANNY · EARTH, LIVE(ISH) · ' + (100 + (t | 0) % 60) + ' DAYS OF SUNSETS', 8, h - 8); };
   // ---- the GALLEY: counters, a stove, a table for nine
@@ -184,8 +188,8 @@ export function cradleWorld() {
   box(set, 7.4, 0.95, 0.8, steel, 26, 0.48, 4.5); L.addCollider(22.3, 29.7, 4, 5, 1);
   box(set, 1.2, 0.08, 0.7, std(0x1a1a1a), 24, 0.98, 4.5);
   ref.pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.25, 16), steel); ref.pot.position.set(24, 1.13, 4.5); set.add(ref.pot);
-  box(set, 3.4, 0.08, 1.2, wd, 26, 0.76, 8.6); L.addCollider(24.3, 27.7, 8, 9.2, 0.8);
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) box(set, 0.4, 0.45, 0.4, wd, 24.6 + i * 0.95, 0.23, 8.6 + s * 0.9);
+  { const t = F.table(3.4, 1.2, 0.78, { legs: 'steel' }); t.position.set(26, 0, 8.6); set.add(t); } L.addCollider(24.3, 27.7, 8, 9.2, 0.8);
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const c = F.chair([0xd86a3a, 0x3a8ad8, 0xe8c040, 0x48a868][(i + (s > 0 ? 2 : 0)) % 4]); c.position.set(24.6 + i * 0.95, 0, 8.6 + s * 0.85); c.rotation.y = s > 0 ? PI : 0; c.rotation.y += (rot > 0.5 ? rand(-0.5, 0.5) : rand(-0.08, 0.08)); set.add(c); }
   ref.stove = V(24, 0, 5.6);
   // ---- CRYO: six pods along the wall. They hope to never use them.
   ref.pods = [];
@@ -223,6 +227,7 @@ export function cradleWorld() {
   sign('THE DEN', 10, 16.02, 0); sign('GALLEY', 26, 16.02, 0); sign('CRYO', 42, 16.02, 0); sign('MED', 58, 16.02, 0);
   sign('BRIDGE', 10, 19.98, PI); sign('DRILL BAY', 26, 19.98, PI); sign('BUNKS', 42, 19.98, PI); sign('STORES', 58, 19.98, PI);
   dressCradle(ref, L, set);
+  shipRot(L, set, rot, ref, RM, track);
   return ref;
 }
 
@@ -274,7 +279,7 @@ function dressCradle(ref, L, set) {
   put(P.toolbox(), 22.4, 0, 30.6, 0.2); put(P.wrench(), 23.1, 0.02, 29.6, 1); put(P.spool(), 30.4, 0, 26.2); put(P.pallet(), 30.2, 0, 30.4);
   for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 8), std(0x3a3a40, { roughness: 0.3, metalness: 0.4 })); c.rotation.z = PI / 2; c.position.set(30.2, 0.2 + i * 0.15, 30.4 + (i % 2) * 0.2); R.add(c); }
   // ---- BUNKS: sleeping bags, laundry, photos from home
-  [0x3060a0, 0xa04030, 0x408050].forEach((c, i) => { box(set, 1.3, 0.1, 0.8, std(c, { roughness: 1 }), 38.2 + i * 3, 0.5, 31.2); box(set, 1.3, 0.1, 0.8, std([0x6a5a8a, 0xc08a40, 0x2a2a2e][i], { roughness: 1 }), 38.2 + i * 3, 1.42, 31.2); });
+  [0x3060a0, 0xa04030, 0x408050].forEach((c, i) => { for (const [y, hx] of [[0.42, c], [1.34, [0x6a5a8a, 0xc08a40, 0x2a2a2e][i]]]) { const m = F.mattress(0.8, 1.3, hx, ref.rot || 0); m.position.set(38.2 + i * 3, y, 31.2); m.rotation.y = PI / 2; set.add(m); } });
   put(P.laundry(), 40, 0, 26.4); put(P.laundry(), 46.4, 0, 25.6, 2); put(P.laptop('edit'), 45.8, 0.02, 27.6, -1);
   for (let i = 0; i < 4; i++) put(P.photo(i + 3), 37 + i * 3, 1.6, 31.95, PI);
   // ---- STORES: pallets, crates, nets
