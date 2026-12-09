@@ -3117,10 +3117,10 @@ async function joe2() {
       loops++; G.player.pos.x += 36; A.play('glitch', 0.7); G.glitchT = 0.4; G.trip = Math.min(1, 0.55 + loops * 0.15); G.tripHue = loops * 0.8;
       intrusive(words[loops % words.length], { x: 50, y: 40, size: 9 });
       ghost.root.position.x = 104 + loops * 10; HUD.caption('the same stretch of hold again · he\'s closer', 0);
-      if (loops === 3) { ghost.root.rotation.y = Math.PI / 2; ghost.lookTarget = G.camera.position; }
+      if (loops === 3) { ghost.root.position.set(P.x - 9, 0, P.z); ghost.root.rotation.y = Math.PI / 2; ghost.lookTarget = G.camera.position; }   // right in your path this time
     }
   });
-  await waitFor(() => loops >= 3 && G.player.pos.distanceTo(ghost.root.position) < 6);
+  await waitFor(() => loops >= 3 && (G.player.pos.distanceTo(ghost.root.position) < 6 || G.player.pos.x < 112));
   loopStop();
   await cut(async () => {
     camSet(G.camera.position.clone(), ghost.head.getWorldPosition(V()));
