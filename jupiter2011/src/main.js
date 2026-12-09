@@ -88,12 +88,20 @@ class SmearPass extends Pass {
 const smear = new SmearPass(); composer.addPass(smear);
 const vhs = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 0.55 }, dmg: { value: 0 }, res: { value: new THREE.Vector2(1, 1) },
-    blood: { value: Lens.tex }, bloodAmt: { value: 0 }, pulse: { value: 0 }, glitch: { value: 0 }, distort: { value: 1 }, focus: { value: 0 }, nv: { value: 0 }, expo: { value: 1 } },
+    blood: { value: Lens.tex }, bloodAmt: { value: 0 }, pulse: { value: 0 }, glitch: { value: 0 }, distort: { value: 1 }, focus: { value: 0 }, nv: { value: 0 }, expo: { value: 1 }, trip: { value: 0 }, tripHue: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse, blood; uniform float time, amount, dmg, bloodAmt, pulse, glitch, distort, focus, nv, expo; uniform vec2 res; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, blood; uniform float time, amount, dmg, bloodAmt, pulse, glitch, distort, focus, nv, expo, trip, tripHue; uniform vec2 res; varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+    float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+    vec3 hueRot(vec3 c, float a){ vec3 k = vec3(0.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - ca); }
     void main(){
       vec2 uv = vUv;
+      // the trip: the frame breathes and swims
+      if (trip > 0.001) {
+        uv = 0.5 + (uv - 0.5) * (1.0 - trip * 0.035 * sin(time * 1.3));
+        uv += trip * vec2(sin(uv.y * 7.0 + time * 1.1), cos(uv.x * 5.0 + time * 0.9)) * 0.009;
+      }
       // wide helmet-cam lens: barrel distortion
       vec2 cc = uv - 0.5; float r2 = dot(cc, cc);
       uv = 0.5 + cc * (1.0 + (0.11 * r2 + 0.06 * r2 * r2) * distort) / (1.0 + 0.032 * distort);
@@ -146,6 +154,16 @@ const vhs = new ShaderPass({
         nl = pow(clamp(nl * 2.6, 0.0, 1.0), 0.75) + n * 0.22 + nc * 0.08;
         vec3 g3 = vec3(0.32, 1.0, 0.38) * nl + vec3(0.0, 0.035, 0.01);
         col = mix(col, g3, nv);
+      }
+      // the trip: double vision, a sick drifting palette, crushed into a few dithered colours
+      if (trip > 0.001) {
+        vec3 ghost = texture2D(tDiffuse, uv + vec2(sin(time * 0.7), cos(time * 0.5)) * 0.018 * trip).rgb * expo;
+        col = mix(col, max(col, ghost), 0.45 * trip);
+        vec3 sick = hueRot(col, tripHue + sin(time * 0.31) * 0.6 * trip);
+        sick = mix(vec3(dot(sick, vec3(0.3, 0.59, 0.11))), sick, 1.0 + 0.8 * trip);
+        float lv = mix(255.0, 5.0, trip);
+        vec3 q = floor(sick * lv + bayer4(gl_FragCoord.xy / max(1.0, res.y / 240.0))) / lv;
+        col = mix(col, clamp(q, 0.0, 1.0), smoothstep(0.0, 0.35, trip));
       }
       // lens vignette, heartbeat squeeze, damage tint
       float vig = smoothstep(0.92, 0.12, d * (1.7 + pulse * 0.9));
@@ -468,6 +486,8 @@ function frame() {
     if (fear > 0.05 && Math.floor(G.time * G.heartRate) !== Math.floor((G.time - dt) * G.heartRate)) A.play('heartbeat', 0.35 + fear * 0.6);
     let near = 99; if (P) for (const e of G.enemies) if (!e.dead && e.cfg) near = Math.min(near, e.pos.distanceTo(P.pos));
     G.glitchT = Math.max(0, (G.glitchT || 0) - dt);
+    vhs.uniforms.trip.value += ((G.trip || 0) - vhs.uniforms.trip.value) * Math.min(1, dt * 2.5);
+    vhs.uniforms.tripHue.value = G.tripHue || 0;
     vhs.uniforms.glitch.value = Math.min(1, clamp((9 - near) / 9, 0, 1) * 0.45 + (G.glitchT > 0 ? 0.8 : 0) + (G.glitchBase || 0));
   }
   vhs.uniforms.time.value = G.time;
@@ -475,7 +495,7 @@ function frame() {
   vhs.uniforms.dmg.value = Math.min(1, (G.dmgFlash || 0) + (G.player && G.player.alive && G.mode === 'play' ? Math.max(0, (40 - G.player.health) / 60) : 0));
   vmCam.fov = 48; vmCam.updateProjectionMatrix(); vmKey.intensity = G.vmLightLevel ?? 0.95;
   applyHandheld(G.paused ? 0 : dt); vmScene.visible = !G.drop;
-  composer.render();
+  if (!G.freeze) composer.render();   // a freeze-frame just stops drawing: the last frame stays up
   if (G.onFrame) { const f = G.onFrame; G.onFrame = null; f(renderer.domElement); }
   restoreHandheld(); vmScene.visible = true;
 }

@@ -8,8 +8,10 @@ import { dressShip, floaters } from './clutter.js';
 import { resetHandheld } from './handheld.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
+import { tripReset } from './trip.js';
 
 export function clearWorld() {
+  tripReset();
   if (G.streamEnd) { G.streamEnd(); G.streamEnd = null; }
   G.enemyMgr.clear(); G.fx.reset(); HUD.lastWords(null); A.deathSongEnd(0.3);
   G.pickups.forEach((p) => p.mesh.removeFromParent()); G.pickups.length = 0;

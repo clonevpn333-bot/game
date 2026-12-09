@@ -74,6 +74,20 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
   add(nw, nh, nd, 0.25, 0, 0.086, fz + 0.008, skinD);
   add(nw * 0.7, 0.012, nd * 0.6, 0.3, 0, 0.068, fz + 0.012, skinD.clone().multiplyScalar(0.92));   // nostrils
   for (const s of [1, -1]) add(0.02, 0.045, 0.032, 0.3, s * (sh.w / 2 + 0.004), 0.108, 0, skinD);
+  // ---- sculpting: the planes that make a block face read as a person (all merged, so free to draw)
+  const shade = skin.clone().lerp(skinD, 0.55);
+  add(sh.w * 0.84, 0.02, 0.02, 0.45, 0, FACE.brow[1] - 0.014, fz - 0.007, skin);                 // brow ridge
+  add(nw * 0.55, 0.032, 0.012, 0.35, 0, 0.114, fz + 0.001, skin);                                // nose bridge
+  add(nw * 0.86, 0.018, 0.014, 0.45, 0, 0.074, fz + nd / 2 + 0.006, skinL);                       // nose tip
+  for (const s of [1, -1]) {
+    add(0.012, 0.016, 0.018, 0.45, s * nw * 0.56, 0.071, fz + 0.01, skinD);                       // nostril wings
+    if (!sh.chub) add(0.05, 0.026, 0.02, 0.45, s * 0.064, 0.083, fz - 0.007, skinL);              // cheekbones
+    add(0.005, 0.022, 0.005, 0.3, s * 0.036, 0.064, fz - 0.0015, shade, 0, 0, s * 0.32);          // faint smile lines
+    add(0.006, 0.026, 0.016, 0.3, s * (sh.w / 2 + 0.015), 0.108, 0.002, skinD.clone().multiplyScalar(0.78));   // inner ear
+    add(0.03, 0.05, 0.012, 0.4, s * (sh.w / 2 - 0.02), 0.062, fz - 0.014, skinD);                 // jaw-side shadow plane
+  }
+  add(0.01, 0.012, 0.004, 0.3, 0, FACE.mouthY + 0.016, fz + 0.001, skinD);                       // philtrum
+  if (!(o.beardStyle === 'full' || o.beard >= 0.1)) add(0.048, 0.022, 0.012, 0.45, 0, 0.014, fz - 0.003, skinL);   // chin
   // ---- lips (the dark slot is separate so it can open)
   const my = FACE.mouthY;
   add(0.04, 0.0105, 0.012, 0.25, 0, my + 0.0052, fz + 0.002, lip);
@@ -109,6 +123,7 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
   const glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const lidM = new THREE.MeshStandardMaterial({ color: skinD, roughness: 0.7 });
   const browM = new THREE.MeshStandardMaterial({ color: browC, roughness: 0.9 });
+  const lashM = new THREE.MeshStandardMaterial({ color: browC.clone().multiplyScalar(0.55), roughness: 0.9 });
   const brows = [];
   for (const s of [1, -1]) {
     const eg = new THREE.Group(); eg.position.set(...at(s * FACE.eye[0], FACE.eye[1], fz)); eyes.add(eg);
@@ -117,6 +132,8 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
     m(rbox(0.018 * S, 0.022 * S, 0.006 * S, 0.3), irisM, -s * 0.002, -0.002, 0.005);
     m(rbox(0.009 * S, 0.012 * S, 0.004 * S, 0.3), pupilM, -s * 0.002, -0.002, 0.008);
     m(rbox(0.005 * S, 0.005 * S, 0.002 * S, 0.2), glint, -s * 0.002 + 0.004, 0.004, 0.0105);
+    m(rbox(0.038 * S, 0.0045 * S, 0.006 * S, 0.3), lashM, 0, 0.0145, 0.004);                     // upper lash line
+    m(rbox(0.032 * S, 0.003 * S, 0.004 * S, 0.3), lidM, 0, -0.0145, 0.004);                      // lower lid
     if (sh.lids) m(rbox(0.038 * S, 0.03 * S * sh.lids, 0.014 * S, 0.3), lidM, 0, 0.015 - 0.015 * sh.lids, 0.004);  // heavy upper lid
     const br = new THREE.Mesh(rbox(0.048 * S, (o.thickBrows ? 0.017 : 0.013) * S, 0.012 * S, 0.3), browM);
     br.position.set(...at(s * FACE.brow[0], FACE.brow[1], fz + 0.004)); br.rotation.z = -s * 0.08; head.add(br); brows.push(br);

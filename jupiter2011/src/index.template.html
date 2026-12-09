@@ -92,6 +92,35 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 @keyframes cmJit{50%{transform:translateX(1px) skewX(-2deg)}}
 #subs b{letter-spacing:1px;display:inline;margin-right:6px}
 #subs span{display:inline}
+body.visor::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse 78% 70% at 50% 48%,transparent 62%,rgba(0,0,0,.55) 80%,#000 96%);box-shadow:inset 0 0 60px rgba(40,60,90,.35)}
+body.whiteout::before{content:'';position:fixed;inset:0;background:#fff;z-index:41;pointer-events:none}
+.cool{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;color:#d8d2c4;pointer-events:none}
+.cool .rg{position:relative;width:110px;height:110px}
+.cool .rg i{position:absolute;inset:0;border-radius:50%;transition:transform .05s linear}
+.cool .tg{border:2px solid rgba(216,210,196,.55)}
+.cool .me{background:radial-gradient(circle,rgba(160,220,200,.5),rgba(160,220,200,.08) 70%)}
+.cool.bad .me{background:radial-gradient(circle,rgba(255,70,50,.6),rgba(255,70,50,.08) 70%)}
+.cool b{letter-spacing:.35em;font-size:clamp(13px,1.5vw,17px)}
+.cool s{text-decoration:none;font-size:clamp(10px,1.1vw,13px);opacity:.6}
+.cool em{font-style:normal;font-size:clamp(12px,1.3vw,15px)}
+.cool em.hi{color:#ff5a40;animation:nxb .4s steps(2) infinite}
+#trip{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+#trip .iw{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));font:900 6vw 'Oswald',Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;mix-blend-mode:difference;text-shadow:3px 0 rgba(255,0,60,.6),-3px 0 rgba(0,220,255,.5);animation:iwJ .07s steps(2) infinite,iwIn .12s ease-out;opacity:.92}
+#trip .iw.out{opacity:0;filter:blur(6px);transition:opacity .6s,filter .6s}
+@keyframes iwJ{50%{transform:translate(calc(-50% + 2px),calc(-50% - 1px)) rotate(var(--r)) skewX(4deg)}}
+@keyframes iwIn{0%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.6);opacity:0}}
+.hcut{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;color:#d8d2c4;pointer-events:none}
+.hcut i{font-style:normal;font-size:clamp(12px,1.6vw,18px);letter-spacing:.5em;opacity:.55}
+.hcut b{font:700 clamp(54px,11vw,150px) 'Oswald',Impact,sans-serif;letter-spacing:.08em;line-height:1}
+.hcut s{text-decoration:none;font-size:clamp(11px,1.3vw,15px);letter-spacing:.2em;opacity:.6;margin-top:8px}
+.hcut.out{opacity:0;transition:opacity .2s}
+.choice{position:fixed;left:50%;bottom:20%;transform:translateX(-50%);z-index:30;font-family:'Share Tech Mono',monospace;min-width:min(520px,80vw);background:rgba(0,0,0,.78);border:1px solid rgba(220,210,190,.35);padding:12px 16px}
+.choice .q{font-size:clamp(12px,1.3vw,15px);letter-spacing:.2em;opacity:.65;margin-bottom:8px}
+.choice .o{font-size:clamp(15px,1.8vw,20px);padding:4px 8px;cursor:pointer;color:#e8e2d4}
+.choice .o.on{background:rgba(232,226,212,.14)}
+.choice .o.st{text-decoration:line-through;opacity:.4;cursor:not-allowed}
+.choice .o.no{animation:cmJit .06s steps(2) 6;color:#ff4a3a}
+.choice.out{opacity:0;transition:opacity .25s}
 #floats{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden}
 #floats .ft{position:absolute;left:0;top:0;font:700 clamp(18px,2.4vw,28px) 'Share Tech Mono',monospace;color:#ff3b30;text-shadow:0 0 6px rgba(0,0,0,.9),0 2px 0 #300;letter-spacing:1px;white-space:nowrap}
 #floats .ft.big{color:#ff2a1a;font-size:clamp(24px,3.2vw,40px)}

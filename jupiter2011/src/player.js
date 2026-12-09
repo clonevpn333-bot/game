@@ -88,7 +88,6 @@ export class Player {
     if (target) {
       target.damage(dmg * (crit ? 2 : 1), dir, point, crit);
       HUD.hit(crit); A.play(crit ? 'crit' : 'hit', 0.7);
-      if (target.dead && target.type && !target.counted) killCount(target, point);
       G.fx.goldHit(point, tv2.copy(dir).negate());
     } else if (hit.kind) {
       const n = new V3(hit.nx, hit.ny, hit.nz);
@@ -249,8 +248,8 @@ export class Player {
       const hy = (Math.sin(t * 0.7 + 2.1) * 0.5 + Math.sin(t * 1.9 + 0.2) * 0.3 + Math.sin(t * 4.3) * 0.1) * 0.005 * fear;
       const hr = (Math.sin(t * 0.5 + 0.7) * 0.6 + Math.sin(t * 1.7) * 0.25) * 0.006 * fear;
       cam.rotation.set(this.pitch + this.recoil + hx + rand(-1, 1) * sh * 0.03 + Math.sin(this.bobT * 2.4) * 0.006 * this.bobAmt, this.yaw + this.recoilYaw + hy + rand(-1, 1) * sh * 0.03, this.roll + hr + Math.cos(this.bobT * 1.2) * 0.012 * this.bobAmt, 'YXZ');
-      const fov = lerp(74, 54, this.adsT) + (sprint ? 4 : 0);
-      if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = damp(cam.fov, fov, 12, dt); cam.updateProjectionMatrix(); }
+      const fov = lerp(74, 54, this.adsT) + (sprint ? 4 : 0) + (G.fovAdd || 0);
+      if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = G.fovAdd ? fov : damp(cam.fov, fov, 12, dt); cam.updateProjectionMatrix(); }
     }
     cam.updateMatrixWorld();
     // flashlight follows the view
@@ -382,18 +381,4 @@ export function spawnPickup(kind, pos, onPick) {
   const p = { kind, mesh, onPick, baseY: 0.5 };
   G.pickups.push(p);
   return p;
-}
-
-// "-1 KEY", then "-3 KEYS" as a streak stacks up within two seconds
-const streak = { n: 0, t: -9, f: null };
-function killCount(target, point) {
-  target.counted = true;
-  const what = target.type === 'deadbolt' ? 'DEADBOLT' : 'KEY';
-  if (G.gameTime - streak.t > 2.2) { streak.n = 0; streak.f = null; }
-  streak.n++; streak.t = G.gameTime;
-  const n = streak.n, txt = n > 1 ? `-${n} KEYS` : `-1 ${what}`, cls = n >= 3 ? 'big' : '';
-  const f = streak.f;
-  if (f && f.t < f.life) { f.el.textContent = txt; f.el.className = 'ft ' + cls; f.t = 0; f.p.copy(point); }
-  else streak.f = HUD.floatText(point, txt, cls);
-  if (n === 3 || n === 5 || n === 8) { A.play('ui', 0.5); G.caption && G.caption(n >= 8 ? 'KEY MASSACRE' : n >= 5 ? 'five down' : 'triple', 0); }
 }

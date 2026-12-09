@@ -33,11 +33,17 @@ There are dozens of versions of this story online. This game keeps the one that 
 | — | EPILOGUE | The beach, the press room, the memorial, Joe "found alive", "Case knows", credits, Joe's confession, the trawler, the hearing, the black box audio, Manhattan, the 11 seconds. |
 
 ## Joe's tapes (play as Joe)
+Framed as a tape Joe recorded in 2014, alone in a house in the walls of which something jingles. Each tape cuts hard between AFTER (the house, the recorder) and BEFORE (the trip).
 | # | Chapter | Beats |
 |---|---|---|
-| J1 | REINSTATED | Forge the papers. Sneak past the techs and Rakai, stash the shotgun in pallet 9, hide in a pudding crate. Launch. "Six." |
-| J2 | ON ACCIDENT | Pull the override fuse unseen. "Lean" on the airlock panel. Rakai. "Accident." |
-| J3 | HELLO? | "Hello?", smash the body cam, black suit, open the hold vents, sneak past Case and Mateo, the duct, Darren ("swear on it"). Stand at the grate: "not yet". Cut the comms, open the flight deck vents. Walk away. |
-| J4 | THE ICE | Pod three down to Europa; pod two is empty. The keys drag Mateo into the ice and back out. Go for the head and miss. He runs. |
+| J1 | REINSTATED | AFTER: press record. BEFORE: forge the papers on a selfie cam, sneak across the pad yard past two torch guards and a searchlight, ride the cargo lift up. On the ship there's only Rakai: hide the case (shotgun, four charges, the black suit) in pallet 9, get in a pudding crate. Launch, and the crew's faces fill the dark. "Six." |
+| J2 | ON ACCIDENT | Plant two charges where nobody looks. Pull the override. At the airlock panel the choice is fake: every option opens the door. Rakai. Then the corridor that won't stop looping, and Rakai standing at the end of it. |
+| J3 | HELLO? | "Hello?" on the radio. Take the body cam off and stomp it. Mateo comes looking with a flashlight: keep your cool (breathe with the ring, don't mash). Suit up piece by piece: gloves, suit, helmet, shotgun. Open the vents. The duct, Darren, "swear on it": you pull the trigger. The tape freezes on it. At the grate: "Not yet." Walk away. |
+| J4 | THE BLACK BOX IS GONE | Arm all four charges while the keys talk to you in the dead crew's voices. The pod bay: take the helmet off, answer "...Hello?" (all three answers are the same). Pod one goes. Pod three. Hold the button. The ship goes up, and a key swarm forms where it was. "Case": "I'm still out here." LOST WITH ALL HANDS, 08:41. |
+| J5 | THE ICE | Europa: the keys drag Mateo into the ice and back out. Go for the head and miss. AFTER: stop the tape. The hallway that keeps going. The door opens. "Hello?", in Case's voice. |
+
+**Keeping your cool:** a ring breathes in and out. Hold E / SPACE / click while it swells and let go while it shrinks. Out of rhythm, your heart rate climbs; too high for too long and you're heard.
+
+**The tape's mind (both campaigns):** inspired by the *techniques* of psychological horror games like Mouthwashing (no characters, art, music or story taken): hard AFTER/BEFORE cuts, fake choices where every option is the same, intrusive words flashing on screen, faces too big in the dark, the world breathing, colour shifting, and freeze-frames that stutter on the worst moment. In the main story, Rakai's, Darren's and Forrest's deaths each get one, and none of them are graphic.
 
 **Stealth (Joe's tapes):** C / CTRL / DUCK crouches. Anyone with a sight cone fills the meter (HIDDEN → NOTICING → SUSPICIOUS → SEEN). Crouching and distance slow it, sprinting is loud, and being seen restarts the tape.
