@@ -49,12 +49,12 @@ async function fairSign(a, dur = 2.6, txt = '(does the fair sign) 👌') {
 function chatBox(title, col = '#b48cff') {
   if (G.streamEnd) G.streamEnd();
   const el = document.createElement('div');
-  el.style.cssText = `position:fixed;right:14px;top:24%;width:min(30vw,270px);font:16px VT323,monospace;line-height:1.1;color:#eee;background:rgba(12,8,18,0.6);border-left:3px solid ${col};padding:6px 9px;z-index:12;pointer-events:none;text-shadow:0 1px 2px #000`;
+  el.style.cssText = `position:fixed;right:14px;top:22%;max-height:44vh;overflow:hidden;width:min(30vw,270px);font:16px VT323,monospace;line-height:1.1;color:#eee;background:rgba(12,8,18,0.6);border-left:3px solid ${col};padding:6px 9px;z-index:12;pointer-events:none;text-shadow:0 1px 2px #000`;
   const h = document.createElement('b'); h.style.color = col; h.textContent = title; el.appendChild(h);
   document.body.appendChild(el);
   let auto = null;
   const box = {
-    add(user, msg, c) { const d = document.createElement('div'); const u = document.createElement('span'); u.style.color = c || ['#7ad', '#e9a', '#ad7', '#fc6', '#c9f'][user.length % 5]; u.textContent = user + ': '; d.appendChild(u); d.appendChild(document.createTextNode(msg)); el.appendChild(d); while (el.children.length > 10) el.children[1].remove(); },
+    add(user, msg, c) { const d = document.createElement('div'); const u = document.createElement('span'); u.style.color = c || ['#7ad', '#e9a', '#ad7', '#fc6', '#c9f'][user.length % 5]; u.textContent = user + ': '; d.appendChild(u); d.appendChild(document.createTextNode(msg)); el.appendChild(d); while (el.children.length > 8) el.children[1].remove(); },
     auto(msgs, every = [0.6, 1.6]) { if (auto) auto(); let t = 0.3; auto = track((dt) => { if ((t -= dt) > 0) return; t = rand(every[0], every[1]); const [u, m] = msgs[(Math.random() * msgs.length) | 0]; box.add(u, m); }); },
     stop() { if (auto) { auto(); auto = null; } },
     end() { box.stop(); el.remove(); if (G.streamEnd === box.end) G.streamEnd = null; },
@@ -65,7 +65,7 @@ function chatBox(title, col = '#b48cff') {
 const USERS = ['diggerdan', 'pollosfan22', 'nanaB', 'xX_kie_Xx', 'fairenjoyer', 'kaiwatcher', 'moonbus', 'cradlewatch', 'lockpick44', 'notabot', 'ehhhh30', 'sleepyhead'];
 const cm = (...msgs) => msgs.map((m, i) => [USERS[(i * 7 + m.length) % USERS.length], m]);
 function nannyTalk(text, dur) { return say('NANNY', text, dur, { radio: false }); }
-function crewSetup(rec = 'N.E.30 · BODY CAM · THE CRADLE') { resetSpeakers(); PLAYER = 'NICK'; recShip(rec); gloveTint(null); visor(false); }
+function crewSetup(rec = 'N.E.30 · BODY CAM · THE CRADLE') { resetSpeakers(); PLAYER = 'NICK'; recShip(rec, ''); gloveTint(null); visor(false); }
 async function story(chapter, title, sub) { await hardCut(chapter, title, sub, 2.6); }
 // the faces of the Cradle's crew drawn into a TV feed
 function tvFace(x, w, h, key, cap, t) {
@@ -80,7 +80,7 @@ function tvFace(x, w, h, key, cap, t) {
 // M0 · THE BEACON. October 2026. Case's basement, the CASE KNOWS stream, 3 AM.
 // =====================================================================
 async function m0() {
-  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE KNOWS · LIVE'); gloveTint(0xf3cfb3); visor(false);
+  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE KNOWS · LIVE', ''); gloveTint(0xf3cfb3); visor(false);
   const ref = basementWorld();
   G.clockDate = 'OCT 14 2026'; G.clockBase = 3 * 3600 + 2 * 60;
   HUD.setLoc('CASE\'S BASEMENT · 03:02');
@@ -131,7 +131,7 @@ async function m0() {
   }, { letterbox: false });
   play();
   objective('Call in to Kai\'s stream', ref.phone, 'PHONE');
-  await use(ref.phone, 'Call in', { r: 2.4 });
+  await use(V(13.4, 0.82, 5.5), 'Call in', { r: 2.4 });
   objective('');
   await cut(async () => {
     camSet(V(13.6, 1.3, 6.4), V(13.2, 0.9, 4.8));
@@ -495,7 +495,7 @@ async function m2e() {   // DAY 212: Hollis on the big TV. A choice that isn't o
 // M3 · LOCKSMITH. Landfall. The dig. Pod two. Mateo. The ground wakes up.
 // =====================================================================
 async function m3a() {
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · LOCKSMITH'); gloveTint(null); visor(true);
+  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
   const ref = planetWorld(); G.planetRef = ref; strip();
   G.clockDate = 'AUG 04 2027'; G.clockBase = 0;
   HUD.setLoc('LOCKSMITH · LANDING SITE');
@@ -562,7 +562,7 @@ async function m3a() {
   });
 }
 async function m3b() {
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · LOCKSMITH'); gloveTint(null); visor(true);
+  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
   const ref = planetWorld(); strip(); ref.veins = 0.35;
   G.clockDate = 'AUG 04 2027'; G.clockBase = 3600;
   HUD.setLoc('LOCKSMITH · POD TWO');
@@ -608,7 +608,7 @@ async function m3b() {
 // M4 · THE MOTHER. Under the glass. The thing that makes the kies.
 // =====================================================================
 async function m4a() {
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · ??? M BELOW'); gloveTint(null); visor(true);
+  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
   const ref = cavernWorld(); const mo = ref.mother; strip();
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600;
   HUD.setLoc('UNDER LOCKSMITH');
@@ -663,7 +663,7 @@ async function m4a() {
   await lastWords({ name: 'Lacy', key: 'lacy', crew: M2C, quote: 'Nick? You\'re right here. So who—' });
 }
 async function m4b() {
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · ??? M BELOW'); gloveTint(null); visor(true);
+  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
   const ref = cavernWorld(); const mo = ref.mother; strip({ lacy: 'TAKEN' });
   mo.addFace('lacy', mo.spots[mo.nextSpot++], { emerge: 0.25 });
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600 + 600;
@@ -777,7 +777,7 @@ async function m4c() {   // back on the Cradle: Hollis's pod
 // M5 · HOME. December 2027. You're Case again.
 // =====================================================================
 async function m5a() {
-  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE KNOWS · LIVE'); gloveTint(0xf3cfb3); visor(false);
+  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE KNOWS · LIVE', ''); gloveTint(0xf3cfb3); visor(false);
   const ref = basementWorld();
   G.clockDate = 'DEC 18 2027'; G.clockBase = 23 * 3600 + 40 * 60;
   HUD.setLoc('CASE\'S BASEMENT · 23:40');
@@ -806,7 +806,7 @@ async function m5a() {
   await fadeTo(1, 1.2);
 }
 async function m5b() {
-  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE · PHONE CAM'); gloveTint(0xf3cfb3); visor(false);
+  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE · PHONE CAM', ''); gloveTint(0xf3cfb3); visor(false);
   const ref = facilityWorld(); G.facRef = ref;
   G.clockDate = 'DEC 19 2027'; G.clockBase = 4 * 3600 + 10 * 60;
   HUD.setLoc('QUARANTINE FACILITY · NEVADA · 04:10');
@@ -883,7 +883,7 @@ async function m5b() {
   unst3();
 }
 async function m5c() {
-  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE · PHONE CAM'); gloveTint(0xf3cfb3); visor(false);
+  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE · PHONE CAM', ''); gloveTint(0xf3cfb3); visor(false);
   const ref = facilityWorld();
   G.clockDate = 'DEC 19 2027'; G.clockBase = 8 * 3600 + 38 * 60;
   HUD.setLoc('QUARANTINE FACILITY · 08:38');

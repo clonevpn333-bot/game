@@ -434,6 +434,7 @@ G.onDeath = () => {
   if (document.pointerLockElement) document.exitPointerLock();
   // stop the story right here so nothing keeps playing on top of a dead player
   G.run++; G.lineWait = false; G.scripted = false; G.forceLook = null; G.scripted = false; G.player.drag = false;
+  { const rp = document.getElementById('recpre'), rs = document.getElementById('recship'); if (rp) rp.textContent = 'FLT RECORDER // '; if (rs) rs.textContent = 'THE BLACK BOX'; if (G.streamEnd) G.streamEnd(); }
   HUD.lastWords(null); HUD.sub(null); HUD.letterbox(false); HUD.card(); HUD.fade(0); HUD.prompt(null);
   const run = G.run;
   setTimeout(() => {

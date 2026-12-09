@@ -1331,7 +1331,7 @@ async function caseKnows() {
   return Math.max(0, (songLen || 0) - (G.gameTime - t0));     // how much of the song is left for the credits
 }
 // ---------- three years later: the tape ----------
-function recShip(name) { const el = document.getElementById('recship'); if (el) el.textContent = name; }
+function recShip(name, pre = 'FLT RECORDER // ') { const el = document.getElementById('recship'); if (el) el.textContent = name; const p = document.getElementById('recpre'); if (p) p.textContent = pre; }
 async function joeConfession() {
   await fadeTo(1, 1);
   await card('', 'MARCH 2014', 'THREE YEARS LATER · audio recovered from the Bartolozzi residence', 3.6);
