@@ -88,6 +88,7 @@ export class Player {
     if (target) {
       target.damage(dmg * (crit ? 2 : 1), dir, point, crit);
       HUD.hit(crit); A.play(crit ? 'crit' : 'hit', 0.7);
+      if (target.dead && target.type && !target.counted) killCount(target, point);
       G.fx.goldHit(point, tv2.copy(dir).negate());
     } else if (hit.kind) {
       const n = new V3(hit.nx, hit.ny, hit.nz);
@@ -381,4 +382,18 @@ export function spawnPickup(kind, pos, onPick) {
   const p = { kind, mesh, onPick, baseY: 0.5 };
   G.pickups.push(p);
   return p;
+}
+
+// "-1 KEY", then "-3 KEYS" as a streak stacks up within two seconds
+const streak = { n: 0, t: -9, f: null };
+function killCount(target, point) {
+  target.counted = true;
+  const what = target.type === 'deadbolt' ? 'DEADBOLT' : 'KEY';
+  if (G.gameTime - streak.t > 2.2) { streak.n = 0; streak.f = null; }
+  streak.n++; streak.t = G.gameTime;
+  const n = streak.n, txt = n > 1 ? `-${n} KEYS` : `-1 ${what}`, cls = n >= 3 ? 'big' : '';
+  const f = streak.f;
+  if (f && f.t < f.life) { f.el.textContent = txt; f.el.className = 'ft ' + cls; f.t = 0; f.p.copy(point); }
+  else streak.f = HUD.floatText(point, txt, cls);
+  if (n === 3 || n === 5 || n === 8) { A.play('ui', 0.5); G.caption && G.caption(n >= 8 ? 'KEY MASSACRE' : n >= 5 ? 'five down' : 'triple', 0); }
 }

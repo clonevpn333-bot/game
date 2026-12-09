@@ -19,7 +19,7 @@ const handleOf = (name) => { let n = (name || '').toUpperCase(); for (const a in
 const smallTag = (txt, cls = 'hn') => { const sm = document.createElement('small'); sm.className = cls; sm.textContent = txt; return sm; };
 
 export const HUD = {
-  objective: '', wpPos: null, wpLabel: '', hitT: 0, dmgT: [],
+  objective: '', wpPos: null, wpLabel: '', hitT: 0, dmgT: [], floats: [],
   show(on) { $('hud').classList.toggle('hide', !on); },
   setObjective(text, pos = null, label = '') {
     this.objective = text; $('objt').textContent = text || '';
@@ -36,15 +36,43 @@ export const HUD = {
     setTimeout(() => i.classList.add('out'), 2200); setTimeout(() => i.remove(), 2900);
   },
   setLoc(t) { $('loc').textContent = t; },
-  sub(who, text, wait = false) {
+  // comms panel: portrait, channel tag, live waveform, name, line
+  sub(who, text, wait = false, kind = '') {
     const el = $('subs');
-    if (!text) { el.innerHTML = ''; return; }
+    if (!text) { el.innerHTML = ''; el.className = ''; return; }
     el.innerHTML = '';
-    const s = document.createElement('span');
-    if (who) { const b = document.createElement('b'); b.style.color = SPEAKERS[who] || (who[0] === '"' ? '#b8b890' : '#fff'); b.appendChild(document.createTextNode(who)); const h = HANDLE[who]; if (h) b.appendChild(smallTag(' @' + h.replace(/ /g, ''))); b.appendChild(document.createTextNode(': ')); s.appendChild(b); }
-    s.appendChild(document.createTextNode(text));
-    if (wait) { const n = document.createElement('i'); n.className = 'nx'; n.textContent = G.touch ? ' ▸ tap' : ' ▸ SPACE'; s.appendChild(n); }
-    el.appendChild(s);
+    const box = document.createElement('div'); box.className = 'cm';
+    if (who) {
+      const mim = who[0] === '"';
+      const k = mim ? 'mimic' : kind || 'room';
+      el.className = 'k-' + k;
+      const pic = document.createElement('div'); pic.className = 'pic';
+      const src = !mim && G.portraitOf ? G.portraitOf(who) : null;
+      if (src) { const c = document.createElement('canvas'); c.width = 60; c.height = 68; c.getContext('2d').drawImage(src, 0, 0, 60, 68); pic.appendChild(c); } else pic.textContent = mim ? '?' : (who.match(/[A-Z0-9]/) || ['·'])[0];
+      box.appendChild(pic);
+      const body = document.createElement('div'); body.className = 'bd';
+      const top = document.createElement('div'); top.className = 'tp';
+      const tag = document.createElement('em'); tag.textContent = { room: 'IN ROOM', radio: 'RADIO // CREW CH', mimic: 'UNKNOWN SOURCE', sys: 'SYSTEM' }[k] || 'NEARBY'; top.appendChild(tag);
+      const wv = document.createElement('i'); wv.className = 'wv'; for (let n = 0; n < 9; n++) { const b = document.createElement('u'); b.style.animationDelay = (-Math.random()).toFixed(2) + 's'; wv.appendChild(b); } top.appendChild(wv);
+      body.appendChild(top);
+      const b = document.createElement('b'); b.style.color = SPEAKERS[who] || (mim ? '#b8b890' : '#fff'); b.appendChild(document.createTextNode(who)); const h = HANDLE[who]; if (h) b.appendChild(smallTag(' @' + h.replace(/ /g, ''))); body.appendChild(b);
+      const s = document.createElement('span'); s.textContent = text; body.appendChild(s);
+      if (wait) { const n = document.createElement('i'); n.className = 'nx'; n.textContent = G.touch ? ' ▸ tap' : ' ▸ SPACE'; s.appendChild(n); }
+      box.appendChild(body);
+    } else {
+      el.className = 'k-none';
+      const s = document.createElement('span'); s.textContent = text; box.appendChild(s);
+      if (wait) { const n = document.createElement('i'); n.className = 'nx'; n.textContent = G.touch ? ' ▸ tap' : ' ▸ SPACE'; s.appendChild(n); }
+    }
+    el.appendChild(box);
+  },
+  // floating "-3 KEYS" style numbers pinned to a point in the world
+  floatText(pos, text, cls = '') {
+    const e = document.createElement('div'); e.className = 'ft ' + cls; e.textContent = text;
+    $('floats').appendChild(e);
+    const f = { el: e, p: pos.clone(), t: 0, life: 1.4 };
+    this.floats.push(f); if (this.floats.length > 8) { const o = this.floats.shift(); o.el.remove(); }
+    return f;
   },
   prompt(text, key = 'E', hold = -1) {
     const p = $('prompt');
@@ -186,6 +214,17 @@ export const HUD = {
     for (let i = this.dmgT.length - 1; i >= 0; i--) { const d = this.dmgT[i]; d.t -= dt; d.el.style.opacity = Math.max(0, d.t); if (d.t <= 0) { d.el.remove(); this.dmgT.splice(i, 1); } }
     // waypoint
     const wp = $('wp');
+    if (this.floats.length && G.camera) {
+      const W = innerWidth, H = innerHeight;
+      for (let i = this.floats.length - 1; i >= 0; i--) {
+        const f = this.floats[i]; f.t += dt;
+        if (f.t > f.life) { f.el.remove(); this.floats.splice(i, 1); continue; }
+        pv.copy(f.p); pv.y += 0.4 + f.t * 0.7; pv.project(G.camera);
+        const vis = pv.z < 1 && Math.abs(pv.x) < 1.2 && Math.abs(pv.y) < 1.2;
+        f.el.style.display = vis ? '' : 'none';
+        if (vis) { const pop = f.t < 0.12 ? 1.5 - f.t * 4 : 1; f.el.style.transform = `translate(${((pv.x + 1) / 2 * W).toFixed(0)}px,${((1 - pv.y) / 2 * H).toFixed(0)}px) translate(-50%,-50%) scale(${pop.toFixed(2)})`; f.el.style.opacity = Math.min(1, (f.life - f.t) * 3).toFixed(2); }
+      }
+    }
     if (this.wpPos && G.mode === 'play' && G.camera) {
       pv.copy(this.wpPos); pv.y += 1.2;
       const dist = G.player ? Math.hypot(this.wpPos.x - G.player.pos.x, this.wpPos.z - G.player.pos.z) : 0;

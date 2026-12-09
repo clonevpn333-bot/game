@@ -11,6 +11,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { A } from './audio.js';
 import { Lens } from './lens.js';
 import { HUD } from './hud.js';
+import { initGuide, updateGuide } from './guide.js';
 import { FX } from './fx.js';
 import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
@@ -325,6 +326,7 @@ const bindRange = (id, key, fn) => { const el = $(id); el.value = G.settings[key
 bindRange('sSens', 'sens'); bindRange('sVol', 'vol', () => A.setVolume(G.settings.vol)); bindRange('sMus', 'music', () => A.setMusicVolume(G.settings.music));
 $('sVhs').checked = G.settings.vhs; $('sVhs').onchange = () => { G.settings.vhs = $('sVhs').checked; persist(); };
 $('sCap').checked = G.settings.captions !== false; $('sCap').onchange = () => { G.settings.captions = $('sCap').checked; persist(); };
+$('sGuide').checked = G.settings.guide !== false; $('sGuide').onchange = () => { G.settings.guide = $('sGuide').checked; persist(); };
 $('sAuto').checked = !!G.settings.dialogAuto; $('sAuto').onchange = () => { G.settings.dialogAuto = $('sAuto').checked; persist(); };
 $('sInv').checked = G.settings.invert; $('sInv').onchange = () => { G.settings.invert = $('sInv').checked; persist(); };
 {
@@ -454,7 +456,7 @@ function frame() {
   updateCamcorder(dt);
   input.pressed.clear(); input.dx = 0; input.dy = 0; input.wheel = 0; input.useTap = false;
   if (G.stars) G.stars.position.copy(camera.position);
-  HUD.update(dt); A.update();
+  updateGuide(dt); HUD.update(dt); A.update();
   if (G.mode === 'menu') { const t = G.time, f = (n) => String(Math.floor(n)).padStart(2, '0'); $('mmtc').textContent = `${f(t / 3600 + 4)}:${f(t / 60 % 60 + 12)}:${f(t % 60)}:${f(t * 30 % 30)}`; }
   Lens.update(dt);
   vhs.uniforms.bloodAmt.value = Lens.amount;
@@ -483,6 +485,7 @@ async function boot() {
   loadBar(25, 'loading the Black Box');
   await new Promise((r) => setTimeout(r, 30));
   G.fx = new FX(scene);
+  initGuide(scene);
   G.player = new Player();
   G.enemyMgr = new EnemyManager();
   applyQuality();

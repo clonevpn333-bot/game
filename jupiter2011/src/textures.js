@@ -139,28 +139,52 @@ export function jupiterTex() {
   const w = 1024, h = 512, c = cv(w, h), x = c.getContext('2d');
   const im = x.createImageData(w, h), d = im.data;
   const pal = [[238, 226, 205], [205, 160, 115], [228, 205, 170], [170, 112, 78], [242, 232, 214], [196, 142, 98], [222, 190, 150], [150, 100, 70], [236, 222, 196], [210, 175, 135]];
+  // tileable value noise so the clouds wrap round the planet without a seam
+  const G0 = 64, grid = new Float32Array(G0 * G0); for (let i = 0; i < grid.length; i++) grid[i] = Math.random();
+  const vn = (u, v, f) => {
+    const X = u * f, Y = v * f, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), g = (a, b) => grid[((b % G0 + G0) % G0) * G0 + ((a % f) + f) % f % G0];
+    return (g(x0, y0) * (1 - sx) + g(x0 + 1, y0) * sx) * (1 - sy) + (g(x0, y0 + 1) * (1 - sx) + g(x0 + 1, y0 + 1) * sx) * sy;
+  };
+  const fbm = (u, v) => vn(u, v, 8) * 0.5 + vn(u, v, 16) * 0.28 + vn(u, v, 32) * 0.15 + vn(u, v, 64) * 0.07;
   const seeds = Array.from({ length: 8 }, () => [Math.random() * 6, Math.random() * 6]);
+  const ovals = Array.from({ length: 7 }, (_, i) => [Math.random(), 0.7 + (i % 3) * 0.012, 0.012 + Math.random() * 0.008]);
   for (let y = 0; y < h; y++) {
+    const v = y / h, lat = Math.abs(v - 0.5) * 2;
     for (let X = 0; X < w; X++) {
-      const u = X / w, v = y / h;
+      const u = X / w;
       let warp = 0;
       for (let k = 0; k < 4; k++) warp += Math.sin(u * Math.PI * 2 * (k + 2) + seeds[k][0] + v * 30) * (0.006 / (k + 1));
-      warp += Math.sin(u * 60 + v * 200) * 0.0015;
+      const n = fbm(u, v * 2);
+      warp += (n - 0.5) * 0.022 * (1 - lat * 0.5);
       let vv = v + warp;
-      // great red spot swirl
-      const gx = (u - 0.66) / 0.07, gy = (v - 0.63) / 0.035, gr = Math.sqrt(gx * gx + gy * gy);
-      let spot = 0;
-      if (gr < 1.6) { const ang = Math.atan2(gy, gx) + (1.6 - gr) * 2.2; vv += Math.sin(ang) * 0.01 * (1.6 - gr); spot = Math.max(0, 1 - gr); }
+      // great red spot: a swirling oval with a pale collar, dragging the bands round it
+      const gx = (u - 0.66) / 0.075, gy = (v - 0.63) / 0.036, gr = Math.sqrt(gx * gx + gy * gy);
+      let spot = 0, collar = 0;
+      if (gr < 2) {
+        const ang = Math.atan2(gy, gx) + (2 - gr) * 2.6;
+        vv += Math.sin(ang) * 0.014 * (2 - gr);
+        spot = Math.max(0, 1 - gr) * (0.75 + 0.5 * vn(Math.cos(ang) * gr * 0.1 + 0.5, Math.sin(ang) * gr * 0.1 + 0.5, 16));
+        collar = Math.max(0, 1 - Math.abs(gr - 1.15) * 5);
+      }
       const bf = vv * pal.length * 2.2;
       const i0 = ((Math.floor(bf) % pal.length) + pal.length) % pal.length, i1 = (i0 + 1) % pal.length, f = bf - Math.floor(bf);
       const s = f * f * (3 - 2 * f);
       let r = pal[i0][0] * (1 - s) + pal[i1][0] * s;
       let g = pal[i0][1] * (1 - s) + pal[i1][1] * s;
       let b = pal[i0][2] * (1 - s) + pal[i1][2] * s;
-      if (spot > 0) { const t = Math.min(1, spot * 1.6); r = r * (1 - t) + 196 * t; g = g * (1 - t) + 92 * t; b = b * (1 - t) + 60 * t; }
-      const n = (Math.random() - 0.5) * 8;
+      // cloud texture: brighter puffs, darker lanes, blue-grey festoons near the equator
+      const cl = (n - 0.5) * 46; r += cl; g += cl * 0.9; b += cl * 0.75;
+      const eq = Math.max(0, 1 - Math.abs(v - 0.47) * 22), fest = eq * Math.max(0, vn(u, v, 24) - 0.62) * 3;
+      r -= fest * 60; g -= fest * 40; b -= fest * 10;
+      if (collar > 0) { r += collar * 22; g += collar * 20; b += collar * 16; }
+      if (spot > 0) { const t = Math.min(1, spot * 1.7); r = r * (1 - t) + 190 * t; g = g * (1 - t) + 84 * t; b = b * (1 - t) + 54 * t; }
+      for (const [ou, ov, orad] of ovals) { let du = Math.abs(u - ou); du = Math.min(du, 1 - du); const od = Math.hypot(du / 1.6, v - ov) / orad; if (od < 1) { const t = (1 - od) * 0.8; r += (250 - r) * t; g += (246 - g) * t; b += (238 - b) * t; } }
+      // the poles go dusky blue-brown
+      const pole = Math.max(0, lat - 0.72) * 2.6; r -= pole * 70; g -= pole * 62; b -= pole * 40;
+      const gr2 = (Math.random() - 0.5) * 6;
       const p = (y * w + X) * 4;
-      d[p] = r + n; d[p + 1] = g + n; d[p + 2] = b + n; d[p + 3] = 255;
+      d[p] = r + gr2; d[p + 1] = g + gr2; d[p + 2] = b + gr2; d[p + 3] = 255;
     }
   }
   x.putImageData(im, 0, 0);

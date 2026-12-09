@@ -12,6 +12,7 @@ import { gloveTint } from './viewmodel.js';
 import * as TX from './textures.js';
 import { Level } from './level.js';
 import { buildGarage, obsMats, quiltTex, gratingTex } from './waldron.js';
+import { keySwarm, keySwarmTex } from './swarm.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const RADIO = new Set(['JOE', 'NICK', 'HOUSTON', 'O9 COMPUTER', 'SHIP COMPUTER', 'MISSION CONTROL', 'ANCHOR', 'LAUNCH CONTROL', 'POD COMPUTER']);
@@ -25,8 +26,11 @@ async function say(who, text, dur, opts = {}) {
   const id = ++lineId;
   // only cutscenes wait for you; while you're free to walk around, lines play out on their own
   const manual = G.mode !== 'play' && !G.dialogAuto && !(G.settings && G.settings.dialogAuto) && !opts.auto;
-  HUD.sub(who, text, manual);
-  if ((RADIO.has(who) && !speakers[who] && opts.radio !== false) || opts.radio) A.play('radio', 0.5);
+  const radio = (RADIO.has(who) && !speakers[who] && opts.radio !== false) || opts.radio;
+  const sn = speakers[who];
+  const kind = /COMPUTER|CAPSULE/.test(who || '') ? 'sys' : radio ? 'radio' : sn && G.camera && sn.root.position.distanceTo(G.camera.position) > 7 ? 'near' : 'room';
+  HUD.sub(who, text, manual, kind);
+  if (radio) A.play('radio', 0.5);
   const d = dur ?? clamp(1.5 + text.length * 0.05, 2.2, 7.5);
   const npc = speakers[who]; if (npc && !opts.radio) npc.talk = d * 0.85;
   if (!manual || G.skipping) await wait(d);
@@ -136,6 +140,16 @@ function portrait(key) {
   x.putImageData(img, 0, 0);
   return (portraits[key] = c);
 }
+// comms panel portraits: the crew get their faces, everyone else gets a channel glyph
+const PORTKEY = { CASE: 'case', DARREN: 'darren', FORREST: 'forest', STARLING: 'forest', MATEO: 'matteo', RAKAI: 'rakai', JOE: 'joe', NICK: 'nick', KAI: 'kai', LACY: 'lacy', POLLOS: 'pollos', 'MISSION CONTROL': '$capcom' };
+// rendering a face costs a frame on a Chromebook, so they're warmed one at a time between lines
+let warmQ = null;
+function warmPortraits() {
+  if (warmQ) return; warmQ = [...new Set(Object.values(PORTKEY))].filter((k) => !portraits[k]);
+  const step = () => { const k = warmQ.shift(); if (!k) return; try { portrait(k); } catch { /* renderer not ready */ } setTimeout(step, 350); };
+  setTimeout(step, 200);
+}
+G.portraitOf = (who) => { const k = PORTKEY[who]; warmPortraits(); return k ? portraits[k] || null : null; };
 // hard cut out of the footage to their last words, then back
 async function lastWords(o) {
   const nm = o.name.toLowerCase();
@@ -330,12 +344,6 @@ function joeScurry(fwd) {
 
 // ---- the ship comes apart: a window blows, the air screams out, and THOUSANDS of keys pour in through the hole.
 // The torrent is one Points cloud of flat key sprites (cheap enough for a Chromebook).
-let KEYSPRITE = null;
-function keySprite() {
-  if (KEYSPRITE) return KEYSPRITE;
-  KEYSPRITE = canvasTex(64, 64, (x) => { x.strokeStyle = '#ffd25a'; x.fillStyle = '#ffd25a'; x.lineWidth = 6; drawKey(x, 18, 32, 11, rand(-0.3, 0.3), false); x.fillStyle = '#3a1a00'; x.fillRect(12, 27, 4, 4); x.fillRect(20, 27, 4, 4); });
-  return KEYSPRITE;
-}
 function breachSpot(ref, near, maxD = 22, needSeen = false) {
   const L = ref.level, S = L.S, D = [[0, -1], [0, 1], [-1, 0], [1, 0]], out = [];
   for (const [x, z, k] of (L.windows || [])) {
@@ -364,7 +372,7 @@ async function hullBreach(ref, { dur = 6, big = 1, needSeen = false } = {}) {
   const geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
   for (let i = 0; i < N; i++) { life[i] = -rand(0, dur * 0.8); pos[i * 3 + 1] = -999; }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ map: keySprite(), size: 0.46, transparent: true, alphaTest: 0.3, depthWrite: false, sizeAttenuation: true, color: 0xffffff });
+  const mat = new THREE.PointsMaterial({ map: keySwarmTex(), size: 0.5, toneMapped: false, transparent: true, alphaTest: 0.3, depthWrite: false, sizeAttenuation: true, color: 0xffffff });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; G.world.add(pts);
   const sh = new THREE.Vector3(); let t = 0, done = false;
   const P = G.player;
@@ -623,11 +631,24 @@ async function use(pos, label, opts = {}) {
   const i = G.interactables.indexOf(it); if (i >= 0) G.interactables.splice(i, 1);
 }
 function spawn(type, pos, from) {
-  if (from === 'vent') { G.fx.burst(pos.clone(), new THREE.Color(0xffe0a0), 12, 4, 0.06, 0.5, 9); A.at('ping', pos, 1); blackout(rand(2.6, 4), 0.3); }
+  if (from === 'vent') {
+    G.fx.burst(pos.clone(), new THREE.Color(0xffe0a0), 12, 4, 0.06, 0.5, 9); A.at('ping', pos, 1); blackout(rand(2.6, 4), 0.3);
+    // the vent coughs out a cloud of little ones ahead of the big one
+    const to = G.player ? V(G.player.pos.x - pos.x, 0.15, G.player.pos.z - pos.z) : V(0, -0.3, 1);
+    keySwarm(pos, to, { n: 26, emit: 0.7, life: 1.5, speed: [3, 8], spread: 0.7 });
+    A.at('jingle', pos, 0.8);
+    if (G.gameTime - (spawn.capT || -99) > 9) { spawn.capT = G.gameTime; HUD.caption('keys POUR out of the vent', 0, 'keys'); }
+  }
   return G.enemyMgr.spawn(type, pos.clone(), from);
 }
 async function wave(list, gap = 0.45) {
   A.musicIntensity(0.85);
+  // a big wave announces itself: a river of keys rolls across the ceiling first
+  if (list.length >= 3 && list[0][2] === 'vent' && G.mode === 'play') {
+    const p0 = list[0][1], p1 = list[list.length - 1][1];
+    keySwarm(V(p0.x, 2.9, p0.z), V(p1.x - p0.x, 0, p1.z - p0.z).lengthSq() > 1 ? V(p1.x - p0.x, 0, p1.z - p0.z) : V(1, 0, 0), { n: 70, emit: 1.6, life: 2.4, speed: [6, 11], spread: 0.35, gravity: 0.15, swirl: 0.6, size: 0.48 });
+    A.play('keys', 0.6); G.shake = Math.max(G.shake, 0.25);
+  }
   for (const [type, pos, from] of list) { spawn(type, pos, from); await wait(gap); }
 }
 async function cleared() { await waitFor(() => G.enemyMgr.alive() === 0); A.musicIntensity(0.25); }
@@ -886,13 +907,6 @@ async function ductScene(ref) {
 
 // little canvas helpers
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-function drawKey(x, px, py, s, rot, eyes) {
-  x.save(); x.translate(px, py); x.rotate(rot);
-  x.beginPath(); x.arc(0, 0, s, 0, PI2); x.moveTo(s, -s * 0.18); x.lineTo(s * 3.6, -s * 0.18); x.lineTo(s * 3.6, s * 0.18); x.lineTo(s, s * 0.18); x.stroke();
-  for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(s * (2 + i * 0.5), s * 0.18); x.lineTo(s * (2.1 + i * 0.5), s * (0.7 + (i % 2) * 0.3)); x.lineTo(s * (2.3 + i * 0.5), s * 0.18); x.stroke(); }
-  if (eyes) { x.fillStyle = x.strokeStyle; x.fillRect(-s * 0.45, -s * 0.3, s * 0.25, s * 0.25); x.fillRect(s * 0.15, -s * 0.3, s * 0.25, s * 0.25); x.beginPath(); x.arc(0, s * 0.3, s * 0.35, 0, Math.PI); x.stroke(); }
-  x.restore();
-}
 
 // ray vs sphere, for the little keys that aren't real enemies
 function raySph(o, d, c, r, maxT) {
