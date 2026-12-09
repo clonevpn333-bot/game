@@ -274,7 +274,7 @@ function buildLogList() {
   });
 }
 async function startLog(i) {
-  G.run++; G.lineWait = false; G.scripted = false; const run = G.run;
+  G.run++; G.lineWait = false; G.scripted = false; G.taken = []; const run = G.run;
   G.skipping = false; G.paused = false; G.mode = 'cut'; A.bgm(null);
   showMenu(null, false); menuStack = []; HUD.fade(1);
   await new Promise((r) => setTimeout(r, 60));
@@ -361,7 +361,7 @@ function toMenu() {
 G.toMenu = toMenu;
 async function startChapter(i, { fromCp = false } = {}) {
   if (!fromCp || G.cpChapter !== i) { G.cpChapter = i; G.cpStage = 0; }
-  G.run++; G.lineWait = false; G.scripted = false; const run = G.run;
+  G.run++; G.lineWait = false; G.scripted = false; G.taken = []; const run = G.run;
   G.skipping = false; G.paused = false; G.mode = 'cut'; A.bgm(null);
   showMenu(null, false); menuStack = [];
   HUD.fade(1);

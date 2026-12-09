@@ -409,6 +409,45 @@ const KEYMAT = {
   master: { color: 0xf4c85a, rough: 0.18 },
   holo: { color: 0x40e0ff, rough: 0.3 },
 };
+// A crew member's head, rebuilt in gold on the key's bow. Hollow eye sockets with a pinprick of light,
+// and the mouth hangs open far too wide. Built once per face, then shared between keys.
+const STOLEN = {}, PINPRICK = new THREE.MeshBasicMaterial({ color: 0xffa83a }), TEETH = new THREE.MeshStandardMaterial({ color: 0xe9dcbc, roughness: 0.35 });
+function stolenFace(fk, faceM) {
+  if (!STOLEN[fk]) {
+    const head = new THREE.Group();
+    const VH = blockHead({ ...CREW[fk], skin: 0xf4f0e8, beardColor: CREW[fk].beardColor ?? CREW[fk].hairColor }, head, MAT.black);
+    const role = new Map(); role.set(VH.mesh, 'skin'); role.set(VH.mouth, 'mouth');
+    VH.brows.forEach((b) => role.set(b, 'skin'));
+    VH.eyes.children.forEach((eg) => eg.children.forEach((m, i) => role.set(m, ['hollow', 'glow', 'glow', 'hide', 'skin'][i] || 'skin')));
+    head.traverse((o) => { if (o.isMesh && !o.userData.role) o.userData.role = role.get(o) || 'skin'; });
+    // fit it to the bow: face forward, flattened a bit so it doesn't poke out the back
+    VH.brows.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * 0.38; b.position.y -= 0.006; });   // knitted down: angry
+    // two rows of small square teeth, set in the gaping mouth
+    const tb = [], S0 = VH.S, tw = 0.0068 * S0;
+    for (let i = 0; i < 8; i++) { const g = new THREE.BoxGeometry(tw, 0.009 * S0, 0.008 * S0); g.translate((i - 3.5) * tw * 1.25, 0, 0); tb.push(g); }
+    const tg = mergeGeometries(tb);
+    const up = new THREE.Mesh(tg, TEETH), lo = new THREE.Mesh(tg, TEETH);
+    for (const t of [up, lo]) { t.position.set(0, VH.mouth.position.y, VH.mouth.position.z + 0.008 * S0); head.add(t); }
+    up.userData.role = 'teethU'; lo.userData.role = 'teethL';
+    const S = 3.5; head.scale.set(S, S * 1.08, S * 0.42); head.position.set(0, -(VH.Y0 + 0.108 * VH.S) * S * 1.08 + 0.02, 0.03);
+    STOLEN[fk] = { head, S0, my: VH.mouth.position.y };
+  }
+  const g = STOLEN[fk].head.clone(true);
+  let mouth = null, tu = null, tl = null; const eyes = [];
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    const r = o.userData.role;
+    o.castShadow = false; o.receiveShadow = false;
+    if (r === 'skin') o.material = faceM;
+    else if (r === 'hollow') { o.material = MAT.black; o.scale.set(1.55, 1.8, 1.2); }
+    else if (r === 'teethU') tu = o;
+    else if (r === 'teethL') tl = o;
+    else if (r === 'glow') { o.material = PINPRICK; o.scale.setScalar(0.5); o.position.z += 0.006; }
+    else if (r === 'hide') o.visible = false;
+    else if (r === 'mouth') { o.material = MAT.black; o.scale.set(1.9, 1.6, 1.4); mouth = o; }
+  });
+  return { g, eyes, mouth, mouthBase: 1.6, tu, tl, S0: STOLEN[fk].S0, my: STOLEN[fk].my };
+}
 export function makeKey(variant = 'key') {
   const kg = keyGeometry();
   const spec = KEYMAT[variant];
@@ -423,30 +462,45 @@ export function makeKey(variant = 'key') {
   const bow = new THREE.Group(); body.add(bow);
   add(kg.body, gold, bow);
   const faceM = holo ? gold : new THREE.MeshStandardMaterial({ color: spec.color, metalness: 0.45, roughness: 0.55, vertexColors: true, emissive: 0x000000 });
-  add(kg.face, faceM, bow);
+  // the face it was born with (Mateo's, cast in gold) lives in its own group so a stolen one can replace it
+  const faceG = new THREE.Group(); bow.add(faceG);
+  add(kg.face, faceM, faceG);
   const eyes = kg.eyes.map((c) => {
-    const eg = new THREE.Group(); eg.position.copy(c); bow.add(eg);
+    const eg = new THREE.Group(); eg.position.copy(c); faceG.add(eg);
     // blocky eye: white slab, small square pupil, heavy gold lid block
     add(KEYBOX.white, holo ? gold : MAT.eyeWhite, eg).position.z = 0.02;
     const ir = add(KEYBOX.pupil, irisM, eg); ir.position.z = 0.045;
     const lid = add(KEYBOX.lid, gold, eg); lid.position.set(0, variant === 'master' ? 0.04 : 0.05, 0.03);
     return eg;
   });
-  const mouth = add(new THREE.BoxGeometry(0.2, 0.2, 0.05), holo ? gold : MAT.black, bow);
+  const mouth = add(new THREE.BoxGeometry(0.2, 0.2, 0.05), holo ? gold : MAT.black, faceG);
   mouth.position.copy(kg.mouth); mouth.position.z += 0.01; mouth.scale.set(1, 0.12, 1);
   const blade = new THREE.Group(); body.add(blade);
   add(kg.blade, gold, blade);
   add(kg.dark, holo ? gold : MAT.black, blade);
   const k = {
     group, body, bow, blade, eyes, mouth, mat: gold, irisM,
-    blinkT: rand(1, 4), open: 0, flash: 0, glow: 0,
+    blinkT: rand(1, 4), open: 0, flash: 0, glow: 0, faceKey: 'matteo', faces: { matteo: { g: faceG, eyes, mouth } },
+    // wear someone else's face: whoever it killed, or whoever it's about to
+    setFace(fk) {
+      if (holo || !fk || fk === k.faceKey) return;
+      if (!k.faces[fk]) { if (!CREW[fk]) return; k.faces[fk] = stolenFace(fk, faceM); bow.add(k.faces[fk].g); }
+      for (const f in k.faces) k.faces[f].g.visible = f === fk;
+      k.faceKey = fk; k.eyes = k.faces[fk].eyes; k.mouth = k.faces[fk].mouth; k.flash = Math.max(k.flash, 0.8);
+    },
     update(dt, mouthOpen = 0) {
       k.blinkT -= dt;
       const blinking = k.blinkT < 0.12;
       if (k.blinkT < 0) k.blinkT = rand(1.5, 5);
-      eyes.forEach((e) => { e.scale.y = damp(e.scale.y, blinking ? 0.1 : 1, 30, dt); });
       k.open = damp(k.open, mouthOpen, 14, dt);
-      mouth.scale.y = 0.05 + k.open * 0.55; mouth.position.y = kg.mouth.y - k.open * 0.03;
+      if (k.faceKey === 'matteo') {
+        eyes.forEach((e) => { e.scale.y = damp(e.scale.y, blinking ? 0.1 : 1, 30, dt); });
+        mouth.scale.y = 0.05 + k.open * 0.55; mouth.position.y = kg.mouth.y - k.open * 0.03;
+      } else {
+        // a stolen face never blinks. The mouth just keeps stretching.
+        const f = k.faces[k.faceKey], sy = f.mouthBase * (1 + k.open * 2.2 + Math.sin(G.time * 13) * 0.08), hh = 0.011 * f.S0 * sy - 0.0045 * f.S0;
+        f.mouth.scale.y = sy; f.tu.position.y = f.my + hh; f.tl.position.y = f.my - hh;
+      }
       if (!holo) {
         k.flash = Math.max(0, k.flash - dt * 6);
         gold.emissive.setRGB(k.flash * 1.4 + k.glow * 0.35, k.flash * 0.5 + k.glow * 0.18, k.flash * 0.3); if (faceM !== gold) faceM.emissive.copy(gold.emissive);

@@ -12,7 +12,7 @@ import { gloveTint } from './viewmodel.js';
 import * as TX from './textures.js';
 import { Level } from './level.js';
 import { buildGarage, obsMats, quiltTex, gratingTex } from './waldron.js';
-import { keySwarm, keySwarmTex } from './swarm.js';
+import { keySwarm, KeyCloud } from './swarm.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const RADIO = new Set(['JOE', 'NICK', 'HOUSTON', 'O9 COMPUTER', 'SHIP COMPUTER', 'MISSION CONTROL', 'ANCHOR', 'LAUNCH CONTROL', 'POD COMPUTER']);
@@ -361,7 +361,7 @@ function breachSpot(ref, near, maxD = 22, needSeen = false) {
 }
 async function hullBreach(ref, { dur = 6, big = 1, needSeen = false } = {}) {
   const b = breachSpot(ref, G.player.pos, 22, needSeen); if (!b) return false;
-  const low = G.quality === 'low', N = Math.round((low ? 700 : 2400) * big);
+  const low = G.quality === 'low', N = Math.round((low ? 260 : 700) * big);
   // the window goes
   A.at('shatter', b.p, 2.2); A.at('boom', b.p, 1, 0.8); A.play('creak', 0.8); A.play('glitch', 0.5);
   G.fx.burst(b.p, new THREE.Color(0xcfe8ff), 90, 12, 0.06, 1.2, 3); G.fx.burst(b.p, new THREE.Color(0xffa040), 40, 9, 0.05, 0.6, 6);
@@ -369,11 +369,9 @@ async function hullBreach(ref, { dur = 6, big = 1, needSeen = false } = {}) {
   if (ref.float) ref.float.fling(b.p, 11);
   A.loop('wind', true);
   // the torrent
-  const geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
+  const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N);
   for (let i = 0; i < N; i++) { life[i] = -rand(0, dur * 0.8); pos[i * 3 + 1] = -999; }
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ map: keySwarmTex(), size: 0.5, toneMapped: false, transparent: true, alphaTest: 0.3, depthWrite: false, sizeAttenuation: true, color: 0xffffff });
-  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; G.world.add(pts);
+  const cloud = new KeyCloud(N, 0.5);
   const sh = new THREE.Vector3(); let t = 0, done = false;
   const P = G.player;
   const stop = track((dt) => {
@@ -401,14 +399,15 @@ async function hullBreach(ref, { dur = 6, big = 1, needSeen = false } = {}) {
       if (pos[j + 1] < 0.1) { pos[j + 1] = 0.1; vel[j + 1] = Math.abs(vel[j + 1]) * 0.5; }
       if (pos[j + 1] > 3.3) { pos[j + 1] = 3.3; vel[j + 1] = -Math.abs(vel[j + 1]) * 0.5; }
       if (life[i] > 4.5) { life[i] = emitting ? -rand(0, 0.5) : -99; pos[j + 1] = -999; }
+      // after the shutter drops the last of them settle and blink out
+      if (pos[j + 1] < -100 || (t > dur + 2 && Math.random() < dt * 1.5)) { cloud.hide(i); if (t > dur + 2) life[i] = -99; } else cloud.set(i, pos[j], pos[j + 1], pos[j + 2], dt);
     }
-    geo.attributes.position.needsUpdate = true;
-    mat.opacity = t < dur + 2 ? 1 : Math.max(0, 1 - (t - dur - 2) / 1.5);
+    cloud.commit();
     // the room is breathing out through the hole: it pulls at you
     if (emitting && G.mode === 'play' && !P.drag) { const dx = b.p.x - P.pos.x, dz = b.p.z - P.pos.z, d = Math.hypot(dx, dz) || 1; const pull = Math.max(0, 1 - d / 14) * 3.2; P.pos.x += dx / d * pull * dt; P.pos.z += dz / d * pull * dt; G.shake = Math.max(G.shake, 0.25); }
     if (Math.random() < dt * 3) { A.at('jingle', b.p, 1.2, 30); }
     if (Math.random() < dt * 1.4) G.fx.burst(V(b.p.x + rand(-3, 3), 3.3, b.p.z + rand(-3, 3)), new THREE.Color(0xffb050), 14, 5, 0.04, 0.5, 9);   // sparks from the ceiling
-    if (t > dur + 3.6 && !done) { done = true; stop(); pts.removeFromParent(); geo.dispose(); mat.dispose(); }
+    if (t > dur + 3.6 && !done) { done = true; stop(); cloud.dispose(); }
   });
   await wait(0.8); HUD.caption('KEYS. THOUSANDS OF THEM. POURING IN THROUGH THE HOLE', 0, 'jingle');
   if (ref.flicker !== undefined) ref.flicker = 1.5;
@@ -2083,6 +2082,7 @@ async function bbCh2() {
   objective(''); mA2(); removeNpc(m);
   const dBody = await ductScene(ref);
   signalLost('darren');
+  L.setDoor('e', { locked: false, force: null });   // the trash is out in the commons: the way back has to be open
   shipLights(ref, 'alarm');
   G.player.reset(V(46.8, 0, 69.4), Math.atan2(50 - 46.8, 72.4 - 69.4) + Math.PI);
   play(); HUD.setLoc('DECK 2 · ENGINEERING');
@@ -3183,7 +3183,7 @@ export const CHAPTERS = [
 ];
 
 // test hooks
-if (typeof window !== 'undefined') window.__story = { breach: () => hullBreach(G.shipRef, { dur: 6 }), knows: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); const left = await caseKnows(); window.__knowsLeft = left; window.__knowsDone = true; }, lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait };
+if (typeof window !== 'undefined') window.__story = { breach: () => hullBreach(G.shipRef, { dur: 6 }), knows: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); const left = await caseKnows(); window.__knowsLeft = left; window.__knowsDone = true; }, lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait, swarm: keySwarm, makeKey: M.makeKey };
 if (typeof window !== 'undefined') Object.assign(window.__story, {
   // map check: build the ship and park the camera
   view: (mood = 'normal') => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; const ref = shipWorld(); shipLights(ref, mood); G.mode = 'cut'; HUD.show(false); HUD.fade(0); window.__ref = ref; return true; },

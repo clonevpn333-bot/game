@@ -31,6 +31,10 @@ export class KeyEnemy {
     this.pos = pos.clone(); this.vel = new V3(); this.hp = c.hp; this.dead = false;
     this.t = 0; this.st = 0; this.seed = rand(0, 100); this.yaw = rand(0, 6); this.cool = rand(0.6, 1.6);
     this.orbit = rand(-1, 1); this.jT = rand(0.5, 3); this.from = from; this.state = 'spawn';
+    // it wears the face of someone it already took; up close it puts on yours
+    const taken = G.taken || [];
+    this.worn = taken.length && Math.random() < 0.75 ? taken[Math.floor(Math.random() * taken.length)] : 'matteo';
+    this.model.setFace(this.worn); this.closeT = 0;
     this.spawnDur = from === 'none' ? 0.01 : from === 'vent' ? 0.8 : 1.3;
     this.startY = from === 'vent' ? (pos.y > 2.5 ? pos.y - 0.2 : G.level.H - 0.2) : from === 'ice' ? -2.2 : pos.y || c.hover;
     this.pos.y = this.startY;
@@ -141,6 +145,14 @@ export class KeyEnemy {
     const lat = this.vel.x * Math.cos(this.yaw) - this.vel.z * Math.sin(this.yaw);
     b.rotation.x = damp(b.rotation.x, tiltX + Math.hypot(this.vel.x, this.vel.z) * 0.03, 10, dt);
     b.rotation.z = damp(b.rotation.z, Math.sin(this.t * 1.9 + this.seed) * 0.12 - lat * 0.04, 6, dt);
+    // about to kill you: it already has your face on
+    const hunting = this.state === 'windup' || this.state === 'lunge' || this.state === 'spinUp' || this.state === 'shoot' || (los && dist < 4.5);
+    if (hunting) this.closeT = 1.6; else this.closeT -= dt;
+    const want2 = this.closeT > 0 && P.alive ? (G.playerFace || (G.campaign === 'joe' ? 'joe' : 'case')) : this.worn;
+    if (want2 !== this.model.faceKey) {
+      this.model.setFace(want2);
+      if (want2 !== this.worn && G.gameTime - (G.faceCapT || -99) > 20) { G.faceCapT = G.gameTime; G.caption && G.caption("it's wearing YOUR face", 0, 'keys'); }
+    }
     this.model.update(dt, mouth);
     this.root.updateMatrixWorld(true);
     // idle jingle

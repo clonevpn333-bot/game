@@ -106,6 +106,7 @@ export const HUD = {
   crew(list) {
     const el = $('crew'); if (!el) return; el.innerHTML = ''; this.crewEls = {};
     if (!list) { el.style.display = 'none'; return; }
+    G.taken = list.filter((m) => m.dark && m.key !== 'joe').map((m) => m.key);   // (Joe's cam went dark. Joe didn't.)
     el.style.display = 'flex';
     for (const m of list) {
       const d = document.createElement('div'); d.className = 'cm' + (m.dark ? ' dark' : '');
@@ -127,7 +128,9 @@ export const HUD = {
   },
   crewDark(key, label = 'SIGNAL LOST') {
     const d = this.crewEls && this.crewEls[key]; if (!d || d.classList.contains('dark')) return false;
-    d.classList.add('dark', 'blink'); d.querySelector('span').textContent = label; setTimeout(() => d.classList.remove('blink'), 1800); return true;
+    d.classList.add('dark', 'blink'); d.querySelector('span').textContent = label;
+    // the keys keep the faces of the ones they take
+    G.taken = G.taken || []; if (key !== 'joe' && !G.taken.includes(key)) G.taken.push(key); setTimeout(() => d.classList.remove('blink'), 1800); return true;
   },
   bbLine(key, text, dead) { const r = this.bbRows && this.bbRows[key]; if (!r) return; r.querySelector('.t').textContent = text || ''; if (dead) r.classList.add('dead'); },
   // a government broadcast that very much wants you to stay calm
