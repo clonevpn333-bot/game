@@ -862,8 +862,8 @@ async function m5b() {
   play();
   objective('The lab · the key that never changed', QF.lab, 'LAB');
   const unst2 = stealth();
-  await reach(QF.labDoor, 3);
-  unst2();
+  await waitFor(() => near(QF.labDoor, 3) || near(QF.lab, 4.5));
+  unst2(); G.player.pos.set(QF.labDoor.x, 0, QF.labDoor.z + 0.6); G.player.yaw = 0;
   // the tech gets there first
   const tech2 = cn('tech', V(70.4, 0, 7.2), PI, 'idle', { collide: false });
   await cut(async () => {
