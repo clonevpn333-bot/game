@@ -613,7 +613,7 @@ async function m4a() {
   const ref = cavernWorld(); const mo = ref.mother; strip();
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600;
   HUD.setLoc('UNDER LOCKSMITH');
-  G.player.reset(CV.start, 0); lookAt(V(36, 1, 30)); G.player.setFlashlight(true);
+  G.player.reset(CV.start, 0); lookAt(V(36, 1, 30)); G.player.setFlashlight(true); G.player.crouch = true;
   const hel = { helmet: true, collide: false };
   const lacy = cn('lacy', V(34, 0, 48), 0.3, 'idle', hel), pollos = cn('pollos', V(39, 0, 49), -0.3, 'idle', hel), donut = cn('donut', V(37.5, 0, 47), 0, 'idle', hel);
   A.loop('lullaby', true); mo.sweep.amp = 0.75; mo.sweep.period = 11;
@@ -636,7 +636,7 @@ async function m4a() {
   });
   play(); sneakHint();
   objective('Get to the rope · east side · stay out of its gaze', CV.exit, 'ROPE');
-  watcher(mo.gaze, 'THE MOTHER', { fov: 0.982, range: 75, lines: ['(every voice at once) There you are.', '(in Darren\'s voice, then Mateo\'s, then yours) Come see.'], title: 'SHE SEES YOU', msg: 'You looked at the big one. Stay in the dark between her eyes.' });
+  watcher(mo.gaze, 'THE MOTHER', { fov: 0.982, range: 75, lines: ['(every voice at once) There you are.', '(in Darren\'s voice, then Mateo\'s, then yours) Come see.'], title: 'SHE SEES YOU', rate: 0.55, msg: 'You looked at the big one. Stay in the dark between her eyes.' });
   const unst = stealth();
   // the crew sneak with you, a step behind
   const follow = track((dt) => { const P = G.player.pos; [[lacy, -1.6, 1.4], [donut, 0, 2], [pollos, 1.6, 1.4]].forEach(([a, dx, dz]) => { const tgt = V(P.x + dx, 0, P.z + dz), p = a.root.position, d = Math.hypot(tgt.x - p.x, tgt.z - p.z); if (d > 0.6) { a.state = G.player.crouch ? 'crouch' : 'walk'; faceTo(a, tgt); p.x += (tgt.x - p.x) * Math.min(1, dt * 1.4); p.z += (tgt.z - p.z) * Math.min(1, dt * 1.4); } else a.state = G.player.crouch ? 'peek' : 'idle'; }); });
@@ -669,13 +669,13 @@ async function m4b() {
   mo.addFace('lacy', mo.spots[mo.nextSpot++], { emerge: 0.25 });
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600 + 600;
   HUD.setLoc('UNDER LOCKSMITH');
-  G.player.reset(V(36, 0, 31), 0); G.player.setFlashlight(true); lookAt(CV.exit);
+  G.player.reset(V(36, 0, 31), 0); G.player.setFlashlight(true); G.player.crouch = true; lookAt(CV.exit);
   const hel = { helmet: true, collide: false };
   const pollos = cn('pollos', V(38, 0, 32.4), 0, 'crouch', hel), donut = cn('donut', V(35, 0, 32.6), 0, 'crouch', hel);
   A.loop('lullaby', true); mo.wake = 0.7; mo.sweep.amp = 0.8; mo.sweep.period = 9;
   play(); sneakHint();
   objective('Get to the rope', CV.exit, 'ROPE');
-  watcher(mo.gaze, 'THE MOTHER', { fov: 0.982, range: 75, lines: ['(in Lacy\'s voice) Nick? You\'re right here.', '(every voice at once) There you are.'], title: 'SHE SEES YOU', msg: 'You looked at the big one. Stay in the dark between her eyes.' });
+  watcher(mo.gaze, 'THE MOTHER', { fov: 0.982, range: 75, lines: ['(in Lacy\'s voice) Nick? You\'re right here.', '(every voice at once) There you are.'], title: 'SHE SEES YOU', rate: 0.55, msg: 'You looked at the big one. Stay in the dark between her eyes.' });
   const unst = stealth();
   const follow = track((dt) => { const P = G.player.pos; [[donut, -1.4, 1.6], [pollos, 1.4, 1.6]].forEach(([a, dx, dz]) => { const tgt = V(P.x + dx, 0, P.z + dz), p = a.root.position, d = Math.hypot(tgt.x - p.x, tgt.z - p.z); if (d > 0.6) { a.state = G.player.crouch ? 'crouch' : 'walk'; faceTo(a, tgt); p.x += (tgt.x - p.x) * Math.min(1, dt * 1.4); p.z += (tgt.z - p.z) * Math.min(1, dt * 1.4); } else a.state = G.player.crouch ? 'peek' : 'idle'; }); });
   await reach(V(CV.exit.x - 2, 0, CV.exit.z + 4), 5);

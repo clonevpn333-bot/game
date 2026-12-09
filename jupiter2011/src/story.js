@@ -2655,7 +2655,7 @@ async function bbEpilogue() {
 // =====================================================================
 const watchers = [];
 // somebody who can see you: a cone in front of them, a range, and a meter that fills while you're in it
-function watcher(a, name, { fov = 0.55, range = 13, lines = null, msg = null, title = null } = {}) { const w = { a, name, fov, range, m: 0, lines, msg, title }; watchers.push(w); return w; }
+function watcher(a, name, { fov = 0.55, range = 13, lines = null, msg = null, title = null, rate = 1 } = {}) { const w = { a, name, fov, range, m: 0, lines, msg, title, rate }; watchers.push(w); return w; }
 function unwatch(a) { const i = watchers.findIndex((w) => w.a === a); if (i >= 0) watchers.splice(i, 1); }
 const tcase = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 function stealth({ zone = null } = {}) {
@@ -2681,7 +2681,7 @@ function stealth({ zone = null } = {}) {
         }
         if (G.player.sprinting && d < 8) see = Math.max(see, 0.6);   // they hear you running
       }
-      w.m = see > 0 ? Math.min(1, w.m + see * dt * 0.8) : Math.max(0, w.m - dt * 0.3);
+      w.m = see > 0 ? Math.min(1, w.m + see * dt * 0.8 * (w.rate || 1)) : Math.max(0, w.m - dt * 0.3);
       if (w.m > 0.4) a.lookTarget = G.camera.position; else if (a.lookTarget === G.camera.position && w.m < 0.1) a.lookTarget = null;
       if (w.m > worst) { worst = w.m; by = w; }
     }
