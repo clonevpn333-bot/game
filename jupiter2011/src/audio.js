@@ -407,6 +407,13 @@ function distCurve(lv) {
   }
   return (DCURVES[lv] = c);
 }
+let CRUSH = null;
+function crushCurve() {   // a cheap speaker driven too hard: soft clip, then quantised
+  if (CRUSH) return CRUSH;
+  const n = 1024; CRUSH = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; CRUSH[i] = Math.round(Math.tanh(x * 5) / Math.tanh(5) * 9) / 9; }
+  return CRUSH;
+}
 function threat() {
   if (G.mode !== 'play' || !G.enemies) return 0;
   let t = 0;
@@ -576,6 +583,32 @@ export const A = {
     const s = ctx.createBufferSource(); s.buffer = screamVariant(n); s.playbackRate.value = 1;
     const g = ctx.createGain(); g.gain.value = vol; s.connect(g); g.connect(sfx); s.start();
     G.caption && G.caption(SCREAMCAPS[Math.min(6, n)], 0, 'scream');
+  },
+  // somebody dying on the radio, heard through the old suit speakers: a scream crushed to mid-band and clipping, the mic
+  // thumping with each blow, the signal dropping in and out, then a squelch and static. Never shown, only heard.
+  radioDeath({ pitch = 1, stabs = 4, dur = 4.4, vol = 0.85, who = '' } = {}) {
+    if (!ctx) return dur;
+    const t = ctx.currentTime + 0.05, o = out(vol, 0);
+    const hp = filt('highpass', 480, 0.7), pk = filt('peaking', 1600, 1.4), lp = filt('lowpass', 2900, 1.1); pk.gain.value = 10;
+    const ws = ctx.createWaveShaper(); ws.curve = crushCurve(); const gate = ctx.createGain();
+    hp.connect(pk); pk.connect(ws); ws.connect(lp); lp.connect(gate); gate.connect(o);
+    for (let k = 0.4; k < dur - 0.5; k += rand(0.12, 0.45)) gate.gain.setValueAtTime(Math.random() < 0.22 ? 0.04 : 1, t + k);   // dropouts
+    gate.gain.setValueAtTime(1, t + dur - 0.5); gate.gain.setValueAtTime(0.0001, t + dur);
+    if (TR.scream) { const sc = ctx.createBufferSource(); sc.buffer = TR.scream; sc.playbackRate.value = pitch; const g = ctx.createGain(); g.gain.value = 1.8; sc.connect(g); g.connect(hp); sc.start(t + 0.1); sc.stop(t + dur - 0.3); }
+    let ts = t + 0.7;
+    for (let i = 0; i < stabs; i++) {   // the blows, through the mic: dull wet thuds that overload it
+      const g = ctx.createGain(); env(g, ts, 0.002, 2.2, 0.2); g.connect(pk);
+      const b = filt('lowpass', 700, 0.9); b.connect(g); noise(ts, 0.24, b, 0.35); osc('sine', 140, ts, 0.14, g).frequency.exponentialRampToValueAtTime(60, ts + 0.14);
+      ts += rand(0.42, 0.7);
+    }
+    for (let k = 0; k < 14; k++) { const tc = t + rand(0, dur), g = ctx.createGain(); env(g, tc, 0.001, rand(0.3, 0.9), 0.03); g.connect(pk); const b = filt('bandpass', rand(2000, 4200), 3); b.connect(g); noise(tc, 0.05, b); }   // crackle
+    { const g = ctx.createGain(); env(g, t + dur, 0.004, 0.35, 0.9); g.connect(o); const b = filt('bandpass', 2400, 0.6); b.connect(g); noise(t + dur, 1, b); S.radio(t + dur + 0.95, o); }   // static, then squelch
+    if (G.caption) {
+      G.caption(`over your suit speakers · ${who ? who + ' ' : ''}screaming · the mic clipping`, 0, 'radiodeath');
+      setTimeout(() => G.caption('heavy, wet thuds over the radio · again · again', 0, 'radiodeath2'), 900);
+      setTimeout(() => G.caption('the channel cuts to static', 0, 'radiodeath3'), dur * 1000);
+    }
+    return dur + 1.2;
   },
   // background track: 'menu' | 'cam' | 'dream' | null
   bgm(name) { BG.want = name || null; bgApply(); },
