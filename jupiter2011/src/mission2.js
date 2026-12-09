@@ -252,7 +252,7 @@ async function m1() {
   objective('Movie night in the Den', CR.den, 'THE DEN');
   HUD.setLoc('THE CRADLE · DAY 1 · 20:05');
   await nannyTalk('Movie night in the Den! Everybody! I picked something calming.', 3);
-  await reach(V(10, 0, 12), 3);
+  await reach(CR.den, 3.5);
   objective('');
   await cut(async () => {
     // everyone on the couches
