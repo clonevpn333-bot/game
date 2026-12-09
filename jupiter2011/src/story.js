@@ -859,6 +859,7 @@ async function ductScene(ref) {
       A.play('shotgun', 2.6, 0.5); A.play('boom', 1, 0.5, 0, 0.6); A.play('glitch', 1); G.glitchT = 0.8; G.shake = 0.9;
       blast.intensity = 60; tween(0.12, (k) => { blast.intensity = 60 * (1 - k); });
       HUD.caption(i ? 'SECOND BLAST · the mic clips' : 'SHOTGUN BLAST · deafening · distorted');
+      G.fx.gore(D(2.3, 0.7, -3.1), 1.1, V(1, 0.2, 0)); if (i) G.fx.pool(D(2.2, 0, -3.0), 1.4, 5);
       await wait(i ? 1.4 : 0.85);
     }
     A.play('ring', 0.7);
@@ -902,6 +903,7 @@ async function ductScene(ref) {
   // he's on the deck in Engineering, where the boots left him
   darren.root.visible = true; darren.root.rotation.z = 0;
   layDown(darren, V(50, 0, 72.4), 0.4);
+  G.fx.pool(V(50, 0, 72.4), 1.7, 6); G.fx.pool(V(49.4, 0, 73.6), 0.8, 4);
   return darren;
 }
 
@@ -2705,7 +2707,7 @@ function chargeProp(at, ry = 0) {
   const stop = track(() => { led.material.color.setHex(armed ? (Math.sin(G.time * 8) > 0 ? 0xff2010 : 0x300800) : (Math.sin(G.time * 2) > 0.9 ? 0x30ff40 : 0x103010)); });
   return { g, arm() { armed = true; }, get armed() { return armed; }, stop };
 }
-function stdChargeSpots() { return [{ p: V(42, 0, 79), at: 'ENGINEERING · REACTOR' }, { p: V(103, 0, 31), at: 'FOOD HOLD A · NW' }, { p: V(153, 0, 85), at: 'FOOD HOLD A · SE' }, { p: V(124, 0, 100), at: 'FOOD HOLD B' }]; }
+function stdChargeSpots() { return [{ p: V(42, 0, 80.75), at: 'ENGINEERING · REACTOR' }, { p: V(103, 0, 31), at: 'FOOD HOLD A · NW' }, { p: V(153, 0, 85), at: 'FOOD HOLD A · SE' }, { p: V(124, 0, 100), at: 'FOOD HOLD B' }]; }
 
 // ---- keep your cool: breathe with the pulse. Hold while it swells, let go while it shrinks.
 // Fall out of rhythm and your heart climbs; too high and whoever's looking hears you.
@@ -3320,7 +3322,7 @@ async function joe3C() {
   });
   // you do it. Not a cutscene.
   play(); G.player.controls = false; G.player.cur = 1; G.player.refreshVM();
-  G.forceLook = d.head.getWorldPosition(V()).add(V(0, -0.25, 0));
+  G.forceLook = { target: d.head.getWorldPosition(V()).add(V(0, -0.25, 0)), speed: 4 };
   const t0 = G.gameTime;
   await qteMash('Pull the trigger', 99, 1, () => {});
   G.forceLook = null; void t0;
