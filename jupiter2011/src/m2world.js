@@ -330,7 +330,8 @@ export function cavernWorld() {
     const shaftL = new THREE.SpotLight(0xd0d8ff, 300, 30, 0.35, 0.6, 1.2); shaftL.position.set(CV.exit.x, 22, CV.exit.z); shaftL.target.position.set(CV.exit.x, 0, CV.exit.z); set.add(shaftL, shaftL.target); ref.shaftL = shaftL; }
   set.add(new THREE.HemisphereLight(0x302030, 0x080404, 0.35));
   // the Mother
-  const mo = makeMother(); mo.root.position.copy(CV.mother); set.add(mo.root); ref.mother = mo;
+  const mo = makeMother(); mo.root.position.set(CV.mother.x, 0, CV.mother.z - 4); mo.root.scale.setScalar(1.7); set.add(mo.root); ref.mother = mo;   // cathedral-sized
+  { const rim = new THREE.SpotLight(0xffc8a8, 480, 90, 0.7, 0.8, 1.1); rim.position.set(CV.mother.x + 10, 40, CV.mother.z + 30); rim.target = mo.root; set.add(rim); }
   mo.gazeMinZ = 8.6; set.add(mo.gaze.root); track((dt) => mo.update(dt));
   return ref;
 }
