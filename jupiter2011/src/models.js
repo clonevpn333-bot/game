@@ -73,19 +73,32 @@ function limb(p0, p1, r, mat, parent) {
 // ASTRONAUT – fully rigged procedural crew member
 // =====================================================================
 export function makeAstronaut(o = {}) {
+  // clothes instead of the suit: pass `fit` (CREW keeps each one's own look as `offDuty`, e.g. fit: CREW.darren.offDuty)
+  const fit = o.fit && !o.suitColor && !o.eva ? o.fit : null;
+  if (fit) o = { ...o, civ: true, suitColor: fit.top };
   const bulk = o.bulk || 1, belly = !!o.belly;
   const root = new THREE.Group();
   const rig = new THREE.Group(); rig.scale.setScalar(o.height || 1); root.add(rig);
   const hips = new THREE.Group(); hips.position.y = 0.98; rig.add(hips);
   const torso = new THREE.Group(); hips.add(torso);
   const pupilM = MAT.pupil.clone();
-  const S = o.suitColor ? new THREE.MeshStandardMaterial({ color: o.suitColor, roughness: 0.88, metalness: 0 }) : MAT.suit;   // civ: a jacket / hoodie instead of a suit
+  const S = o.suitColor ? new THREE.MeshStandardMaterial({ color: o.suitColor, roughness: fit && fit.shine ? 0.42 : 0.88, metalness: 0 }) : MAT.suit;   // civ: a jacket / hoodie instead of a suit
+  const PANTS = fit ? new THREE.MeshStandardMaterial({ color: fit.pants ?? 0x23262c, roughness: 0.9 }) : S;
+  const TRIM = fit && fit.trim != null ? new THREE.MeshStandardMaterial({ color: fit.trim, roughness: 0.7 }) : null;
+  const HAND = fit ? new THREE.MeshStandardMaterial({ color: o.skin ?? SKIN.light, roughness: 0.75 }) : MAT.glove;
+  const SHOE = fit ? new THREE.MeshStandardMaterial({ color: fit.shoes ?? 0xe8e6e0, roughness: 0.7 }) : MAT.boot;
 
-  mk(Sph(0.2), S, 0, 0.02, 0, hips, { sx: bulk * 1.05, sy: 0.7, sz: 0.85 });
+  mk(Sph(0.2), PANTS, 0, 0.02, 0, hips, { sx: bulk * 1.05, sy: 0.7, sz: 0.85 });
   const front = 0.205 * (belly ? 1.18 : 1);
   mk(Cap(0.25, 0.34, 8, 16), S, 0, 0.36, 0, torso, { sx: bulk, sz: 0.82 * (belly ? 1.18 : 1) });
   if (belly) mk(Sph(0.25), S, 0, 0.22, 0.05, torso, { sx: bulk * 0.95, sy: 0.85, sz: 0.95 });
-  mk(Tor(0.15, 0.045, 8, 20), MAT.joint, 0, 0.7, 0, torso, { rx: PI / 2 });
+  if (!fit) mk(Tor(0.15, 0.045, 8, 20), MAT.joint, 0, 0.7, 0, torso, { rx: PI / 2 });
+  else {
+    mk(Tor(0.13, 0.04, 8, 20), fit.hood ? S : (TRIM || S), 0, 0.7, 0, torso, { rx: PI / 2 });                         // collar
+    if (fit.hood) mk(Sph(0.16), S, 0, 0.66, -0.12, torso, { sx: 1.2 * bulk, sy: 0.6, sz: 0.8 });                      // hood bunched at the back
+    if (fit.zip) mk(Box(0.014, 0.5, 0.01), TRIM || MAT.joint, 0, 0.38, 0.205 * (belly ? 1.18 : 1) * 1.0, torso, { shadow: false });   // zip
+    if (fit.hood) for (const sd of [-1, 1]) mk(Cyl(0.006, 0.006, 0.16, 5), MAT.joint, sd * 0.05, 0.56, 0.2, torso, { shadow: false });   // drawstrings
+  }
   if (!o.civ) {
   // chest control unit
   mk(Box(0.26, 0.15, 0.07), MAT.suitDark, 0, 0.42, front, torso);
@@ -143,30 +156,35 @@ export function makeAstronaut(o = {}) {
     const sh = new THREE.Group(); sh.position.set(side * (0.29 * bulk + 0.02), 0.58, 0); torso.add(sh);
     mk(Sph(0.095), S, 0, 0, 0, sh);
     mk(Cap(0.082, 0.2), S, 0, -0.17, 0, sh, { sx: bulk > 1.15 ? 1.15 : 1, sz: bulk > 1.15 ? 1.15 : 1 });
-    if (side < 0) { const f = mk(new THREE.PlaneGeometry(0.1, 0.055), new THREE.MeshStandardMaterial({ map: TX.flagTex(), roughness: 0.8, side: THREE.DoubleSide }), side * 0.088, -0.08, 0, sh, { ry: -PI / 2, shadow: false }); f.rotation.y = side * PI / 2; }
+    if (!fit && !o.suitColor && o.accent) {   // their colours on the suit: a band on each upper arm
+      mk(Cyl(0.09, 0.09, 0.07, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[0], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
+      mk(Cyl(0.091, 0.091, 0.016, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[1], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
+    }
+    if (TRIM && fit.stripes) for (const yy of [-0.1, -0.16]) mk(Tor(0.085, 0.012, 6, 16), TRIM, 0, yy, 0, sh, { rx: PI / 2, shadow: false });   // jacket sleeve stripes
+    if (side < 0 && !fit) { const f = mk(new THREE.PlaneGeometry(0.1, 0.055), new THREE.MeshStandardMaterial({ map: TX.flagTex(), roughness: 0.8, side: THREE.DoubleSide }), side * 0.088, -0.08, 0, sh, { ry: -PI / 2, shadow: false }); f.rotation.y = side * PI / 2; }
     const el = new THREE.Group(); el.position.y = -0.35; sh.add(el);
-    mk(Tor(0.074, 0.024), MAT.joint, 0, 0, 0, el, { rx: PI / 2 });
-    mk(Cap(0.073, 0.18), S, 0, -0.14, 0, el);
-    mk(Tor(0.07, 0.026), MAT.joint, 0, -0.27, 0, el, { rx: PI / 2 });
+    if (!fit) mk(Tor(0.074, 0.024), MAT.joint, 0, 0, 0, el, { rx: PI / 2 });
+    mk(Cap(0.073, 0.18), fit && fit.short ? HAND : S, 0, -0.14, 0, el);   // a tee shows the forearms
+    if (!(fit && fit.short)) mk(Tor(0.07, 0.026), fit ? (TRIM || S) : MAT.joint, 0, -0.27, 0, el, { rx: PI / 2 });
     const hand = new THREE.Group(); hand.position.y = -0.33; el.add(hand);
-    mk(Sph(0.068), MAT.glove, 0, -0.03, 0, hand, { sy: 1.15, sz: 0.75 });
-    mk(Cyl(0.072, 0.064, 0.05, 14), MAT.glove, 0, 0.03, 0, hand); // gauntlet cuff
-    mk(RBox(0.1, 0.06, 0.05), MAT.glove, 0, -0.1, 0.012, hand, { shadow: false }); // fingers
-    mk(Cap(0.022, 0.05, 4, 8), MAT.glove, -side * 0.055, 0.0, 0.03, hand, { rz: side * 0.6 });
+    mk(Sph(fit ? 0.055 : 0.068), HAND, 0, -0.03, 0, hand, { sy: 1.15, sz: 0.75 });
+    if (!fit) mk(Cyl(0.072, 0.064, 0.05, 14), HAND, 0, 0.03, 0, hand); // gauntlet cuff
+    mk(RBox(fit ? 0.08 : 0.1, 0.06, 0.045), HAND, 0, -0.1, 0.012, hand, { shadow: false }); // fingers
+    mk(Cap(0.02, 0.045, 4, 8), HAND, -side * 0.05, 0.0, 0.03, hand, { rz: side * 0.6 });
     return { sh, el, hand };
   }
   function leg(side) {
     const hp = new THREE.Group(); hp.position.set(side * 0.12 * bulk, 0, 0); hips.add(hp);
-    mk(Cap(0.105, 0.28), S, 0, -0.22, 0, hp, { sx: bulk, sz: Math.min(1.2, bulk) });
+    mk(Cap(0.105, 0.28), PANTS, 0, -0.22, 0, hp, { sx: bulk, sz: Math.min(1.2, bulk) });
     const kn = new THREE.Group(); kn.position.y = -0.46; hp.add(kn);
-    mk(Tor(0.097, 0.028), MAT.joint, 0, 0, 0, kn, { rx: PI / 2 });
-    mk(Cap(0.096, 0.26), S, 0, -0.2, 0, kn);
-    for (const yy of [-0.12, -0.3]) mk(Tor(0.1, 0.008, 6, 20), MAT.seam, 0, yy, 0, kn, { rx: PI / 2, shadow: false });
+    if (!fit) mk(Tor(0.097, 0.028), MAT.joint, 0, 0, 0, kn, { rx: PI / 2 });
+    mk(Cap(0.096, 0.26), PANTS, 0, -0.2, 0, kn);
+    if (!fit) for (const yy of [-0.12, -0.3]) mk(Tor(0.1, 0.008, 6, 20), MAT.seam, 0, yy, 0, kn, { rx: PI / 2, shadow: false });
     if (o.stripes) mk(Cyl(0.108, 0.108, 0.08, 20, 1, true), MAT.redStripe, 0, -0.06, 0, hp, { shadow: false });
-    mk(RBox(0.18, 0.16, 0.31), MAT.boot, 0, -0.43, 0.04, kn);
-    mk(RBox(0.19, 0.045, 0.33), MAT.darkMetal, 0, -0.495, 0.045, kn);
-    mk(Tor(0.092, 0.022, 6, 18), MAT.joint, 0, -0.35, 0, kn, { rx: PI / 2 });
-    mk(RBox(0.12, 0.12, 0.05), MAT.suitDark, 0, 0.0, 0.09, kn, { shadow: false }); // knee pad
+    mk(RBox(fit ? 0.15 : 0.18, fit ? 0.12 : 0.16, 0.31), SHOE, 0, fit ? -0.45 : -0.43, 0.04, kn);
+    mk(RBox(fit ? 0.16 : 0.19, 0.045, 0.33), fit ? MAT.glove : MAT.darkMetal, 0, -0.495, 0.045, kn);
+    if (!fit) mk(Tor(0.092, 0.022, 6, 18), MAT.joint, 0, -0.35, 0, kn, { rx: PI / 2 });
+    if (!fit) mk(RBox(0.12, 0.12, 0.05), MAT.suitDark, 0, 0.0, 0.09, kn, { shadow: false }); // knee pad
     return { hp, kn };
   }
   const L = arm(1), R = arm(-1), LL = leg(1), RL = leg(-1);
@@ -338,15 +356,21 @@ function addWounds(a) {
 export const CREW = {
   // Odyssey 9
   case: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: HAIR.ginger, beard: 0.16, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
-  darren: { face: 'darren', name: 'Darren', hair: 'curly', hairColor: HAIR.black, skin: SKIN.dark, bulk: 1.0, height: 0.99 },
+  // Speed: twists, a thin moustache, studs, the red jacket with white stripes
+  darren: { face: 'darren', name: 'Darren', hair: 'locs', hairColor: HAIR.black, beardStyle: 'mustache', earrings: true, skin: 0x7a4a30, iris: 0x2a1a10, bulk: 1.0, height: 0.99, accent: [0xc8201c, 0xf2f0ea],
+    offDuty: { top: 0xc8201c, trim: 0xf2f0ea, stripes: true, zip: true, shine: true, pants: 0x1c1d22, shoes: 0xf0eee8 } },
   forest: { face: 'forest', name: 'Forrest', iris: 0x4f7a5a, hair: 'shaggy', hairColor: HAIR.blonde, browColor: 0x8a6a3a, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
   matteo: { face: 'algo', name: 'Mateo', hair: 'bald', skin: SKIN.tan, bulk: 1.55, belly: true, height: 0.95 },
-  rakai: { face: 'rakai', name: 'Rakai', hair: 'fade', hairColor: HAIR.black, beard: true, beardStyle: 'stubble', skin: 0x5a3a26, iris: 0x2a1a10, bulk: 1.02, height: 1.0 },
+  // Rakai: the tall black durag, young, clean-shaven, studs, a plain white tee
+  rakai: { face: 'rakai', name: 'Rakai', hair: 'durag', hairColor: 0x0e0e12, skin: 0x4e3020, iris: 0x24160e, earrings: true, bulk: 0.96, height: 0.97, accent: [0xf4f2ee, 0x1a1a1e],
+    offDuty: { top: 0xf2f0ea, short: true, pants: 0x2a2e38, shoes: 0x16161a } },
   // Houston
   joe: { face: 'joe', name: 'Joe', hair: 'short', hairColor: HAIR.blonde, browColor: 0x9a7a45, iris: 0x4a6a8a, skin: SKIN.light, bulk: 1.0, height: 1.0 },
   // Odyssey 10
   nick: { face: 'nick', name: 'Nick', hair: 'buzz', headset: true, hairColor: 0x8a6a48, iris: 0x6a8a78, skin: SKIN.light, bulk: 1.02, height: 1.0 },
-  kai: { face: 'kai', name: 'Kai', hair: 'fade', hairColor: HAIR.black, beard: true, beardStyle: 'goatee', skin: 0x6e4630, iris: 0x2a1a10, bulk: 1.0, height: 1.0 },
+  // Kai: short twists on top, goatee and moustache, a stud, the light-blue hoodie
+  kai: { face: 'kai', name: 'Kai', hair: 'twists', hairColor: HAIR.black, beard: true, beardStyle: 'goatee', earrings: true, skin: 0x5e3a26, iris: 0x2a1a10, bulk: 1.0, height: 1.0, accent: [0x9cc4ea, 0xf2f0ea],
+    offDuty: { top: 0x9cc4ea, hood: true, pants: 0x30343c, shoes: 0xf0eee8 } },
   lacy: { face: 'lacy', name: 'Lacy', hair: 'buzz', hairColor: 0x2e2018, beard: 0.16, beardStyle: 'full', beardColor: 0x5a3622, browColor: 0x2a1a12, thickBrows: true, earrings: true, iris: 0x5a4632, skin: SKIN.light, bulk: 1.1, height: 1.01 },
   pollos: { face: 'pollos', name: 'Pollos', hair: 'buzz', hairColor: 0x3a2a1e, beard: true, beardStyle: 'stubble', beardColor: 0x4a3424, earrings: true, iris: 0x7a9ab4, skin: SKIN.light, bulk: 1.0, height: 0.99 },
 };

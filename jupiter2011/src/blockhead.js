@@ -39,12 +39,12 @@ export function blockBuilder() {
 const SHAPE = {
   default: { w: 0.2, h: 0.22, d: 0.2, nose: [0.032, 0.042, 0.03], jaw: 1, lids: 0 },
   case: { w: 0.212, h: 0.22, d: 0.205, nose: [0.036, 0.04, 0.032], jaw: 1.06, lids: 0 },
-  darren: { w: 0.198, h: 0.222, d: 0.2, nose: [0.04, 0.036, 0.03], jaw: 1, lids: 0 },
+  darren: { w: 0.194, h: 0.226, d: 0.2, nose: [0.04, 0.036, 0.03], jaw: 0.97, lids: 0.12 },   // narrower, a little sleepy-lidded
   forest: { w: 0.19, h: 0.226, d: 0.198, nose: [0.03, 0.046, 0.032], jaw: 0.96, lids: 0 },
   algo: { w: 0.272, h: 0.206, d: 0.222, nose: [0.052, 0.04, 0.038], jaw: 1.16, lids: 0.4, round: 0.34, chub: 1 },   // wide oval face, chubby
   joe: { w: 0.198, h: 0.224, d: 0.2, nose: [0.032, 0.044, 0.03], jaw: 1, lids: 0 },
   nick: { w: 0.196, h: 0.222, d: 0.2, nose: [0.034, 0.044, 0.032], jaw: 0.98, lids: 0 },
-  rakai: { w: 0.202, h: 0.222, d: 0.2, nose: [0.042, 0.038, 0.032], jaw: 1.02, lids: 0.05 },
+  rakai: { w: 0.196, h: 0.218, d: 0.198, nose: [0.042, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.22 },   // young, rounder
   kai: { w: 0.2, h: 0.226, d: 0.2, nose: [0.04, 0.038, 0.03], jaw: 1, lids: 0 },
   lacy: { w: 0.206, h: 0.222, d: 0.204, nose: [0.034, 0.044, 0.032], jaw: 1.04, lids: 0.1 },
   pollos: { w: 0.2, h: 0.222, d: 0.2, nose: [0.034, 0.046, 0.032], jaw: 1, lids: 0.15 },
@@ -104,6 +104,9 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
     add(0.05, 0.036, 0.024, 0.3, 0, 0.012, fz - 0.002, bc);
     add(0.056, 0.012, 0.014, 0.3, 0, my + 0.019, fz + 0.005, bc);
     for (const s of [1, -1]) add(0.012, 0.03, 0.012, 0.3, s * 0.03, 0.035, fz - 0.002, bc);    // mouth sides
+  } else if (bs === 'mustache') {                                                               // a thin line of moustache, nothing else
+    add(0.05, 0.008, 0.01, 0.4, 0, my + 0.017, fz + 0.004, bc);
+    add(0.012, 0.012, 0.008, 0.4, 0, 0.004, fz - 0.002, skin.clone().lerp(bc, 0.5));               // a dot of chin hair
   } else if (bs === 'stubble') {
     const st = skin.clone().lerp(bc, 0.38);
     add(sh.w * 0.98, 0.05, 0.08, 0.2, 0, 0.022, 0.065, st);
@@ -150,6 +153,35 @@ function hairBlocks(add, o, sh, hc, dark, skin) {
   const style = o.hair || 'short';
   if (style === 'bald') { add(sh.w * 0.9, 0.06, sh.d * 0.5, 0.3, 0, 0.2, -0.02, skin.clone().multiplyScalar(1.03)); return; }
   const W = sh.w + 0.016, D = sh.d + 0.018, top = 0.108 + sh.h / 2;
+  if (style === 'durag') {                  // a tall black durag: smooth crown, a band across the brow, a seam, tails
+    const sat = hc.clone().lerp(new THREE.Color(0x3a3a48), 0.18), hi = hc.clone().lerp(new THREE.Color(0x8a8aa0), 0.22);
+    add(sh.w + 0.02, 0.13, sh.d + 0.02, 0.4, 0, top + 0.012, -0.006, sat);                     // the wrap over the crown
+    add(sh.w * 1.0, 0.12, sh.d * 0.96, 0.5, 0, top + 0.075, -0.012, sat, -0.12);                 // pulled up, puffy
+    add(sh.w * 0.86, 0.07, sh.d * 0.82, 0.5, 0, top + 0.13, -0.025, sat, -0.16);                  // the crown, bunched
+    add(sh.w * 0.46, 0.025, sh.d * 0.34, 0.5, -0.02, top + 0.155, 0.02, hi, -0.16);               // satin catching the light
+    add(sh.w + 0.026, 0.026, 0.03, 0.35, 0, top - 0.03, sh.d / 2 - 0.004, sat);               // band across the brow
+    add(0.012, 0.15, 0.012, 0.4, 0, top + 0.07, sh.d / 2 - 0.012, hi, -0.5);                     // centre seam
+    add(sh.w * 0.96, 0.1, 0.03, 0.3, 0, top - 0.08, -sh.d / 2 - 0.008, sat);                   // the back
+    for (const s2 of [1, -1]) add(0.02, 0.07, sh.d * 0.7, 0.3, s2 * (sh.w / 2 + 0.008), top - 0.04, -0.02, sat);   // over the temples
+    for (const s2 of [1, -1]) add(0.05, 0.12, 0.016, 0.4, s2 * 0.028, top - 0.19, -sh.d / 2 - 0.02, sat, 0.15, 0, s2 * 0.12);   // tails down the neck
+    return;
+  }
+  if (style === 'locs' || style === 'twists') {   // short sides, twists springing out of the top (locs are longer and wilder)
+    const long = style === 'locs', sc = hc.clone().lerp(skin, 0.4);
+    add(W - 0.008, 0.11, D - 0.008, 0.3, 0, top - 0.05, 0.002, sc);                             // faded sides and back
+    add(W - 0.02, 0.03, D - 0.03, 0.3, 0, top + 0.002, 0.0, hc);                                // scalp
+    const n = long ? 46 : 26, len = long ? 0.12 : 0.04, th = long ? 0.03 : 0.034;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / n) * (sh.w * 0.5);                         // sunflower spread over the crown
+      const x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.95 + 0.004, tilt = rr / (sh.w * 0.5);
+      const l = len * (0.8 + ((i * 7) % 5) * 0.08);
+      add(th, l, th, long ? 0.45 : 0.5, x + Math.cos(a) * l * 0.25 * tilt, top + 0.01 + l * 0.42 * (1 - tilt * 0.45), z + Math.sin(a) * l * 0.25 * tilt, i % 4 ? hc : dark,
+        Math.sin(a) * tilt * (long ? 1.25 : 0.5), 0, -Math.cos(a) * tilt * (long ? 1.25 : 0.5));
+    }
+    if (long) for (const s2 of [1, -1]) for (let j = 0; j < 4; j++) add(0.028, 0.11, 0.028, 0.45, s2 * (sh.w / 2 + 0.012), top - 0.035, 0.045 - j * 0.042, j % 2 ? dark : hc, 0, 0, s2 * 0.4);
+    if (long) for (let j = 0; j < 5; j++) add(0.028, 0.1, 0.028, 0.45, -0.07 + j * 0.035, top - 0.04, -sh.d / 2 - 0.012, j % 2 ? dark : hc, -0.35, 0, 0);   // and at the back   // hanging by the ears
+    return;
+  }
   if (style === 'buzz') {
     const sc = hc.clone().lerp(skin, 0.12);
     add(W - 0.008, 0.026, D - 0.008, 0.3, 0, top + 0.002, 0.005, sc);
@@ -176,7 +208,7 @@ function hairBlocks(add, o, sh, hc, dark, skin) {
     add(0.06, 0.04, 0.06, 0.35, -0.07, top + 0.012, 0.03, dark);
     add(W, 0.06, 0.05, 0.3, 0, top - 0.13, -sh.d / 2 - 0.004, dark);              // longer at the back
   }
-  if (style === 'curly' || style === 'twists') {
+  if (style === 'curly') {
     for (let i = 0; i < 18; i++) { const a = (i * 2.4) % (Math.PI * 2), rr = 0.02 + (i % 4) * 0.025; add(0.06, 0.05, 0.06, 0.35, Math.cos(a) * rr, top + 0.03 + (i % 3) * 0.006, Math.sin(a) * rr - 0.01, i % 3 ? hc : dark); }
   }
   if (style === 'shaggy') {

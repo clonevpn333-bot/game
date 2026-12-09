@@ -134,7 +134,7 @@ function portrait(key) {
   a.root.updateMatrixWorld(true);
   // frame the whole head plus shoulders: aim at the head's bounding box, not its neck pivot (that cropped the hair off)
   const hb = new THREE.Box3().setFromObject(a.head), hc = hb.getCenter(new THREE.Vector3()), hs = hb.getSize(new THREE.Vector3());
-  const fy = hc.y - hs.y * 0.16, dist = Math.max(1.3, hs.y * 2.55);
+  const fy = hc.y - hs.y * 0.12, dist = Math.max(1.3, hs.y * 3.0);
   const cam = new THREE.PerspectiveCamera(24, W / H, 0.05, 30); cam.position.set(hc.x + 0.08, fy + 0.04, hc.z + dist); cam.lookAt(hc.x, fy, hc.z);
   const rt = new THREE.WebGLRenderTarget(W, H); const buf = new Uint8Array(W * H * 4);
   const prevRT = R.getRenderTarget(); R.setRenderTarget(rt); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, buf); R.setRenderTarget(prevRT); rt.dispose();
@@ -2721,6 +2721,7 @@ function keepCool(label, dur = 12, { maxHR = 150, onHR = null } = {}) {
       t += dt;
       const target = 0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 3.4);   // a slow 3.4 s breath
       mine = clamp(mine + (actHeld() ? 0.62 : -0.62) * dt, 0, 1);
+      if (G.noSee) mine = target;   // test hook
       const err = Math.abs(target - mine);
       hr = clamp(hr + (err > 0.22 ? (err - 0.12) * 70 : -14) * dt, 70, 190);
       G.fear = clamp((hr - 85) / 70, 0, 1); G.heartRate = hr / 60;
@@ -3754,7 +3755,7 @@ export const CHAPTERS = [
 ];
 
 // test hooks
-if (typeof window !== 'undefined') window.__story = { breach: () => hullBreach(G.shipRef, { dur: 6 }), knows: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); const left = await caseKnows(); window.__knowsLeft = left; window.__knowsDone = true; }, lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait, swarm: keySwarm, makeKey: M.makeKey };
+if (typeof window !== 'undefined') window.__story = { breach: () => hullBreach(G.shipRef, { dur: 6 }), knows: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); const left = await caseKnows(); window.__knowsLeft = left; window.__knowsDone = true; }, lastWords: (o) => lastWords(o), joeReturns: () => joeReturns(), joeConfession: () => joeConfession(), portrait, swarm: keySwarm, makeKey: M.makeKey, makeAstronaut: M.makeAstronaut, CREW: M.CREW };
 if (typeof window !== 'undefined') Object.assign(window.__story, {
   // map check: build the ship and park the camera
   view: (mood = 'normal') => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; const ref = shipWorld(); shipLights(ref, mood); G.mode = 'cut'; HUD.show(false); HUD.fade(0); window.__ref = ref; return true; },
