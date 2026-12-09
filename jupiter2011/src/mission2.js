@@ -538,22 +538,23 @@ async function m3a() {
   await reach(LS.pod, 6);
   objective('');
   // Mateo, in cryo, under the frost
-  const cryo = new THREE.Group(); cryo.position.set(LS.pod.x - 0.4, 0, LS.pod.z + 2.6); cryo.rotation.y = 0.4; G.world.add(cryo);
+  const CP = V(LS.pod.x - 3.4, 0, LS.pod.z + 5.2);   // the cryo bed: thrown clear of pod two when it came down
+  const cryo = new THREE.Group(); cryo.position.copy(CP); cryo.rotation.y = 0.4; G.world.add(cryo);
   const cbox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 2.3), new THREE.MeshStandardMaterial({ color: 0xd8dce0, metalness: 0.4, roughness: 0.5 })); cbox.position.y = 0.3; cryo.add(cbox);
   const mat = M.makeAstronaut({ ...M.CREW.matteo }); mat.state = 'idle'; mat.eyesShut = true; mat.root.rotation.set(-PI / 2, 0, 0); mat.root.position.set(0, 0.62, 0.95); mat.root.scale.setScalar(0.88); cryo.add(mat.root); G.npcs.push(mat);
   const key = plainKey(); mat.hold('R', key); key.rotation.set(0, 0, PI / 2);
-  const frost = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.06, 2.2), new THREE.MeshStandardMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.55, roughness: 0.2, emissive: 0x2a4a6a })); frost.position.y = 0.95; cryo.add(frost);
+  const frost = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.06, 2.2), new THREE.MeshStandardMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.28, roughness: 0.15, emissive: 0x1a2e44 })); frost.position.y = 0.95; cryo.add(frost);
   const glow = new THREE.PointLight(0x9fd8ff, 6, 5, 1.5); glow.position.set(0, 1.4, 0); cryo.add(glow);
   await cut(async () => {
-    camSet(V(LS.pod.x + 1.8, 2.2, LS.pod.z + 5.2), V(LS.pod.x - 0.4, 0.8, LS.pod.z + 2.6));
+    camSet(V(CP.x + 2.4, 2.1, CP.z + 2.2), V(CP.x, 0.7, CP.z));
     A.play('beep', 0.5);
     await say('POD COMPUTER', 'OCCUPANT: ALGO, M. · CRYO: STABLE · ELAPSED: 5,819 DAYS.', 3.6);
     await say('KAI', '(radio) Chat... that\'s Mateo. That\'s MATEO, chat. He\'s right there.', 3.4, { radio: true });
     await say('LACY', 'He\'s holding something.', 1.8);
-    camTo(V(LS.pod.x + 0.6, 1.6, LS.pod.z + 3.4), V(LS.pod.x - 0.3, 0.7, LS.pod.z + 2.4), 2);
+    camTo(V(CP.x + 1.0, 1.55, CP.z + 0.9), V(CP.x + 0.1, 0.7, CP.z - 0.1), 2);
     await me('A key. Just a key. Brass. No face on it.', 2.6);
     await say('DR DONUT', '...Why\'s that one normal?', 2.2);
-    c.fair.root.position.set(LS.pod.x + 0.3, 0, LS.pod.z + 3.9); faceTo(c.fair, cryo.position); c.fair.state = 'fair';
+    c.fair.root.position.set(CP.x + 1.2, 0, CP.z + 1.3); faceTo(c.fair, cryo.position); c.fair.state = 'fair';
     HUD.caption('Fair puts his glove on the frost · then makes the sign at Mateo · slowly');
     await wait(2.6);
     c.fair.state = 'idle';
