@@ -116,7 +116,7 @@ function kill(n, p, amt = 1.4, dir = null) {
 }
 // ---- last words: the mission's crew stacked down a black page, a portrait each,
 // and the dead one's last words printed beside their picture
-const CREWNAME = { ron: 'Rani Netz', ohne: 'Mark Zimmerman', jason: 'Jason', mercer: 'Dana Mercer', nickeh: 'Nick Eh 30', donut: 'Dr Donut', fair: 'Fair', hollis: 'Hollis Reyes', pratt: 'Dr. Imogen Pratt', vance: 'Teo Vance', rakai: 'Rakai', joe: 'Joseph Bartolozzi', darren: 'Darren Watkins Jr.', matteo: 'Mateo O. Algo', forest: 'Forrest Waldron', case: 'Case D. Baker', nick: 'Nick Stewart', kai: 'Kai', lacy: 'Lacy', pollos: 'Los Pollos' };
+const CREWNAME = { myron: 'Myron Gaines', ron: 'Rani Netz', ohne: 'Mark Zimmerman', jason: 'Jason', mercer: 'Dana Mercer', nickeh: 'Nick Eh 30', donut: 'Dr Donut', fair: 'Fair', hollis: 'Hollis Reyes', pratt: 'Dr. Imogen Pratt', vance: 'Teo Vance', rakai: 'Rakai', joe: 'Joseph Bartolozzi', darren: 'Darren Watkins Jr.', matteo: 'Mateo O. Algo', forest: 'Forrest Waldron', case: 'Case D. Baker', nick: 'Nick Stewart', kai: 'Kai', lacy: 'Lacy', pollos: 'Los Pollos' };
 const O9 = ['darren', 'matteo', 'forest', 'case', '$capcom'], O10 = ['nick', 'kai', 'lacy', 'pollos', 'case'];
 const portraits = {};
 let flagT = null;
@@ -2643,7 +2643,8 @@ async function bbEpilogue() {
   HUD.letterbox(false); await blackboxScene();
   await manhattanScene();
   await elevenSeconds();
-  await card('', 'THE END?', 'JUPITER 2011 · a fan-made parody · play Joe\'s tapes from the main menu', 4.5);
+  await card('MISSION 1 · END', 'THE END?', 'JUPITER 2011 · a fan-made parody', 4);
+  await card('FIFTEEN YEARS LATER', 'MISSION 2', 'THE CRADLE', 3.4);
   await fadeTo(1, 1);
   HUD.letterbox(false); HUD.skip(false);
   await wait(0.3);

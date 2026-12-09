@@ -16,8 +16,8 @@ import { cradleWorld, CR, planetWorld, LS, cavernWorld, CV, basementWorld, facil
 
 const PI = Math.PI;
 const M2C = ['nickeh', 'kai', 'lacy', 'pollos', 'donut', 'fair', 'ron', 'ohne', 'jason'];
-const NM = { nickeh: 'NICK', kai: 'KAI', lacy: 'LACY', pollos: 'POLLOS', donut: 'DR DONUT', fair: 'FAIR', hollis: 'HOLLIS', pratt: 'DR. PRATT', vance: 'VANCE', case27: 'CASE', tech: 'LAB TECH', guard: 'GUARD', matteo: 'MATEO', ron: 'RON', ohne: 'OHNE', jason: 'JASON', mercer: 'MERCER' };
-Object.assign(PORTKEY, { RON: 'ron', OHNE: 'ohne', JASON: 'jason', MERCER: 'mercer', 'DR DONUT': 'donut', FAIR: 'fair', HOLLIS: 'hollis', 'DR. PRATT': 'pratt', VANCE: 'vance', 'LAB TECH': 'tech' });
+const NM = { nickeh: 'NICK', kai: 'KAI', lacy: 'LACY', pollos: 'POLLOS', donut: 'DR DONUT', fair: 'FAIR', hollis: 'HOLLIS', pratt: 'DR. PRATT', vance: 'VANCE', case27: 'CASE', tech: 'LAB TECH', guard: 'GUARD', matteo: 'MATEO', myron: 'MYRON', ron: 'RON', ohne: 'OHNE', jason: 'JASON', mercer: 'MERCER' };
+Object.assign(PORTKEY, { MYRON: 'myron', RON: 'ron', OHNE: 'ohne', JASON: 'jason', MERCER: 'mercer', 'DR DONUT': 'donut', FAIR: 'fair', HOLLIS: 'hollis', 'DR. PRATT': 'pratt', VANCE: 'vance', 'LAB TECH': 'tech' });
 
 // ---------------- helpers ----------------
 let PLAYER = 'NICK';
@@ -68,9 +68,10 @@ function nannyTalk(text, dur) { return say('NANNY', text, dur, { radio: false })
 function crewSetup(rec = 'N.E.30 · BODY CAM · THE CRADLE') { resetSpeakers(); PLAYER = 'NICK'; recShip(rec, ''); gloveTint(null); visor(false); }
 async function story(chapter, title, sub) { await hardCut(chapter, title, sub, 2.6); }
 // the faces of the Cradle's crew drawn into a TV feed
-function tvFace(x, w, h, key, cap, t) {
+function tvFace(x, w, h, key, cap, t, gold = false) {
   x.fillStyle = '#0a0c10'; x.fillRect(0, 0, w, h);
   const pic = portrait(key); const ph = h * 0.86, pw = ph * pic.width / pic.height; x.globalAlpha = 0.92; x.drawImage(pic, (w - pw) / 2, 4, pw, ph); x.globalAlpha = 1;
+  if (gold) { x.fillStyle = `rgba(255,186,40,${0.16 + 0.1 * Math.sin(t * 7)})`; x.fillRect(0, 0, w, h); if (Math.sin(t * 13) > 0.8) { x.fillStyle = 'rgba(255,220,120,0.5)'; x.fillRect(0, (t * 60) % h, w, 3); } }
   x.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < h; y += 2) x.fillRect(0, y, w, 1);
   x.fillStyle = '#ff4030'; x.font = 'bold 10px monospace'; if ((t * 2 | 0) % 2) x.fillText('● REC', 6, 12);
   x.fillStyle = '#fff'; x.font = 'bold 11px monospace'; x.fillText(cap, 6, h - 6);
@@ -925,7 +926,7 @@ async function m5a() {
   HUD.setLoc('CASE\'S BASEMENT · 23:40');
   G.player.reset(V(14, 0, 7.6), 0); lookAt(V(14, 1.1, 4.6));
   const [mL, mC, mR] = ref.mons;
-  mR.draw = (x, w, h, t) => tvFace(x, w, h, (t | 0) % 9 < 3 ? 'nickeh' : (t | 0) % 9 < 6 ? 'kai' : 'fair', 'WNX · CRADLE HOME · 4 OF 13', t);
+  mR.draw = (x, w, h, t) => tvFace(x, w, h, 'myron', 'WNX · THE MYRON REPORT · LIVE', t);
   mL.draw = (x, w, h) => { x.fillStyle = '#111'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb347'; x.font = 'bold 13px monospace'; x.fillText('CASE KNOWS', 8, 18); x.fillStyle = '#ccc'; x.font = '11px monospace'; ['4 came back', 'nick · kai · fair · ron', 'pod 2 (mateo)', 'quarantine: ???', 'NEVADA'].forEach((l, i) => x.fillText(l, 8, 38 + i * 13)); };
   mC.draw = (x, w, h) => { x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, w, h); x.fillStyle = '#5df08a'; x.font = '10px monospace'; x.fillText('SAT · 37.2N 115.8W', 6, 14); x.strokeStyle = '#5df08a'; x.strokeRect(w * 0.3, h * 0.3, w * 0.4, h * 0.4); };
   const chat = chatBox('CASE KNOWS · 81,204 watching', '#ffb347');
@@ -933,7 +934,15 @@ async function m5a() {
   await cut(async () => {
     HUD.fade(1); await hardCut('DECEMBER 18, 2027 · 23:40', 'HOME', 'the Cradle came back', 2.6);
     HUD.news('CRADLE RETURNS · 4 OF 13 CREW ALIVE · "QUARANTINE"', 'WNX NEWS', 'A PARODY NEWS NETWORK · SURVIVORS: AMYOONY, CENAT, NETZ, AND A MINOR KNOWN ONLY AS "FAIR" · ');
-    camSet(V(14, 1.25, 6.8), V(14, 1.1, 4.6)); await fadeTo(0, 1.4);
+    camSet(V(14, 1.25, 6.8), V(15.2, 1.1, 4.6)); await fadeTo(0, 1.4);
+    // WNX's loudest reporter. Hot takes, not insults.
+    await say('MYRON', '(on the TV) Welcome back to the Myron Report. Four out of thirteen came home. And I\'m gonna say what nobody else on this network will.', 5, { radio: true });
+    await say('MYRON', '(on the TV) Streamers are not astronauts. You put a ring light on a spaceship, that\'s not a space program. That\'s a content house with a reactor.', 5, { radio: true });
+    await say('MYRON', '(on the TV) Breakfast is a scam. Cardio is a scam. And this "quarantine"? Theatre. They\'re fine. Look at \'em.', 4.4, { radio: true });
+    await say('MYRON', '(on the TV) Tomorrow morning I\'m going in there. Press pass. Live. I\'m asking the questions nobody else will.', 4.2, { radio: true });
+    chat.add('notabot', 'myron is NOT going in there 💀'); chat.add('xX_kie_Xx', 'bro said cardio is a scam on the NEWS');
+    await say('CASE', 'Myron. Bro. Do NOT go in there.', 2.4, { radio: false });
+    camTo(V(14, 1.25, 6.8), V(14, 1.1, 4.6), 1.2);
     await say('CASE', 'Four. Four out of thirteen came back, chat. And a pod. And they took all of it to a building in the desert nobody\'s allowed to say the name of.', 5.2, { radio: false });
     await say('CASE', 'I said don\'t go. I said it on stream. It\'s in the VOD.', 3, { radio: false });
     await say('CASE', '...I\'m going, chat.', 2, { radio: false });
@@ -1020,8 +1029,28 @@ async function m5b() {
     await say('LAB TECH', '(after the intercom clicks off, to nobody) ...Cool souvenir.', 2.2);
     tech2.hold('R', ref.plainKey); tech2.state = 'idle'; HUD.caption('he drops the brass key in his coat pocket');
     await say('CASE', '(whisper) No. No no no, put it BACK—', 2.2, { radio: false });
-    tech2.lookTarget = null; await walkTo(tech2, V(70, 0, 14.5), 1.6); removeNpc(tech2);
+    tech2.lookTarget = null; await walkTo(tech2, V(70, 0, 14.5), 1.6);
     HUD.caption('he walks right past the doorway · whistling');
+    await walkTo(tech2, V(70, 0, 17.6), 1.6);
+    // the reporter got in on his press pass
+    const myron = cn('myron', V(63, 0, 18), PI / 2, 'idle', { collide: false });
+    holdProp(myron, phoneProp(), 'L');
+    camSet(V(70.2, 1.6, 13.4), V(68, 1.45, 18));
+    await walkTo(myron, V(68.6, 0, 18), 1.8); faceTo(myron, tech2.root.position); faceTo(tech2, myron.root.position);
+    await say('MYRON', 'Excuse me. WNX News. Myron. Is that it? Is that the key everybody\'s so scared of?', 3.6);
+    await say('LAB TECH', '...Cool souvenir, right? Wanna hold it?', 2.4);
+    tech2.hold('R', null); myron.hold('R', ref.plainKey); A.play('jingle', 0.3);
+    await say('MYRON', '(to his phone) America, look at this. It\'s a key. A regular key. A whole year, a whole planet, thirteen people. For THIS. Overhyped.', 5);
+    A.play('keys', 0.35, 0, 0.2); myron.setGlowEyes(true); myron.lookTarget = G.camera.position;
+    HUD.caption('the key is warm in his hand · his eyes catch the light · gold');
+    await say('CASE', '(whisper) Drop it. Drop it, Myron...', 2.2, { radio: false });
+    await say('MYRON', '(flat, smiling) ...It feels good to be home.', 2.8);
+    myron.setGlowEyes(false);
+    await say('LAB TECH', '...You good, man?', 1.6);
+    await say('MYRON', 'Never better. Hot take: locks are overrated.', 2.6);
+    HUD.caption('he walks off with the key · humming something · Case knows the tune');
+    walkTo(myron, V(62, 0, 18), 1.6); await walkTo(tech2, V(74, 0, 18), 1.6);
+    removeNpc(tech2); removeNpc(myron);
   });
   play();
   objective('The office · Kai\'s on the wall screen', QF.office, 'OFFICE');
@@ -1054,6 +1083,14 @@ async function m5c() {
     await say('"GUARD"', '(from a phone down the hall, in the guard\'s own voice) ...hello?', 2.6);
     await say('"CASE"', '(from YOUR pocket, in your voice) ...Hello?', 2.6);
     await say('CASE', '...', 1.4, { radio: false });
+    // the wall screen cuts to WNX by itself
+    A.play('glitch', 0.6); G.glitchT = 0.4;
+    ref.wallTV.draw = (x, w, h, t) => tvFace(x, w, h, 'myron', 'WNX · THE MYRON REPORT · LIVE · ALL CHANNELS', t, true);
+    HUD.caption('the wall screen cuts to WNX · on every channel · Myron\'s eyes are gold');
+    await say('MYRON', '(on the wall screen, perfectly calm) Good morning, America. This is the Myron Report. I was wrong. I was wrong about everything.', 4.6, { radio: true });
+    await say('MYRON', '(on the wall screen) Hot take. Locks are overrated. Doors are overrated. Open them. Open all of them.', 4.2, { radio: true });
+    await say('MYRON', '(the voice slides into Kai\'s) ...Chat. Say hello.', 2.6, { radio: true });
+    await say('CASE', '(whisper) ...He touched it. He touched the key.', 2.4, { radio: false });
     chat.end();
     await fadeTo(1, 0.4);
     await hardCut('DECEMBER 19, 2027 · 08:41', '', '', 1.6);

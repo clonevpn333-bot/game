@@ -300,7 +300,12 @@ function back() { menuStack.pop(); showMenu(menuStack[menuStack.length - 1] || n
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { A.play('ui'); back(); }));
 document.querySelectorAll('.btn').forEach((b) => b.addEventListener('mouseenter', () => A.play('ui', 0.4)));
 $('bNew').onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = 'main'; startChapter(0); };
-$('bCont').onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = 'main'; startChapter(save.unlocked || 0); };
+// Mission 2 is part of the main story: it opens right after the first mission's credits
+const m2Open = () => !!save.m2Open || (save.m2Unlocked || 0) > 0;
+$('bCont').onclick = () => {
+  A.init(); A.play('ui'); G.lock();
+  if (save.last === 'm2' && m2Open()) { G.campaign = 'm2'; startChapter(save.m2Unlocked || 0); } else { G.campaign = 'main'; startChapter(save.unlocked || 0); }
+};
 $('bLogs').onclick = () => { A.play('ui'); buildLogList(); showMenu('mLogs'); };
 function buildLogList() {
   const el = $('loglist'); el.innerHTML = '';
@@ -353,14 +358,20 @@ function buildChapterList(kind = 'main') {
   const joe = kind === 'joe', m2 = kind === 'm2';
   const list = joe ? JOE_CHAPTERS : m2 ? M2_CHAPTERS : CHAPTERS, open = joe ? (save.joeUnlocked || 0) : m2 ? (save.m2Unlocked || 0) : (save.unlocked || 0);
   $('chtag').textContent = joe ? 'JOE\'S TAPES · J.B. PERSONAL CAM' : m2 ? 'MISSION 2 · THE CRADLE · 2027' : 'SELECT RECORDING';
-  list.forEach((c, i) => {
+  const add = (c, i, lock, camp) => {
     const b = document.createElement('button'); b.className = 'chc';
-    const lock = i > open;
     b.innerHTML = `<i>${c.label}</i><span>${lock ? '▮▮▮▮▮▮' : c.title}</span><small>${lock ? 'RECORDING CORRUPTED' : c.sub}</small>`;
     b.disabled = lock;
-    b.onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = kind; startChapter(i); };
+    b.onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = camp; startChapter(i); };
     el.appendChild(b);
-  });
+  };
+  list.forEach((c, i) => add(c, i, i > open, kind));
+  if (kind === 'main') {     // Mission 2 carries straight on from the first mission
+    const hd = document.createElement('div'); hd.textContent = 'MISSION 2 · THE CRADLE · 2027';
+    hd.style.cssText = 'font:20px VT323,monospace;color:#ffb347;letter-spacing:2px;margin:14px 0 4px';
+    el.appendChild(hd);
+    M2_CHAPTERS.forEach((c, i) => add(c, i, !m2Open() || i > (save.m2Unlocked || 0), 'm2'));
+  }
 }
 // settings binding
 const bindRange = (id, key, fn) => { const el = $(id); el.value = G.settings[key]; el.oninput = () => { G.settings[key] = parseFloat(el.value); fn && fn(); persist(); }; };
@@ -395,7 +406,8 @@ function toMenu() {
   if (document.pointerLockElement) document.exitPointerLock();
   clearWorld(); spaceWorld();
   G.mode = 'menu'; HUD.show(false); HUD.fade(0); $('touch').classList.add('hide');
-  $('bCont').disabled = !(save.unlocked > 0); $('bContSub').textContent = save.unlocked > 0 ? `Resume · ${CHAPTERS[save.unlocked].label} · ${CHAPTERS[save.unlocked].title}` : 'No recording in progress';
+  { const inM2 = save.last === 'm2' && m2Open(), c = inM2 ? M2_CHAPTERS[save.m2Unlocked || 0] : CHAPTERS[save.unlocked || 0];
+    $('bCont').disabled = !(save.unlocked > 0 || inM2); $('bContSub').textContent = (save.unlocked > 0 || inM2) ? `Resume · ${c.label} · ${c.title}` : 'No recording in progress'; }
   menuStack = []; showMenu('mMain');
   A.music(true); A.musicIntensity(0.05); A.musicBpm(90); A.bgm('menu');
 }
@@ -412,8 +424,8 @@ async function startChapter(i, { fromCp = false } = {}) {
   G.chapter = i; G.deadMsg = null; G.deadTitle = null;
   { const m2 = G.campaign === 'm2'; HANDLE.NICK = m2 ? 'nickeh30' : 'jynxzi'; FULLNAME.NICK = m2 ? 'NICHOLAS AMYOONY' : 'NICK STEWART'; PORTKEY.NICK = m2 ? 'nickeh' : 'nick'; }
   if (G.campaign === 'joe') { if (i > (save.joeUnlocked || 0)) { save.joeUnlocked = i; persist(); } }
-  else if (G.campaign === 'm2') { if (i > (save.m2Unlocked || 0)) { save.m2Unlocked = i; persist(); } }
-  else if (i > (save.unlocked || 0)) { save.unlocked = i; persist(); }
+  else if (G.campaign === 'm2') { save.last = 'm2'; save.m2Open = true; if (i > (save.m2Unlocked || 0)) save.m2Unlocked = i; persist(); }
+  else { save.last = 'main'; if (i > (save.unlocked || 0)) save.unlocked = i; persist(); }
   G.player.reset(new THREE.Vector3(), 0); G.dmgFlash = 0; G.kills = 0;
   if (isTouch) $('touch').classList.remove('hide');
   A.music(true);
@@ -422,7 +434,12 @@ async function startChapter(i, { fromCp = false } = {}) {
     await ch.run();
     if (run !== G.run) return;
     if (i + 1 < list.length) startChapter(i + 1);
-    else { if (G.campaign === 'joe') save.joeUnlocked = list.length - 1; else if (G.campaign === 'm2') save.m2Unlocked = list.length - 1; else save.unlocked = Math.max(save.unlocked, list.length - 1); persist(); toMenu(); }
+    else if (G.campaign === 'main') {
+      // the first mission's credits have rolled: Mission 2 opens straight after
+      save.unlocked = Math.max(save.unlocked, list.length - 1); save.m2Open = true; persist();
+      G.campaign = 'm2'; startChapter(0);
+    }
+    else { if (G.campaign === 'joe') save.joeUnlocked = list.length - 1; else save.m2Unlocked = list.length - 1; persist(); toMenu(); }
   } catch (e) {
     if (e !== CANCEL) { console.error(e); }
   }

@@ -449,6 +449,9 @@ export const CREW = {
     offDuty: { top: 0x6ad0ff, pants: 0x1c1c20, shoes: 0xf0eee8 } },
   // Lt. Dana Mercer: ship security. Nobody remembers voting for ship security.
   mercer: { face: 'mercer', name: 'Mercer', hair: 'buzz', hairColor: HAIR.brown, iris: 0x3a4a5a, skin: SKIN.tan, bulk: 1.12, height: 1.04, suitColor: 0x2a3038 },
+  // Myron: WNX NEWS's loudest reporter. Short black fade, full black beard, the black hoodie, never not talking
+  myron: { face: 'myron', name: 'Myron', hair: 'buzz', hairColor: 0x0c0a0a, beard: true, beardStyle: 'full', beardColor: 0x0e0a0a, browColor: 0x0c0a0a, thickBrows: true, iris: 0x24160e, skin: 0x6a4028, bulk: 1.04, height: 1.02,
+    fit: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a }, offDuty: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a } },
   pollos: { face: 'pollos', name: 'Pollos', hair: 'buzz', hairColor: 0x3a2a1e, beard: true, beardStyle: 'stubble', beardColor: 0x4a3424, earrings: true, iris: 0x7a9ab4, skin: SKIN.light, bulk: 1.0, height: 0.99 },
 };
 
