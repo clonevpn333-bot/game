@@ -11,6 +11,7 @@ import { camDrop, camPickup } from './handheld.js';
 import { gloveTint } from './viewmodel.js';
 import * as TX from './textures.js';
 import { Level } from './level.js';
+import { buildGarage, obsMats, quiltTex, gratingTex } from './waldron.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const RADIO = new Set(['JOE', 'NICK', 'HOUSTON', 'O9 COMPUTER', 'SHIP COMPUTER', 'MISSION CONTROL', 'ANCHOR', 'LAUNCH CONTROL', 'POD COMPUTER']);
@@ -3188,17 +3189,6 @@ function wallP(set, mat, x0, z0, x1, z1, h, y0 = 0) {
 function bxP(set, w, h, d, mat, x, y, z, ry = 0) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; set.add(o); return o; }
 const stdM = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, side: THREE.DoubleSide, ...o });
 function repTex(t, rx, ry) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
-function blockTex() {
-  if (texCache.$block) return texCache.$block;
-  return (texCache.$block = canvasTex(256, 256, (x, w, h) => {
-    x.fillStyle = '#5c5a55'; x.fillRect(0, 0, w, h);
-    for (let r = 0; r < 8; r++) for (let c = -1; c < 5; c++) { const v = 138 + ((r * 5 + c * 3 + 9) % 7) * 5; x.fillStyle = `rgb(${v},${v - 3},${v - 8})`; x.fillRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28); }
-  }));
-}
-function ribTex() {
-  if (texCache.$rib) return texCache.$rib;
-  return (texCache.$rib = canvasTex(64, 256, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = '#b9b6ae'; x.fillRect(0, i * 32, w, 26); x.fillStyle = '#8c8a84'; x.fillRect(0, i * 32 + 26, w, 6); } }));
-}
 // an old capsule: dials, toggles and amber lamps
 function retroPanelTex() {
   if (texCache.$retro) return texCache.$retro;
@@ -3227,13 +3217,14 @@ function capsuleSet(kind) {
   const Y = -3000, set = new THREE.Group(); set.position.set(0, Y, 0); G.world.add(set);
   const bg0 = G.scene.background, fog0 = G.scene.fog; G.scene.fog = null; G.scene.background = new THREE.Color(0);
   set.add(TX.starField(900, 500));
-  const shellM = new THREE.MeshStandardMaterial({ color: 0xb4ae9e, roughness: 0.75, metalness: 0.25, side: THREE.BackSide });
+  const qt = quiltTex();
+  const shellM = new THREE.MeshStandardMaterial({ map: qt.map, bumpMap: qt.bump, bumpScale: 3, roughness: 0.9, side: THREE.BackSide });
   const shell = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.9, 3.6, 18, 1, true), shellM); shell.rotation.x = Math.PI / 2; shell.position.set(0, 1.2, 0.2); set.add(shell);
   for (let i = 0; i < 4; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(1.86 - i * 0.12, 0.03, 5, 18), stdM(0x6c675c, { metalness: 0.5 })); rib.position.set(0, 1.2, -1.4 + i * 1.1); set.add(rib); }
   const back = new THREE.Mesh(new THREE.CircleGeometry(1.9, 18), stdM(0x8d877a)); back.position.set(0, 1.2, -1.6); set.add(back);
   const front = new THREE.Mesh(new THREE.RingGeometry(0.62, 1.5, 24), stdM(0x8d877a)); front.position.set(0, 1.2, 2.0); front.rotation.y = Math.PI; set.add(front);
   const frame = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.05, 6, 24), stdM(0x2a2824, { metalness: 0.6 })); frame.position.set(0, 1.2, 1.98); set.add(frame);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.6), stdM(0x3a3732)); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.2); set.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.6), new THREE.MeshStandardMaterial({ map: gratingTex(), roughness: 0.6, metalness: 0.6 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.2); set.add(floor);
   const pm = new THREE.MeshStandardMaterial({ map: retroPanelTex(), emissive: 0xffffff, emissiveMap: retroPanelTex(), emissiveIntensity: 0.35, roughness: 0.6 });
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.62), pm); panel.position.set(0, 0.55, 1.55); panel.rotation.set(-0.5, Math.PI, 0); set.add(panel);
   const over = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.45), pm); over.position.set(0, 2.45, 0.9); over.rotation.set(Math.PI / 2 + 0.3, Math.PI, 0); set.add(over);
@@ -3382,56 +3373,13 @@ function waldronWorld() {
   G.level = L; G.world.add(L.root);
   const set = new THREE.Group(); G.world.add(set); ref.set = set;
   set.add(TX.starField(1500, 700));
-  // ---- the garage: x 4..12, z 4..12
-  const conc = new THREE.MeshStandardMaterial({ map: repTex(TX.concreteTex(), 3, 3), roughness: 0.95 });
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), conc); fl.rotation.x = -Math.PI / 2; fl.position.set(8, 0, 8); fl.receiveShadow = true; set.add(fl);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), stdM(0x6a655c)); ceil.rotation.x = Math.PI / 2; ceil.position.set(8, 2.8, 8); set.add(ceil);
-  const blk = new THREE.MeshStandardMaterial({ map: repTex(blockTex(), 3, 1.4), roughness: 0.95, side: THREE.DoubleSide });
-  wallP(set, blk, 4, 4, 12, 4, 2.8); wallP(set, blk, 4, 4, 4, 12, 2.8); wallP(set, blk, 12, 4, 12, 12, 2.8);
-  wallP(set, new THREE.MeshStandardMaterial({ map: repTex(ribTex(), 6, 1), roughness: 0.6, side: THREE.DoubleSide }), 4, 12, 12, 12, 2.8);
-  const door = bxP(set, 0.9, 2.05, 0.06, stdM(0x6a4a30), 6, 1.03, 4.05); door.castShadow = false;
-  const knob = bxP(set, 0.06, 0.06, 0.06, stdM(0xc8b070, { metalness: 0.8 }), 6.35, 1.0, 4.1);
-  // workbench, TV, VCR, tapes
-  const wood = stdM(0x7a5a38);
-  bxP(set, 0.9, 0.08, 3.2, wood, 11.5, 0.88, 8); for (const z of [6.5, 9.5]) bxP(set, 0.08, 0.86, 0.08, wood, 11.2, 0.43, z);
-  L.addCollider(10.95, 12, 6.3, 9.7, 1.1);
-  bxP(set, 0.62, 0.52, 0.55, stdM(0x2a2622), 11.6, 1.18, 8.5);
-  ref.tvCanvas = document.createElement('canvas'); ref.tvCanvas.width = 128; ref.tvCanvas.height = 96;
-  ref.tvTex = new THREE.CanvasTexture(ref.tvCanvas); ref.tvTex.colorSpace = THREE.SRGBColorSpace;
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.36), new THREE.MeshBasicMaterial({ map: ref.tvTex })); scr.position.set(11.285, 1.2, 8.5); scr.rotation.y = -Math.PI / 2; set.add(scr);
-  ref.tv = (mode) => { const x = ref.tvCanvas.getContext('2d'); if (mode === 'blue') { x.fillStyle = '#1838c8'; x.fillRect(0, 0, 128, 96); x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.fillText('VIDEO 1', 8, 18); } else if (mode === 'play') { x.fillStyle = '#111'; x.fillRect(0, 0, 128, 96); for (let i = 0; i < 400; i++) { const v = Math.random() * 200; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(Math.random() * 128, Math.random() * 96, 3, 1); } x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.fillText('PLAY ▶', 8, 18); } else { x.fillStyle = '#050505'; x.fillRect(0, 0, 128, 96); } ref.tvTex.needsUpdate = true; ref.tvLight.intensity = mode === 'off' ? 0 : 2.2; };
-  ref.tvLight = new THREE.PointLight(0x7f9cff, 2.2, 5, 1.6); ref.tvLight.position.set(10.9, 1.3, 8.5); set.add(ref.tvLight);
-  bxP(set, 0.42, 0.1, 0.36, stdM(0x1a1a1c, { roughness: 0.4 }), 11.5, 0.97, 7.6);
-  bxP(set, 0.08, 0.02, 0.01, new THREE.MeshBasicMaterial({ color: 0x40ff60 }), 11.28, 0.98, 7.5);
-  ref.vcr = V(11.1, 0, 7.6);
-  const tapeM = stdM(0x111111); ref.tapes = [];
-  for (let i = 0; i < 3; i++) ref.tapes.push(bxP(set, 0.19, 0.025, 0.1, tapeM, 11.55, 0.935 + i * 0.026, 9.2));
-  ref.envelope = bxP(set, 0.3, 0.01, 0.22, stdM(0xd8c49a), 11.45, 0.93, 6.7, 0.3);
-  // the vest, on its hook, under the family motto
-  const vest = new THREE.Group(); vest.position.set(4.18, 1.35, 8); vest.rotation.y = Math.PI / 2; set.add(vest); ref.vest = vest;
-  const olive = stdM(0x4d5233);
-  bxP(vest, 0.52, 0.62, 0.14, olive, 0, 0, 0); for (const sx of [-0.15, 0.15]) bxP(vest, 0.16, 0.16, 0.05, stdM(0x41452b), sx, -0.18, 0.08);
-  const vc = PROP.camcorder(); vc.scale.setScalar(0.9); vc.position.set(0.1, 0.16, 0.12); vest.add(vc);
-  bxP(vest, 0.06, 0.06, 0.2, stdM(0x777777, { metalness: 0.8 }), 0, 0.36, -0.06);
-  const motto = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.36), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 115, (x, w, h) => { x.fillStyle = '#efe6cf'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8a1c14'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#8a1c14'; x.font = 'bold 44px Georgia, serif'; x.textAlign = 'center'; x.fillText('THE WALDRONS WILL CONQUER SPACE AND SUCCEED', w / 2, 72); }) }));
-  motto.position.set(4.04, 2.3, 8); motto.rotation.y = Math.PI / 2; set.add(motto);
-  const photo = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), new THREE.MeshBasicMaterial({ map: canvasTex(256, 182, (x, w, h) => {
-    x.fillStyle = '#3a2a1a'; x.fillRect(0, 0, w, h); x.fillStyle = '#c9b48c'; x.fillRect(10, 10, w - 20, h - 20);
-    for (let i = 0; i < 3; i++) { x.fillStyle = '#efeadc'; x.beginPath(); x.arc(58 + i * 70, 78, 24, 0, PI2); x.fill(); x.fillRect(36 + i * 70, 98, 44, 50); x.fillStyle = '#4a4436'; x.fillRect(44 + i * 70, 68, 28, 16); }
-    x.fillStyle = '#3a2a1a'; x.font = 'bold 14px Georgia, serif'; x.textAlign = 'center'; x.fillText('TUCKER · RAY · LEWIS', w / 2, 166);
-  }) }));
-  photo.position.set(4.04, 1.5, 9.4); photo.rotation.y = Math.PI / 2; set.add(photo);
-  const c1 = M.makeCrate(0.8, 0.6, 0.6, 'XMAS'); c1.position.set(5, 0, 11.2); set.add(c1);
-  const c2 = M.makeCrate(0.7, 0.5, 0.5, 'DAD'); c2.position.set(5.1, 0.6, 11.2); set.add(c2);
-  L.addCollider(4.5, 5.5, 10.8, 11.6, 1.2);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe8b0 })); bulb.position.set(8, 2.62, 8); set.add(bulb);
-  const bl = new THREE.PointLight(0xffd8a0, 7, 10, 1.5); bl.position.set(8, 2.5, 8); bl.castShadow = false; set.add(bl);
-  set.add(new THREE.HemisphereLight(0x5a5a6a, 0x2a2018, 0.45));
+  // ---- the garage: x 4..12, z 4..12 (built in waldron.js)
+  Object.assign(ref, buildGarage(set, L));
   // ---- the observatory: x 20..32, z 4..12. The north wall is glass and the dish is outside.
-  const lino = stdM(0x8a8f86, { roughness: 0.5 });
-  const fo = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), lino); fo.rotation.x = -Math.PI / 2; fo.position.set(26, 0, 8); set.add(fo);
-  const co = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), stdM(0xc8c8c0)); co.rotation.x = Math.PI / 2; co.position.set(26, 2.8, 8); set.add(co);
-  const pw = stdM(0xb8bcb4);
+  const om = obsMats();
+  const fo = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), om.floor); fo.rotation.x = -Math.PI / 2; fo.position.set(26, 0, 8); fo.receiveShadow = true; set.add(fo);
+  const co = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), om.ceil); co.rotation.x = Math.PI / 2; co.position.set(26, 2.8, 8); set.add(co);
+  const pw = om.wall;
   wallP(set, pw, 20, 4, 20, 12, 2.8); wallP(set, pw, 32, 4, 32, 12, 2.8); wallP(set, pw, 20, 12, 32, 12, 2.8);
   wallP(set, pw, 20, 4, 23, 4, 2.8); wallP(set, pw, 29, 4, 32, 4, 2.8); wallP(set, pw, 23, 4, 29, 4, 0.9); wallP(set, pw, 23, 4, 29, 4, 0.4, 2.4);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshStandardMaterial({ color: 0x8fb0c8, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.5, depthWrite: false })); glass.position.set(26, 1.65, 4); set.add(glass);
@@ -3466,7 +3414,7 @@ async function wtPrologue() {
   G.clockDate = 'AUG 19 2011'; G.clockBase = 22 * 3600 + 40 * 60;
   HUD.setLoc('WALDRON HOUSE · GARAGE');
   A.loop('hum', true); A.musicIntensity(0.05);
-  G.player.reset(V(7.5, 0, 9), -Math.PI / 2);
+  G.player.reset(V(8, 0, 7.6), -Math.PI / 2);
   const st = extra({ ...M.CREW.forest, name: 'Starling', suitColor: 0x3d4656, glasses: false }, V(6.1, 0, 5.1), 0.3, 'idle');
   st.key = 'starling'; speakers.STARLING = st;
   const AUTO = { auto: true };
