@@ -105,8 +105,8 @@ function shot(kind, t, o) {
 
 // closed captions for sound effects
 const CAPS = {
-  jingle: 'keys jingling', keys: '"keys... keys..."', roar: 'metallic roar', glitch: 'signal distortion', boom: 'explosion',
-  heartbeat: 'heartbeat', keydie: 'key shatters', door: 'door hisses', hurt: 'Case grunts in pain', whoosh: 'something rushes past',
+  jingle: 'kies jingling', keys: '"kies... kies..."', roar: 'metallic roar', glitch: 'signal distortion', boom: 'explosion',
+  heartbeat: 'heartbeat', keydie: 'kie shatters', door: 'door hisses', hurt: 'Case grunts in pain', whoosh: 'something rushes past',
   radio: 'radio crackle', crit: 'metal cracks', pump: 'shotgun pumps', shatter: 'glass SHATTERS', ring: 'a high whine in your ears', creak: 'the hull groans',
 };
 const LOOPCAPS = { alarm: 'alarm blaring', wind: 'wind howling', rumble: 'deep rumbling', dread: 'low droning', hum: 'reactor humming' };

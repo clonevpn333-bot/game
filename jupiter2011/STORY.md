@@ -1,5 +1,11 @@
 # Jupiter Tragedy 2011 — story outline
 
+**Kies:** the creatures are *kies*. They look like gold keys with faces, but they're kies.
+
+**Joe, and the thing wearing him:** the real Joe is the traitor. He sneaks aboard, plants the charges and kills Rakai "on accident". At 07:58 he says "...Hello?" into the dark of Food Hold A, and the dark says it back in his voice. The kies take him. What stands up afterwards is a kie wearing Joe: it killed Darren and Forrest, hunted Mateo, came home "a hero", and is the one recording the 2014 tapes while something jingles in the walls.
+
+**Darren:** by the time Case finds him in the service duct, a kie is already buried in his side. He's barely holding on when the black suit drags him out.
+
 A found-footage parody. Everything here is fiction; WNX NEWS and "the agency" are made up.
 
 ## The grounded version
@@ -7,17 +13,17 @@ There are dozens of versions of this story online. This game keeps the one that 
 
 - **The Waldrons:** every Waldron who went up wore the same vest with a camcorder clipped to the chest, and every one of them came home only as a tape.
   - Grandpa Tucker, Uranus, 1977. Knocking on the hull near the moon Cordelia, then chanting outside. "Ice doesn't knock."
-  - Uncle Ray, Operation Mreek, 1978. Both chutes fail at 5,000 m on re-entry. The computer gets stuck repeating "five thousand", with "keys" in the middle.
+  - Uncle Ray, Operation Mreek, 1978. Both chutes fail at 5,000 m on re-entry. The computer gets stuck repeating "five thousand", with "kies" in the middle.
   - Dad (Lewis) and Bouze, Saturn, 1980. A ring rock crumples the hull and the fuel bladder ruptures. His last words: "Tell the boys—"
-- **Dr. Henry Cook, July 13 2011:** a radio astronomer picks up a signal near Jupiter on the old Waldron frequency. He asks it "WHAT IS YOUR NAME?" It answers instantly, in Lewis Waldron's voice: "Keys. Keys. Keys." The signal is moving like a meteor.
+- **Dr. Henry Cook, July 13 2011:** a radio astronomer picks up a signal near Jupiter on the old Waldron frequency. He asks it "WHAT IS YOUR NAME?" It answers instantly, in Lewis Waldron's voice: "Kies. Kies. Kies." The signal is moving like a meteor.
 - **The trip:** the agency signed off on a Moon supply run. "The bois" took the freighter THE BLACK BOX to see "the meteor" instead. Forrest knew what it was.
-- **The keys copy voices.** The 07:30 "button" call to Mission Control was not Forrest; it came from four thousand miles in front of the ship. Later they call for Case in his dead crewmates' voices.
+- **The kies copy voices.** The 07:30 "button" call to Mission Control was not Forrest; it came from four thousand miles in front of the ship. Later they call for Case in his dead crewmates' voices.
 - **Forrest's real last words**, sealed in the flight deck: "They learned how to talk. Then they learned how to open doors." / "If you're watching this... find him."
 - **After the pod came down:**
   - The press conference: "Don't ask questions you don't want to know the answer to."
   - April 2016: the trawler *Margaret Ann* nets the recorder ("DO NOT OPEN"). The agency takes it, and the families are told it was a training accident.
   - Jan 13 2020: Forrest's twin, Starling, testifies to Congress and asks for the recorder.
-  - Nov 2026: the files are released. A phone video catches a hooded man in Manhattan who leaves only a set of keys on the sidewalk.
+  - Nov 2026: the files are released. A phone video catches a hooded man in Manhattan who leaves only a set of kies on the sidewalk.
   - The last file, 11 seconds long and timestamped Oct 4 2011, from Jupiter, in Case's voice: "I'm still out here." That night Case was in quarantine in Houston.
 
 ## Main story (Case)
@@ -28,7 +34,7 @@ There are dozens of versions of this story online. This game keeps the one that 
 | 2 | DAY 3 | Life on the Black Box. The airlock: Rakai is gone. |
 | 3 | 07:30 | Mission Control plays back "Forrest's" call, and Forrest never made it. Breach. "Hello?" Darren in the vent. |
 | 4 | CONNECTION LOST | "Say something only you would say." Forrest seals himself in. "They learned how to open doors." |
-| 5 | THE KEYS ARE CHASING ME | Voices from the vents. Mateo chased through the food holds. |
+| 5 | THE KIES ARE CHASING ME | Voices from the vents. Mateo chased through the food holds. |
 | 6 | I GOT THE GUN | Pods, the Gatling gun, the countdown. The black suit takes off his helmet. |
 | — | EPILOGUE | The beach, the press room, the memorial, Joe "found alive", "Case knows", credits, Joe's confession, the trawler, the hearing, the black box audio, Manhattan, the 11 seconds. |
 
@@ -39,8 +45,8 @@ Framed as a tape Joe recorded in 2014, alone in a house in the walls of which so
 | J1 | REINSTATED | AFTER: press record. BEFORE: forge the papers on a selfie cam, sneak across the pad yard past two torch guards and a searchlight, ride the cargo lift up. On the ship there's only Rakai: hide the case (shotgun, four charges, the black suit) in pallet 9, get in a pudding crate. Launch, and the crew's faces fill the dark. "Six." |
 | J2 | ON ACCIDENT | Plant two charges where nobody looks. Pull the override. At the airlock panel the choice is fake: every option opens the door. Rakai. Then the corridor that won't stop looping, and Rakai standing at the end of it. |
 | J3 | HELLO? | "Hello?" on the radio. Take the body cam off and stomp it. Mateo comes looking with a flashlight: keep your cool (breathe with the ring, don't mash). Suit up piece by piece: gloves, suit, helmet, shotgun. Open the vents. The duct, Darren, "swear on it": you pull the trigger. The tape freezes on it. At the grate: "Not yet." Walk away. |
-| J4 | THE BLACK BOX IS GONE | Arm all four charges while the keys talk to you in the dead crew's voices. The pod bay: take the helmet off, answer "...Hello?" (all three answers are the same). Pod one goes. Pod three. Hold the button. The ship goes up, and a key swarm forms where it was. "Case": "I'm still out here." LOST WITH ALL HANDS, 08:41. |
-| J5 | THE ICE | Europa: the keys drag Mateo into the ice and back out. Go for the head and miss. AFTER: stop the tape. The hallway that keeps going. The door opens. "Hello?", in Case's voice. |
+| J4 | THE BLACK BOX IS GONE | Arm all four charges while the kies talk to you in the dead crew's voices. The pod bay: take the helmet off, answer "...Hello?" (all three answers are the same). Pod one goes. Pod three. Hold the button. The ship goes up, and a kie swarm forms where it was. "Case": "I'm still out here." LOST WITH ALL HANDS, 08:41. |
+| J5 | THE ICE | Europa: the kies drag Mateo into the ice and back out. Go for the head and miss. AFTER: stop the tape. The hallway that keeps going. The door opens. "Hello?", in Case's voice. |
 
 **Keeping your cool:** a ring breathes in and out. Hold E / SPACE / click while it swells and let go while it shrinks. Out of rhythm, your heart rate climbs; too high for too long and you're heard.
 

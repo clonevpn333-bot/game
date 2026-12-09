@@ -414,7 +414,7 @@ G.onDeath = () => {
   setTimeout(() => {
     if (run !== G.run) return;
     $('deadtitle').textContent = G.deadTitle || (G.campaign === 'joe' ? 'JOE DOWN' : 'COMMANDER DOWN');
-    $('deadsub').textContent = G.deadMsg || ['The keys got you.', 'Jingle jingle.', 'Locked out. Permanently.', 'Signal lost. Black box still recording.'][Math.floor(Math.random() * 4)];
+    $('deadsub').textContent = G.deadMsg || ['The kies got you.', 'Jingle jingle.', 'Locked out. Permanently.', 'Signal lost. Black box still recording.'][Math.floor(Math.random() * 4)];
     menuStack = []; showMenu('mDead');
   }, 1800);
 };
@@ -509,7 +509,7 @@ async function boot() {
   G.player = new Player();
   G.enemyMgr = new EnemyManager();
   applyQuality();
-  loadBar(60, 'calibrating keys');
+  loadBar(60, 'calibrating kies');
   await new Promise((r) => setTimeout(r, 30));
   if (isTouch) buildTouch();
   toMenu();
