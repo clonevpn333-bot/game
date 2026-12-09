@@ -9,6 +9,8 @@ import { spawnPickup } from './player.js';
 import { P as PROP } from './clutter.js';
 import { camDrop, camPickup } from './handheld.js';
 import { gloveTint } from './viewmodel.js';
+import * as TX from './textures.js';
+import { Level } from './level.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const RADIO = new Set(['JOE', 'NICK', 'HOUSTON', 'O9 COMPUTER', 'SHIP COMPUTER', 'MISSION CONTROL', 'ANCHOR', 'LAUNCH CONTROL', 'POD COMPUTER']);
@@ -913,13 +915,14 @@ async function blackboxScene() {
   HUD.blackbox({ left: [P('joe'), P('darren'), P('forest')], right: [P('matteo'), P('case')] });
   A.loop('dread', true); A.play('radio', 0.6);
   const L = (k, t, d) => HUD.bbLine(k, t, d);
-  L('forest', '"I was trying to push a button to go to the moon, and I accidentally pushed a button that made my spaceship go to Jupiter"'); await wait(4.4);
+  L('forest', '07:28 · SOURCE: NOT THIS SHIP\n"I was trying to push a button to go to the moon, and I accidentally pushed a button that made my spaceship go to Jupiter"'); await wait(4.8);
   L('forest', '*anomalous entities breach ship hull*'); A.play('boom', 0.8); A.play('jingle', 0.6, 0, 0, 12); await wait(2.8);
   L('joe', '"Hello?"'); await wait(2.4);
   L('joe', '(signal lost)', true); L('darren', '"IT\'S IN THE VENTS"'); A.play('glitch', 1); await wait(2.8);
   L('darren', '"THE KEYS ARE CHASING— wait. I KNOW y—"'); await wait(2.6);
   A.play('shotgun', 1.3); A.play('shotgun', 1.3, 0, 0.5); L('darren', '(signal lost)', true); L('forest', '"What is your status, Forrest?"\n*inaudible*'); await wait(3.2);
-  L('forest', '*inaudible*'); A.play('glitch', 0.6); await wait(2.2);
+  L('forest', '"They learned how to open doors."'); A.play('glitch', 0.6); await wait(2.6);
+  L('forest', '"If you\'re watching this... find him."'); await wait(2.6);
   L('forest', '(connection lost)', true); L('matteo', '"OH NO! HELP! THE KEYS ARE CHASING ME!"'); A.scream(2, 0.45); await wait(2.8);
   L('matteo', '"KEYS, KEYS, KEYS!"'); A.play('jingle', 0.9, 0, 0, 24); A.play('keys', 1, 0, 0.3, 0.8); await wait(2.8);
   L('matteo', '(missing, presumed dead)', true); L('case', '"I GOT THE GUN"'); for (let i = 0; i < 10; i++) A.play('rifle', 0.7, 0, i * 0.06); await wait(2.6);
@@ -1578,6 +1581,27 @@ function autoDial({ every = [22, 34], first = 6 } = {}) {
     say('MISSION CONTROL', ask[n++ % ask.length], 3, { auto: true, radio: true }).then(() => say('FORREST', '(radio) *inaudible*', 2, { auto: true, radio: true }), () => {});
   });
 }
+// the keys learned the crew's voices. Now they use them: from the vents, from behind doors, calling for Case.
+const MIMIC = {
+  forest: ['"FORREST"', ['(from the vents) Case? It\'s me. I opened the door. You can come up now.', '(behind the wall) Moon button. Jupiter button. Moon button. Jupiter button.', '(from the vents) Case, it\'s getting quiet in here. That\'s good.']],
+  rakai: ['"RAKAI"', ['(from the vents) Commander! Pallet nine is jammed. Two minutes and I\'m out.', '(from the vents) Day one on the crew. Y\'all are crazy. I\'m in.']],
+  joe: ['"JOE"', ['(from the vents) Hello?', '(from the vents) Hey! HEY! Guys! Wait up!']],
+  darren: ['"DARREN"', ['(from the vents) CASE! Bro! It\'s me! Open up, bro!', '(from the vents) SIUUU... siuuu... siu.']],
+  matteo: ['"MATEO"', ['(from the vents) Case... I don\'t wanna die in a pantry.', '(from the vents) Case? Pod two\'s fine. Come see. Come see, Case.']],
+};
+function mimic(keys, { every = [20, 32], first = 9 } = {}) {
+  let t = first, n = 0;
+  const lines = keys.flatMap((k) => MIMIC[k][1].map((l) => [MIMIC[k][0], l]));
+  const ans = ['That\'s not him. Keep moving.', 'Don\'t answer it.', '...That\'s not him.', 'It\'s copying them. Don\'t look at the vents.'];
+  return track((dt) => {
+    if (G.mode !== 'play' || G.lineWait) return;
+    if ((t -= dt) > 0) return;
+    t = rand(every[0], every[1]);
+    const [who, l] = lines[(n * 3 + 1) % lines.length];
+    A.play('keys', 0.35, rand(-0.8, 0.8)); G.glitchT = Math.max(G.glitchT || 0, 0.15);
+    say(who, l, 3.2, { auto: true }).then(() => (n++ % 2 ? null : say('CASE', ans[(n >> 1) % ans.length], 2, { auto: true })), () => {});
+  });
+}
 // the crew live here: they wander, they bark at you, they jog to their post when the story needs them
 function crewLife(a, post, o) { a.name = BBNAME[a.key] || a.name; return life(a, post, o); }
 function crewNpc(key, pos, ry, state, extra = {}) { const a = npc(key, pos, ry, state, extra); a.key = key; a.name = BBNAME[key]; return a; }
@@ -1785,7 +1809,7 @@ async function bbCh1() {
   await cut(async () => {
     camSet(V(18, 1.7, 34), V(26, 1.6, 34));
     await fadeTo(0, 2);
-    await chapterIntro(1, 'DAY 3', 'THE BLACK BOX · TWO DAYS PAST THE MOON');
+    await chapterIntro(2, 'DAY 3', 'THE BLACK BOX · TWO DAYS PAST THE MOON');
   }, { letterbox: false });
   play();
   await say('SHIP COMPUTER', 'Good evening, Commander Baker. Day three. We passed the Moon yesterday. Meteor intercept near Jupiter: tomorrow, oh-seven-thirty.');
@@ -1905,7 +1929,7 @@ async function bbCh2() {
   await cut(async () => {
     camSet(V(18, 1.7, 34), V(26, 1.6, 34));
     await fadeTo(0, 2);
-    await chapterIntro(2, '07:30', 'AUG 29 2011 · THE METEOR');
+    await chapterIntro(3, '07:30', 'AUG 29 2011 · THE METEOR');
   }, { letterbox: false });
   play();
   await findTape(ref, 5, V(20.5, 1.3, 30.8), 'Last night\'s tape is still in your camcorder');
@@ -1932,15 +1956,23 @@ async function bbCh2() {
     forest.state = 'panic';
     await say('FORREST', 'Oh no. Oh no no no. It\'s seven-thirty. They KNOW.', 2.8);
     await say('CASE', 'Stick to the plan. Moon button, Jupiter button.', 2.6);
-    await say('MISSION CONTROL', 'Black Box, this is Mission Control. Our tracking has you at... that can\'t be right. Black Box, you are nowhere near the Moon.', 5);
-    forest.state = 'pilot';
-    await say('FORREST', 'This is Forrest Waldron. I was trying to push a button to go to the moon, and I accidentally pushed a button that made my spaceship go to Jupiter, and I can\'t do anything to stop it. I need help instantly.', 9);
-    await say('MISSION CONTROL', '...Forrest Waldron, what\'s your emergency?', 2.6);
-    await say('DARREN', '(whispering) That is the WORST lie I ever heard, bro.', 2.4);
-    await say('FORREST', 'THE EMERGENCY IS I\'M AT JUPITER!', 2.2);
-    await say('MISSION CONTROL', 'Forrest, there is nothing scheduled near Jupiter. No ship is supposed to be anywhere near there. Turn around. Now.', 5);
-    await say('CASE', 'Nick, it\'s Case. We came to see the meteor. That\'s all. We turn around in an hour.', 3.6);
-    await say('MISSION CONTROL', 'Case... there\'s no meteor on our charts.', 2.6);
+    await say('MISSION CONTROL', 'Black Box, Mission Control. Forrest, we got your emergency call. We\'re on it. Talk to me.', 4.4);
+    forest.state = 'pilot'; forest.lookTarget = G.camera.position;
+    await say('FORREST', '...What call?', 1.8);
+    await say('MISSION CONTROL', 'Two minutes ago. Your voice, your call sign. Playing it back.', 3.2);
+    A.play('radio', 0.7); G.glitchT = 0.3; HUD.caption('a recording, played back over the call');
+    await say('"FORREST"', '(recording) This is Forrest Waldron. I was trying to push a button to go to the moon, and I accidentally pushed a button that made my spaceship go to Jupiter, and I can\'t do anything to stop it. I need help instantly.', 9, { radio: true });
+    await say('FORREST', 'That\'s my voice. Case, I never said that. I\'ve been in this seat the whole time.', 4);
+    await say('DARREN', 'Bro, he\'s been right here. I\'ve been FILMING him.', 2.6);
+    await say('CASE', 'Joe. Was that you? Is this a bit?', 2.4);
+    joe.lookTarget = G.camera.position;
+    await say('JOE', 'Wasn\'t me! I swear on my badge!', 2.4);
+    await say('DARREN', 'You don\'t HAVE a badge!', 1.8);
+    await say('MISSION CONTROL', 'Black Box, that call did not come from your antenna. It came from about four thousand miles in front of you.', 5);
+    await say('MISSION CONTROL', 'Right where your "meteor" is.', 2.4);
+    forest.lookTarget = V(46, 3, -20);
+    await say('FORREST', '(quiet) ...Just like the Cook tape. Just like Dad.', 3);
+    await say('MISSION CONTROL', 'Whatever that is, it isn\'t on our charts. Turn around. Now.', 3.4);
     // then there are a lot of them
     A.play('beep', 1); A.play('beep', 1, 0, 0.2); A.play('beep', 1, 0, 0.4);
     await say('SHIP COMPUTER', 'Warning. Multiple incoming objects.', 2.4, { radio: false });
@@ -2093,7 +2125,7 @@ async function bbCh3() {
   await cut(async () => {
     camSet(V(46, 1.7, 71), V(46, 1.5, 80));
     await fadeTo(0, 1.5);
-    await chapterIntro(3, 'CONNECTION LOST', '07:52 · MAIN POWER OFFLINE');
+    await chapterIntro(4, 'CONNECTION LOST', '07:52 · MAIN POWER OFFLINE');
   }, { letterbox: false });
   play(); haunt({ flicker: true, every: [18, 32] });
   A.musicIntensity(0.2);
@@ -2163,7 +2195,9 @@ async function bbCh3() {
     m.state = 'idle'; m.lookTarget = G.camera.position;
     await say('MATEO', 'Case. He won\'t open it. He won\'t open it.', 2.6);
     A.play('radio', 0.7);
-    await say('FORREST', '(intercom) Case? Is that you? ...Don\'t open the door.', 3, { radio: true });
+    await say('FORREST', '(intercom) Case? ...Is that really you? Say something only you would say.', 3.6, { radio: true });
+    await say('CASE', '...Moon button. Jupiter button.', 2.2);
+    await say('FORREST', '(intercom) Okay. Okay, it\'s you. Don\'t open the door.', 3, { radio: true });
     await say('FORREST', '(intercom) They came in through the window. They\'re in here with me. If you open it, they get the whole ship.', 4.6, { radio: true });
     await say('CASE', 'Forrest. Open the door. We\'ll fight them. Open the DOOR.', 2.8);
     await say('FORREST', '(intercom) I opened the outer vents instead. They don\'t like the cold. They\'re slowing down.', 4, { radio: true });
@@ -2174,9 +2208,12 @@ async function bbCh3() {
     await say('MATEO', 'Forrest, please. PLEASE.', 2);
     A.play('radio', 0.6);
     await say('MISSION CONTROL', 'This is mission control. What is your status, Forrest?', 3, { radio: true });
-    await say('FORREST', '(intercom) Mission control. This is Forrest Waldron.', 2.8, { radio: true });
-    await say('FORREST', '(intercom) I didn\'t push the button by accident. We just wanted to see the meteor. ...Tell my mom it was really pretty.', 5.4, { radio: true });
+    await say('FORREST', '(intercom) Mission control. This is Forrest Waldron. This one is actually me.', 3.4, { radio: true });
+    await say('FORREST', '(intercom) That call this morning wasn\'t me. They listen. They copy you. My dad\'s voice was saying "keys" on a tape, and he\'s been dead thirty years.', 6, { radio: true });
+    await say('FORREST', '(intercom) They learned how to talk. Then they learned how to open doors.', 3.8, { radio: true });
+    await say('FORREST', '(intercom) Tell Star I watched the tapes. Tell my mom it was really pretty.', 4.4, { radio: true });
     await say('FORREST', '(intercom) It\'s getting quiet in here, Case. That\'s good. That means they\'re slowing down.', 4.2, { radio: true });
+    await say('FORREST', '(intercom) My vest cam\'s still recording. If you\'re watching this... find him.', 4.8, { radio: true });
     await say('FORREST', '(intercom) *inaudible*', 2.6, { radio: true });
     A.loop('wind', false); A.play('glitch', 0.6);
     await wait(1.4);
@@ -2187,7 +2224,7 @@ async function bbCh3() {
     m.state = 'kneel'; HUD.caption('Mateo slides down the door');
     A.deathSong();
     await wait(1.6);
-    await lastWords({ name: 'FORREST WALDRON', role: 'PILOT · THE BLACK BOX · "KREEKCRAFT"', quote: 'Tell my mom it was really pretty.', meta: 'AUG 29 2011 · 08:06 · FLIGHT DECK · SEALED HIMSELF IN WITH THE KEYS' });
+    await lastWords({ name: 'FORREST WALDRON', role: 'PILOT · THE BLACK BOX · "KREEKCRAFT"', quote: 'If you\'re watching this, find him.', meta: 'AUG 29 2011 · 08:06 · FLIGHT DECK · SEALED HIMSELF IN WITH THE KEYS' });
     A.deathSongEnd(5);
     // and then every vent on the ship starts to sing
     A.play('jingle', 1, -0.6, 0, 18); A.play('jingle', 1, 0.6, 0.4, 22); A.play('roar', 0.4, 0, 0.8);
@@ -2280,7 +2317,7 @@ async function bbCh4() {
   await cut(async () => {
     camSet(V(60.5, 1.7, 54.6), V(64.5, 1.5, 53.2));
     await fadeTo(0, 1.2);
-    await chapterIntro(4, 'THE KEYS ARE CHASING ME', '08:11 · FOOD HOLDS A & B');
+    await chapterIntro(5, 'THE KEYS ARE CHASING ME', '08:11 · FOOD HOLDS A & B');
     A.play('jingle', 0.8, 0.5, 0, 18); HUD.caption('the war chant, somewhere in the holds', 0.5, 'jingle');
     m.lookTarget = G.camera.position;
     await say('SHIP COMPUTER', 'Escape pods are located in the pod bay. Route: Food Hold A, Food Hold B.', 3.6, { radio: false });
@@ -2289,7 +2326,7 @@ async function bbCh4() {
     await say('MATEO', 'Case... I don\'t wanna die in a pantry.', 2.6);
     await say('CASE', 'Nobody\'s dying in a pantry. Go. GO!', 2);
   });
-  play(); A.musicIntensity(0.7);
+  play(); A.musicIntensity(0.7); mimic(['forest', 'rakai', 'joe'], { first: 14 });
   const path = [V(64.5, 0, 53.2), V(80, 0, 54), V(98, 0, 54), V(103.5, 0, 55.5), V(103.5, 0, 70), V(103.5, 0, 84.8), V(115, 0, 85.4), V(126, 0, 85.4), V(126, 0, 90), V(126, 0, 96), V(116, 0, 105), V(104, 0, 108.5), V(100.5, 0, 110), V(96, 0, 110)];
   const holdVents = () => { const v = ref.vents.hold, P = G.player.pos; const near = v.map((o) => o.pos).sort((a, b) => a.distanceTo(P) - b.distanceTo(P)); return near[(Math.random() * 3) | 0].clone().setY(0.5); };
   const run = escort(m, path, { lines: ['Oh no! Help! The keys are chasing me!', 'Keys, keys, KEYS!', 'CASE! SHOOT THEM! SHOOT THEM OFF ME!', '(screaming) GET OFF! GET OFF ME!', 'THE KEYS ARE CHASING ME!'], spawnAt: holdVents, live: 4 });
@@ -2382,9 +2419,9 @@ async function bbCh5() {
   await cut(async () => {
     camSet(V(88, 1.7, 110), V(68, 1.6, 116));
     await fadeTo(0, 1.4);
-    await chapterIntro(5, 'I GOT THE GUN', '08:27 · POD BAY');
+    await chapterIntro(6, 'I GOT THE GUN', '08:27 · POD BAY');
   }, { letterbox: false });
-  play();
+  play(); mimic(['matteo', 'darren', 'forest'], { first: 12 });
   await say('SHIP COMPUTER', 'Two escape pods remaining. Pod one: launch prep required.');
   await say('CASE', 'I only need one.', 1.8);
   await findTape(ref, 6, V(80, 1.5, 113.5), 'Mateo\'s camcorder is drifting over pod two\'s empty cradle');
@@ -2499,9 +2536,8 @@ async function bbEpilogue() {
   await say('CASE', 'Rakai. Darren. Forrest. Mateo\'s pod went down on Europa.', 3.8);
   await say('CASE', 'Nick, Joe\'s alive. Joe was on the ship. He was the black suit.', 3.6);
   await say('MISSION CONTROL', 'Case... Joe\'s body cam went dark at oh-seven-thirty-four. He\'s listed dead. You\'re in shock. Just come home.', 5.4);
-  await card('FLIGHT RECORDER', 'THE BLACK BOX', 'Found drifting near Jupiter, April 2016. Hidden by the agency for ten years. Released November 2026.', 5);
-  HUD.letterbox(false); await blackboxScene(); HUD.letterbox(true);
   await landingScene();
+  await pressScene();
   await afterScene();
   await joeReturns();
   const left = await caseKnows();
@@ -2510,9 +2546,11 @@ async function bbEpilogue() {
     ['PILOT FORREST WALDRON', 'CONNECTION LOST · "RETURNED" OCT 4'], ['PAYLOAD SPEC. MATEO O. ALGO', 'MISSING, PRESUMED DEAD · EUROPA'], ['JOSEPH J. BARTOLOZZI', 'NOT ON THE ROSTER · "A HERO"'],
   ];
   HUD.fade(1);
-  const per = clamp((left - 1.5) / 6 - 0.8, 1.6, 3);
+  const per = clamp((left - 1.5) / 9 - 0.8, 1.4, 3);
   for (const [n, s] of roll) await card('THE CREW OF THE BLACK BOX', n, s, per);
   await card('MISSION CONTROL', 'NICHOLAS STEWART', 'FLIGHT DIRECTOR · "WHAT IS YOUR STATUS, FORREST?"', per);
+  await card('COOK OBSERVATORY', 'DR. HENRY COOK', 'ASKED IT ITS NAME · JULY 13, 2011', per);
+  await card('THE WALDRON FAMILY', 'F. STARLING', 'FORREST\'S TWIN · KEPT ASKING', per);
   A.outroEnd(2.5);
   HUD.fade(0); sw.key.group.visible = true; A.play('jingle', 0.8, 0, 0, 10);
   G.updaters.push((dt) => { sw.key.update(dt, 0.2); sw.key.group.rotation.y = -0.4 + Math.sin(G.time * 0.4) * 0.2; });
@@ -2520,6 +2558,13 @@ async function bbEpilogue() {
   await wait(2.5);
   sw.key.glow = 1; A.play('jingle', 1, 0, 0, 14);
   await joeConfession();
+  // what came after
+  await boatScene();
+  await hearingScene();
+  await card('FLIGHT RECORDER', 'THE BLACK BOX', 'Recovered by the trawler Margaret Ann, April 2016. Sealed by the agency. Released November 2026.', 5);
+  HUD.letterbox(false); await blackboxScene();
+  await manhattanScene();
+  await elevenSeconds();
   await card('', 'THE END?', 'JUPITER 2011 · a fan-made parody · play Joe\'s tapes from the main menu', 4.5);
   await fadeTo(1, 1);
   HUD.letterbox(false); HUD.skip(false);
@@ -3113,12 +3158,13 @@ function parts(...fns) {
 }
 const joeHidden = (fn) => async () => { G.joeRevealed = false; await fn(); };
 export const CHAPTERS = [
-  { title: 'THE BOIS TRIP', label: 'PROLOGUE', sub: 'Aug 26, 2011 · "a supply run to the Moon"', run: bbPrologue },
-  { title: 'DAY 3', label: 'CHAPTER 01', sub: 'Life on the Black Box · the cargo airlock', run: bbCh1 },
-  { title: '07:30', label: 'CHAPTER 02', sub: 'The call · the breach · "hello?"', run: bbCh2 },
-  { title: 'CONNECTION LOST', label: 'CHAPTER 03', sub: 'What is your status, Forrest?', run: bbCh3 },
-  { title: 'THE KEYS ARE CHASING ME', label: 'CHAPTER 04', sub: 'Food Holds A & B · pod two', run: bbCh4 },
-  { title: 'I GOT THE GUN', label: 'CHAPTER 05', sub: 'The pod bay · the countdown', run: bbCh5 },
+  { title: 'THE WALDRON TAPES', label: 'PROLOGUE', sub: 'Aug 19, 2011 · the vest · the family tapes · Dr. Cook', run: wtPrologue },
+  { title: 'THE BOIS TRIP', label: 'CHAPTER 01', sub: 'Aug 26, 2011 · "a supply run to the Moon"', run: bbPrologue },
+  { title: 'DAY 3', label: 'CHAPTER 02', sub: 'Life on the Black Box · the cargo airlock', run: bbCh1 },
+  { title: '07:30', label: 'CHAPTER 03', sub: 'The call · the breach · "hello?"', run: bbCh2 },
+  { title: 'CONNECTION LOST', label: 'CHAPTER 04', sub: 'What is your status, Forrest?', run: bbCh3 },
+  { title: 'THE KEYS ARE CHASING ME', label: 'CHAPTER 05', sub: 'Food Holds A & B · pod two', run: bbCh4 },
+  { title: 'I GOT THE GUN', label: 'CHAPTER 06', sub: 'The pod bay · the countdown', run: bbCh5 },
 ];
 
 // test hooks
@@ -3128,4 +3174,634 @@ if (typeof window !== 'undefined') Object.assign(window.__story, {
   view: (mood = 'normal') => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; const ref = shipWorld(); shipLights(ref, mood); G.mode = 'cut'; HUD.show(false); HUD.fade(0); window.__ref = ref; return true; },
   cam: (p, l) => camSet(V(...p), V(...l)),
 });
-if (typeof window !== 'undefined') Object.assign(window.__story, { epi: async () => { clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; HUD.show(false); HUD.letterbox(true); await blackboxScene(); await landingScene(); await afterScene(); window.__epiDone = 1; } });
+if (typeof window !== 'undefined') Object.assign(window.__story, { after: async () => { document.querySelectorAll('.menu').forEach((m) => m.classList.add('hide')); clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; G.canSkip = false; HUD.show(false); HUD.letterbox(true); await pressScene(); await boatScene(); await hearingScene(); await manhattanScene(); await elevenSeconds(); window.__afterDone = 1; }, epi: async () => { clearWorld(); speakers = {}; spaceWorld(); G.updaters.length = 0; G.mode = 'cut'; HUD.show(false); HUD.letterbox(true); await blackboxScene(); await landingScene(); await afterScene(); window.__epiDone = 1; } });
+
+// =====================================================================
+// PROLOGUE – THE WALDRON TAPES
+// A week before launch. Forrest's garage, the family vest-cam, and the tapes it came home with.
+// =====================================================================
+function wallP(set, mat, x0, z0, x1, z1, h, y0 = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(x1 - x0, z1 - z0), h), mat);
+  m.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+  m.receiveShadow = true; set.add(m); return m;
+}
+function bxP(set, w, h, d, mat, x, y, z, ry = 0) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; set.add(o); return o; }
+const stdM = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, side: THREE.DoubleSide, ...o });
+function repTex(t, rx, ry) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
+function blockTex() {
+  if (texCache.$block) return texCache.$block;
+  return (texCache.$block = canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#5c5a55'; x.fillRect(0, 0, w, h);
+    for (let r = 0; r < 8; r++) for (let c = -1; c < 5; c++) { const v = 138 + ((r * 5 + c * 3 + 9) % 7) * 5; x.fillStyle = `rgb(${v},${v - 3},${v - 8})`; x.fillRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28); }
+  }));
+}
+function ribTex() {
+  if (texCache.$rib) return texCache.$rib;
+  return (texCache.$rib = canvasTex(64, 256, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = '#b9b6ae'; x.fillRect(0, i * 32, w, 26); x.fillStyle = '#8c8a84'; x.fillRect(0, i * 32 + 26, w, 6); } }));
+}
+// an old capsule: dials, toggles and amber lamps
+function retroPanelTex() {
+  if (texCache.$retro) return texCache.$retro;
+  return (texCache.$retro = canvasTex(512, 256, (x, w, h) => {
+    x.fillStyle = '#4f4c44'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2c2a25'; x.lineWidth = 3; x.strokeRect(4, 4, w - 8, h - 8);
+    const lab = ['O2', 'CO2', 'PWR', 'ALT', 'FUEL', 'COMM', 'H2O', 'TEMP'];
+    for (let i = 0; i < 8; i++) {
+      const cx = 36 + i * 62, cy = 62;
+      x.fillStyle = '#e8e2cc'; x.beginPath(); x.arc(cx, cy, 24, 0, PI2); x.fill(); x.strokeStyle = '#222'; x.lineWidth = 2; x.stroke();
+      x.strokeStyle = '#b02010'; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(-2.4 + i * 0.7) * 19, cy + Math.sin(-2.4 + i * 0.7) * 19); x.stroke();
+      x.fillStyle = '#e8e2cc'; x.font = 'bold 13px monospace'; x.textAlign = 'center'; x.fillText(lab[i], cx, cy + 40);
+    }
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 14; i++) { const px = 26 + i * 34, py = 140 + r * 46; x.fillStyle = '#1c1b18'; x.fillRect(px - 8, py - 8, 16, 24); x.fillStyle = '#c8c8c0'; x.fillRect(px - 3, py - (i + r) % 3 * 4, 6, 14); }
+    for (let i = 0; i < 10; i++) { x.fillStyle = ['#ffb020', '#ff3a20', '#7aff60'][i % 3]; x.beginPath(); x.arc(40 + i * 48, 236, 7, 0, PI2); x.fill(); }
+  }));
+}
+function bandTex(cols, seed = 1) {
+  return canvasTex(256, 128, (x, w, h) => {
+    let y = 0, k = seed;
+    while (y < h) { k = (k * 9301 + 49297) % 233280; const bh = 4 + (k % 14); x.fillStyle = cols[k % cols.length]; x.fillRect(0, y, w, bh); y += bh; }
+    x.globalAlpha = 0.12; for (let i = 0; i < 60; i++) { x.fillStyle = i % 2 ? '#fff' : '#000'; x.fillRect(Math.random() * w, Math.random() * h, 30, 2); }
+  });
+}
+// the capsule the tapes were shot in. kind: uranus | reentry | saturn
+function capsuleSet(kind) {
+  const Y = -3000, set = new THREE.Group(); set.position.set(0, Y, 0); G.world.add(set);
+  const bg0 = G.scene.background, fog0 = G.scene.fog; G.scene.fog = null; G.scene.background = new THREE.Color(0);
+  set.add(TX.starField(900, 500));
+  const shellM = new THREE.MeshStandardMaterial({ color: 0xb4ae9e, roughness: 0.75, metalness: 0.25, side: THREE.BackSide });
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.9, 3.6, 18, 1, true), shellM); shell.rotation.x = Math.PI / 2; shell.position.set(0, 1.2, 0.2); set.add(shell);
+  for (let i = 0; i < 4; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(1.86 - i * 0.12, 0.03, 5, 18), stdM(0x6c675c, { metalness: 0.5 })); rib.position.set(0, 1.2, -1.4 + i * 1.1); set.add(rib); }
+  const back = new THREE.Mesh(new THREE.CircleGeometry(1.9, 18), stdM(0x8d877a)); back.position.set(0, 1.2, -1.6); set.add(back);
+  const front = new THREE.Mesh(new THREE.RingGeometry(0.62, 1.5, 24), stdM(0x8d877a)); front.position.set(0, 1.2, 2.0); front.rotation.y = Math.PI; set.add(front);
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.05, 6, 24), stdM(0x2a2824, { metalness: 0.6 })); frame.position.set(0, 1.2, 1.98); set.add(frame);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.6), stdM(0x3a3732)); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.2); set.add(floor);
+  const pm = new THREE.MeshStandardMaterial({ map: retroPanelTex(), emissive: 0xffffff, emissiveMap: retroPanelTex(), emissiveIntensity: 0.35, roughness: 0.6 });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.62), pm); panel.position.set(0, 0.55, 1.55); panel.rotation.set(-0.5, Math.PI, 0); set.add(panel);
+  const over = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.45), pm); over.position.set(0, 2.45, 0.9); over.rotation.set(Math.PI / 2 + 0.3, Math.PI, 0); set.add(over);
+  bxP(set, 2.2, 0.5, 0.4, stdM(0x3c3a34), 0, 0.25, 1.75);
+  const crt = M.makeConsole(['ALT 0412.6', 'VEL 08.11', 'HDG 211', 'O2 98%', 'BUS A OK'], '#ffb030', 'GNC'); crt.scale.setScalar(0.5); crt.position.set(-1.05, 0.55, 1.1); crt.rotation.y = Math.PI + 0.6; set.add(crt);
+  for (const sx of [-0.45, 0.45]) { const s = M.makeSeat(); s.position.set(sx, 0, 0); set.add(s); }
+  const warm = new THREE.PointLight(0xffd090, 3.2, 5, 1.6); warm.position.set(0, 2.2, 0.3); set.add(warm);
+  const alarmL = new THREE.PointLight(0xff2010, 0, 5, 1.6); alarmL.position.set(0, 2.1, 1.2); set.add(alarmL);
+  set.add(new THREE.HemisphereLight(0x606a80, 0x201a14, 0.35));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.2); sun.position.set(40, 30, 120); set.add(sun); set.add(sun.target);
+  const outside = new THREE.Group(); outside.position.set(0, 1.2, 2); set.add(outside);
+  const S = { set, Y, warm, alarmL, outside, kind, co: null, moon: null, glow: null, rocks: [] };
+  if (kind === 'uranus') {
+    const u = new THREE.Mesh(new THREE.SphereGeometry(46, 32, 20), new THREE.MeshStandardMaterial({ map: bandTex(['#a9e3e0', '#9ad6d4', '#b8ece8', '#8fcfd0'], 3), roughness: 1 }));
+    u.position.set(18, 10, 150); u.rotation.z = 1.4; outside.add(u);
+    S.moon = new THREE.Mesh(new THREE.IcosahedronGeometry(3, 1), stdM(0x7d7a74, { flatShading: true })); S.moon.position.set(-4, -2, 70); outside.add(S.moon);
+  } else if (kind === 'reentry') {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(400, 40, 24), new THREE.MeshStandardMaterial({ map: bandTex(['#2c5a8a', '#3a6c9a', '#e8eef2', '#2f6a4a'], 7), roughness: 1 }));
+    e.position.set(0, -430, 120); outside.add(e);
+    S.glow = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    S.glow.position.set(0, 0, 0.4); S.glow.rotation.y = Math.PI; outside.add(S.glow);
+  } else if (kind === 'saturn') {
+    const s = new THREE.Group(); s.position.set(-24, 6, 170); s.rotation.set(0.35, 0, 0.25); outside.add(s);
+    s.add(new THREE.Mesh(new THREE.SphereGeometry(48, 32, 20), new THREE.MeshStandardMaterial({ map: bandTex(['#e3cf9e', '#d4b97e', '#ecdcb4', '#c8a870'], 5), roughness: 1 })));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(62, 104, 64), new THREE.MeshStandardMaterial({ color: 0xcdb98e, transparent: true, opacity: 0.75, side: THREE.DoubleSide, roughness: 1 })); ring.rotation.x = Math.PI / 2; s.add(ring);
+    for (let i = 0; i < 14; i++) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(0.3, 1.4), 0), stdM(0x8a8070, { flatShading: true })); r.position.set(rand(-14, 14), rand(-6, 6), rand(30, 140)); outside.add(r); S.rocks.push(r); }
+  }
+  // the co-pilot, in a 70s suit
+  S.cleanup = () => { set.removeFromParent(); G.scene.background = bg0; G.scene.fog = fog0; if (S.co) removeNpc(S.co); };
+  S.P = (x, y, z) => V(x, Y + y, z);
+  return S;
+}
+// a crewmate from a tape: a white 70s suit, helmet on, visor up
+function retroCrew(S, o, x) {
+  const a = M.makeAstronaut({ name: 'X', hair: 'short', suitColor: 0xd8d2c0, ...o });
+  a.root.position.set(x, S.Y, 0); a.state = 'pilot'; G.world.add(a.root); G.npcs.push(a); S.co = a; return a;
+}
+// the vest cam: pinned to the chest of whoever's wearing it, looking out over the panel
+function vestCam(S, lookX = -0.2) {
+  const rig = handheld(S.P(-0.45, 1.06, 0.28), S.P(lookX, 1.12, 2.2), 0.5);
+  return rig;
+}
+const WT_TAPES = [
+  {
+    kind: 'uranus', cam: 'T. WALDRON · VEST CAM', day: 'DEC 16 1977 · 04:52', title: 'TAPE 1 — "Cordelia"', async run(S) {
+      const rig = vestCam(S, -0.1);
+      await fadeTo(0, 0.8);
+      await say('GRANDPA', 'Tucker Waldron, day two-forty. Uranus is green. Nobody told me it\'d be green.', 4.2);
+      await say('GRANDPA', 'That little rock\'s Cordelia. Nobody\'s ever touched her. First Waldron to land somewhere. Hi, Lewis. Hi, Ray. Daddy\'s gonna be on the news.', 6);
+      tween(9, (k) => { S.moon.position.z = 70 - k * 50; S.moon.position.x = -4 + k * 2; S.moon.rotation.y = k * 0.6; }, ease.inOut);
+      await wait(1.2);
+      A.play('beep', 0.7); A.play('beep', 0.7, 0, 0.3);
+      await say('CAPSULE', 'PROXIMITY. PROXIMITY.', 2, { radio: false });
+      A.play('hit', 1.1); G.shake = 0.5; S.warm.intensity = 1.2; HUD.caption('something hits the hull');
+      await say('GRANDPA', 'Something hit us. Hull\'s fine. Hull\'s... fine.', 3);
+      for (let i = 0; i < 3; i++) { A.play('hit', 0.9, -0.4, i * 0.35); A.play('hit', 0.9, -0.4, 1.4 + i * 0.35); }
+      HUD.caption('knocking on the hull. three at a time.'); rig.l.x -= 0.9; rig.amt = 1.2;
+      await wait(2.6);
+      await say('GRANDPA', '...That\'s not ice. Ice doesn\'t knock.', 2.8);
+      A.play('jingle', 0.5, 0, 0, 12); HUD.caption('outside the hull: chanting. it sounds like "keys"', 0, 'jingle');
+      await wait(2);
+      await say('GRANDPA', '(whispering) Lewis. Ray. If this tape comes home without me, don\'t you let them send you up here.', 5);
+      A.play('boom', 1.3, 0, 0, 0.7); G.shake = 1.2; G.glitchT = 1; S.warm.intensity = 0; S.alarmL.intensity = 6;
+      await wait(1.2);
+      rig.stop();
+    },
+  },
+  {
+    kind: 'reentry', cam: 'R. WALDRON · VEST CAM', day: 'NOV 2 1978 · 11:20', title: 'TAPE 2 — "Operation Mreek"', async run(S) {
+      const rig = vestCam(S, 0);
+      let heat = 0;
+      const burn = track((dt) => { S.glow.material.opacity = Math.min(0.95, heat * (0.8 + Math.random() * 0.25)); S.warm.intensity = 2 + heat * 3 * Math.random(); G.camera.position.x += rand(-1, 1) * heat * 0.02; G.camera.position.y += rand(-1, 1) * heat * 0.02; if (heat > 0.3 && Math.random() < 0.2) A.play('creak', 0.25 * heat); });
+      await fadeTo(0, 0.8);
+      await say('RAY', 'Operation Mreek, re-entry. Ray Waldron. Seven days on the Moon, Ma, and I didn\'t hear a single knock.', 5);
+      await say('RAY', 'Wearing Dad\'s vest. Figured he\'d want to see the ride home.', 3.4);
+      A.loop('rumble', true); tween(5, (k) => { heat = k * 0.6; }, ease.linear);
+      await say('CAPSULE', 'ALTITUDE TEN THOUSAND. DROGUE CHUTE.', 2.6, { radio: false });
+      A.play('whoosh', 0.8); await wait(0.8);
+      await say('CAPSULE', 'DROGUE CHUTE: FAIL.', 2, { radio: false });
+      await say('RAY', 'That\'s fine. That\'s fine, we got the mains.', 2.4);
+      await say('CAPSULE', 'ALTITUDE FIVE THOUSAND. MAIN CHUTE.', 2.4, { radio: false });
+      A.play('whoosh', 0.9); await wait(0.8);
+      await say('CAPSULE', 'MAIN CHUTE: FAIL.', 2, { radio: false });
+      tween(3, (k) => { heat = 0.6 + k * 0.4; }, ease.linear); G.shake = 0.8;
+      await say('RAY', 'Come on. Come on. Come ON—', 2.2, { auto: true });
+      G.glitchT = 0.6;
+      await say('CAPSULE', 'ALTITUDE FIVE THOUSAND. ALTITUDE FIVE THOUSAND. ALTITUDE FIVE THOU— FIVE— KEYS— ALTITUDE FIVE THOUSAND.', 5.2, { radio: false });
+      HUD.caption('the computer is stuck. it keeps saying five thousand.');
+      await wait(1.2);
+      A.play('boom', 1.4, 0, 0, 0.6); G.shake = 1.3; heat = 1; G.glitchT = 1;
+      await wait(0.9);
+      A.loop('rumble', false); burn(); rig.stop();
+    },
+  },
+  {
+    kind: 'saturn', cam: 'L. WALDRON · VEST CAM', day: 'MAR 9 1980 · 19:03', title: 'TAPE 3 — "Tell the boys"', async run(S) {
+      const bz = retroCrew(S, { hair: 'curly', hairColor: M.HAIR.black, skin: M.SKIN.brown, beard: true, beardStyle: 'full', bulk: 1.1, helmet: false }, 0.45);
+      speakers.BOUZE = bz;
+      const rig = vestCam(S, 0.25);
+      bz.lookTarget = G.camera.position;
+      await fadeTo(0, 0.8);
+      await say('DAD', 'Saturn, boys. Look at that. Say hi, Bouze.', 3);
+      await say('BOUZE', 'Hi boys. Your dad is flying us way too close to the rings.', 3.6);
+      await say('DAD', 'Forrest. Star. This is the farthest a Waldron has ever been. Your grandpa would\'ve...', 4.4);
+      rig.l.copy(S.P(-0.1, 1.15, 2.2)); bz.lookTarget = S.P(0, 1.2, 4);
+      await say('BOUZE', 'Lewis. Rocks. A lot of rocks, coming up on us.', 3);
+      const drift = track((dt) => S.rocks.forEach((r, i) => { r.position.z -= dt * (26 + i * 2); r.rotation.x += dt; if (r.position.z < -2) r.position.z = 140; }));
+      await wait(1.6);
+      A.play('boom', 1.3, 0.4, 0, 0.5); A.play('creak', 1, 0.4, 0.2); G.shake = 1.1; G.glitchT = 0.5;
+      HUD.caption('a rock the size of a car. the hull crumples inward.');
+      const dent = bxP(S.set, 0.9, 0.7, 0.2, stdM(0x8d877a), 1.25, 1.5, 0.8, 0.6); dent.rotation.z = 0.4;
+      S.warm.intensity = 0.8; S.alarmL.intensity = 4; A.loop('alarm', true);
+      await say('CAPSULE', 'FUEL BLADDER RUPTURE. CABIN PRESSURE FALLING.', 3.2, { radio: false });
+      HUD.caption('air hissing out');
+      bz.lookTarget = G.camera.position;
+      await say('BOUZE', 'Bladder\'s gone! We\'re spinning, Lewis, we\'re SPINNING!', 2.8, { auto: true });
+      let spin = 0; const sp = track((dt) => { spin += dt * 0.9; S.outside.rotation.z = spin; G.camera.rotation.z += Math.sin(spin) * 0.2; });
+      await wait(1.2);
+      rig.l.copy(S.P(-0.45, 0.9, 1.4));
+      await say('DAD', '(into the vest cam) Tell the boys—', 2.2, { auto: true });
+      G.glitchT = 1; A.play('glitch', 1);
+      await wait(0.6);
+      A.loop('alarm', false); drift(); sp(); rig.stop();
+    },
+  },
+];
+async function wtTape(i) {
+  const T = WT_TAPES[i];
+  await cut(async () => {
+    HUD.fade(1); HUD.letterbox(false); G.glitchBase = 0.08;
+    logOSD(true, T.cam, T.day, T.title); A.bgm('cam');
+    const S = capsuleSet(T.kind);
+    let tc = 0; const tcs = track((dt) => { tc += dt; const f = (n) => String(Math.floor(n)).padStart(2, '0'); $id('logtc').textContent = `${f(tc / 60)}:${f(tc % 60)}:${f((tc * 30) % 30)}`; });
+    try { await T.run(S); await logEnd(); } finally { tcs(); S.cleanup(); G.glitchBase = 0; G.camera.rotation.z = 0; }
+  }, { letterbox: false });
+  logOSD(false); A.bgm(null);
+}
+
+// the garage, and Dr. Cook's observatory: one void level, two rooms
+const WT_ROWS = ['#########', '#..##...#', '#..##...#', '#########'];
+function waldronWorld() {
+  const ref = {};
+  G.scene.background = new THREE.Color(0x0a0f1e); G.scene.fog = null;
+  const L = new Level({ rows: WT_ROWS, style: 'void', S: 4, H: 2.8 });
+  G.level = L; G.world.add(L.root);
+  const set = new THREE.Group(); G.world.add(set); ref.set = set;
+  set.add(TX.starField(1500, 700));
+  // ---- the garage: x 4..12, z 4..12
+  const conc = new THREE.MeshStandardMaterial({ map: repTex(TX.concreteTex(), 3, 3), roughness: 0.95 });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), conc); fl.rotation.x = -Math.PI / 2; fl.position.set(8, 0, 8); fl.receiveShadow = true; set.add(fl);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), stdM(0x6a655c)); ceil.rotation.x = Math.PI / 2; ceil.position.set(8, 2.8, 8); set.add(ceil);
+  const blk = new THREE.MeshStandardMaterial({ map: repTex(blockTex(), 3, 1.4), roughness: 0.95, side: THREE.DoubleSide });
+  wallP(set, blk, 4, 4, 12, 4, 2.8); wallP(set, blk, 4, 4, 4, 12, 2.8); wallP(set, blk, 12, 4, 12, 12, 2.8);
+  wallP(set, new THREE.MeshStandardMaterial({ map: repTex(ribTex(), 6, 1), roughness: 0.6, side: THREE.DoubleSide }), 4, 12, 12, 12, 2.8);
+  const door = bxP(set, 0.9, 2.05, 0.06, stdM(0x6a4a30), 6, 1.03, 4.05); door.castShadow = false;
+  const knob = bxP(set, 0.06, 0.06, 0.06, stdM(0xc8b070, { metalness: 0.8 }), 6.35, 1.0, 4.1);
+  // workbench, TV, VCR, tapes
+  const wood = stdM(0x7a5a38);
+  bxP(set, 0.9, 0.08, 3.2, wood, 11.5, 0.88, 8); for (const z of [6.5, 9.5]) bxP(set, 0.08, 0.86, 0.08, wood, 11.2, 0.43, z);
+  L.addCollider(10.95, 12, 6.3, 9.7, 1.1);
+  bxP(set, 0.62, 0.52, 0.55, stdM(0x2a2622), 11.6, 1.18, 8.5);
+  ref.tvCanvas = document.createElement('canvas'); ref.tvCanvas.width = 128; ref.tvCanvas.height = 96;
+  ref.tvTex = new THREE.CanvasTexture(ref.tvCanvas); ref.tvTex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.36), new THREE.MeshBasicMaterial({ map: ref.tvTex })); scr.position.set(11.285, 1.2, 8.5); scr.rotation.y = -Math.PI / 2; set.add(scr);
+  ref.tv = (mode) => { const x = ref.tvCanvas.getContext('2d'); if (mode === 'blue') { x.fillStyle = '#1838c8'; x.fillRect(0, 0, 128, 96); x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.fillText('VIDEO 1', 8, 18); } else if (mode === 'play') { x.fillStyle = '#111'; x.fillRect(0, 0, 128, 96); for (let i = 0; i < 400; i++) { const v = Math.random() * 200; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(Math.random() * 128, Math.random() * 96, 3, 1); } x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.fillText('PLAY ▶', 8, 18); } else { x.fillStyle = '#050505'; x.fillRect(0, 0, 128, 96); } ref.tvTex.needsUpdate = true; ref.tvLight.intensity = mode === 'off' ? 0 : 2.2; };
+  ref.tvLight = new THREE.PointLight(0x7f9cff, 2.2, 5, 1.6); ref.tvLight.position.set(10.9, 1.3, 8.5); set.add(ref.tvLight);
+  bxP(set, 0.42, 0.1, 0.36, stdM(0x1a1a1c, { roughness: 0.4 }), 11.5, 0.97, 7.6);
+  bxP(set, 0.08, 0.02, 0.01, new THREE.MeshBasicMaterial({ color: 0x40ff60 }), 11.28, 0.98, 7.5);
+  ref.vcr = V(11.1, 0, 7.6);
+  const tapeM = stdM(0x111111); ref.tapes = [];
+  for (let i = 0; i < 3; i++) ref.tapes.push(bxP(set, 0.19, 0.025, 0.1, tapeM, 11.55, 0.935 + i * 0.026, 9.2));
+  ref.envelope = bxP(set, 0.3, 0.01, 0.22, stdM(0xd8c49a), 11.45, 0.93, 6.7, 0.3);
+  // the vest, on its hook, under the family motto
+  const vest = new THREE.Group(); vest.position.set(4.18, 1.35, 8); vest.rotation.y = Math.PI / 2; set.add(vest); ref.vest = vest;
+  const olive = stdM(0x4d5233);
+  bxP(vest, 0.52, 0.62, 0.14, olive, 0, 0, 0); for (const sx of [-0.15, 0.15]) bxP(vest, 0.16, 0.16, 0.05, stdM(0x41452b), sx, -0.18, 0.08);
+  const vc = PROP.camcorder(); vc.scale.setScalar(0.9); vc.position.set(0.1, 0.16, 0.12); vest.add(vc);
+  bxP(vest, 0.06, 0.06, 0.2, stdM(0x777777, { metalness: 0.8 }), 0, 0.36, -0.06);
+  const motto = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.36), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 115, (x, w, h) => { x.fillStyle = '#efe6cf'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8a1c14'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#8a1c14'; x.font = 'bold 44px Georgia, serif'; x.textAlign = 'center'; x.fillText('THE WALDRONS WILL CONQUER SPACE AND SUCCEED', w / 2, 72); }) }));
+  motto.position.set(4.04, 2.3, 8); motto.rotation.y = Math.PI / 2; set.add(motto);
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), new THREE.MeshBasicMaterial({ map: canvasTex(256, 182, (x, w, h) => {
+    x.fillStyle = '#3a2a1a'; x.fillRect(0, 0, w, h); x.fillStyle = '#c9b48c'; x.fillRect(10, 10, w - 20, h - 20);
+    for (let i = 0; i < 3; i++) { x.fillStyle = '#efeadc'; x.beginPath(); x.arc(58 + i * 70, 78, 24, 0, PI2); x.fill(); x.fillRect(36 + i * 70, 98, 44, 50); x.fillStyle = '#4a4436'; x.fillRect(44 + i * 70, 68, 28, 16); }
+    x.fillStyle = '#3a2a1a'; x.font = 'bold 14px Georgia, serif'; x.textAlign = 'center'; x.fillText('TUCKER · RAY · LEWIS', w / 2, 166);
+  }) }));
+  photo.position.set(4.04, 1.5, 9.4); photo.rotation.y = Math.PI / 2; set.add(photo);
+  const c1 = M.makeCrate(0.8, 0.6, 0.6, 'XMAS'); c1.position.set(5, 0, 11.2); set.add(c1);
+  const c2 = M.makeCrate(0.7, 0.5, 0.5, 'DAD'); c2.position.set(5.1, 0.6, 11.2); set.add(c2);
+  L.addCollider(4.5, 5.5, 10.8, 11.6, 1.2);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe8b0 })); bulb.position.set(8, 2.62, 8); set.add(bulb);
+  const bl = new THREE.PointLight(0xffd8a0, 7, 10, 1.5); bl.position.set(8, 2.5, 8); bl.castShadow = false; set.add(bl);
+  set.add(new THREE.HemisphereLight(0x5a5a6a, 0x2a2018, 0.45));
+  // ---- the observatory: x 20..32, z 4..12. The north wall is glass and the dish is outside.
+  const lino = stdM(0x8a8f86, { roughness: 0.5 });
+  const fo = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), lino); fo.rotation.x = -Math.PI / 2; fo.position.set(26, 0, 8); set.add(fo);
+  const co = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), stdM(0xc8c8c0)); co.rotation.x = Math.PI / 2; co.position.set(26, 2.8, 8); set.add(co);
+  const pw = stdM(0xb8bcb4);
+  wallP(set, pw, 20, 4, 20, 12, 2.8); wallP(set, pw, 32, 4, 32, 12, 2.8); wallP(set, pw, 20, 12, 32, 12, 2.8);
+  wallP(set, pw, 20, 4, 23, 4, 2.8); wallP(set, pw, 29, 4, 32, 4, 2.8); wallP(set, pw, 23, 4, 29, 4, 0.9); wallP(set, pw, 23, 4, 29, 4, 0.4, 2.4);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshStandardMaterial({ color: 0x8fb0c8, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.5, depthWrite: false })); glass.position.set(26, 1.65, 4); set.add(glass);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), stdM(0x1a2418, { side: THREE.FrontSide })); grass.rotation.x = -Math.PI / 2; grass.position.set(26, -0.02, -56); set.add(grass);
+  const dish = new THREE.Group(); dish.position.set(30, 0, -30); set.add(dish);
+  const dm = stdM(0xd8dcdc, { roughness: 0.5, metalness: 0.3 });
+  bxP(dish, 3, 6, 3, dm, 0, 3, 0);
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(11, 28, 10, 0, PI2, 0, 0.75), dm); bowl.position.set(0, 18, 0); bowl.rotation.x = Math.PI + 0.7; dish.add(bowl);
+  for (let i = 0; i < 3; i++) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 9), dm); const a = i * 2.1; leg.position.set(Math.cos(a) * 3, 13, Math.sin(a) * 3 + 2.5); leg.rotation.set(0.6, 0, Math.cos(a) * 0.3); dish.add(leg); }
+  bxP(dish, 1.5, 6, 1.5, dm, 0, 8.5, 0);
+  const moon = new THREE.DirectionalLight(0xa8b8e0, 1.4); moon.position.set(-20, 40, 10); moon.target.position.set(30, 0, -30); set.add(moon, moon.target);
+  const fluo = new THREE.PointLight(0xe8f0ff, 5, 12, 1.4); fluo.position.set(26, 2.6, 8.5); set.add(fluo);
+  ref.obsScreenC = document.createElement('canvas'); ref.obsScreenC.width = 256; ref.obsScreenC.height = 160;
+  ref.obsTex = new THREE.CanvasTexture(ref.obsScreenC); ref.obsTex.colorSpace = THREE.SRGBColorSpace;
+  ref.obs = (lines) => { const x = ref.obsScreenC.getContext('2d'); x.fillStyle = '#04140c'; x.fillRect(0, 0, 256, 160); x.font = 'bold 15px monospace'; lines.forEach((l, i) => { x.fillStyle = l.startsWith('RX') ? '#ffcf6b' : '#59ff9c'; x.fillText(l, 10, 24 + i * 20); }); ref.obsTex.needsUpdate = true; };
+  ref.obs(['DSN RX · 8.4 GHz', 'LOCK: J-SECTOR', 'SNR 4.1 dB', 'TX READY']);
+  bxP(set, 4.4, 0.08, 1.0, stdM(0x5a5e66, { metalness: 0.4 }), 26, 0.82, 5.0); bxP(set, 4.4, 0.8, 0.9, stdM(0x3a3e46), 26, 0.4, 4.95);
+  const mon = bxP(set, 0.9, 0.62, 0.5, stdM(0xd8d0bc), 26, 1.22, 4.85);
+  const ms = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.46), new THREE.MeshBasicMaterial({ map: ref.obsTex })); ms.position.set(26, 1.22, 5.105); set.add(ms); ref.obsScreen = ms; mon.castShadow = false;
+  const scope = M.makeConsole(['FFT 2048', 'BAND X', '0x4B 0x45 0x59', 'DOPPLER -41.2'], '#59ff9c', 'SPECTRUM'); scope.scale.setScalar(0.7); scope.position.set(23.2, 0, 5.0); scope.rotation.y = 0.4; set.add(scope);
+  L.addCollider(23.6, 28.4, 4.4, 5.6, 1.2); L.addCollider(22.6, 23.8, 4.4, 5.6, 1.2);
+  for (let i = 0; i < 3; i++) { bxP(set, 0.7, 2, 0.7, stdM(0x2a2d33), 31.5, 1, 7 + i * 0.8); }
+  L.addCollider(31, 32, 6.6, 9.4, 2.2);
+  ref.leds = []; for (let i = 0; i < 12; i++) { const m = bxP(set, 0.03, 0.03, 0.03, new THREE.MeshBasicMaterial({ color: [0x30ff60, 0xffb020, 0xff3020][i % 3] }), 31.13, 0.6 + (i % 4) * 0.35, 6.8 + Math.floor(i / 4) * 0.8); m.castShadow = false; ref.leds.push(m); }
+  track(() => ref.leds.forEach((m, i) => { m.visible = Math.sin(G.time * (2 + i * 0.7) + i) > -0.3; }));
+  set.add(new THREE.HemisphereLight(0x8090b0, 0x202428, 0.5));
+  return ref;
+}
+async function wtPrologue() {
+  speakers = {};
+  const ref = waldronWorld(); ref.tv('blue'); recShip('F. WALDRON // VEST CAM');
+  G.clockDate = 'AUG 19 2011'; G.clockBase = 22 * 3600 + 40 * 60;
+  HUD.setLoc('WALDRON HOUSE · GARAGE');
+  A.loop('hum', true); A.musicIntensity(0.05);
+  G.player.reset(V(7.5, 0, 9), -Math.PI / 2);
+  const st = extra({ ...M.CREW.forest, name: 'Starling', suitColor: 0x3d4656, glasses: false }, V(6.1, 0, 5.1), 0.3, 'idle');
+  st.key = 'starling'; speakers.STARLING = st;
+  const AUTO = { auto: true };
+  await cut(async () => {
+    camSet(V(9.5, 1.6, 9.5), V(4.2, 1.4, 8));
+    HUD.fade(1);
+    await card('', 'AUGUST 19, 2011', 'ONE WEEK BEFORE LAUNCH', 3);
+    await chapterIntro(0, 'THE WALDRON TAPES', 'the vest · the tapes · the voice');
+    camTo(V(8.4, 1.6, 9.2), V(4.2, 1.5, 8), 6);
+    await fadeTo(0, 1.4);
+    HUD.caption('a bare bulb buzzing · the TV on a blue screen');
+    st.lookTarget = G.camera.position;
+    await say('STARLING', 'You\'re really doing this.', 2.4);
+    await say('FORREST', 'It\'s a supply run, Star. To the Moon. Nine days.', 3);
+    await say('STARLING', 'Dad went on a "supply run".', 2.4);
+    await say('STARLING', 'Mom wants you to take the vest. Watch the tapes first. ALL of them. Then tell me you\'re going.', 4.6);
+  }, { letterbox: false });
+  play();
+  objective('Take the vest off the hook', V(4.6, 0, 8), 'THE VEST');
+  await use(V(4.6, 0, 8), 'Take the vest-cam', { r: 2.2 });
+  objective(''); A.play('pickup', 0.6); ref.vest.visible = false;
+  await say('FORREST', 'Grandpa\'s vest. The camcorder\'s still clipped on.', 3, AUTO);
+  await say('STARLING', 'Every Waldron who went up wore that vest. Every one of them came home as a tape.', 4.4, AUTO);
+  const labels = ['"CORDELIA · 1977"', '"MREEK · 1978"', '"SATURN · 1980"'];
+  const after = [
+    async () => { await say('STARLING', 'Grandpa. The agency told Grandma it was a "navigation error".', 3.6, AUTO); await say('FORREST', '...Ice doesn\'t knock.', 2.4, AUTO); },
+    async () => { await say('STARLING', 'Uncle Ray made it all the way back. Five thousand meters from home.', 3.8, AUTO); await say('FORREST', 'The computer said "keys".', 2.4, AUTO); await say('STARLING', 'The computer was broken, Forrest.', 2.6, AUTO); },
+    async () => { await say('STARLING', '"Tell the boys." Tell us WHAT? Thirty-one years I\'ve wanted to know what he was gonna say.', 4.8, AUTO); },
+  ];
+  for (let i = 0; i < 3; i++) {
+    objective(`Play tape ${i + 1}: ${labels[i]}`, ref.vcr, 'VCR');
+    await use(ref.vcr, `Put in tape ${i + 1}`, { r: 2.2 });
+    objective(''); ref.tapes[2 - i].visible = false; A.play('click', 0.8); A.play('magin', 0.4, 0, 0.3); ref.tv('play');
+    HUD.caption('the VCR swallows the tape');
+    await wait(0.8);
+    await wtTape(i);
+    ref.tv('blue'); play(); G.player.controls = true;
+    await fadeTo(0, 0.6);
+    await after[i]();
+  }
+  objective('Open the envelope on the bench', V(11.0, 0, 6.7), 'ENVELOPE');
+  say('STARLING', 'That came last month. Some astronomer. I didn\'t watch it. I\'m not watching it.', 4, AUTO);
+  await use(V(11.0, 0, 6.7), 'Open the envelope', { r: 2.2 });
+  objective(''); ref.envelope.visible = false; A.play('pickup', 0.5);
+  HUD.caption('a VHS tape and a note: "FOR THE WALDRON FAMILY. I\'M SORRY. — H. COOK"');
+  await wait(1.6);
+  ref.tv('play');
+  await cookTape(ref);
+  ref.tv('blue');
+  // the decision
+  G.player.reset(V(8.2, 0, 8.6), -2.4);
+  await cut(async () => {
+    st.root.position.set(7.4, 0, 6.2); st.root.rotation.y = 0.4;
+    camSet(V(8.9, 1.6, 9.4), V(7.4, 1.6, 6.2)); st.lookTarget = G.camera.position;
+    await fadeTo(0, 0.8);
+    await say('FORREST', '...It\'s moving like a meteor.', 2.6);
+    await say('STARLING', 'Forrest.', 1.4);
+    await say('FORREST', 'There\'s a "meteor" passing Jupiter next week, Star. That\'s what the guys think we\'re going to see. That\'s THIS.', 5);
+    await say('STARLING', 'That\'s Dad\'s voice saying "keys" from somewhere he\'s never been. Don\'t go.', 4.2);
+    await say('FORREST', 'Every Waldron tape ends with somebody trying to say something. I want to know what.', 4.4);
+    await say('STARLING', '...Then wear the vest. If you don\'t come home, at least I get the tape.', 4);
+    camTo(V(8.6, 1.5, 9.0), V(7.4, 1.5, 6.2), 3);
+    HUD.caption('Forrest clips the vest-cam on. The red light comes on.'); A.play('beep', 0.6);
+    logOSD(true, 'F. WALDRON · VEST CAM', 'AUG 19 2011 · 23:58', 'REC ●');
+    await wait(2.6);
+    logOSD(false);
+    await fadeTo(1, 1);
+    removeNpc(st);
+    await card('THE WALDRONS WILL CONQUER SPACE', 'AND SUCCEED.', 'stitched inside the vest', 3.4);
+    await card('', 'AUGUST 26, 2011', 'LAUNCH NIGHT', 2.6);
+  });
+}
+// Dr. Henry Cook's tape: an observatory, a signal, and a question
+async function cookTape(ref) {
+  const AUTO = { auto: true };
+  let tc = 0; const tcs = track((dt) => { tc += dt; const f = (n) => String(Math.floor(n)).padStart(2, '0'); const el = $id('logtc'); if (el) el.textContent = `${f(tc / 60)}:${f(tc % 60)}:${f((tc * 30) % 30)}`; });
+  const clk = [G.clockDate, G.clockBase];
+  await cut(async () => {
+    HUD.fade(1); HUD.letterbox(false);
+    logOSD(true, 'DR. H. COOK · OBSERVATORY CAM', 'JUL 13 2011 · 02:14', 'TAPE 4 — "for the Waldron family"');
+    camSet(V(27.5, 1.65, 9.5), V(29, 6, -30)); camTo(V(26.8, 1.62, 8.4), V(29.5, 8, -30), 9);
+    await fadeTo(0, 1);
+    await say('COOK', 'My name is Henry Cook. I run the dish out here. If you\'re a Waldron, I\'m sorry to be sending you this.', 5);
+    await say('COOK', 'Three nights ago something near Jupiter started transmitting on your father\'s old mission frequency. The agency won\'t take my calls.', 6);
+    await say('COOK', 'So I\'m going to ask it a question. On tape. So somebody believes me.', 3.4);
+  }, { letterbox: false });
+  G.clockDate = 'JUL 13 2011'; G.clockBase = 2 * 3600 + 15 * 60; HUD.setLoc('COOK OBSERVATORY · CONTROL ROOM');
+  G.player.reset(V(26, 0, 9.4), 0); play();
+  objective('Transmit to the signal', V(26, 0, 6), 'TRANSMIT');
+  await use(V(26, 0, 6.2), 'Transmit "WHAT IS YOUR NAME?"', { r: 2.4, hold: 1.4 });
+  objective('');
+  await cut(async () => {
+    camSet(V(26, 1.5, 6.4), V(26, 1.22, 5.1));
+    ref.obs(['DSN RX · 8.4 GHz', 'TX> WHAT IS YOUR NAME?', '...', '']);
+    A.play('beep', 0.8); A.play('radio', 0.6, 0, 0.3);
+    await say('COOK', 'Sent. Light-time\'s about forty minutes each way, so—', 3, AUTO);
+    A.play('ping', 0.8); G.glitchT = 0.4;
+    ref.obs(['DSN RX · 8.4 GHz', 'TX> WHAT IS YOUR NAME?', 'RX< (reply: 0.0 s)', '']);
+    await say('COOK', '...That\'s not possible. It answered instantly.', 3);
+    A.play('radio', 0.8); A.play('jingle', 0.5, 0, 0.2, 10);
+    ref.obs(['DSN RX · 8.4 GHz', 'TX> WHAT IS YOUR NAME?', 'RX< KEYS. KEYS. KEYS.', 'VOICEPRINT: L. WALDRON 98%']);
+    await say('???', '(a man\'s voice, calm) Keys. Keys. Keys.', 3.6, { radio: true });
+    HUD.caption('the voice on the speaker is Lewis Waldron\'s');
+    await say('COOK', 'The voiceprint says that\'s Lewis Waldron. Lewis Waldron died at Saturn in 1980.', 4.6);
+    camTo(V(26.5, 1.62, 8.2), V(29.5, 8, -30), 3);
+    await say('COOK', 'And it\'s moving. Coming past Jupiter. Fast and bright, like a meteor.', 4);
+    await say('COOK', 'If any of you are thinking about going up there to look at it... don\'t. It wants you to.', 4.6);
+    await logEnd();
+  }, { letterbox: false });
+  tcs(); logOSD(false); G.clockDate = clk[0]; G.clockBase = clk[1]; HUD.setLoc('WALDRON HOUSE · GARAGE');
+}
+
+// =====================================================================
+// THE AFTERMATH – what happened after the pod came down
+// =====================================================================
+// Aug 31 2011: one question, one answer
+async function pressScene() {
+  await card('', 'AUGUST 31, 2011', 'AGENCY HEADQUARTERS · PRESS ROOM', 2.8);
+  const Y = -4400, set = new THREE.Group(); set.position.set(0, Y, 0); G.world.add(set);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.MeshStandardMaterial({ color: 0x1c2f52, roughness: 0.9 })); back.position.set(0, 2, -1.6); set.add(back);
+  const seal = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.5, roughness: 0.5 })); seal.position.set(-1.6, 2.4, -1.58); set.add(seal);
+  bxP(set, 0.9, 1.12, 0.5, stdM(0x2a2f38), 0, 0.56, 0.25);
+  for (const sx of [-0.12, 0.12]) { const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.3), stdM(0x111111)); mic.position.set(sx, 1.25, 0.32); mic.rotation.x = -0.5; set.add(mic); }
+  set.add(new THREE.HemisphereLight(0xdfe8ff, 0x202030, 1.3));
+  const kl = new THREE.DirectionalLight(0xffffff, 2.2); kl.position.set(1.5, 3, 5); kl.target.position.set(0, 1.5, 0); set.add(kl, kl.target);
+  const flash = new THREE.PointLight(0xffffff, 0, 10, 1.5); flash.position.set(1, 1.8, 3); set.add(flash);
+  const cs = npc('case', V(0, Y, -0.25), 0, 'idle', { collide: false, helmet: false, civ: true, suitColor: 0x2a3550 });
+  const nick = npc('nick', V(-1.3, Y, -0.6), 0.3, 'idle', { collide: false, civ: true, suitColor: 0x24324e });
+  const stopF = track((dt) => { flash.intensity *= Math.exp(-dt * 18); if (Math.random() < 0.06) { flash.intensity = 30; flash.position.x = rand(-2, 2); } });
+  camSet(V(0.4, Y + 1.55, 3.6), V(0, Y + 1.6, -0.2)); camTo(V(0.2, Y + 1.6, 2.6), V(0, Y + 1.62, -0.2), 18);
+  HUD.news('BLACK BOX SURVIVOR SPEAKS', 'Cmdr. Case D. Baker · first public appearance', 'AGENCY: FREIGHTER LOST ON ROUTINE LUNAR RESUPPLY • CAUSE "UNDER REVIEW" • BAKER EXPECTED TO MAKE A BRIEF STATEMENT • ');
+  HUD.caption('camera shutters · a room full of reporters');
+  await fadeTo(0, 1);
+  await say('NICK', 'Commander Baker will take one question.', 2.4, { radio: false });
+  await say('REPORTER', 'Commander! What happened up there? What WERE those things on the recording?', 3.6);
+  cs.lookTarget = G.camera.position;
+  HUD.caption('he doesn\'t answer for a long time');
+  await wait(2.6);
+  await say('CASE', 'Don\'t ask questions you don\'t want to know the answer to.', 3.6);
+  cs.lookTarget = null; cs.state = 'walk'; tween(3, (k) => { cs.root.position.x = k * 3.2; cs.root.rotation.y = Math.PI / 2; }, ease.linear);
+  await say('REPORTER', 'Commander! COMMANDER!', 1.8);
+  await say('ANCHOR', 'Baker left the room without taking further questions. He has not spoken publicly since.', 4.4, { radio: true });
+  await fadeTo(1, 1);
+  HUD.news(null); stopF(); removeNpc(cs); removeNpc(nick); set.removeFromParent();
+}
+
+// April 2016: a trawler pulls something out of the North Pacific
+function recorderTex() {
+  if (texCache.$rec) return texCache.$rec;
+  return (texCache.$rec = canvasTex(256, 160, (x, w, h) => {
+    x.fillStyle = '#e0641c'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(40,30,20,0.35)'; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 6 + Math.random() * 16, 0, PI2); x.fill(); }
+    x.fillStyle = '#111'; x.font = 'bold 22px Impact, Arial Narrow, sans-serif'; x.textAlign = 'center';
+    x.fillText('FLIGHT RECORDER', w / 2, 44); x.fillText('DO NOT OPEN', w / 2, 82); x.font = 'bold 15px monospace'; x.fillText('"THE BLACK BOX"  ·  CFR-2011-08', w / 2, 122);
+  }));
+}
+async function boatScene() {
+  await card('NORTH PACIFIC · 400 MILES WEST OF OREGON', 'APRIL 2016', 'TRAWLER "MARGARET ANN" · DECK CAM', 3.4);
+  const Y = -3600, set = new THREE.Group(); set.position.set(0, Y, 0); G.world.add(set);
+  const bg0 = G.scene.background, fog0 = G.scene.fog;
+  G.scene.background = new THREE.Color(0x6e7880); G.scene.fog = new THREE.Fog(0x6e7880, 12, 90);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(300, 300, 40, 40), new THREE.MeshStandardMaterial({ color: 0x2e3a42, roughness: 0.3, metalness: 0.3, flatShading: true })); sea.rotation.x = -Math.PI / 2; sea.position.y = -1.2; set.add(sea);
+  const boat = new THREE.Group(); set.add(boat);
+  const hullM = stdM(0x8a2a22), deckM = stdM(0x6a6258), whiteM = stdM(0xd8d8d0);
+  bxP(boat, 5, 1.6, 14, hullM, 0, -0.85, 0); bxP(boat, 4.6, 0.1, 13.6, deckM, 0, 0, 0);
+  for (const sx of [-2.35, 2.35]) bxP(boat, 0.08, 0.9, 13.6, whiteM, sx, 0.45, 0);
+  bxP(boat, 3.6, 2.4, 3, whiteM, 0, 1.2, 4.6); bxP(boat, 3.4, 0.5, 0.05, new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.1, metalness: 0.6 }), 0, 1.9, 3.08);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.4, 16), stdM(0x3a4a3a, { metalness: 0.5 })); drum.rotation.z = Math.PI / 2; drum.position.set(0, 0.7, 1.4); boat.add(drum);
+  const gantry = bxP(boat, 0.18, 4.4, 0.18, stdM(0xd8a020), 2, 2.2, -3); bxP(boat, 0.18, 0.18, 2.2, stdM(0xd8a020), 2, 4.3, -3.9); gantry.castShadow = false;
+  const netM = new THREE.MeshStandardMaterial({ map: repTex(canvasTex(64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#2a8a6a'; x.lineWidth = 4; x.strokeRect(0, 0, w, h); x.beginPath(); x.moveTo(0, 0); x.lineTo(w, h); x.stroke(); }), 6, 6), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.9 });
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 4, 6, 8), netM); net.position.set(2.9, -1.6, -4.6); net.rotation.set(0, Math.PI / 2, 0.15); set.add(net);
+  const rec = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.5), new THREE.MeshStandardMaterial({ map: recorderTex(), roughness: 0.7 })); rec.position.set(2.95, -2.4, -4.6); rec.rotation.set(0.3, Math.PI / 2 + 0.4, 0.2); set.add(rec);
+  set.add(new THREE.HemisphereLight(0xb8c4cc, 0x30383c, 1.3));
+  const sun = new THREE.DirectionalLight(0xdfe6ea, 0.9); sun.position.set(-6, 12, 8); set.add(sun);
+  const oil = { suitColor: 0xd8701c, civ: true, skin: M.SKIN.light };
+  const sk = extra({ ...oil, hair: 'short', hairColor: M.HAIR.grey, beard: true, beardStyle: 'full', beardColor: 0x8a8a8a, bulk: 1.2, name: 'Skipper' }, V(0.8, Y, -2.6), 1.6, 'idle');
+  const dh = extra({ ...oil, hair: 'buzz', hairColor: M.HAIR.brown, height: 0.97, name: 'Deckhand' }, V(1.5, Y, -5.4), 1.2, 'fix');
+  speakers.SKIPPER = sk; speakers.DECKHAND = dh;
+  const rock = track(() => { const t = G.time; boat.rotation.z = Math.sin(t * 0.7) * 0.05; boat.rotation.x = Math.sin(t * 0.5) * 0.03; boat.position.y = Math.sin(t * 0.9) * 0.12; });
+  A.loop('wind', true); HUD.caption('wind · gulls · the winch grinding');
+  const rig = handheld(V(-1.2, Y + 1.7, -0.6), V(2.6, Y - 0.4, -4.6), 1.3);
+  await fadeTo(0, 1.2);
+  sk.lookTarget = V(2.9, Y, -4.6);
+  await say('SKIPPER', 'Net\'s heavy. Something\'s fouled in it. Haul! HAUL!', 3);
+  await qteMash('Haul the net', 4.5, 14, (k) => { net.position.y = -1.6 + k * 2.6; rec.position.y = -2.4 + k * 2.9; A.play('creak', 0.4); G.shake = 0.12; });
+  tween(1.2, (k) => { net.position.y = Math.max(net.position.y, -1.6 + k * 2.6); rec.position.y = Math.max(rec.position.y, -2.4 + k * 2.9); });
+  await wait(1.3);
+  rig.l.copy(rec.position).add(set.position); rig.p.set(0.6, Y + 1.5, -3);
+  dh.state = 'idle'; dh.lookTarget = V(2.95, Y + 0.5, -4.6);
+  await say('DECKHAND', '...That\'s not a crab pot.', 2.2);
+  HUD.caption('an orange box in the net, scorched, crusted with barnacles');
+  await say('SKIPPER', 'Flight recorder. Says DO NOT OPEN.', 2.6);
+  await say('DECKHAND', 'Says "the Black Box" on the side. Like, as a name. Wasn\'t that the Moon ship? The one that blew up in orbit?', 4.6);
+  await say('SKIPPER', 'Then we don\'t open it. Get on the radio. Coast Guard.', 3);
+  await fadeTo(1, 1.2);
+  rig.stop(); rock(); A.loop('wind', false); removeNpc(sk); removeNpc(dh);
+  set.removeFromParent(); G.scene.background = bg0; G.scene.fog = fog0;
+  await card('', 'Two days later the agency took it off the boat.', 'The crew signed papers. The families were told the Black Box broke up in a training accident in low Earth orbit.', 5);
+}
+
+// Jan 13 2020: Forrest's twin goes to Washington
+async function hearingScene() {
+  await card('', 'JANUARY 13, 2020', 'WASHINGTON · A HOUSE SUBCOMMITTEE HEARING', 3);
+  const Y = -4000, set = new THREE.Group(); set.position.set(0, Y, 0); G.world.add(set);
+  const wood = stdM(0x5a3a22, { roughness: 0.6 });
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), stdM(0x6a4a30)); back.position.set(0, 3, -5); set.add(back);
+  for (let i = -3; i <= 3; i++) bxP(set, 0.25, 5, 0.1, stdM(0x4a2e1a), i * 2, 2.5, -4.92);
+  bxP(set, 9, 1.25, 0.6, wood, 0, 0.62, -3.2); bxP(set, 9, 0.08, 0.9, wood, 0, 1.28, -3.3);
+  bxP(set, 1.4, 0.78, 0.7, wood, 0, 0.39, 1.6);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.11), new THREE.MeshBasicMaterial({ map: canvasTex(256, 56, (x, w, h) => { x.fillStyle = '#f2eee2'; x.fillRect(0, 0, w, h); x.fillStyle = '#222'; x.font = 'bold 26px Georgia, serif'; x.textAlign = 'center'; x.fillText('MR. STARLING', w / 2, 38); }) }));
+  plate.position.set(0, 0.85, 1.24); plate.rotation.y = Math.PI; plate.rotation.x = 0.3; set.add(plate);
+  const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32), stdM(0x111111)); mic.position.set(0.1, 0.94, 1.4); mic.rotation.x = 0.5; set.add(mic);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), stdM(0x3a2a3a)); fl.rotation.x = -Math.PI / 2; set.add(fl);
+  set.add(new THREE.HemisphereLight(0xf0e8d8, 0x302020, 1.2));
+  const kl = new THREE.DirectionalLight(0xfff4e0, 1.6); kl.position.set(2, 5, 3); set.add(kl);
+  const st = extra({ ...M.CREW.forest, name: 'Starling', glasses: false, suitColor: 0x2a2e38, beard: 0.2, beardStyle: 'stubble', beardColor: 0x8a6a3a }, V(0, Y, 2.2), Math.PI, 'sit');
+  speakers.STARLING = st;
+  const panel = [];
+  for (const [i, sx] of [[0, -2.2], [1, 0], [2, 2.2]]) panel.push(extra({ civ: true, suitColor: [0x1a1f2a, 0x2a1f1a, 0x1f2a24][i], hair: ['bald', 'short', 'short'][i], hairColor: [M.HAIR.grey, M.HAIR.grey, M.HAIR.brown][i], skin: [M.SKIN.light, M.SKIN.fair, M.SKIN.brown][i], glasses: i === 0 }, V(sx, Y + 0.5, -3.9), 0, 'idle'));
+  speakers.CHAIR = panel[1];
+  for (const a of panel) a.lookTarget = V(0, Y + 1.2, 2.2);
+  camSet(V(-1.4, Y + 1.5, -1.8), V(0, Y + 1.15, 2.2)); camTo(V(-1.0, Y + 1.4, -1.2), V(0, Y + 1.15, 2.2), 30);
+  HUD.news('LIVE · HOUSE SUBCOMMITTEE', 'Testimony on the 2011 loss of the freighter "Black Box"', 'WITNESS: F. STARLING, TWIN BROTHER OF BLACK BOX PILOT FORREST WALDRON • AGENCY MAINTAINS 2011 LOSS WAS A TRAINING ACCIDENT • RECORDER RECOVERED BY FISHING CREW IN 2016 REMAINS SEALED • ');
+  await fadeTo(0, 1);
+  await say('CHAIR', 'Mr. Starling, the agency\'s position is that the Black Box was lost in a training accident in low Earth orbit.', 5);
+  await say('STARLING', 'My brother didn\'t die in low Earth orbit. My brother died at Jupiter.', 3.6);
+  await say('STARLING', 'He took our grandpa\'s vest-cam with him. Every Waldron who\'s ever gone up wore it. Every one of them came home as a tape.', 5.6);
+  await say('STARLING', 'A fishing crew pulled his recorder out of the Pacific four years ago. I\'d like it opened.', 4.4);
+  await say('CHAIR', 'That recorder is classified, Mr. Starling.', 2.8);
+  await say('STARLING', 'Then just tell me if he said anything. At the end. Every one of our tapes ends with somebody trying to say something.', 5.4);
+  HUD.caption('the panel confers, off-mic');
+  await wait(2.2);
+  await say('CHAIR', '...We\'ll take a short recess.', 2.4);
+  await fadeTo(1, 1);
+  HUD.news(null); removeNpc(st); panel.forEach(removeNpc); set.removeFromParent();
+  await card('', 'The recorder stayed sealed for six more years.', 'It was released to the public in November 2026, along with every file on it.', 4.4);
+}
+
+// Nov 2026: fifteen years later, somebody films a man in a hood
+const NYC_ROWS = ['#######', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#######'];
+function windowTex() {
+  if (texCache.$win) return texCache.$win;
+  return (texCache.$win = canvasTex(128, 256, (x, w, h) => {
+    x.fillStyle = '#1a1c22'; x.fillRect(0, 0, w, h);
+    for (let r = 0; r < 16; r++) for (let c = 0; c < 6; c++) { const on = Math.random() < 0.32; x.fillStyle = on ? ['#ffd890', '#ffe8b8', '#c8d8ff'][(r + c) % 3] : '#0c0e12'; x.fillRect(6 + c * 20, 6 + r * 16, 12, 9); }
+  }));
+}
+async function manhattanScene() {
+  clearWorld(); speakers = {};
+  G.scene.background = new THREE.Color(0x10131c); G.scene.fog = new THREE.Fog(0x14161e, 10, 70);
+  const L = new Level({ rows: NYC_ROWS, style: 'void', S: 4, H: 30 }); G.level = L; G.world.add(L.root);
+  const set = new THREE.Group(); G.world.add(set);
+  // a street, x 4..24, z 4..44: road down the middle, sidewalks either side, buildings beyond
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(10, 60), stdM(0x1e1f22, { roughness: 0.55, metalness: 0.15 })); road.rotation.x = -Math.PI / 2; road.position.set(14, 0, 24); set.add(road);
+  for (const sx of [6.5, 21.5]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(5, 60), new THREE.MeshStandardMaterial({ map: repTex(TX.concreteTex(), 2, 20), roughness: 0.9 })); sw.rotation.x = -Math.PI / 2; sw.position.set(sx, 0.08, 24); set.add(sw); }
+  for (let z = 2; z < 48; z += 4) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 1.8), new THREE.MeshBasicMaterial({ color: 0xb8a050 })); ln.rotation.x = -Math.PI / 2; ln.position.set(14, 0.02, z); set.add(ln); }
+  const wm = new THREE.MeshStandardMaterial({ map: repTex(windowTex(), 1, 2), emissive: 0xffffff, emissiveMap: repTex(windowTex(), 1, 2), emissiveIntensity: 0.6, roughness: 0.8 });
+  for (let z = 0; z < 48; z += 8) for (const sx of [1, 27]) { const hgt = rand(18, 40); bxP(set, 6, hgt, 7.6, wm, sx + (sx < 10 ? 0 : 0), hgt / 2, z + 4).castShadow = false; }
+  const far = bxP(set, 40, 50, 2, wm, 14, 25, -6); far.castShadow = false;
+  const lamps = [];
+  for (const [x, z] of [[8.6, 36], [19.4, 24], [8.6, 10]]) {
+    bxP(set, 0.12, 4.5, 0.12, stdM(0x2a2a2a, { metalness: 0.6 }), x, 2.25, z);
+    const l = new THREE.PointLight(0xffc890, 14, 14, 1.6); l.position.set(x, 4.4, z); set.add(l); lamps.push(l);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe0a0 })); b.position.set(x, 4.45, z); set.add(b);
+  }
+  for (const [x, z, c] of [[11, 30, 0x5a1a1a], [17, 16, 0xd8c020], [11, 8, 0x2a2e3a]]) { const car = new THREE.Group(); car.position.set(x, 0, z); set.add(car); bxP(car, 1.8, 0.7, 4.2, stdM(c, { roughness: 0.35, metalness: 0.4 }), 0, 0.55, 0); bxP(car, 1.6, 0.6, 2.2, stdM(0x1a1e26, { roughness: 0.1, metalness: 0.7 }), 0, 1.15, -0.2); L.addCollider(x - 0.9, x + 0.9, z - 2.1, z + 2.1, 1.5); }
+  set.add(new THREE.HemisphereLight(0x5060a0, 0x101010, 0.5));
+  const steam = track(() => { if (Math.random() < 0.3) G.fx.smoke(V(14 + rand(-0.4, 0.4), 0.2, 20), 1, 1.2, new THREE.Color(0xa8acb4), 2, 0.6, 2.2, 0.3); });
+  // the man in the hood
+  const hm = extra({ ...M.CREW.case, civ: true, suitColor: 0x222428, helmet: false }, V(19, 0, 30), Math.PI, 'walk');
+  const hoodM = stdM(0x26282c, { roughness: 1 });
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12, Math.PI / 2 + 0.75, PI2 - 1.5, 0, 2.3), hoodM); hood.position.set(0, 0.1, -0.02); hm.head.add(hood);
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(0.135, 16), new THREE.MeshBasicMaterial({ color: 0x040404 })); shade.position.set(0, 0.06, 0.155); hm.head.add(shade);
+  G.player.reset(V(20.5, 0, 42), 0.08); recShip('PHONE // @nyc_nightwalks');
+  G.clockDate = 'NOV 21 2026'; G.clockBase = 23 * 3600 + 48 * 60; HUD.setLoc('MANHATTAN · W 38TH ST');
+  logOSD(true, 'PHONE · @nyc_nightwalks', 'NOV 21 2026 · 23:48', 'IMG_4471.MOV');
+  let tc = 0; const tcs = track((dt) => { tc += dt; const f = (n) => String(Math.floor(n)).padStart(2, '0'); const el = $id('logtc'); if (el) el.textContent = `${f(tc / 60)}:${f(tc % 60)}:${f((tc * 30) % 30)}`; });
+  A.loop('wind', true); A.musicIntensity(0.15);
+  HUD.fade(1); HUD.letterbox(false); HUD.skip(false);
+  await card('MANHATTAN', 'NOVEMBER 2026', 'FIFTEEN YEARS LATER · a video posted the week the black box files came out', 3.4);
+  await fadeTo(0, 1);
+  play(); G.canSkip = false; G.skipping = false;
+  HUD.caption('traffic far off · a siren somewhere');
+  say('FILMER', '(whispering) Yo. Yo, look at this guy. That\'s him. That\'s the astronaut. I swear that\'s him.', 4, { auto: true });
+  objective('Follow the man in the hood', hm.root.position, 'HIM');
+  // he keeps about nine meters ahead of you. When you stop, he stops.
+  const goal = V(20, 0, 7);
+  let done = false, stopped = 0;
+  const walk = track((dt) => {
+    const p = hm.root.position, d = Math.hypot(G.player.pos.x - p.x, G.player.pos.z - p.z);
+    if (d < 12 && p.z > goal.z) { hm.state = 'walk'; p.z -= dt * 1.5; p.x += (goal.x - p.x) * dt * 0.2; hm.root.rotation.y = Math.PI; stopped = 0; } else { hm.state = 'idle'; stopped += dt; }
+    if (p.z <= goal.z + 0.05) done = true;
+  });
+  await waitFor(() => done || G.skipping);
+  walk(); hm.state = 'idle';
+  if (!G.skipping) await reach(goal, 9);
+  objective('');
+  await cut(async () => {
+    G.player.controls = false;
+    const ep = G.player.pos.clone().setY(1.6);
+    camSet(ep, V(20, 1.6, 7)); camTo(ep.clone().lerp(V(20, 1.6, 7), 0.35), V(20, 1.62, 7), 4);
+    hm.lookTarget = G.camera.position; hm.root.rotation.y = 0;
+    HUD.caption('he stops under the streetlight and turns around');
+    await say('FILMER', '(whispering) ...Oh he sees me. He sees me.', 2.6);
+    await wait(1.6);
+    hm.state = 'wave'; HUD.caption('he lifts one hand. not quite a wave.');
+    await wait(2);
+    A.play('whoosh', 1); lamps.forEach((l) => { l.intensity = 0; }); G.glitchT = 0.8; HUD.caption('a bus roars past between you');
+    const bus = new THREE.Group(); bxP(bus, 2.6, 3, 11, stdM(0x2a50a0, { roughness: 0.4 }), 0, 1.6, 0); bus.position.set(16, 0, 40); bus.rotation.y = Math.PI / 2; set.add(bus);
+    const zMid = (ep.z + 7) / 2;
+    await tween(1.1, (k) => { bus.position.set(28 - k * 28, 0, zMid); }, ease.linear);
+    bus.removeFromParent(); lamps.forEach((l) => { l.intensity = 14; });
+    hm.root.visible = false;
+    const k = keyProp(0.35); k.group.position.set(20, 0.05, 7); k.group.rotation.set(Math.PI / 2, 0, 0.4);
+    A.play('jingle', 0.5, 0, 0, 6);
+    HUD.caption('he\'s gone. something on the sidewalk where he was standing.');
+    await camTo(V(20, 1.3, 8.6), V(20, 0.05, 7), 2.4);
+    await say('FILMER', '(whispering) ...Keys. He left his keys.', 2.6);
+    await wait(1);
+    await logEnd();
+  });
+  tcs(); steam(); logOSD(false); A.loop('wind', false); removeNpc(hm);
+}
+
+// the last file on the drive
+async function elevenSeconds() {
+  G.mode = 'cut'; HUD.show(false); HUD.letterbox(true); HUD.fade(1);
+  await card('ONE MORE FILE', 'FILE 0447.WAV · 00:00:11', 'Found on the Black Box drive in 2026. Not in any index. Timestamped October 4, 2011, 03:12.', 5);
+  const P = (k) => ({ key: k, pic: portrait(k) });
+  HUD.blackbox({ left: [P('case')], right: [] });
+  A.loop('dread', true);
+  HUD.bbLine('case', '*static*'); A.play('radio', 0.6); await wait(2.4);
+  HUD.bbLine('case', '"...Nick. It\'s Case."'); await wait(2.8);
+  HUD.bbLine('case', '"I\'m still out here."'); A.play('jingle', 0.25, 0, 0.4, 6); await wait(3.4);
+  HUD.bbLine('case', '*static*', true); A.play('glitch', 0.8); await wait(1.4);
+  HUD.blackbox(null); A.loop('dread', false);
+  await card('', 'On October 4, 2011, Case D. Baker was in a quarantine chamber in Houston.', 'The file came in on the Black Box\'s own frequency. From Jupiter.', 5.2);
+  await card('', 'By 2026 there were dozens of versions of this story online.', 'This is the one the black box agrees with.', 5);
+}

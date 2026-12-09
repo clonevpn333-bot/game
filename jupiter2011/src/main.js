@@ -27,6 +27,8 @@ let save = { unlocked: 0, settings: {} };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) { /* storage unavailable */ }
 // saves from the 9-chapter cut: map them onto the 6-chapter one
 if (!save.v) { save.unlocked = [0, 0, 1, 2, 3, 3, 4, 4, 5][save.unlocked || 0] || 0; save.v = 2; }
+// v3: the Waldron Tapes prologue went in front, so everything moved down one
+if (save.v === 2) { if (save.unlocked > 0) save.unlocked += 1; save.v = 3; }
 Object.assign(G.settings, save.settings || {});
 function persist() { try { save.settings = G.settings; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }
 function detectQuality() {
@@ -262,7 +264,7 @@ $('bCont').onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = 'mai
 $('bLogs').onclick = () => { A.play('ui'); buildLogList(); showMenu('mLogs'); };
 function buildLogList() {
   const el = $('loglist'); el.innerHTML = '';
-  const open = (save.unlocked || 0) >= 1;
+  const open = (save.unlocked || 0) >= 2;
   LOG_LIST.forEach((l, i) => {
     const b = document.createElement('button'); b.className = 'chc'; b.disabled = !open;
     b.innerHTML = `<i>${l.day}</i><span>${open ? l.title : '▮▮▮▮▮▮'}</span><small>${open ? l.cam : 'NOT YET RELEASED'}</small>`;

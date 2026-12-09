@@ -7,6 +7,7 @@ const pv = new THREE.Vector3();
 export const SPEAKERS = {
   CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff', RAKAI: '#7dffb0', 'MISSION CONTROL': '#c9a0ff',
   'O9 COMPUTER': '#9fb3c8', 'SHIP COMPUTER': '#9fb3c8', 'POD COMPUTER': '#9fb3c8', ANCHOR: '#ffffff', '???': '#ffcf6b',
+  STARLING: '#c6f08a', GRANDPA: '#e6d2a0', RAY: '#e6d2a0', DAD: '#e6d2a0', BOUZE: '#ffb89a', COOK: '#9ad0ff', CAPSULE: '#9fb3c8', CHAIR: '#d8d8d8',
 };
 // who they are online (or would be, a few years after this tape)
 export const HANDLE = {
@@ -40,7 +41,7 @@ export const HUD = {
     if (!text) { el.innerHTML = ''; return; }
     el.innerHTML = '';
     const s = document.createElement('span');
-    if (who) { const b = document.createElement('b'); b.style.color = SPEAKERS[who] || '#fff'; b.appendChild(document.createTextNode(who)); const h = HANDLE[who]; if (h) b.appendChild(smallTag(' @' + h.replace(/ /g, ''))); b.appendChild(document.createTextNode(': ')); s.appendChild(b); }
+    if (who) { const b = document.createElement('b'); b.style.color = SPEAKERS[who] || (who[0] === '"' ? '#b8b890' : '#fff'); b.appendChild(document.createTextNode(who)); const h = HANDLE[who]; if (h) b.appendChild(smallTag(' @' + h.replace(/ /g, ''))); b.appendChild(document.createTextNode(': ')); s.appendChild(b); }
     s.appendChild(document.createTextNode(text));
     if (wait) { const n = document.createElement('i'); n.className = 'nx'; n.textContent = G.touch ? ' ▸ tap' : ' ▸ SPACE'; s.appendChild(n); }
     el.appendChild(s);

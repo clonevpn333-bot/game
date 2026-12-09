@@ -2,37 +2,35 @@
 
 A found-footage parody. Everything here is fiction; WNX NEWS and "the agency" are made up.
 
-## The facts the black box agrees on
-- **The ship:** THE BLACK BOX, a huge ex-agency food freighter. Its holds are industrial size.
-- **The trip:** "the bois" were taking it out to see a meteor passing near Jupiter. The agency signed off on a Moon supply run, not on this.
-- **Joe Bartolozzi:** cut from the crew before launch. He reinstated himself with paperwork nobody checked, then "got on by accident".
-- **Rakai:** the new guy. On day 3 Joe opened the cargo airlock "on accident" with him inside, and the crew never let Joe forget it.
-- **The call, Aug 29 2011, 07:30:**
-  - Forrest calls the agency. "I was trying to push a button to go to the moon and I accidentally pushed a button that made my spaceship go to Jupiter. I need help instantly."
-  - The agency answers: "Forrest Waldron, what's your emergency?"
-  - The ship isn't supposed to be anywhere near there, and the crew are panicking.
-- **The attack:**
-  - Incoming objects, then "ANOMALOUS ENTITIES BREACH SHIP HULL · COMMS DAMAGED".
-  - Joe says "hello?" into the dark and his portrait goes dark. He faked it.
-  - Darren: "it's in the vents." He hides in a duct with Case, is dragged out by a man in a black suit, and is shot twice.
-  - The ship auto-dials the agency: "What is your status, Forrest?" Every answer is inaudible.
-  - Case repairs the ship. Mateo runs down the hall to help Forrest, but they lose the connection and Forrest dies on board. There is no crash.
-- **Mateo:**
-  - The keys (red, in the vents, a "tribal keys war chant") chase him: "The keys are chasing me!"
-  - His portrait goes dark. Case logs him MISSING, PRESUMED DEAD.
-- **Case's last stand:** he sets up the escape pods and builds a Gatling gun ("I got the gun"). He reloads, gets grazed, the pod counts down 8…1 and launches. Then comes an alien war cry.
-- **The black box:** found drifting in April 2016, hidden for ten years, released November 2026.
+## The grounded version
+There are dozens of versions of this story online. This game keeps the one that could have happened: one family, one camera, one ship, and one recorder that a fishing boat pulled out of the sea.
+
+- **The Waldrons:** every Waldron who went up wore the same vest with a camcorder clipped to the chest, and every one of them came home only as a tape.
+  - Grandpa Tucker, Uranus, 1977. Knocking on the hull near the moon Cordelia, then chanting outside. "Ice doesn't knock."
+  - Uncle Ray, Operation Mreek, 1978. Both chutes fail at 5,000 m on re-entry. The computer gets stuck repeating "five thousand", with "keys" in the middle.
+  - Dad (Lewis) and Bouze, Saturn, 1980. A ring rock crumples the hull and the fuel bladder ruptures. His last words: "Tell the boys—"
+- **Dr. Henry Cook, July 13 2011:** a radio astronomer picks up a signal near Jupiter on the old Waldron frequency. He asks it "WHAT IS YOUR NAME?" It answers instantly, in Lewis Waldron's voice: "Keys. Keys. Keys." The signal is moving like a meteor.
+- **The trip:** the agency signed off on a Moon supply run. "The bois" took the freighter THE BLACK BOX to see "the meteor" instead. Forrest knew what it was.
+- **The keys copy voices.** The 07:30 "button" call to Mission Control was not Forrest; it came from four thousand miles in front of the ship. Later they call for Case in his dead crewmates' voices.
+- **Forrest's real last words**, sealed in the flight deck: "They learned how to talk. Then they learned how to open doors." / "If you're watching this... find him."
+- **After the pod came down:**
+  - The press conference: "Don't ask questions you don't want to know the answer to."
+  - April 2016: the trawler *Margaret Ann* nets the recorder ("DO NOT OPEN"). The agency takes it, and the families are told it was a training accident.
+  - Jan 13 2020: Forrest's twin, Starling, testifies to Congress and asks for the recorder.
+  - Nov 2026: the files are released. A phone video catches a hooded man in Manhattan who leaves only a set of keys on the sidewalk.
+  - The last file, 11 seconds long and timestamped Oct 4 2011, from Jupiter, in Case's voice: "I'm still out here." That night Case was in quarantine in Houston.
 
 ## Main story (Case)
 | # | Chapter | Beats |
 |---|---|---|
-| 0 | THE BOIS TRIP | Launch night. Joe shows up "reinstated", the hatch shuts with him inside. Rakai's first day. |
-| 1 | DAY 3 | Life on the Black Box. The airlock: Rakai is gone. Everybody roasts Joe. |
-| 2 | 07:30 | The call. Breach. "Hello?" Darren in the vent. |
-| 3 | CONNECTION LOST | Power. Forrest on the bridge. Mateo runs to help. Forrest dies on board. |
-| 4 | THE KEYS ARE CHASING ME | The war chant. Mateo chased through the food holds. Presumed dead. |
-| 5 | I GOT THE GUN | Pods, the Gatling gun, the countdown, the war cry. The black suit takes off his helmet. |
-| — | EPILOGUE | The black box, the news, the song, "Case knows". |
+| P | THE WALDRON TAPES | Forrest's garage, a week before launch. Take the vest and play the three family tapes in their capsules. Cook's tape: transmit the question yourself. Starling: "Don't go." |
+| 1 | THE BOIS TRIP | Launch night. Joe shows up "reinstated", and the hatch shuts with him inside. It's Rakai's first day. |
+| 2 | DAY 3 | Life on the Black Box. The airlock: Rakai is gone. |
+| 3 | 07:30 | Mission Control plays back "Forrest's" call, and Forrest never made it. Breach. "Hello?" Darren in the vent. |
+| 4 | CONNECTION LOST | "Say something only you would say." Forrest seals himself in. "They learned how to open doors." |
+| 5 | THE KEYS ARE CHASING ME | Voices from the vents. Mateo chased through the food holds. |
+| 6 | I GOT THE GUN | Pods, the Gatling gun, the countdown. The black suit takes off his helmet. |
+| — | EPILOGUE | The beach, the press room, the memorial, Joe "found alive", "Case knows", credits, Joe's confession, the trawler, the hearing, the black box audio, Manhattan, the 11 seconds. |
 
 ## Joe's tapes (play as Joe)
 | # | Chapter | Beats |
