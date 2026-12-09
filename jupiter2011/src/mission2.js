@@ -239,11 +239,11 @@ async function m1() {
     if (busy || G.mode !== 'play') return;
     for (const v of visits) {
       if (v.done || !near(v.at(), 3.2)) continue;
-      v.done = true; busy = true; v.a.lookTarget = G.camera.position;
+      v.done = true; busy = true; v.a.lookTarget = G.camera.position; if (v.a.state !== 'pilot') { faceTo(v.a, G.player.pos); v.a.state = v.a === c.fair ? 'idle' : v.a.state; }
       v.run().then(() => { busy = false; done++; upd(); }, () => {});
       return;
     }
-    for (const b of barks) { if (b.done || !near(b.a.root.position, 3)) continue; b.done = true; busy = true; b.a.lookTarget = G.camera.position; say(b.line[0], b.line[1], 3.6).then(() => { busy = false; }, () => {}); return; }
+    for (const b of barks) { if (b.done || !near(b.a.root.position, 3)) continue; b.done = true; busy = true; b.a.lookTarget = G.camera.position; faceTo(b.a, G.player.pos); say(b.line[0], b.line[1], 3.6).then(() => { busy = false; }, () => {}); return; }
   });
   await waitFor(() => done >= 5);
   stopV();
