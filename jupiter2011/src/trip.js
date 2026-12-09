@@ -83,7 +83,8 @@ export function breathe(amount = 0.04, rate = 0.9) {
     G.fovAdd = Math.sin(t * rate * 0.5 * Math.PI * 2) * 9 * (G.trip || 0);
   };
   G.updaters.push(up);
-  return () => { const i = G.updaters.indexOf(up); if (i >= 0) G.updaters.splice(i, 1); if (G.world) { G.world.scale.set(1, 1, 1); G.world.position.set(0, 0, 0); } G.fovAdd = 0; };
+  const prev = A.bgmWant; A.bgm('dream');   // the world breathing is a dream: the dream track plays under it
+  return () => { const i = G.updaters.indexOf(up); if (i >= 0) G.updaters.splice(i, 1); if (G.world) { G.world.scale.set(1, 1, 1); G.world.position.set(0, 0, 0); } G.fovAdd = 0; if (A.bgmWant === 'dream') A.bgm(prev === 'dream' ? null : prev); };
 }
 
 // a dialogue choice that isn't one. Options marked {struck:true} can't be picked.

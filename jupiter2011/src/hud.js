@@ -8,11 +8,12 @@ export const SPEAKERS = {
   CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff', RAKAI: '#7dffb0', 'MISSION CONTROL': '#c9a0ff',
   'O9 COMPUTER': '#9fb3c8', 'SHIP COMPUTER': '#9fb3c8', 'POD COMPUTER': '#9fb3c8', ANCHOR: '#ffffff', '???': '#ffcf6b',
   STARLING: '#c6f08a', GRANDPA: '#e6d2a0', RAY: '#e6d2a0', DAD: '#e6d2a0', BOUZE: '#ffb89a', COOK: '#9ad0ff', CAPSULE: '#9fb3c8', CHAIR: '#d8d8d8',
+  KAI: '#9cc4ea', LACY: '#e0b080', POLLOS: '#ffd27a', 'DR DONUT': '#f07aa8', FAIR: '#7ad05a', NANNY: '#f6c8e8', HOLLIS: '#b0b8c0', 'DR. PRATT': '#a8e0c8', VANCE: '#a8c0e0', 'LAB TECH': '#d8e4ea', GUARD: '#c0c0c0', CHAT: '#b48cff',
 };
 // who they are online (or would be, a few years after this tape)
 export const HANDLE = {
   CASE: 'caseoh', DARREN: 'ishowspeed', JOE: 'joe bartolozzi', MATEO: 'meximutt', FORREST: 'kreekcraft',
-  KAI: 'kai cenat', RAKAI: 'rakai', LACY: 'lacy', POLLOS: 'los pollos tv', NICK: 'jynxzi',
+  KAI: 'kai cenat', RAKAI: 'rakai', LACY: 'lacy', POLLOS: 'los pollos tv', NICK: 'jynxzi', 'DR DONUT': 'dr donut',
 };
 const ALIAS = { JOSEPH: 'JOE', BARTOLOZZI: 'JOE', NICHOLAS: 'NICK', MATTEO: 'MATEO', FOREST: 'FORREST' };
 const handleOf = (name) => { let n = (name || '').toUpperCase(); for (const a in ALIAS) n = n.replace(a, ALIAS[a]); const k = Object.keys(HANDLE).find((h) => n === h || n.includes(h)); return k ? HANDLE[k] : ''; };
@@ -248,6 +249,12 @@ export const HUD = {
     const s = Math.floor(base + G.gameTime);
     const hh = String(Math.floor(s / 3600) % 24).padStart(2, '0'), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
     $('clock').textContent = `${G.clockDate || 'AUG 29 2011'} ${hh}:${mm}:${ss}`;
+    // the camcorder's own date stamp, bottom corner, the way every home video looked
+    if ((this.stT = (this.stT || 0) - dt) <= 0) {
+      this.stT = 0.5; const h24 = Math.floor(s / 3600) % 24, h12 = h24 % 12 || 12;
+      const d = (G.clockDate || 'AUG 29 2011').split(' ');
+      $('stampT').textContent = `${h24 < 12 ? 'AM' : 'PM'} ${h12}:${mm}`; $('stampD').textContent = d.length === 3 ? `${d[0]}.${d[1]} ${d[2]}` : (G.clockDate || '');
+    }
   },
 };
 

@@ -5,8 +5,7 @@ import DEATH_B64 from './assets/death.ogg';
 import SCREAM_B64 from './assets/scream.ogg';
 import HORDE_B64 from './assets/horde.ogg';
 import OUTRO_B64 from './assets/outro.ogg';
-import CAM_B64 from './assets/camcorder.ogg';
-import DREAM_B64 from './assets/dream.ogg';
+import MUSH_B64 from './assets/mushroom.ogg';   // camcorder tapes and dreams share one track
 import MENU_B64 from './assets/menu.ogg';
 
 let ctx = null, master, sfx, music, amb, noiseBuf, comp;
@@ -109,7 +108,7 @@ const CAPS = {
   heartbeat: 'heartbeat', keydie: 'kie shatters', door: 'door hisses', hurt: 'Case grunts in pain', whoosh: 'something rushes past',
   radio: 'radio crackle', crit: 'metal cracks', pump: 'shotgun pumps', shatter: 'glass SHATTERS', ring: 'a high whine in your ears', creak: 'the hull groans',
 };
-const LOOPCAPS = { alarm: 'alarm blaring', wind: 'wind howling', rumble: 'deep rumbling', dread: 'low droning', hum: 'reactor humming' };
+const LOOPCAPS = { alarm: 'alarm blaring', wind: 'wind howling', rumble: 'deep rumbling', dread: 'low droning', hum: 'reactor humming', lullaby: 'a lullaby, sung in everyone\'s voices at once', cradle: 'the ring hums · air recyclers' };
 const capT = {};
 function caption(name, pan, loop) {
   const txt = (loop ? LOOPCAPS : CAPS)[name]; if (!txt || !G.caption) return;
@@ -278,6 +277,32 @@ function startLoop(name) {
     const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = 0.3; const bp = filt('bandpass', 3400, 18); const sg = ctx.createGain(); sg.gain.value = 0.5; s.connect(bp); bp.connect(sg); sg.connect(g); s.start(); nodes.push(s);
     const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 900; lfo.connect(lg); lg.connect(bp.frequency); lfo.start(); nodes.push(lfo);
     g.gain.setTargetAtTime(0.22, t, 3);
+  } else if (name === 'lullaby') {
+    // a music box and a choir of everyone it has copied, one of them always a little flat
+    const mel = [69, 72, 71, 69, 67, 69, 64, 0, 65, 69, 67, 65, 64, 62, 64, 0], beat = 0.62, N = mel.length * 18;
+    const box = ctx.createOscillator(); box.type = 'sine'; const bg = ctx.createGain(); bg.gain.value = 0; box.connect(bg); bg.connect(g); box.start(); nodes.push(box);
+    const vf = filt('bandpass', 820, 1.4); vf.connect(g);
+    const vs = [[0, 0.16, 'triangle'], [7, 0.12, 'triangle'], [-0.6, 0.1, 'sawtooth']].map(([det, v, ty]) => {
+      const o = ctx.createOscillator(); o.type = ty; const og = ctx.createGain(); og.gain.value = 0; o.connect(og); og.connect(vf); o.start(); nodes.push(o);
+      const vib = ctx.createOscillator(); vib.frequency.value = 5 + det * 0.1; const vg = ctx.createGain(); vg.gain.value = 4; vib.connect(vg); vg.connect(o.frequency); vib.start(); nodes.push(vib);
+      return { o, og, det, v };
+    });
+    for (let i = 0; i < N; i++) {
+      const m = mel[i % mel.length], tt = t + 0.5 + i * beat; if (!m) continue;
+      box.frequency.setValueAtTime(mtof(m + 12), tt); bg.gain.setValueAtTime(0.0001, tt); bg.gain.linearRampToValueAtTime(0.22, tt + 0.01); bg.gain.exponentialRampToValueAtTime(0.0001, tt + beat * 0.95);
+      for (const vv of vs) {
+        const drift = vv.det < 0 ? vv.det * (1 + (i / N) * 2) : vv.det;   // the flat one gets flatter
+        vv.o.frequency.setValueAtTime(mtof(m - 12 + drift), tt);
+        vv.og.gain.setValueAtTime(0.0001, tt); vv.og.gain.linearRampToValueAtTime(vv.v, tt + beat * 0.35); vv.og.gain.linearRampToValueAtTime(0.0001, tt + beat * 0.98);
+      }
+    }
+    g.gain.setTargetAtTime(0.5, t, 2);
+  } else if (name === 'cradle') {
+    // the ring: a soft rotating whoosh and a warm low hum. Meant to be calming.
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = 0.6; const lp = filt('lowpass', 420); s.connect(lp); lp.connect(g); s.start(); nodes.push(s);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.09; const lg = ctx.createGain(); lg.gain.value = 140; lfo.connect(lg); lg.connect(lp.frequency); lfo.start(); nodes.push(lfo);
+    for (const [f, v] of [[73.4, 0.12], [110, 0.05]]) { const o = ctx.createOscillator(); o.frequency.value = f; const og = ctx.createGain(); og.gain.value = v; o.connect(og); og.connect(g); o.start(); nodes.push(o); }
+    g.gain.setTargetAtTime(0.16, t, 2);
   } else if (name === 'rumble') {
     const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = 0.5; const lp = filt('lowpass', 160); s.connect(lp); lp.connect(g); s.start(); nodes.push(s);
     const s2 = ctx.createBufferSource(); s2.buffer = noiseBuf; s2.loop = true; const bp = filt('bandpass', 700, 0.5); const g2 = ctx.createGain(); g2.gain.value = 0.25; s2.connect(bp); bp.connect(g2); g2.connect(g); s2.start(); nodes.push(s2);
@@ -316,8 +341,8 @@ function setChord(i, t) {
 const BG = { want: null, name: null, src: null, g: null, bufs: {}, loading: {}, pos: {}, t0: 0, off: 0 };
 const BG_DEF = {
   menu: [MENU_B64, 0.5, 'eerie synth music'],
-  cam: [CAM_B64, 0.8, 'uneasy music, like an old home video'],
-  dream: [DREAM_B64, 0.55, 'warped, dreamlike music'],
+  cam: [MUSH_B64, 0.7, 'uneasy music, like an old home video'],
+  dream: [MUSH_B64, 0.6, 'warped, dreamlike music'],
 };
 function bgApply() {
   if (!ctx) return;
@@ -347,7 +372,7 @@ function bgApply() {
 }
 // ---- recorded tracks: main theme (seamless loop), death song, the scream ----
 const TR = { horde: null, main: null, death: null, scream: null, mainSrc: null, mainGain: null, mainLp: null, dSrc: null, duck: 0, screams: {} };
-const MAIN_LEN = 2892548 / 48000;          // exact loop length of main.ogg
+const MAIN_LEN = 4420608 / 44100;          // exact loop length of main.ogg (the Credits theme)
 function b64buf(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
 function decode(b) {
   return new Promise((res) => {
@@ -473,6 +498,7 @@ export const A = {
   get ready() { return !!ctx; },
   get tracks() { return TR; },
   get bgmNow() { return BG.src ? BG.name : null; },
+  get bgmWant() { return BG.want; },
   get guns() { return gunBufs; },
   init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }

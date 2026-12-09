@@ -51,12 +51,29 @@ function mk(geo, mat, x = 0, y = 0, z = 0, parent, o = {}) {
   if (parent) parent.add(m);
   return m;
 }
-const Sph = (r, w = 16, h = 12) => new THREE.SphereGeometry(r, w, h);
+const Sph = (r, w = 16, h = 12, ...a) => new THREE.SphereGeometry(r, w, h, ...a);
 const Cap = (r, l, c = 6, s = 12) => new THREE.CapsuleGeometry(r, l, c, s);
 const Box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
 const RBox = (x, y, z) => new RoundedBoxGeometry(x, y, z, 2, Math.min(x, y, z) * 0.24);
 const Cyl = (a, b, h, s = 16) => new THREE.CylinderGeometry(a, b, h, s);
 const Tor = (r, t, a = 8, b = 20, arc = PI * 2) => new THREE.TorusGeometry(r, t, a, b, arc);
+// ---- anatomy: lathed profiles [radius, y] so a body has a chest, a waist, shoulders that slope,
+// arms and legs that bulge and taper like real ones. Built once, shared by everyone.
+const ANAT = {};
+function lathe(key, pts, seg = 12) {
+  if (ANAT[key]) return ANAT[key];
+  const v = pts.slice().sort((a, b) => a[1] - b[1]).map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(v, seg); g.computeVertexNormals(); return (ANAT[key] = g);
+}
+const BODY = {
+  torso: () => lathe('torso', [[0, -0.07], [0.13, -0.06], [0.165, 0.0], [0.17, 0.08], [0.156, 0.19], [0.148, 0.28], [0.16, 0.38], [0.178, 0.47], [0.188, 0.55], [0.182, 0.62], [0.158, 0.68], [0.11, 0.725], [0.065, 0.755], [0, 0.765]], 16),
+  pelvis: () => lathe('pelvis', [[0, -0.13], [0.11, -0.115], [0.165, -0.05], [0.172, 0.02], [0.15, 0.07], [0, 0.085]], 14),
+  upper: () => lathe('upper', [[0, 0.03], [0.068, 0.016], [0.086, -0.035], [0.081, -0.11], [0.077, -0.19], [0.066, -0.29], [0.057, -0.35], [0, -0.37]]),
+  fore: () => lathe('fore', [[0, 0.02], [0.056, 0.006], [0.066, -0.055], [0.061, -0.13], [0.048, -0.23], [0.039, -0.3], [0, -0.31]]),
+  thigh: () => lathe('thigh', [[0, 0.04], [0.098, 0.022], [0.118, -0.05], [0.112, -0.18], [0.096, -0.33], [0.08, -0.45], [0, -0.48]]),
+  shin: () => lathe('shin', [[0, 0.03], [0.076, 0.012], [0.088, -0.09], [0.077, -0.2], [0.058, -0.33], [0.05, -0.4], [0, -0.42]]),
+  finger: () => ANAT.finger || (ANAT.finger = new THREE.CapsuleGeometry(1, 1, 2, 6)),
+};
 function xf(geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
   const m = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(sx, sy, sz));
   return geo.applyMatrix4(m);
@@ -88,9 +105,10 @@ export function makeAstronaut(o = {}) {
   const HAND = fit ? new THREE.MeshStandardMaterial({ color: o.skin ?? SKIN.light, roughness: 0.75 }) : MAT.glove;
   const SHOE = fit ? new THREE.MeshStandardMaterial({ color: fit.shoes ?? 0xe8e6e0, roughness: 0.7 }) : MAT.boot;
 
-  mk(Sph(0.2), PANTS, 0, 0.02, 0, hips, { sx: bulk * 1.05, sy: 0.7, sz: 0.85 });
-  const front = 0.205 * (belly ? 1.18 : 1);
-  mk(Cap(0.25, 0.34, 8, 16), S, 0, 0.36, 0, torso, { sx: bulk, sz: 0.82 * (belly ? 1.18 : 1) });
+  const puff = fit ? 1 : 1.13, tz = 0.8 * (belly ? 1.18 : 1);   // a pressure suit is puffier than a jacket
+  mk(BODY.pelvis(), PANTS, 0, 0.02, 0, hips, { sx: bulk * 1.12 * puff, sz: 0.82 * puff });
+  const front = 0.188 * tz * puff + 0.01;
+  mk(BODY.torso(), S, 0, 0, 0, torso, { sx: bulk * 1.26 * puff, sz: tz * puff });
   if (belly) mk(Sph(0.25), S, 0, 0.22, 0.05, torso, { sx: bulk * 0.95, sy: 0.85, sz: 0.95 });
   if (!fit) mk(Tor(0.15, 0.045, 8, 20), MAT.joint, 0, 0.7, 0, torso, { rx: PI / 2 });
   else {
@@ -124,7 +142,7 @@ export function makeAstronaut(o = {}) {
   // head
   const head = new THREE.Group(); head.position.y = 0.78; head.scale.setScalar(1.44); torso.add(head);
   const neckM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.skin || SKIN.light).multiplyScalar(0.85), roughness: 0.8 });
-  mk(Box(0.11, 0.14, 0.11), neckM, 0, 0.03, -0.005, head);
+  mk(Cyl(0.05, 0.06, 0.15, 10), neckM, 0, 0.025, -0.005, head);
   // block head in the MARCHLIGHT style (see blockhead.js)
   const VH = blockHead(o, head, pupilM);
   const eyes = VH.eyes, mouth = VH.mouth;
@@ -144,6 +162,20 @@ export function makeAstronaut(o = {}) {
     mk(Box(0.022, 0.008, 0.008), gm, 0, ey + 0.016, gz, head, { shadow: false });
   }
 
+  if (o.mask) { // a cloth mask over the mouth and nose, tied at the back
+    const mm = new THREE.MeshStandardMaterial({ color: o.mask, roughness: 0.95 }), fz = VH.front;
+    mk(RBox(0.205, 0.1, 0.05), mm, 0, VH.eyeY - 0.07, fz + 0.006, head, { shadow: false });
+    mk(RBox(0.07, 0.05, 0.03), mm, 0, VH.eyeY - 0.052, fz + 0.03, head, { shadow: false });   // over the nose
+    for (const yy of [-0.06, -0.085]) mk(Box(0.17, 0.003, 0.004), new THREE.MeshStandardMaterial({ color: 0x34343a, roughness: 0.9 }), 0, VH.eyeY + yy, fz + 0.032, head, { shadow: false });   // pleats
+    for (const sd of [-1, 1]) mk(Box(0.006, 0.012, 0.12), mm, sd * 0.104, VH.eyeY - 0.035, fz - 0.07, head, { rx: 0.35, shadow: false });   // ear loops
+    mouth.visible = false;
+  }
+  if (o.cap) { // a cap, brim forward
+    const cm = new THREE.MeshStandardMaterial({ color: o.cap, roughness: 0.85 });
+    mk(Sph(0.14, 16, 10, 0, PI * 2, 0, PI / 2), cm, 0, 0.225, -0.008, head, { sx: 1.25, sy: 0.85, sz: 1.3 });
+    mk(Cyl(0.175, 0.175, 0.03, 18), cm, 0, 0.235, -0.008, head, { sz: 1.04 });
+    mk(Box(0.22, 0.014, 0.13), cm, 0, 0.24, VH.front + 0.05, head, { rx: -0.12 });
+  }
   // helmet (Europa)
   const helmet = new THREE.Group(); helmet.position.y = 0.12; head.add(helmet);
   mk(Sph(0.235, 28, 20), MAT.glass, 0, 0.03, 0.01, helmet, { shadow: false });
@@ -154,8 +186,9 @@ export function makeAstronaut(o = {}) {
   // arms
   function arm(side) {
     const sh = new THREE.Group(); sh.position.set(side * (0.29 * bulk + 0.02), 0.58, 0); torso.add(sh);
-    mk(Sph(0.095), S, 0, 0, 0, sh);
-    mk(Cap(0.082, 0.2), S, 0, -0.17, 0, sh, { sx: bulk > 1.15 ? 1.15 : 1, sz: bulk > 1.15 ? 1.15 : 1 });
+    const lw = puff * (bulk > 1.15 ? 1.15 : 1);
+    mk(Sph(0.088, 12, 8), S, 0, 0.005, 0, sh, { sx: lw, sy: 0.9, sz: lw });   // the deltoid, rounding the shoulder off
+    mk(BODY.upper(), S, 0, 0, 0, sh, { sx: lw, sz: lw * 0.94 });
     if (!fit && !o.suitColor && o.accent) {   // their colours on the suit: a band on each upper arm
       mk(Cyl(0.09, 0.09, 0.07, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[0], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
       mk(Cyl(0.091, 0.091, 0.016, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[1], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
@@ -164,21 +197,23 @@ export function makeAstronaut(o = {}) {
     if (side < 0 && !fit) { const f = mk(new THREE.PlaneGeometry(0.1, 0.055), new THREE.MeshStandardMaterial({ map: TX.flagTex(), roughness: 0.8, side: THREE.DoubleSide }), side * 0.088, -0.08, 0, sh, { ry: -PI / 2, shadow: false }); f.rotation.y = side * PI / 2; }
     const el = new THREE.Group(); el.position.y = -0.35; sh.add(el);
     if (!fit) mk(Tor(0.074, 0.024), MAT.joint, 0, 0, 0, el, { rx: PI / 2 });
-    mk(Cap(0.073, 0.18), fit && fit.short ? HAND : S, 0, -0.14, 0, el);   // a tee shows the forearms
+    mk(BODY.fore(), fit && fit.short ? HAND : S, 0, 0, 0, el, { sx: (fit && fit.short ? 0.92 : lw), sz: (fit && fit.short ? 0.85 : lw * 0.9) });   // a tee shows the forearms
     if (!(fit && fit.short)) mk(Tor(0.07, 0.026), fit ? (TRIM || S) : MAT.joint, 0, -0.27, 0, el, { rx: PI / 2 });
     const hand = new THREE.Group(); hand.position.y = -0.33; el.add(hand);
-    mk(Sph(fit ? 0.055 : 0.068), HAND, 0, -0.03, 0, hand, { sy: 1.15, sz: 0.75 });
+    // a real hand: palm, four fingers (the middle one longest), a thumb across the front
+    const gs = fit ? 1 : 1.22;
     if (!fit) mk(Cyl(0.072, 0.064, 0.05, 14), HAND, 0, 0.03, 0, hand); // gauntlet cuff
-    mk(RBox(fit ? 0.08 : 0.1, 0.06, 0.045), HAND, 0, -0.1, 0.012, hand, { shadow: false }); // fingers
-    mk(Cap(0.02, 0.045, 4, 8), HAND, -side * 0.05, 0.0, 0.03, hand, { rz: side * 0.6 });
+    mk(RBox(0.078 * gs, 0.085, 0.032 * gs), HAND, 0, -0.045, 0, hand);
+    [0.042, 0.05, 0.047, 0.036].forEach((fl, i) => mk(BODY.finger(), HAND, (-0.027 + i * 0.018) * gs * side, -0.1 - fl * 0.35, 0.004, hand, { sx: 0.0085 * gs, sy: fl * 0.5, sz: 0.0085 * gs, rx: 0.28, shadow: false }));
+    mk(BODY.finger(), HAND, -side * 0.044 * gs, -0.05, 0.016, hand, { sx: 0.0105 * gs, sy: 0.02, sz: 0.0105 * gs, rz: side * 0.75, rx: -0.35, shadow: false });
     return { sh, el, hand };
   }
   function leg(side) {
     const hp = new THREE.Group(); hp.position.set(side * 0.12 * bulk, 0, 0); hips.add(hp);
-    mk(Cap(0.105, 0.28), PANTS, 0, -0.22, 0, hp, { sx: bulk, sz: Math.min(1.2, bulk) });
+    mk(BODY.thigh(), PANTS, 0, 0, 0, hp, { sx: bulk * puff, sz: Math.min(1.2, bulk) * puff * 0.95 });
     const kn = new THREE.Group(); kn.position.y = -0.46; hp.add(kn);
     if (!fit) mk(Tor(0.097, 0.028), MAT.joint, 0, 0, 0, kn, { rx: PI / 2 });
-    mk(Cap(0.096, 0.26), PANTS, 0, -0.2, 0, kn);
+    mk(BODY.shin(), PANTS, 0, 0, 0, kn, { sx: puff, sz: puff });
     if (!fit) for (const yy of [-0.12, -0.3]) mk(Tor(0.1, 0.008, 6, 20), MAT.seam, 0, yy, 0, kn, { rx: PI / 2, shadow: false });
     if (o.stripes) mk(Cyl(0.108, 0.108, 0.08, 20, 1, true), MAT.redStripe, 0, -0.06, 0, hp, { shadow: false });
     mk(RBox(fit ? 0.15 : 0.18, fit ? 0.12 : 0.16, 0.31), SHOE, 0, fit ? -0.45 : -0.43, 0.04, kn);
@@ -188,6 +223,9 @@ export function makeAstronaut(o = {}) {
     return { hp, kn };
   }
   const L = arm(1), R = arm(-1), LL = leg(1), RL = leg(-1);
+  // the 👌: thumb and finger make a ring, three fingers up. Only shown while doing the fair sign.
+  const ok = new THREE.Group(); ok.visible = false; R.hand.add(ok);
+  { const hm = fit ? HAND : MAT.glove; mk(Tor(0.03, 0.012, 6, 12), hm, 0.0, -0.1, 0.05, ok, { ry: PI / 2, shadow: false }); for (let i = 0; i < 3; i++) mk(Cap(0.013, 0.07, 3, 6), hm, -0.028 + i * 0.024, -0.16, 0.0, ok, { rz: (i - 1) * 0.12, shadow: false }); }
 
   root.traverse((m) => { if (m.isMesh) m.userData.astro = true; });
 
@@ -297,9 +335,21 @@ export function makeAstronaut(o = {}) {
         const r = a.recoil = Math.max(0, (a.recoil || 0) - dt * 6);
         tg.rsX = -1.45 - r * 0.3; tg.rsZ = -0.12; tg.rE = -0.3 + r * 0.2; tg.lsX = -1.4 - r * 0.3; tg.lsZ = 0.5; tg.lE = -0.75;
         tg.tY = -0.12; tg.tX = 0.1 - r * 0.08; tg.hX = 0.05; tg.hY = 0.1; tg.lhX = -0.2; tg.lK = 0.3; tg.rhX = 0.25; tg.rK = 0.2;
+      } else if (st === 'fair') { // the fair sign: 👌 held up by the face, palm out. He never says it.
+        tg.rsX = -0.55; tg.rsZ = -0.55; tg.rE = -2.1; tg.rwX = 0.15; tg.rwZ = 0.25 + Math.sin(t * 1.6) * 0.04;
+        tg.lsX = -0.05; tg.lE = -0.25; tg.hZ = 0.08 + Math.sin(t * 1.3) * 0.03; tg.hX = 0.04; tg.hY = 0.12;
+      } else if (st === 'stream') { // talking at a phone on a stick: big hands, leaning into it
+        tg.rsX = -1.2 + Math.sin(t * 0.8) * 0.05; tg.rsZ = -0.3; tg.rE = -0.5; tg.rwX = -0.4;
+        tg.lsX = -0.6 + Math.sin(t * 3.4) * 0.45; tg.lE = -1.1 + Math.sin(t * 2.7) * 0.4; tg.lsZ = 0.4 + Math.sin(t * 1.9) * 0.2;
+        tg.hY = -0.2; tg.hX = Math.sin(t * 5) * 0.06; tg.tX = 0.08;
+      } else if (st === 'dig') { // leaning on the drill, both hands down, shaking with it
+        const sh = Math.sin(t * 40) * 0.02;
+        tg.tX = 0.45 + sh; tg.hX = 0.2; tg.lsX = -1.0 + sh; tg.rsX = -1.0 - sh; tg.lE = -0.5; tg.rE = -0.5; tg.lsZ = 0.15; tg.rsZ = -0.15;
+        tg.lhX = -0.4; tg.lK = 0.5; tg.rhX = 0.2; tg.rK = 0.3;
       } else if (st === 'limp') {
         tg.tX = 0.5; tg.hX = 0.6; tg.lsZ = 0.3; tg.rsZ = -0.3; tg.lK = 0.6; tg.rK = 0.4; tg.lhX = -0.4;
       }
+      ok.visible = st === 'fair';
       // head look
       if (a.lookTarget && st !== 'limp') {
         const lp = root.worldToLocal(a.lookTarget.clone());
@@ -372,6 +422,22 @@ export const CREW = {
   kai: { face: 'kai', name: 'Kai', hair: 'twists', hairColor: HAIR.black, beard: true, beardStyle: 'goatee', earrings: true, skin: 0x5e3a26, iris: 0x2a1a10, bulk: 1.0, height: 1.0, accent: [0x9cc4ea, 0xf2f0ea],
     offDuty: { top: 0x9cc4ea, hood: true, pants: 0x30343c, shoes: 0xf0eee8 } },
   lacy: { face: 'lacy', name: 'Lacy', hair: 'buzz', hairColor: 0x2e2018, beard: 0.16, beardStyle: 'full', beardColor: 0x5a3622, browColor: 0x2a1a12, thickBrows: true, earrings: true, iris: 0x5a4632, skin: SKIN.light, bulk: 1.1, height: 1.01 },
+  // Mission 2 · the Cradle (2027). Looks are stylized: hair, colours, one thing each you'd know them by.
+  nickeh: { face: 'nickeh', name: 'Nick', hair: 'short', hairColor: 0x3a2416, browColor: 0x2e1c12, iris: 0x5a3e28, skin: SKIN.light, bulk: 1.0, height: 1.0, headset: true, accent: [0xd8261e, 0xffffff],
+    offDuty: { top: 0x2a2a30, hood: true, pants: 0x30343c, shoes: 0xf0eee8 } },
+  // Dr Donut: young, fluffy brown hair with the fringe down, black over-ear headphones, clean-shaven
+  donut: { face: 'donut', name: 'Dr Donut', hair: 'fringe', hairColor: 0x5a3a24, browColor: 0x4a2e1c, iris: 0x5a4a3a, headset: true, skin: 0xf0c6ae, bulk: 1.0, height: 1.0, accent: [0xf07aa8, 0x8a5a30],
+    offDuty: { top: 0xf07aa8, pants: 0x3a2a1e, shoes: 0x2a1a12 } },
+  // Fair: spiky black hair, a black mask he never takes off, and the 👌 (the fair sign). Never says a word.
+  fair: { face: 'fair', name: 'Fair', hair: 'spiky', hairColor: 0x121214, mask: 0x202024, iris: 0x2a1a10, skin: 0xf0c4a8, bulk: 0.9, height: 0.92, accent: [0x7ad05a, 0x1a1a1e],
+    offDuty: { top: 0x1c1c20, hood: true, pants: 0x1c1c20, shoes: 0xf0eee8 } },
+  case27: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: HAIR.ginger, beard: 0.2, beardStyle: 'full', beardColor: 0x8a4a24, skin: SKIN.fair, bulk: 1.42, belly: true, height: 1.04, cap: 0x1a1a1e,
+    offDuty: { top: 0x3a3e2a, hood: true, pants: 0x23262c, shoes: 0x2a2a2a } },
+  hollis: { face: 'hollis', name: 'Hollis', hair: 'short', hairColor: HAIR.grey, beard: true, beardStyle: 'stubble', iris: 0x5a6a7a, skin: SKIN.light, bulk: 1.05, height: 1.03 },
+  pratt: { face: 'pratt', name: 'Dr. Pratt', hair: 'curly', hairColor: 0x6a4a2a, iris: 0x4a6a5a, glasses: true, skin: SKIN.fair, bulk: 0.9, height: 0.96 },
+  vance: { face: 'vance', name: 'Vance', hair: 'buzz', hairColor: HAIR.blonde, iris: 0x5a7a9a, skin: SKIN.light, bulk: 0.95, height: 1.0 },
+  tech: { face: 'tech', name: 'Lab Tech', hair: 'short', hairColor: HAIR.brown, glasses: true, mask: 0xd8e4ea, iris: 0x4a3424, skin: SKIN.tan, bulk: 1.0, height: 0.98, suitColor: 0xe8ecef },
+  guard: { face: 'guard', name: 'Guard', hair: 'buzz', hairColor: HAIR.black, iris: 0x3a2a1a, skin: SKIN.brown, bulk: 1.15, height: 1.03, suitColor: 0x2a3038 },
   pollos: { face: 'pollos', name: 'Pollos', hair: 'buzz', hairColor: 0x3a2a1e, beard: true, beardStyle: 'stubble', beardColor: 0x4a3424, earrings: true, iris: 0x7a9ab4, skin: SKIN.light, bulk: 1.0, height: 0.99 },
 };
 

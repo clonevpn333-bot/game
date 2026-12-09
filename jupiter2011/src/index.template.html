@@ -44,6 +44,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ffd08a,var(--amb));width:100%;transition:width .15s}
 .bar.low i{background:linear-gradient(90deg,#ff7a6a,var(--red))}
 #ammo{position:absolute;right:22px;bottom:18px;text-align:right}
+#stamp{position:absolute;right:26px;bottom:118px;text-align:right;font-family:'VT323',monospace;font-size:30px;line-height:.95;letter-spacing:2px;color:#ffb52e;text-shadow:2px 2px 0 rgba(40,10,0,.75),0 0 8px rgba(255,150,40,.35);opacity:.92}
+body.newson #stamp,#hud.hide #stamp{display:none}
 #ammo .n{font-size:58px;line-height:.9}#ammo .n small{font-size:28px;color:var(--dim)}
 #ammo .w{font-size:18px;letter-spacing:2px;color:var(--amb)}
 /* camcorder autofocus brackets instead of a gamey crosshair */
@@ -286,13 +288,14 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
 #touch .stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
 #touch .tb{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font:16px 'VT323',monospace;pointer-events:auto;display:grid;place-content:center}
 #touch .look{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto}
-@media (max-width:600px){#crew{top:150px;left:16px}#crew .cm{width:34px;font-size:10px}#crew .cm canvas{width:34px;height:39px}#rec{font-size:18px}#obj .o{font-size:19px}#ammo .n{font-size:40px}#vit{bottom:auto;top:84px;left:16px;width:40vw}#ammo{top:70px;bottom:auto}}
+@media (max-width:600px){#crew{top:150px;left:16px}#crew .cm{width:34px;font-size:10px}#crew .cm canvas{width:34px;height:39px}#rec{font-size:18px}#stamp{display:none}#obj .o{font-size:19px}#ammo .n{font-size:40px}#vit{bottom:auto;top:84px;left:16px;width:40vw}#ammo{top:70px;bottom:auto}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud" class="hide">
   <div id="rec"><b>●</b> REC &nbsp;FLT RECORDER // <span id="recship">THE BLACK BOX</span><br><span id="clock">AUG 29 2011 03:12:44</span><br><span id="loc" style="color:var(--dim)"></span></div>
+  <div id="stamp"><span id="stampT">PM 9:41</span><br><span id="stampD">AUG.29 2011</span></div>
   <div id="crew"></div>
   <div id="sneak"><b>HIDDEN</b><div class="bar"><i></i></div><s></s></div>
   <div id="obj"><div class="t">OBJECTIVE</div><div class="o" id="objt"></div></div>
@@ -340,6 +343,7 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
       <button class="mi" id="bCont"><i>02</i><span>CONTINUE</span><small id="bContSub">No recording in progress</small></button>
       <button class="mi" id="bChap"><i>03</i><span>CHAPTERS</span><small>Replay any recovered recording</small></button>
       <button class="mi" id="bJoe"><i>J</i><span>JOE'S TAPES</span><small>Play as Joe · sneak aboard · nothing is an accident</small></button>
+      <button class="mi" id="bM2"><i>M2</i><span>MISSION 2 · THE CRADLE</span><small>2027 · Nick Eh 30's crew · the planet where the kies come from</small></button>
       <button class="mi" id="bLogs"><i>04</i><span>CAMERA LOGS</span><small>The crew's own videos · Baker Archive</small></button>
       <button class="mi" id="bSet"><i>05</i><span>SETTINGS</span><small>Graphics, sound, mouse</small></button>
       <button class="mi" id="bHelp"><i>06</i><span>CONTROLS</span><small>Keyboard, mouse and touch</small></button>

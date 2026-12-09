@@ -48,6 +48,12 @@ const SHAPE = {
   kai: { w: 0.2, h: 0.226, d: 0.2, nose: [0.04, 0.038, 0.03], jaw: 1, lids: 0 },
   lacy: { w: 0.206, h: 0.222, d: 0.204, nose: [0.034, 0.044, 0.032], jaw: 1.04, lids: 0.1 },
   pollos: { w: 0.2, h: 0.222, d: 0.2, nose: [0.034, 0.046, 0.032], jaw: 1, lids: 0.15 },
+  nickeh: { w: 0.198, h: 0.224, d: 0.2, nose: [0.032, 0.042, 0.03], jaw: 0.98, lids: 0, round: 0.2 },   // big friendly face, no edges
+  donut: { w: 0.214, h: 0.218, d: 0.206, nose: [0.036, 0.04, 0.032], jaw: 1.06, lids: 0.05, round: 0.26 },
+  fair: { w: 0.192, h: 0.212, d: 0.194, nose: [0.03, 0.036, 0.028], jaw: 0.94, lids: 0.18, round: 0.24 },   // young, watchful
+  hollis: { w: 0.204, h: 0.23, d: 0.204, nose: [0.036, 0.048, 0.034], jaw: 1.06, lids: 0.22 },
+  pratt: { w: 0.19, h: 0.222, d: 0.196, nose: [0.03, 0.042, 0.03], jaw: 0.92, lids: 0 },
+  vance: { w: 0.194, h: 0.228, d: 0.198, nose: [0.032, 0.046, 0.03], jaw: 0.96, lids: 0.3 },
 };
 const FACE = { eye: [0.044, 0.115], brow: [0.044, 0.153], mouthY: 0.05 };
 
@@ -180,6 +186,23 @@ function hairBlocks(add, o, sh, hc, dark, skin) {
     }
     if (long) for (const s2 of [1, -1]) for (let j = 0; j < 4; j++) add(0.028, 0.11, 0.028, 0.45, s2 * (sh.w / 2 + 0.012), top - 0.035, 0.045 - j * 0.042, j % 2 ? dark : hc, 0, 0, s2 * 0.4);
     if (long) for (let j = 0; j < 5; j++) add(0.028, 0.1, 0.028, 0.45, -0.07 + j * 0.035, top - 0.04, -sh.d / 2 - 0.012, j % 2 ? dark : hc, -0.35, 0, 0);   // and at the back   // hanging by the ears
+    return;
+  }
+  if (style === 'spiky') {                   // short, black, every spike standing straight up
+    add(W - 0.008, 0.05, D - 0.008, 0.3, 0, top - 0.008, 0.004, hc);
+    add(W - 0.008, 0.1, 0.02, 0.3, 0, top - 0.05, -sh.d / 2 - 0.002, hc);
+    for (const s2 of [1, -1]) add(0.014, 0.06, sh.d * 0.7, 0.3, s2 * (sh.w / 2 + 0.002), top - 0.04, -0.015, hc);
+    for (let i = 0; i < 44; i++) { const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 44) * sh.w * 0.5; const x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.92, tl = rr / (sh.w * 0.5);
+      const l = 0.034 + ((i * 7) % 4) * 0.006; add(0.018, l, 0.018, 0.15, x + Math.cos(a) * l * 0.3 * tl, top + 0.012 + l * 0.45, z + Math.sin(a) * l * 0.3 * tl, i % 3 ? hc : dark, Math.sin(a) * tl * 0.75, 0, -Math.cos(a) * tl * 0.75); }
+    return;
+  }
+  if (style === 'fringe') {                  // fluffy, a heavy fringe down over the forehead, over the ears
+    add(W + 0.01, 0.055, D + 0.006, 0.4, 0, top + 0.008, -0.004, hc);
+    add(W + 0.006, 0.17, 0.05, 0.3, 0, top - 0.07, -sh.d / 2 - 0.006, dark);
+    for (const s2 of [1, -1]) add(0.032, 0.12, sh.d * 0.8, 0.35, s2 * (sh.w / 2 + 0.008), top - 0.05, -0.01, hc);
+    add(W - 0.01, 0.06, 0.05, 0.4, 0.01, top - 0.035, sh.d / 2 + 0.002, hc, 0.2, 0, -0.06);       // the fringe, swept a touch to one side
+    add(0.08, 0.05, 0.05, 0.4, -0.05, top - 0.02, sh.d / 2 + 0.008, dark, 0.25, 0, 0.1);
+    add(0.1, 0.03, 0.1, 0.45, 0.02, top + 0.03, 0.02, hc, -0.2, 0, 0.12);                       // volume on top
     return;
   }
   if (style === 'buzz') {

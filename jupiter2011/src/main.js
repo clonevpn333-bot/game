@@ -10,13 +10,14 @@ import { applyHandheld, restoreHandheld } from './handheld.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { A } from './audio.js';
 import { Lens } from './lens.js';
-import { HUD } from './hud.js';
+import { HUD, HANDLE } from './hud.js';
 import { initGuide, updateGuide } from './guide.js';
 import { FX } from './fx.js';
 import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
-import { CHAPTERS, JOE_CHAPTERS, LOG_LIST, playLog } from './story.js';
-const LIST = () => (G.campaign === 'joe' ? JOE_CHAPTERS : CHAPTERS);
+import { CHAPTERS, JOE_CHAPTERS, LOG_LIST, playLog, PORTKEY } from './story.js';
+import { M2_CHAPTERS } from './mission2.js';
+const LIST = () => (G.campaign === 'joe' ? JOE_CHAPTERS : G.campaign === 'm2' ? M2_CHAPTERS : CHAPTERS);
 import { clearWorld, spaceWorld } from './worlds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -113,6 +114,10 @@ const vhs = new ShaderPass({
       float tear = step(0.985 - g * 0.06, rnd(vec2(floor(uv.y * 90.0), floor(time * 20.0))));
       uv.x += tear * (rnd(vec2(time)) - 0.5) * 0.05 * (0.25 + g);
       uv.x += (rnd(vec2(time, floor(uv.y * 240.0))) - 0.5) * 0.0012 * amount;
+      // old tape: the picture wobbles a hair, and the bottom few lines are the head-switch band
+      uv.x += sin(uv.y * 3.0 + time * 1.7) * 0.0009 * amount + sin(time * 0.37) * 0.0006 * amount;
+      float hsw = smoothstep(0.035, 0.0, uv.y) * amount;
+      uv.x += hsw * (0.02 + 0.03 * rnd(vec2(floor(uv.y * 200.0), floor(time * 30.0))));
       // wet lens refraction from blood
       vec4 bl = texture2D(blood, vec2(vUv.x, 1.0 - vUv.y));
       float ba = bl.a * bloodAmt;
@@ -122,6 +127,16 @@ const vhs = new ShaderPass({
       vec2 dir = uv - 0.5; float d = dot(dir, dir);
       float ca = (0.0015 + d * 0.008) * amount + dmg * 0.006 + g * 0.006 + pulse * 0.002;
       vec3 col = vec3(texture2D(tDiffuse, uv + dir * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - dir * ca).b);
+      // VHS: soft luma, colour that bleeds out sideways to the right (it lives at a quarter of the resolution)
+      if (amount > 0.01) {
+        vec2 px = vec2(1.0 / res.x, 0.0) * max(1.0, res.y / 360.0);
+        vec3 s1 = texture2D(tDiffuse, uv - px * 1.5).rgb, s2 = texture2D(tDiffuse, uv + px * 1.5).rgb;
+        vec3 c1 = texture2D(tDiffuse, uv - px * 4.0).rgb, c2 = texture2D(tDiffuse, uv - px * 8.0).rgb, c3 = texture2D(tDiffuse, uv - px * 12.0).rgb;
+        float Y = dot(col * 0.5 + (s1 + s2) * 0.25, vec3(0.299, 0.587, 0.114));
+        vec3 chroma = (col + c1 + c2 + c3) * 0.25; float cy = dot(chroma, vec3(0.299, 0.587, 0.114));
+        vec3 vhsCol = vec3(Y) + (chroma - vec3(cy)) * 0.9;
+        col = mix(col, vhsCol, 0.75 * amount);
+      }
       // autofocus hunting: the whole image goes soft, then snaps back
       if (focus > 0.01) {
         float fr = focus * 0.0032;
@@ -134,16 +149,22 @@ const vhs = new ShaderPass({
       if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) col = vec3(0.0);
       // macroblock colour quantise in heavy glitches
       if (gb < g * 0.08) col = floor(col * 5.0) / 5.0 + vec3(0.0, 0.05 * g, 0.0);
-      // CCD look: slight desaturation, teal shadows, warm highlights, lifted blacks
+      // home-video look: faded, warm, a little magenta in the shadows, cream whites, milky blacks
       float l = dot(col, vec3(0.299, 0.587, 0.114));
-      col = mix(col, vec3(l), 0.16 * amount);
-      col += (vec3(-0.012, 0.01, 0.022) * (1.0 - l) + vec3(0.02, 0.008, -0.015) * l) * amount;
-      col = col * 0.97 + 0.012 * amount;
+      col = mix(col, vec3(l), 0.22 * amount);
+      col += (vec3(0.012, -0.004, 0.018) * (1.0 - l) + vec3(0.05, 0.025, -0.035) * l) * amount;
+      col = mix(col, col * vec3(1.06, 0.99, 0.86), 0.7 * amount);
+      col = col * (1.0 - 0.07 * amount) + vec3(0.04, 0.032, 0.036) * amount;
+      // highlights bloom out soft and warm, like a cheap CCD
+      col += max(vec3(0.0), col - 0.72) * vec3(0.5, 0.36, 0.2) * amount;
       // sensor grain, stronger in the dark
       float n = rnd(uv * res + fract(time * 61.0) * 100.0) - 0.5;
       float nc = rnd(uv * res * 0.7 + fract(time * 37.0) * 50.0) - 0.5;
       col += (n * (0.045 + 0.11 * (1.0 - l)) + vec3(nc, -nc, nc * 0.5) * 0.02) * amount;
       col *= mix(1.0, 0.96 + 0.04 * sin(uv.y * res.y * 1.4 + time * 3.0), amount * 0.6);
+      // a slow bright roll bar drifting up the frame, and the head-switch noise at the bottom
+      col += smoothstep(0.06, 0.0, abs(fract(uv.y * 0.5 - time * 0.045) - 0.5)) * 0.025 * amount;
+      col = mix(col, vec3(rnd(vec2(uv.x * 40.0, time)) * 0.6 + 0.2), hsw * 0.55);
       // blood on the glass: dark, glossy, with a lit rim
       float rim = clamp(abs(bx) + abs(by), 0.0, 1.0);
       vec3 bc = col * vec3(0.42, 0.05, 0.04) + vec3(0.16, 0.0, 0.0);
@@ -302,6 +323,7 @@ async function startLog(i) {
 }
 $('bChap').onclick = () => { A.play('ui'); buildChapterList('main'); showMenu('mChap'); };
 $('bJoe').onclick = () => { A.play('ui'); buildChapterList('joe'); showMenu('mChap'); };
+$('bM2').onclick = () => { A.play('ui'); buildChapterList('m2'); showMenu('mChap'); };
 $('bSet').onclick = $('bPSet').onclick = () => { A.play('ui'); showMenu('mSet'); };
 $('bHelp').onclick = () => { A.play('ui'); showMenu('mHelp'); };
 // open the game in a new blob: tab. The whole page is copied into a blob URL,
@@ -328,8 +350,9 @@ $('bQuit').onclick = $('bQuit2').onclick = () => { resume(true); toMenu(); };
 $('bRetry').onclick = () => { A.play('ui'); G.lock(); startChapter(G.chapter, { fromCp: true }); };   // from the last checkpoint
 function buildChapterList(kind = 'main') {
   const el = $('chlist'); el.innerHTML = '';
-  const joe = kind === 'joe', list = joe ? JOE_CHAPTERS : CHAPTERS, open = joe ? (save.joeUnlocked || 0) : (save.unlocked || 0);
-  $('chtag').textContent = joe ? 'JOE\'S TAPES · J.B. PERSONAL CAM' : 'SELECT RECORDING';
+  const joe = kind === 'joe', m2 = kind === 'm2';
+  const list = joe ? JOE_CHAPTERS : m2 ? M2_CHAPTERS : CHAPTERS, open = joe ? (save.joeUnlocked || 0) : m2 ? (save.m2Unlocked || 0) : (save.unlocked || 0);
+  $('chtag').textContent = joe ? 'JOE\'S TAPES · J.B. PERSONAL CAM' : m2 ? 'MISSION 2 · THE CRADLE · 2027' : 'SELECT RECORDING';
   list.forEach((c, i) => {
     const b = document.createElement('button'); b.className = 'chc';
     const lock = i > open;
@@ -387,7 +410,9 @@ async function startChapter(i, { fromCp = false } = {}) {
   if (run !== G.run) return;
   clearWorld();
   G.chapter = i; G.deadMsg = null; G.deadTitle = null;
+  { const m2 = G.campaign === 'm2'; HANDLE.NICK = m2 ? 'nickeh30' : 'jynxzi'; PORTKEY.NICK = m2 ? 'nickeh' : 'nick'; }
   if (G.campaign === 'joe') { if (i > (save.joeUnlocked || 0)) { save.joeUnlocked = i; persist(); } }
+  else if (G.campaign === 'm2') { if (i > (save.m2Unlocked || 0)) { save.m2Unlocked = i; persist(); } }
   else if (i > (save.unlocked || 0)) { save.unlocked = i; persist(); }
   G.player.reset(new THREE.Vector3(), 0); G.dmgFlash = 0; G.kills = 0;
   if (isTouch) $('touch').classList.remove('hide');
@@ -397,7 +422,7 @@ async function startChapter(i, { fromCp = false } = {}) {
     await ch.run();
     if (run !== G.run) return;
     if (i + 1 < list.length) startChapter(i + 1);
-    else { if (G.campaign === 'joe') save.joeUnlocked = list.length - 1; else save.unlocked = Math.max(save.unlocked, list.length - 1); persist(); toMenu(); }
+    else { if (G.campaign === 'joe') save.joeUnlocked = list.length - 1; else if (G.campaign === 'm2') save.m2Unlocked = list.length - 1; else save.unlocked = Math.max(save.unlocked, list.length - 1); persist(); toMenu(); }
   } catch (e) {
     if (e !== CANCEL) { console.error(e); }
   }
@@ -413,7 +438,7 @@ G.onDeath = () => {
   const run = G.run;
   setTimeout(() => {
     if (run !== G.run) return;
-    $('deadtitle').textContent = G.deadTitle || (G.campaign === 'joe' ? 'JOE DOWN' : 'COMMANDER DOWN');
+    $('deadtitle').textContent = G.deadTitle || (G.campaign === 'joe' ? 'JOE DOWN' : G.campaign === 'm2' ? 'SIGNAL LOST' : 'COMMANDER DOWN');
     $('deadsub').textContent = G.deadMsg || ['The kies got you.', 'Jingle jingle.', 'Locked out. Permanently.', 'Signal lost. Black box still recording.'][Math.floor(Math.random() * 4)];
     menuStack = []; showMenu('mDead');
   }, 1800);

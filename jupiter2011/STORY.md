@@ -53,3 +53,36 @@ Framed as a tape Joe recorded in 2014, alone in a house in the walls of which so
 **The tape's mind (both campaigns):** inspired by the *techniques* of psychological horror games like Mouthwashing (no characters, art, music or story taken): hard AFTER/BEFORE cuts, fake choices where every option is the same, intrusive words flashing on screen, faces too big in the dark, the world breathing, colour shifting, and freeze-frames that stutter on the worst moment. In the main story, Rakai's, Darren's and Forrest's deaths each get one, and none of them are graphic.
 
 **Stealth (Joe's tapes):** C / CTRL / DUCK crouches. Anyone with a sight cone fills the meter (HIDDEN → NOTICING → SUSPICIOUS → SEEN). Crouching and distance slow it, sprinting is loud, and being seen restarts the tape.
+
+## Mission 2: THE CRADLE (2027)
+Sixteen years after the Black Box (the beacon is heard in October 2026, fifteen years on; the Cradle launches January 2, 2027 and reaches LOCKSMITH on day 215, August 4). A sequel campaign with its own crew, ship and monster, tied to Mission 1 through Mateo, pod two, Case and the kies.
+
+**The beacon.** In October 2026 a hobbyist dish in Arizona picks up pod two's distress beacon, still transmitting from a rogue planet that has drifted in past Neptune. The agency designates it LOCKSMITH. The beacon loops Mateo's voice: *"the kies are chasing me."* Case, now running a conspiracy stream out of his basement (CASE KNOWS), has been saying for fifteen years that the kies are real. Nobody listens. Someone funds Mission 2 anyway, and puts it on a livestream.
+
+**The ship.** The CRADLE is not an Odyssey. It's a slow, cheap long-haul colony prototype, fourteen months each way, built to keep people sane rather than fast:
+- a spinning ring, so the floor curves up into the ceiling at both ends of every corridor;
+- curved walls that are screens playing Earth (fields, sky, a sunset that loops);
+- the Den, with a TV the size of a wall;
+- soft lights, and an onboard AI that talks like a nanny. They call her NANNY.
+
+**The crew.**
+- **Nick Eh 30**: commander. Relentlessly positive, never swears, Canadian. "Let's go, eh!"
+- **Kai Cenat**: the face of the mission. He streams the whole trip on the big TV feed.
+- **Lacy**: pilot. Deadpan.
+- **Los Pollos**: engineer and cook. He runs the galley.
+- **Dr Donut**: geologist and driller, young, fluffy brown fringe, big black headphones. The crew's digger. "Bro is such a digger. And bro is me." Everyone who annoys him is "on thin ice 💀".
+- **Fair** ("the fairest kid"): black face mask, spiky black hair. Never says a word. He answers everything with the fair sign: 👌.
+- Three agency professionals ride along (all fictional): flight engineer **Hollis Reyes**, medic **Dr. Imogen Pratt**, and cryo tech **Teo Vance**.
+
+**The rule that matters:** the kies learn voices. Fair never speaks, so Fair is the one person on the Cradle they can't copy.
+
+| # | Chapter | Beats |
+|---|---|---|
+| M0 | THE BEACON | October 14, 2026. Case's basement, the CASE KNOWS stream. Play the beacon audio: Mateo, fifteen years later. Kai announces Mission 2 on the TV. "Don't go." |
+| M1 | THE CRADLE | Day 1. Walk the ring, where the floor curves up out of sight. Meet the crew: Pollos's galley, Donut's drill bay ("such a digger"), Lacy at the helm, Fair's fair sign. Movie night on the big TV. Then the TV shows the beacon. |
+| M2 | DAY 212 | Hard cuts through the months. A strike takes out the greenhouse and half the stores, and rations are halved. The Earth screens loop the same sunset. Vance stops sleeping, then is found dead in the cryo bay (off-screen, never shown). Pratt goes missing. Pollos counts the freezer and the count is wrong. Hollis confesses on the big TV. Every choice you're offered does the same thing: Hollis goes into cryo, "till we get home." |
+| M3 | LOCKSMITH | Landfall on a black glass planet with gold veins in the rock. Donut drills, and the veins are kies, asleep. Pod two lies crashed at the beacon. Mateo is inside in cryo, frost on the glass, with a plain brass key in his fist: the one key that never changed. The ground wakes up. |
+| M4 | THE MOTHER | Under the dig site is the thing that makes the kies. A cathedral-sized mass of pale flesh with a keyhole for a mouth, too many arms, eyes everywhere, and the faces of everyone it has ever copied pushing out through its skin. It sings a lullaby in all their voices. Stay out of its gaze. Lacy answers a voice in the dark. Pollos stays to hold the winch. Donut digs the way out. Then their faces surface on the Mother. Three make it back to the Cradle with Mateo's cryo pod. Hollis's cryo pod is open, and empty. |
+| M5 | HOME | December 18-19, 2027. You play Case, sneaking into the quarantine facility. Nick and Kai pass "say something only you would say" perfectly. Fair can't, so Fair does the fair sign. The unchanged key goes into a lab tech's pocket. Kai goes live to forty million people: "Chat, say hello." Every phone says hello back. At 08:41 every door on Earth unlocks at once. "...Yeah. We're cooked." |
+
+The madness, the death in the cryo bay and the freezer all happen to the fictional agency crew. None of it is shown on screen. The streamer crew are lost non-graphically: taken into the dark, signal lost, a face on the Mother.

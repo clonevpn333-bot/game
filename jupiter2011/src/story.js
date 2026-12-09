@@ -29,7 +29,7 @@ async function say(who, text, dur, opts = {}) {
   const manual = G.mode !== 'play' && !G.dialogAuto && !(G.settings && G.settings.dialogAuto) && !opts.auto;
   const radio = (RADIO.has(who) && !speakers[who] && opts.radio !== false) || opts.radio;
   const sn = speakers[who];
-  const kind = /COMPUTER|CAPSULE/.test(who || '') ? 'sys' : radio ? 'radio' : sn && G.camera && sn.root.position.distanceTo(G.camera.position) > 7 ? 'near' : 'room';
+  const kind = /COMPUTER|CAPSULE|NANNY/.test(who || '') ? 'sys' : radio ? 'radio' : sn && G.camera && sn.root.position.distanceTo(G.camera.position) > 7 ? 'near' : 'room';
   HUD.sub(who, text, manual, kind);
   if (radio) A.play('radio', 0.5);
   const d = dur ?? clamp(1.5 + text.length * 0.05, 2.2, 7.5);
@@ -116,7 +116,7 @@ function kill(n, p, amt = 1.4, dir = null) {
 }
 // ---- last words: the mission's crew stacked down a black page, a portrait each,
 // and the dead one's last words printed beside their picture
-const CREWNAME = { rakai: 'Rakai', joe: 'Joseph Bartolozzi', darren: 'Darren Watkins Jr.', matteo: 'Mateo O. Algo', forest: 'Forrest Waldron', case: 'Case D. Baker', nick: 'Nick Stewart', kai: 'Kai', lacy: 'Lacy', pollos: 'Los Pollos' };
+const CREWNAME = { nickeh: 'Nick Eh 30', donut: 'Dr Donut', fair: 'Fair', hollis: 'Hollis Reyes', pratt: 'Dr. Imogen Pratt', vance: 'Teo Vance', rakai: 'Rakai', joe: 'Joseph Bartolozzi', darren: 'Darren Watkins Jr.', matteo: 'Mateo O. Algo', forest: 'Forrest Waldron', case: 'Case D. Baker', nick: 'Nick Stewart', kai: 'Kai', lacy: 'Lacy', pollos: 'Los Pollos' };
 const O9 = ['darren', 'matteo', 'forest', 'case', '$capcom'], O10 = ['nick', 'kai', 'lacy', 'pollos', 'case'];
 const portraits = {};
 let flagT = null;
@@ -169,8 +169,8 @@ G.portraitOf = (who) => { const k = PORTKEY[who]; warmPortraits(); return k ? po
 async function lastWords(o) {
   const nm = o.name.toLowerCase();
   const NAMEKEY = { rakai: 'rakai', darren: 'darren', mateo: 'matteo', forrest: 'forest', joe: 'joe', joseph: 'joe', nick: 'nick', kai: 'kai', lacy: 'lacy', pollos: 'pollos' };
-  const key = NAMEKEY[Object.keys(NAMEKEY).find((k) => nm.includes(k))] || 'case';
-  const crew = BB.includes(key) ? BB : O9.includes(key) ? O9 : O10;
+  const key = o.key || NAMEKEY[Object.keys(NAMEKEY).find((k) => nm.includes(k))] || 'case';
+  const crew = o.crew || (BB.includes(key) ? BB : O9.includes(key) ? O9 : O10);
   A.play('glitch', 1); G.glitchT = 0.5;
   HUD.lastWords({ crew: crew.map((k) => ({ key: k, name: CREWNAME[k] || '', pic: portrait(k) })), who: key });
   const q = o.quote;
@@ -2655,7 +2655,7 @@ async function bbEpilogue() {
 // =====================================================================
 const watchers = [];
 // somebody who can see you: a cone in front of them, a range, and a meter that fills while you're in it
-function watcher(a, name, { fov = 0.55, range = 13, lines = null } = {}) { const w = { a, name, fov, range, m: 0, lines }; watchers.push(w); return w; }
+function watcher(a, name, { fov = 0.55, range = 13, lines = null, msg = null, title = null } = {}) { const w = { a, name, fov, range, m: 0, lines, msg, title }; watchers.push(w); return w; }
 function unwatch(a) { const i = watchers.findIndex((w) => w.a === a); if (i >= 0) watchers.splice(i, 1); }
 const tcase = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 function stealth({ zone = null } = {}) {
@@ -2699,7 +2699,7 @@ async function spotted(w) {
   G.player.controls = false;
   HUD.caption(`${tcase(w.name)} sees you`);
   try { await say(w.name, pick(w.lines || ['JOE?! What are you doing down here?!', 'Hey! HEY! Who\'s there?!']), 2.2, { auto: true }); } catch (e) { return; }
-  G.deadTitle = 'SPOTTED'; G.deadMsg = `${tcase(w.name)} saw you. Nobody can ever know.`;
+  G.deadTitle = w.title || 'SPOTTED'; G.deadMsg = w.msg || `${tcase(w.name)} saw you. Nobody can ever know.`;
   G.onDeath();
 }
 // a patrolling crewmate: walks a loop of spots, stops, looks around
@@ -4410,3 +4410,13 @@ async function elevenSeconds() {
   await card('', 'On October 4, 2011, Case D. Baker was in a quarantine chamber in Houston.', 'The file came in on the Black Box\'s own frequency. From Jupiter.', 5.2);
   await card('', 'By 2026 there were dozens of versions of this story online.', 'This is the one the black box agrees with.', 5);
 }
+
+// ---- shared with mission2.js (Mission 2: the Cradle) ----
+function resetSpeakers() { speakers = {}; watchers.length = 0; }
+function setSpeaker(name, a) { if (a) speakers[name] = a; else delete speakers[name]; }
+export {
+  V, say, cut, play, camSet, camTo, fadeTo, card, objective, near, reach, npc, track, keyProp, impale, horror, portrait, PORTKEY, CREWNAME,
+  lastWords, haunt, blackout, jumpscare, ally, life, pick, actPressed, actHeld, qteMash, qteHold, use, spawn, wave, cleared, giveLoadout,
+  removeNpc, layDown, chapterIntro, parts, wallP, bxP, stdM, repTex, deathMoment, keepCool, stealth, watcher, unwatch, patrol, scanner, searchlight,
+  extra, canvasTex, recShip, visor, clearNPCs, selfie, holdProp, phoneProp, resetSpeakers, setSpeaker, walls, sneakHint, logOSD,
+};
