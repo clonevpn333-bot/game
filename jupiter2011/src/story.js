@@ -3251,8 +3251,9 @@ function capsuleSet(kind) {
     u.position.set(18, 10, 150); u.rotation.z = 1.4; outside.add(u);
     S.moon = new THREE.Mesh(new THREE.IcosahedronGeometry(3, 1), stdM(0x7d7a74, { flatShading: true })); S.moon.position.set(-4, -2, 70); outside.add(S.moon);
   } else if (kind === 'reentry') {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(400, 40, 24), new THREE.MeshStandardMaterial({ map: bandTex(['#2c5a8a', '#3a6c9a', '#e8eef2', '#2f6a4a'], 7), roughness: 1 }));
-    e.position.set(0, -430, 120); outside.add(e);
+    const et = bandTex(['#2c5a8a', '#3a6c9a', '#e8eef2', '#2f6a4a'], 7);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(400, 40, 24), new THREE.MeshStandardMaterial({ map: et, emissive: 0xffffff, emissiveMap: et, emissiveIntensity: 0.55, roughness: 1 }));
+    e.position.set(0, -395, 150); outside.add(e);
     S.glow = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: 0xff7a20, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     S.glow.position.set(0, 0, 0.4); S.glow.rotation.y = Math.PI; outside.add(S.glow);
   } else if (kind === 'saturn') {
