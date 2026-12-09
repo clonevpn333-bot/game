@@ -5,6 +5,9 @@ import * as M from './models.js';
 import * as TX from './textures.js';
 import { Level } from './level.js';
 import { blockHead } from './blockhead.js';
+import { P } from './clutter.js';
+import { makeMother } from './m2mother.js';
+export { makeMother };
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -20,17 +23,17 @@ function track(fn) { G.updaters.push(fn); return () => { const i = G.updaters.in
 // merged into one mesh per material so a Chromebook only pays a few draw calls.
 // zone(cx, cz) picks the material set for a cell: { floor, wall, ceil } indexes into mats.
 // ---------------------------------------------------------------------
-export function shell(L, mats, zone = () => ({ floor: 0, wall: 1, ceil: 2 }), { ceil = true } = {}) {
+export function shell(L, mats, zone = () => ({ floor: 0, wall: 1, ceil: 2 }), { ceil = true, walls = true, lift = 0 } = {}) {
   const S = L.S, H = L.H, buckets = new Map();
   const put = (mi, g) => { if (!buckets.has(mi)) buckets.set(mi, []); buckets.get(mi).push(g); };
   const open = (cx, cz) => { const t = L.type(cx, cz); return t === '.' || t === 'd'; };
   for (let cz = 0; cz < L.D; cz++) for (let cx = 0; cx < L.W; cx++) {
     if (!open(cx, cz)) continue;
     const z = zone(cx, cz), x0 = cx * S, z0 = cz * S;
-    const f = new THREE.PlaneGeometry(S, S); f.rotateX(-PI / 2); f.translate(x0 + S / 2, 0, z0 + S / 2); put(z.floor, f);
+    if (z.floor != null) { const f = new THREE.PlaneGeometry(S, S); f.rotateX(-PI / 2); f.translate(x0 + S / 2, lift, z0 + S / 2); put(z.floor, f); }
     if (ceil && z.ceil != null) { const c = new THREE.PlaneGeometry(S, S); c.rotateX(PI / 2); c.translate(x0 + S / 2, H, z0 + S / 2); put(z.ceil, c); }
     for (const [dx, dz, ry, ox, oz] of [[0, -1, 0, S / 2, 0], [0, 1, PI, S / 2, S], [-1, 0, PI / 2, 0, S / 2], [1, 0, -PI / 2, S, S / 2]]) {
-      if (open(cx + dx, cz + dz)) continue;
+      if (!walls || open(cx + dx, cz + dz)) continue;
       const w = new THREE.PlaneGeometry(S, H); w.rotateY(ry); w.translate(x0 + ox, H / 2, z0 + oz); put(z.wall, w);
     }
   }
@@ -104,7 +107,13 @@ export const CR = {
 export function cradleWorld() {
   const ref = { screens: [], lamps: [] };
   G.scene.background = new THREE.Color(0x05060a); G.scene.fog = new THREE.Fog(0x1a1612, 30, 120);
-  const L = new Level({ rows: CR_ROWS, style: 'void', S: 4, H: 3.2 }); G.level = L; G.world.add(L.root);
+  const L = new Level({ rows: CR_ROWS, style: 'ship', S: 4, H: 3.6 }); G.level = L; G.world.add(L.root);
+  // the same modelled panels, rails and strip lights as the Odyssey, but warm: cream enamel, brass, amber light
+  { const wm = L.mats.wallMat.clone(); wm.color.setHex(0xf4e4c8); wm.metalness = 0.25;
+    const cm = L.mats.ceilMat.clone(); cm.color.setHex(0xf2e8d6); cm.metalness = 0.2;
+    const fm = L.mats.floorMat.clone(); fm.color.setHex(0xc8b49a); fm.metalness = 0.45;
+    L.root.traverse((o) => { if (!o.material) return; if (o.material === L.mats.wallMat) o.material = wm; else if (o.material === L.mats.ceilMat) o.material = cm; else if (o.material === L.mats.floorMat) o.material = fm; });
+    L.stripMat.emissive.setHex(0xffc27a); L.stripMat.emissiveIntensity = 1.6; if (L.guideMat) L.guideMat.emissive.setHex(0xffa040); }
   const set = new THREE.Group(); G.world.add(set); ref.set = set;
   // soft, homely materials: warm panels, carpet in the rooms, a wood-look floor in the ring
   const panel = ctex(256, 256, (x, w, h) => { x.fillStyle = '#d9d2c4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#b9b0a0'; x.lineWidth = 3; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#c8bfae'; x.fillRect(0, h * 0.78, w, h * 0.22); x.fillStyle = '#e8b878'; x.fillRect(0, h * 0.76, w, 4); });
@@ -121,15 +130,16 @@ export function cradleWorld() {
     std(0xb8c0c8, { roughness: 0.5, metalness: 0.3 }),             // 5 bridge deck
   ];
   ref.mats = mats;
+  // floors laid over the deck plates: carpet where people live, tile where it's clinical, bare deck in the ring, bridge and stores
   shell(L, mats, (cx, cz) => {
-    if (cz === 4 || cz === 3 || cz === 5) return { floor: 0, wall: 1, ceil: 2 };
-    if (cz < 3 && (cx > 8 && cx < 16)) return { floor: 4, wall: 1, ceil: 2 };   // cryo + med
-    if (cz > 5 && cx < 4) return { floor: 5, wall: 1, ceil: 2 };                 // bridge
-    if (cz > 5 && cx > 12) return { floor: 4, wall: 1, ceil: 2 };                // stores
-    return { floor: 3, wall: 1, ceil: 2 };
-  });
+    if (cz === 4 || cz === 3 || cz === 5) return { floor: null };
+    if (cz < 3 && (cx > 8 && cx < 16)) return { floor: 4 };   // cryo + med
+    if (cz > 5 && cx < 4) return { floor: null };              // bridge
+    if (cz > 5 && cx > 12) return { floor: null };             // stores
+    return { floor: 3 };
+  }, { ceil: false, walls: false, lift: 0.004 });
   // ---- the ring keeps going: past the glass at each end the floor curves up and over
-  const R = 34, z0 = 16, z1 = 20, H = 3.2;
+  const R = 34, z0 = 16, z1 = 20, H = L.H;
   const ringFloor = std(0xffffff, { map: rep(wood.clone(), 1, 1), side: THREE.DoubleSide }); ringFloor.map.repeat.set(1, 1);
   for (const [xe, th0, th1] of [[4, PI * 1.5, PI * 0.95], [64, PI * 1.5, PI * 2.05]]) {
     set.add(arcStrip(xe, R, R, th0, th1, z0, z1, 40, ringFloor, xe > 30));
@@ -209,10 +219,69 @@ export function cradleWorld() {
   ref.freezer = box(set, 0.2, 2.4, 1.6, std(0xdfe8ef, { metalness: 0.6, roughness: 0.25 }), 63.9, 1.2, 26.4, 0);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: TX.signTex('FREEZER  -18°C', '#9fd8ff'), transparent: true })); fl.position.set(63.78, 2.2, 26.4); fl.rotation.y = -PI / 2; set.add(fl);
   // signs over the doorways
-  const sign = (t, x, z, ry) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.28), new THREE.MeshBasicMaterial({ map: TX.signTex(t, '#e8b878'), transparent: true })); s.position.set(x, 2.85, z); s.rotation.y = ry; set.add(s); };
+  const sign = (t, x, z, ry) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.28), new THREE.MeshBasicMaterial({ map: TX.signTex(t, '#e8b878'), transparent: true })); s.position.set(x, 3.08, z); s.rotation.y = ry; set.add(s); };
   sign('THE DEN', 10, 16.02, 0); sign('GALLEY', 26, 16.02, 0); sign('CRYO', 42, 16.02, 0); sign('MED', 58, 16.02, 0);
   sign('BRIDGE', 10, 19.98, PI); sign('DRILL BAY', 26, 19.98, PI); sign('BUNKS', 42, 19.98, PI); sign('STORES', 58, 19.98, PI);
+  dressCradle(ref, L, set);
   return ref;
+}
+
+// ---------------------------------------------------------------------
+// Dressing: nine people live here for fourteen months. It should look like it.
+// ---------------------------------------------------------------------
+function dressCradle(ref, L, set) {
+  const R = new THREE.Group(); set.add(R);
+  const put = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; R.add(o); return o; };
+  const brass = std(0xb8904a, { roughness: 0.35, metalness: 0.8 }), pipeM = std(0x8a8070, { roughness: 0.45, metalness: 0.7 }), wd = std(0x7a5636, { roughness: 0.7 });
+  // ---- the ring: pipes and a brass handrail the length of the walk, planters, benches, Kai's stream corner
+  const pg = [];
+  for (const z of [16.35, 19.65]) for (const [y, r] of [[3.38, 0.09], [3.22, 0.05]]) { const g = new THREE.CylinderGeometry(r, r, 60, 8); g.rotateZ(PI / 2); g.translate(34, y, z + (y > 3.3 ? 0 : (z < 18 ? 0.12 : -0.12))); pg.push(g); }
+  set.add(new THREE.Mesh(mergeGeometries(pg), pipeM));
+  const rg = [];
+  for (const z of [16.12, 19.88]) { const g = new THREE.CylinderGeometry(0.03, 0.03, 60, 8); g.rotateZ(PI / 2); g.translate(34, 1.0, z); rg.push(g); for (let x = 5; x < 64; x += 3) { const b = new THREE.CylinderGeometry(0.015, 0.015, 0.1, 6); b.rotateX(PI / 2); b.translate(x, 1.0, z + (z < 18 ? -0.05 : 0.05)); rg.push(b); } }
+  set.add(new THREE.Mesh(mergeGeometries(rg), brass));
+  const leafM = std(0x3f7a3a, { roughness: 0.8 }), potM = std(0xa65a3a, { roughness: 0.9 });
+  const plant = (x, z) => { const g = new THREE.Group(); g.position.set(x, 0, z); R.add(g); const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.5, 10), potM); pot.position.y = 0.25; g.add(pot);
+    for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(rand(0.18, 0.3), 7, 5), leafM); l.position.set(rand(-0.2, 0.2), 0.6 + rand(0, 0.6), rand(-0.2, 0.2)); g.add(l); } return g; };
+  for (const x of [6.5, 19, 33.5, 47.5, 62]) { plant(x, 16.6); plant(x + 0.6, 19.4); }
+  const bench = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; R.add(g); box(g, 1.6, 0.08, 0.45, wd, 0, 0.45, 0); for (const sx of [-0.7, 0.7]) box(g, 0.06, 0.45, 0.4, brass, sx, 0.22, 0); };
+  bench(14, 16.5, 0); bench(38, 16.5, 0); bench(52, 19.5, PI);
+  put(P.ringLight(1.6), 31.6, 0, 17.0, -2.2); put(P.tripod(1.4), 28.6, 0, 17.2, 2.2);   // Kai's stream corner
+  { const lm = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.22), new THREE.MeshBasicMaterial({ map: TX.signTex('KAI · LIVE ●', '#ff4060'), transparent: true })); lm.position.set(30, 2.6, 16.04); set.add(lm); }
+  // ---- the DEN: a lived-in living room
+  put(P.controller(), 9.8, 0.41, 8.2, 0.3); put(P.controller(), 10.3, 0.41, 8.1, -0.4); put(P.mug(), 10.5, 0.41, 8.35);
+  put(P.ball(), 13.2, 0, 5.4); put(P.laundry(), 5.6, 0.46, 9.4, 1);
+  for (const [x, z, ry] of [[4.05, 6.5, PI / 2], [4.05, 10.2, PI / 2], [15.95, 6.2, -PI / 2]]) put(P.poster(), x, 1.7, z, ry);
+  { const sh = new THREE.Group(); sh.position.set(15.6, 0, 11.2); set.add(sh); box(sh, 0.5, 1.8, 1.4, wd, 0, 0.9, 0); for (let i = 0; i < 4; i++) box(sh, 0.4, 0.3, 1.2, std([0xa04030, 0x3060a0, 0xd0a040, 0x408050][i]), -0.02, 0.35 + i * 0.42, 0); L.addCollider(15.3, 16, 10.5, 11.9, 1.8); }
+  { const fl = new THREE.Group(); fl.position.set(4.7, 0, 4.7); set.add(fl); box(fl, 0.04, 1.7, 0.04, brass, 0, 0.85, 0); const sh = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.32, 14, 1, true), std(0xf0dcb0, { side: THREE.DoubleSide, emissive: 0x6a4a20 })); sh.position.y = 1.75; fl.add(sh); const pl = new THREE.PointLight(0xffc888, 5, 7, 1.6); pl.position.y = 1.6; fl.add(pl); }
+  // ---- the GALLEY: herbs under grow lights, mugs, a whiteboard with the rota
+  for (let i = 0; i < 3; i++) put(P.growBox(), 20.7, 0, 6 + i * 1.6, PI / 2);
+  L.addCollider(20, 21.4, 5.2, 10.4, 1);
+  for (let i = 0; i < 5; i++) put(P.mug(), 24.8 + i * 0.6, 0.8, 8.4 + (i % 2) * 0.35, i);
+  put(P.pouch(), 27.2, 0.8, 8.9, 0.4); put(P.drink(), 25.6, 0.8, 8.9);
+  put(P.trashBag(), 31.2, 0, 11.2);
+  { const b = put(P.board(), 26, 1.85, 4.05); b.scale.setScalar(1.2);
+    const n = ['POLLOS COOKS', 'DONUT DISHES', 'NICK: vibes', 'KAI: NOTHING', 'no microwaving fish', '👌'];
+    n.forEach((t, i) => put(P.note(t, ['#f7e463', '#9fe0ff', '#ffb0c8'][i % 3]), 24.8 + (i % 3) * 0.85, 2.05 - Math.floor(i / 3) * 0.32, 4.08)); }
+  // ---- CRYO + MED: clinical, cables, a vitals board
+  put(P.board(), 47.95, 1.7, 8, -PI / 2); put(P.tablet(), 57.6, 0.62, 4.6, 0.3); put(P.toolbox(), 62.6, 0, 11, 0.5);
+  { const cg = []; for (let i = 0; i < 6; i++) { const g = new THREE.CylinderGeometry(0.025, 0.025, 2.4, 6); g.translate(38.8 + i * 1.3, 3.2, 4.3); cg.push(g); } set.add(new THREE.Mesh(mergeGeometries(cg), std(0x1a1a1c))); }
+  // ---- BRIDGE: coffee, notes, headsets
+  put(P.mug(), 9.2, 1.02, 30.8); put(P.headphones(), 11.1, 1.02, 30.8, 0.5); put(P.laptop('blocks'), 6, 0.76, 26.8, PI / 2);
+  box(set, 1.2, 0.06, 0.7, wd, 6, 0.73, 26.8); L.addCollider(5.4, 6.6, 26.4, 27.2, 0.8);
+  for (let i = 0; i < 4; i++) put(P.note(['LOCKSMITH ETA: lol', 'IT\'S A BUS', 'fuel ok', 'stop touching the helm KAI'][i], '#f7e463'), 8.6 + i * 0.9, 1.9, 31.9, PI);
+  // ---- DRILL BAY: tools, sample cores, cable spools
+  put(P.toolbox(), 22.4, 0, 30.6, 0.2); put(P.wrench(), 23.1, 0.02, 29.6, 1); put(P.spool(), 30.4, 0, 26.2); put(P.pallet(), 30.2, 0, 30.4);
+  for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 8), std(0x3a3a40, { roughness: 0.3, metalness: 0.4 })); c.rotation.z = PI / 2; c.position.set(30.2, 0.2 + i * 0.15, 30.4 + (i % 2) * 0.2); R.add(c); }
+  // ---- BUNKS: sleeping bags, laundry, photos from home
+  [0x3060a0, 0xa04030, 0x408050].forEach((c, i) => { box(set, 1.3, 0.1, 0.8, std(c, { roughness: 1 }), 38.2 + i * 3, 0.5, 31.2); box(set, 1.3, 0.1, 0.8, std([0x6a5a8a, 0xc08a40, 0x2a2a2e][i], { roughness: 1 }), 38.2 + i * 3, 1.42, 31.2); });
+  put(P.laundry(), 40, 0, 26.4); put(P.laundry(), 46.4, 0, 25.6, 2); put(P.laptop('edit'), 45.8, 0.02, 27.6, -1);
+  for (let i = 0; i < 4; i++) put(P.photo(i + 3), 37 + i * 3, 1.6, 31.95, PI);
+  // ---- STORES: pallets, crates, nets
+  for (let i = 0; i < 3; i++) { const c = M.makeCrate(1, 1, 1, 'CRADLE'); c.position.set(61.2, 0, 30.6 - i * 1.15); c.rotation.y = rand(-0.1, 0.1); R.add(c); }
+  L.addCollider(60.6, 61.8, 27.8, 31.2, 1.1);
+  put(P.cargoNet(), 52.05, 1.4, 25.5, PI / 2); put(P.trashBag(), 55, 0, 25.2);
+  return R;
 }
 
 // ---------------------------------------------------------------------
@@ -330,9 +399,9 @@ export function cavernWorld() {
     const shaftL = new THREE.SpotLight(0xd0d8ff, 300, 30, 0.35, 0.6, 1.2); shaftL.position.set(CV.exit.x, 22, CV.exit.z); shaftL.target.position.set(CV.exit.x, 0, CV.exit.z); set.add(shaftL, shaftL.target); ref.shaftL = shaftL; }
   set.add(new THREE.HemisphereLight(0x302030, 0x080404, 0.35));
   // the Mother
-  const mo = makeMother(); mo.root.position.set(CV.mother.x, 0, CV.mother.z - 4); mo.root.scale.setScalar(1.7); set.add(mo.root); ref.mother = mo;   // cathedral-sized
-  { const rim = new THREE.SpotLight(0xffc8a8, 480, 90, 0.7, 0.8, 1.1); rim.position.set(CV.mother.x + 10, 40, CV.mother.z + 30); rim.target = mo.root; set.add(rim); }
-  mo.gazeMinZ = 8.6; set.add(mo.gaze.root); track((dt) => mo.update(dt));
+  const mo = makeMother(); mo.root.position.set(CV.mother.x, 0, CV.mother.z - 2); mo.size = 14; mo.root.scale.setScalar(14); set.add(mo.root); ref.mother = mo;   // leviathan: she fills the back of the cavern
+  { const rim = new THREE.SpotLight(0xb8c8ff, 260, 90, 0.7, 0.8, 1.1); rim.position.set(CV.mother.x + 10, 40, CV.mother.z + 30); rim.target = mo.root; set.add(rim); }
+  mo.gazeMinZ = 8.6; set.add(mo.gaze.root); track((dt) => mo.update(dt)); G.caveRef = ref;
   return ref;
 }
 
@@ -345,153 +414,6 @@ export function cavernWorld() {
 function noise3(x, y, z) {   // cheap smooth-ish noise from sines (no tables, deterministic)
   return Math.sin(x * 1.7 + Math.sin(z * 1.3)) * 0.5 + Math.sin(y * 2.3 + Math.cos(x * 1.1)) * 0.35 + Math.sin(z * 2.9 + y * 1.4) * 0.25 + Math.sin((x + y + z) * 4.1) * 0.1;
 }
-export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}) {
-  const root = new THREE.Group();
-  const mo = { root, t: 0, eyes: [], arms: [], faces: [], cords: [], wake: 0.4, gazeYaw: 0, sing: 1 };
-  // ---- the body: a displaced blob, vertex coloured, breathing in the vertex shader
-  let g = new THREE.IcosahedronGeometry(1, 18); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
-  const P = g.attributes.position, col = new Float32Array(P.count * 3), v = new THREE.Vector3(), c = new THREE.Color();
-  const flesh = new THREE.Color(0xd8b8a4), fold = new THREE.Color(0x5a2a26), vein = new THREE.Color(0xffc050), bruise = new THREE.Color(0x8a5a6a);
-  for (let i = 0; i < P.count; i++) {
-    v.fromBufferAttribute(P, i);
-    const n = noise3(v.x * 2.2, v.y * 2.2, v.z * 2.2), n2 = noise3(v.x * 6 + 3, v.y * 6, v.z * 6 - 1);
-    const lump = 1 + n * 0.16 + n2 * 0.05 + (v.y < -0.3 ? (v.y + 0.3) * 0.6 : 0);
-    v.multiplyScalar(lump); v.y = Math.max(v.y, -0.55);                 // sags onto the floor
-    P.setXYZ(i, v.x, v.y, v.z);
-    const k = clamp(0.5 + n * 0.8, 0, 1);
-    c.copy(fold).lerp(flesh, k);
-    if (Math.abs(n2) < 0.045) c.lerp(vein, 0.85);                        // gold running under the skin
-    else if (n2 > 0.55) c.lerp(bruise, 0.4);
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-  const bodyM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.0, emissive: 0x200806 });
-  const uT = { value: 0 }, uW = { value: 0.4 };
-  bodyM.onBeforeCompile = (sh) => {
-    sh.uniforms.uT = uT; sh.uniforms.uW = uW;
-    sh.vertexShader = 'uniform float uT; uniform float uW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float br = sin(uT * 1.1 + position.y * 3.0) * 0.025 + sin(uT * 3.7 + position.x * 9.0 + position.z * 7.0) * 0.008 * uW;\n transformed += normal * br;');
-  };
-  const SX = 11, SY = 9, SZ = 9;
-  const body = new THREE.Mesh(g, bodyM); body.scale.set(SX, SY, SZ); body.position.y = 4.5; body.castShadow = true; root.add(body); mo.body = body;
-  // where things sit on the skin: a point on the blob facing direction d
-  const surf = (d) => { const dir = d.clone().normalize(); const n = noise3(dir.x * 2.2, dir.y * 2.2, dir.z * 2.2); const r = 1 + n * 0.16; return V(dir.x * r * SX, 4.5 + Math.max(dir.y * r, -0.55) * SY, dir.z * r * SZ); };
-  mo.surf = surf;
-  // ---- the keyhole maw, front and low, ringed in teeth. Gold light down the throat.
-  const kh = new THREE.Shape(); kh.absarc(0, 0.9, 1.5, -PI * 0.28, PI * 1.28, false); kh.lineTo(-1.6, -2.4); kh.lineTo(1.6, -2.4); kh.closePath();
-  const maw = new THREE.Group(); const mp = surf(V(0, -0.05, 1)); maw.position.set(0, mp.y + 0.4, mp.z - 0.6); root.add(maw); mo.maw = maw;
-  const throat = new THREE.Mesh(new THREE.ExtrudeGeometry(kh, { depth: 4, bevelEnabled: false, curveSegments: 18 }), new THREE.MeshStandardMaterial({ color: 0x2a0606, roughness: 0.4, side: THREE.BackSide, emissive: 0x3a0a04 })); throat.position.z = -3.2; maw.add(throat);
-  const lip = new THREE.Mesh(new THREE.ExtrudeGeometry(kh, { depth: 0.6, bevelEnabled: true, bevelSize: 0.5, bevelThickness: 0.5, bevelSegments: 2, curveSegments: 18 }), new THREE.MeshStandardMaterial({ color: 0x8a3a36, roughness: 0.5, side: THREE.BackSide })); lip.position.z = 0.4; lip.scale.set(1.18, 1.12, 1); maw.add(lip);
-  const glowM = new THREE.MeshBasicMaterial({ color: 0xffc040, toneMapped: false });
-  const glow = new THREE.Mesh(new THREE.ShapeGeometry(kh, 18), glowM); glow.position.z = -3.1; glow.scale.setScalar(0.55); maw.add(glow); mo.glowM = glowM;
-  const throatL = new THREE.PointLight(0xffb030, 160, 40, 1.4); throatL.position.set(0, 0, 1.5); maw.add(throatL); mo.throatL = throatL;
-  { const tg = []; const pts = kh.getSpacedPoints(34);
-    for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; const t = new THREE.ConeGeometry(rand(0.09, 0.16), rand(0.4, 0.8), 5); const cx = (p.x + q.x) / 2, cy = (p.y + q.y) / 2, ang = Math.atan2(cy - 0.2, cx); t.rotateZ(ang + PI / 2); t.rotateX(rand(-0.4, 0.2)); t.translate(cx * 0.97, cy * 0.97, 0.3); tg.push(t); }
-    const teeth = new THREE.Mesh(mergeGeometries(tg), std(0xeee2c8, { roughness: 0.35 })); maw.add(teeth); }
-  maw.lookAt(V(0, mp.y + 0.4, mp.z + 20));
-  // ---- human eyes all over her, every one of them on you
-  const white = new THREE.MeshStandardMaterial({ color: 0xf0eadc, roughness: 0.25, emissive: 0x181410 }), red = new THREE.MeshStandardMaterial({ color: 0x8a2a24, roughness: 0.5 }), pup = new THREE.MeshBasicMaterial({ color: 0x050505 });
-  const irises = [0x4a6a8a, 0x3b6b8a, 0x2a1a10, 0x4f7a5a, 0x5a4632, 0x7a9ab4, 0x24160e].map((cc) => new THREE.MeshStandardMaterial({ color: cc, roughness: 0.3 }));
-  const eyeG = new THREE.SphereGeometry(1, 14, 10), irisG = new THREE.CircleGeometry(0.48, 14), lidG = new THREE.TorusGeometry(1.02, 0.28, 6, 14);
-  const addEye = (dir, s) => {
-    const p = surf(dir); const e = new THREE.Group(); e.position.copy(p); e.scale.setScalar(s); root.add(e);
-    const ball = new THREE.Group(); e.add(ball);
-    ball.add(new THREE.Mesh(eyeG, white));
-    const ir = new THREE.Mesh(irisG, irises[(Math.random() * irises.length) | 0]); ir.position.z = 0.9; ball.add(ir);
-    const pu = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10), pup); pu.position.z = 0.92; ball.add(pu);
-    const lid = new THREE.Mesh(lidG, red); lid.lookAt(dir.clone().multiplyScalar(100).add(p)); e.add(lid);
-    mo.eyes.push({ e, ball, pu, blink: rand(1, 6), s });
-  };
-  for (let i = 0; i < 30; i++) { const a = rand(-PI * 0.7, PI * 0.7), y = rand(-0.15, 0.85); addEye(V(Math.sin(a), y, Math.cos(a)), rand(0.25, 0.7)); }
-  // the big one, over the maw: this is the one that hunts
-  addEye(V(0, 0.42, 1), 1.5); mo.bigEye = mo.eyes[mo.eyes.length - 1];
-  // ---- stolen faces pushing out through the skin
-  const ringM = new THREE.MeshStandardMaterial({ color: 0xb89080, roughness: 0.6 });
-  mo.addFace = (key, dir, { scale = 4.2, emerge = 0 } = {}) => {
-    const p = surf(dir); const holder = new THREE.Group(); holder.position.copy(p); root.add(holder);
-    holder.lookAt(p.clone().add(dir.clone().normalize().multiplyScalar(10)));
-    const head = new THREE.Group(); head.scale.setScalar(scale); holder.add(head);
-    const pm = new THREE.MeshBasicMaterial({ color: 0x050505 });
-    const VH = blockHead({ ...M.CREW[key] }, head, pm);
-    head.traverse((o) => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(0xe8d0c0), 0.35); } });   // gone pale, like her
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(scale * 0.17, scale * 0.06, 8, 18), ringM); ring.position.z = -scale * 0.02; holder.add(ring);
-    const f = { key, holder, head, VH, out: emerge, t: rand(0, 5), scale };
-    head.position.z = -scale * 0.25 * (1 - emerge);
-    mo.faces.push(f); return f;
-  };
-  const spots = [V(-0.75, 0.35, 0.6), V(0.75, 0.4, 0.55), V(-0.45, 0.75, 0.45), V(0.5, 0.15, 0.85), V(-0.9, 0.05, 0.35), V(0.9, 0.6, 0.2), V(-0.25, 0.9, 0.3), V(0.25, 0.65, 0.7)];
-  mo.spots = spots; mo.nextSpot = 0;
-  faces.forEach((k) => mo.addFace(k, spots[mo.nextSpot++], { emerge: 1 }));
-  // ---- arms: too many, too thin, too many joints. Some of them hold kies like babies.
-  const armM = new THREE.MeshStandardMaterial({ color: 0xc8a898, roughness: 0.6 });
-  const segG = new THREE.CylinderGeometry(0.16, 0.22, 1, 6); segG.translate(0, -0.5, 0);
-  const jG = new THREE.SphereGeometry(0.3, 8, 6), fG = new THREE.CylinderGeometry(0.04, 0.07, 1, 5); fG.translate(0, -0.5, 0);
-  for (let i = 0; i < 8; i++) {
-    const side = i % 2 ? 1 : -1, a = side * (0.6 + (i >> 1) * 0.28);
-    const base = surf(V(Math.sin(a), 0.35 + (i >> 1) * 0.12, Math.cos(a) * 0.7));
-    const sh = new THREE.Group(); sh.position.copy(base); root.add(sh);
-    const segs = []; let par = sh;
-    for (let k = 0; k < 4; k++) {
-      const j = new THREE.Group(); if (k) j.position.y = -segs[k - 1].len; par.add(j);
-      const len = [4.5, 4, 3.4, 2.4][k] * rand(0.85, 1.1);
-      const m = new THREE.Mesh(segG, armM); m.scale.set(1 - k * 0.2, len, 1 - k * 0.2); j.add(m); m.castShadow = true;
-      j.add(new THREE.Mesh(jG, armM)).scale.setScalar(1 - k * 0.2);
-      segs.push({ j, len, ph: rand(0, 6) }); par = j;
-    }
-    const hand = new THREE.Group(); hand.position.y = -segs[3].len; par.add(hand);
-    for (let f = 0; f < 4; f++) { const fm = new THREE.Mesh(fG, armM); fm.scale.set(1, rand(0.9, 1.5), 1); fm.rotation.set(rand(-0.4, 0.4), 0, (f - 1.5) * 0.35); hand.add(fm); }
-    if (i % 3 === 0) { const k = M.makeKey('key'); k.group.scale.setScalar(0.35); k.group.position.set(0, -0.8, 0.2); hand.add(k.group); k.glow = 0.5; mo.cords.push({ k, hang: null }); }
-    sh.rotation.set(rand(-0.3, 0.3), 0, side * (1.9 + rand(-0.2, 0.3)));
-    mo.arms.push({ sh, segs, side, ph: rand(0, 6), base: sh.rotation.clone() });
-  }
-  // ---- a ridge of vertebrae down her back
-  { const vg = []; for (let i = 0; i < 18; i++) { const tt = i / 17, d = V(0, Math.cos(tt * PI * 0.85) * 0.95, -Math.sin(tt * PI * 0.85)); const p = surf(d); const b = new THREE.BoxGeometry(1.4 - tt * 0.6, 0.6, 0.9); b.rotateX(-tt * PI * 0.85); b.translate(p.x, p.y + 0.3, p.z); vg.push(b); const spk = new THREE.ConeGeometry(0.25, 1.6 - tt, 5); spk.rotateX(-tt * PI * 0.85); spk.translate(p.x, p.y + 1.1, p.z); vg.push(spk); }
-    root.add(new THREE.Mesh(mergeGeometries(vg), std(0xe0d4bc, { roughness: 0.5 }))); }
-  // ---- cords from the roof, kies hanging off them, swaying
-  const cordM = new THREE.MeshStandardMaterial({ color: 0x7a3a34, roughness: 0.5 });
-  for (let i = 0; i < 9; i++) {
-    const a = rand(0, PI * 2), p0 = surf(V(Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5)), top = V(p0.x * 1.6 + rand(-6, 6), 30, p0.z * 1.6 + rand(-6, 6));
-    const mid = p0.clone().lerp(top, 0.5).add(V(rand(-3, 3), -4, rand(-3, 3)));
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p0, mid, top), 16, rand(0.12, 0.28), 5), cordM); root.add(tube);
-    if (i % 2 === 0) { const k = M.makeKey('key'); k.group.scale.setScalar(0.3); const hp = new THREE.QuadraticBezierCurve3(p0, mid, top).getPoint(0.55); k.group.position.copy(hp).add(V(0, -1, 0)); root.add(k.group); k.glow = 0.4; mo.cords.push({ k, hang: hp, ph: rand(0, 6) }); }
-  }
-  // ---- the gaze: a cone of gold light out of the big eye. stealth() reads mo.gaze (a fake actor).
-  const gazeL = new THREE.SpotLight(0xffc860, 1200, 90, 0.22, 0.5, 1.2); root.add(gazeL, gazeL.target); mo.gazeL = gazeL;
-  const beam = new THREE.Mesh(new THREE.ConeGeometry(7, 1, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0.055, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); root.add(beam); mo.beam = beam;
-  mo.gaze = { root: new THREE.Object3D(), state: 'idle', name: 'THE MOTHER', update() {} };
-  mo.sweep = { center: 0, amp: 0.7, period: 9 };
-  const tmp = V(), wp = V(), camL = V();
-  mo.update = (dt) => {
-    mo.t += dt; const t = mo.t; uT.value = t; uW.value = mo.wake;
-    body.scale.set(SX * (1 + Math.sin(t * 1.1) * 0.012), SY * (1 + Math.sin(t * 1.1 + 0.4) * 0.02), SZ);
-    // eyes: track the camera, blink out of step
-    if (G.camera) G.camera.getWorldPosition(camL);
-    for (const e of mo.eyes) {
-      e.ball.lookAt(camL);
-      e.blink -= dt; e.ball.scale.y = e.blink < 0.1 ? 0.15 : 1; if (e.blink < 0) e.blink = rand(2, 9);
-      e.pu.scale.setScalar(1 + mo.wake * 0.6 + Math.sin(t * 2 + e.s * 9) * 0.1);
-    }
-    // arms: slow, wrong, each joint out of time with the next
-    for (const a of mo.arms) {
-      a.sh.rotation.x = a.base.x + Math.sin(t * 0.5 + a.ph) * 0.25 * (0.5 + mo.wake);
-      a.sh.rotation.z = a.base.z + Math.sin(t * 0.37 + a.ph) * 0.15;
-      a.segs.forEach((s, k) => { s.j.rotation.x = Math.sin(t * (0.6 + k * 0.33) + s.ph) * (0.35 + k * 0.12) * (0.6 + mo.wake); s.j.rotation.z = Math.sin(t * 0.8 + s.ph * 2) * 0.2; });
-    }
-    for (const cd of mo.cords) { cd.k.update(dt, 0.2); if (cd.hang) { cd.k.group.position.x = cd.hang.x + Math.sin(t * 0.7 + cd.ph) * 0.4; cd.k.group.rotation.z = Math.sin(t * 0.9 + cd.ph) * 0.3; } }
-    // faces: they mouth along to the song
-    for (const f of mo.faces) { f.t += dt; const m = f.VH.mouth; m.scale.y = m.userData.base.y * (1 + (0.5 + Math.sin(f.t * 2.4) * 0.5) * 3 * mo.sing); f.VH.eyes.scale.y = Math.sin(f.t * 0.5) > 0.97 ? 0.1 : 1; f.head.position.z += (-f.scale * 0.25 * (1 - f.out) - f.head.position.z) * Math.min(1, dt * 0.6); }
-    // the throat glows brighter the more awake she is
-    mo.throatL.intensity = 100 + mo.wake * 250 + Math.sin(t * 2) * 40; mo.glowM.color.setRGB(1, 0.72 + Math.sin(t * 3) * 0.05, 0.25);
-    // gaze sweep
-    const sw = mo.sweep; mo.gazeYaw = sw.target != null ? sw.target : sw.center + Math.sin(t * PI * 2 / sw.period) * sw.amp;
-    const eyeP = mo.bigEye.e.position; const dist = 70;
-    tmp.set(eyeP.x + Math.sin(mo.gazeYaw) * dist, 0, eyeP.z + Math.cos(mo.gazeYaw) * dist);
-    gazeL.position.copy(eyeP); gazeL.target.position.copy(tmp);
-    beam.position.copy(eyeP).add(tmp).multiplyScalar(0.5); beam.lookAt(root.localToWorld(tmp.clone())); beam.rotateX(-PI / 2); beam.scale.set(1, eyeP.distanceTo(tmp), 1);
-    root.localToWorld(wp.copy(eyeP)); mo.gaze.root.position.set(wp.x, 0, Math.max(wp.z, mo.gazeMinZ ?? -1e9)); mo.gaze.root.rotation.y = mo.gazeYaw + root.rotation.y;
-  };
-  return mo;
-}
-
 // ---------------------------------------------------------------------
 // CASE'S BASEMENT, 2026/2027. Three monitors, a ring light, red string on the wall.
 // ---------------------------------------------------------------------
