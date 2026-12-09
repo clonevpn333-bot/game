@@ -3553,11 +3553,13 @@ async function cookTape(ref) {
     await say('COOK', 'So I\'m going to ask it a question. On tape. So somebody believes me.', 3.4);
   }, { letterbox: false });
   G.clockDate = 'JUL 13 2011'; G.clockBase = 2 * 3600 + 15 * 60; HUD.setLoc('COOK OBSERVATORY · CONTROL ROOM');
+  logOSD(false); recShip('DR. H. COOK // OBSERVATORY CAM');
   G.player.reset(V(26, 0, 9.4), 0); play();
   objective('Transmit to the signal', V(26, 0, 6), 'TRANSMIT');
   await use(V(26, 0, 6.2), 'Transmit "WHAT IS YOUR NAME?"', { r: 2.4, hold: 1.4 });
   objective('');
   await cut(async () => {
+    logOSD(true, 'DR. H. COOK · OBSERVATORY CAM', 'JUL 13 2011 · 02:16', 'TAPE 4 — "for the Waldron family"');
     camSet(V(26, 1.5, 6.4), V(26, 1.22, 5.1));
     ref.obs(['DSN RX · 8.4 GHz', 'TX> WHAT IS YOUR NAME?', '...', '']);
     A.play('beep', 0.8); A.play('radio', 0.6, 0, 0.3);
@@ -3575,7 +3577,7 @@ async function cookTape(ref) {
     await say('COOK', 'If any of you are thinking about going up there to look at it... don\'t. It wants you to.', 4.6);
     await logEnd();
   }, { letterbox: false });
-  tcs(); logOSD(false); G.clockDate = clk[0]; G.clockBase = clk[1]; HUD.setLoc('WALDRON HOUSE · GARAGE');
+  tcs(); logOSD(false); recShip('F. WALDRON // VEST CAM'); G.clockDate = clk[0]; G.clockBase = clk[1]; HUD.setLoc('WALDRON HOUSE · GARAGE');
 }
 
 // =====================================================================
@@ -3679,6 +3681,8 @@ async function hearingScene() {
   plate.position.set(0, 0.85, 1.24); plate.rotation.y = Math.PI; plate.rotation.x = 0.3; set.add(plate);
   const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32), stdM(0x111111)); mic.position.set(0.1, 0.94, 1.4); mic.rotation.x = 0.5; set.add(mic);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 12), stdM(0x3a2a3a)); fl.rotation.x = -Math.PI / 2; set.add(fl);
+  const wallM = stdM(0x6a4a30); wallP(set, wallM, -7, 6, 7, 6, 6); wallP(set, wallM, -7, -5, -7, 6, 6); wallP(set, wallM, 7, -5, 7, 6, 6);
+  const bg0 = G.scene.background; G.scene.background = new THREE.Color(0x120c08);
   set.add(new THREE.HemisphereLight(0xf0e8d8, 0x302020, 1.2));
   const kl = new THREE.DirectionalLight(0xfff4e0, 1.6); kl.position.set(2, 5, 3); set.add(kl);
   const st = extra({ ...M.CREW.forest, name: 'Starling', glasses: false, suitColor: 0x2a2e38, beard: 0.2, beardStyle: 'stubble', beardColor: 0x8a6a3a }, V(0, Y, 2.2), Math.PI, 'sit');
@@ -3687,7 +3691,9 @@ async function hearingScene() {
   for (const [i, sx] of [[0, -2.2], [1, 0], [2, 2.2]]) panel.push(extra({ civ: true, suitColor: [0x1a1f2a, 0x2a1f1a, 0x1f2a24][i], hair: ['bald', 'short', 'short'][i], hairColor: [M.HAIR.grey, M.HAIR.grey, M.HAIR.brown][i], skin: [M.SKIN.light, M.SKIN.fair, M.SKIN.brown][i], glasses: i === 0 }, V(sx, Y + 0.5, -3.9), 0, 'idle'));
   speakers.CHAIR = panel[1];
   for (const a of panel) a.lookTarget = V(0, Y + 1.2, 2.2);
-  camSet(V(-1.4, Y + 1.5, -1.8), V(0, Y + 1.15, 2.2)); camTo(V(-1.0, Y + 1.4, -1.2), V(0, Y + 1.15, 2.2), 30);
+  const gallery = [];
+  for (let i = 0; i < 6; i++) gallery.push(extra({ civ: true, suitColor: [0x2a2e38, 0x4a3a2a, 0x1a2030][i % 3], hair: ['short', 'buzz', 'curly'][i % 3], hairColor: [M.HAIR.brown, M.HAIR.black, M.HAIR.grey][i % 3], skin: [M.SKIN.light, M.SKIN.brown, M.SKIN.tan][i % 3] }, V(-2.5 + i, Y, 4.2 + (i % 2) * 0.6), Math.PI, 'sit'));
+  camSet(V(-0.9, Y + 1.25, -1.0), V(0, Y + 1.2, 2.2)); camTo(V(-0.6, Y + 1.22, -0.4), V(0, Y + 1.2, 2.2), 30);
   HUD.news('LIVE · HOUSE SUBCOMMITTEE', 'Testimony on the 2011 loss of the freighter "Black Box"', 'WITNESS: F. STARLING, TWIN BROTHER OF BLACK BOX PILOT FORREST WALDRON • AGENCY MAINTAINS 2011 LOSS WAS A TRAINING ACCIDENT • RECORDER RECOVERED BY FISHING CREW IN 2016 REMAINS SEALED • ');
   await fadeTo(0, 1);
   await say('CHAIR', 'Mr. Starling, the agency\'s position is that the Black Box was lost in a training accident in low Earth orbit.', 5);
@@ -3700,7 +3706,7 @@ async function hearingScene() {
   await wait(2.2);
   await say('CHAIR', '...We\'ll take a short recess.', 2.4);
   await fadeTo(1, 1);
-  HUD.news(null); removeNpc(st); panel.forEach(removeNpc); set.removeFromParent();
+  HUD.news(null); removeNpc(st); panel.forEach(removeNpc); gallery.forEach(removeNpc); set.removeFromParent(); G.scene.background = bg0;
   await card('', 'The recorder stayed sealed for six more years.', 'It was released to the public in November 2026, along with every file on it.', 4.4);
 }
 
@@ -3741,7 +3747,6 @@ async function manhattanScene() {
   const shade = new THREE.Mesh(new THREE.CircleGeometry(0.135, 16), new THREE.MeshBasicMaterial({ color: 0x040404 })); shade.position.set(0, 0.06, 0.155); hm.head.add(shade);
   G.player.reset(V(20.5, 0, 42), 0.08); recShip('PHONE // @nyc_nightwalks');
   G.clockDate = 'NOV 21 2026'; G.clockBase = 23 * 3600 + 48 * 60; HUD.setLoc('MANHATTAN · W 38TH ST');
-  logOSD(true, 'PHONE · @nyc_nightwalks', 'NOV 21 2026 · 23:48', 'IMG_4471.MOV');
   let tc = 0; const tcs = track((dt) => { tc += dt; const f = (n) => String(Math.floor(n)).padStart(2, '0'); const el = $id('logtc'); if (el) el.textContent = `${f(tc / 60)}:${f(tc % 60)}:${f((tc * 30) % 30)}`; });
   A.loop('wind', true); A.musicIntensity(0.15);
   HUD.fade(1); HUD.letterbox(false); HUD.skip(false);
@@ -3785,7 +3790,7 @@ async function manhattanScene() {
     await camTo(V(20, 1.3, 8.6), V(20, 0.05, 7), 2.4);
     await say('FILMER', '(whispering) ...Keys. He left his keys.', 2.6);
     await wait(1);
-    await logEnd();
+    A.play('glitch', 0.6); G.glitchT = 0.5; await wait(0.25); HUD.fade(1); HUD.sub(null); await wait(1);
   });
   tcs(); steam(); logOSD(false); A.loop('wind', false); removeNpc(hm);
 }
