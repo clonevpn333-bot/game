@@ -2,7 +2,7 @@
 
 The game has an **EVIDENCE** system. At 12 moments in the story a photo or document comes up full screen, like a print held up to the camera. Each one is then saved to the **EVIDENCE** gallery on the main menu. Each photo is proof of something the characters can't prove any other way.
 
-Nine photos are in (marked ✅). Every other slot shows a grainy "PHOTO DAMAGED" stand-in. To use real pictures:
+All 12 photos are in (marked ✅). A missing file would show a grainy "PHOTO DAMAGED" stand-in. To use real pictures:
 
 1. Generate them with the prompts below, in any image generator.
 2. Save each one with the file name shown, for example `m2_mother.jpg`. JPG, PNG and WebP all work. About 1024×768 is plenty, and a Chromebook loads smaller files faster.
@@ -73,17 +73,17 @@ Paste this style line at the end of every prompt:
 **Why:** the planet the kies come from. No sun, just glass, and the gold is warm.
 > A vast flat plain of black volcanic glass under a starless black sky, lit only by thin glowing gold veins running through the cracks in the ground like a circuit. A small boxy landing craft with its lights on in the middle distance. Astronaut boot prints in fine dust in the foreground. Helmet-camera photo, slight visor reflection.
 
-### `m2_mother`: EVA cam, frame 4471
+### ✅ `m2_mother`: EVA cam, frame 4471
 **Where:** THE MOTHER, after "THREE · came back up."
 **Why:** the only frame where she's in focus. Pollos took it. Pollos didn't come back up.
 > A motion-blurred helmet-camera frame in a huge dark underground cavern. Lit by a single flashlight beam, a towering gaunt creature crouches on long thin limbs: a dead, dried horse skull for a head, with branching dead-wood antlers and two tiny gold pinpoint eyes. Several extra thin arms fold against its chest, and a long tail coils into the dark. Dust in the beam, heavy grain, the edges smeared. Horror, barely visible.
 
-### `m2_ohne_drive`: Ohne's drive, "Keyholders"
+### ✅ `m2_ohne_drive`: Ohne's drive, "Keyholders"
 **Where:** THE KEYHOLDERS, when Ron hands over Ohne's thumb drive.
 **Why:** private channel logs. Charge codes for the stores hatch. The key.
 > A laptop screen photographed at an angle in a dark spaceship bunk, showing a dense wall of blurred chat logs and a redacted document full of black bars. A thumb drive with a strip of tape on it is plugged into the laptop's side. A shaky hand holds the camera, with screen glare and moiré lines.
 
-### `m2_lab_key`: Evidence bag, Locksmith-0001
+### ✅ `m2_lab_key`: Evidence bag, Locksmith-0001
 **Where:** HOME (QUARANTINE), in the lab, just before the tech pockets the key.
 **Why:** "Brass key. No anomaly." Logged at 04:22. Missing from the tray by 04:30.
 > A clear plastic evidence bag on a stainless-steel lab tray under bright clinical light, holding a single old plain brass key with no markings. A blank paper evidence tag tied to the bag with string, nitrile gloves and tweezers beside it. Clean, sterile, overhead shot.
