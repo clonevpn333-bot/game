@@ -211,7 +211,7 @@ export function europaTex() {
 export function patchTex() {
   if (cache.patch) return cache.patch;
   const s = 256, c = cv(s, s), x = c.getContext('2d');
-  x.fillStyle = '#0b2d6b'; x.beginPath(); x.arc(128, 128, 124, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#1e1c1a'; x.beginPath(); x.arc(128, 128, 124, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#fff';
   for (let i = 0; i < 40; i++) { x.globalAlpha = Math.random(); x.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
   x.globalAlpha = 1;
@@ -220,10 +220,10 @@ export function patchTex() {
   g.addColorStop(0, '#f0d9b5'); g.addColorStop(0.3, '#c98d5a'); g.addColorStop(0.5, '#efe0c6'); g.addColorStop(0.7, '#b3764a'); g.addColorStop(1, '#ecd8b8');
   x.fillStyle = g; x.beginPath(); x.arc(150, 135, 42, 0, Math.PI * 2); x.fill();
   // swoosh
-  x.strokeStyle = '#ff3b2f'; x.lineWidth = 9; x.beginPath(); x.ellipse(128, 132, 108, 34, -0.35, Math.PI * 0.95, Math.PI * 2.1); x.stroke();
+  x.strokeStyle = '#d8a440'; x.lineWidth = 5; x.beginPath(); x.ellipse(150, 135, 64, 14, 0.2, 0, Math.PI * 2); x.stroke();
   x.fillStyle = '#fff'; x.font = 'bold 34px Arial'; x.textAlign = 'center'; x.fillText('BLACK BOX', 120, 100);
   x.font = 'bold 22px Arial'; x.fillText('JUPITER 2011', 118, 205);
-  x.strokeStyle = '#d9d9d9'; x.lineWidth = 6; x.beginPath(); x.arc(128, 128, 122, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = '#d8a440'; x.lineWidth = 6; x.beginPath(); x.arc(128, 128, 122, 0, Math.PI * 2); x.stroke();
   return (cache.patch = T(c));
 }
 

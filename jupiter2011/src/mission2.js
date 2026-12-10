@@ -22,10 +22,7 @@ Object.assign(PORTKEY, { MYRON: 'myron', RON: 'ron', OHNE: 'ohne', JASON: 'jason
 // ---------------- helpers ----------------
 let PLAYER = 'NICK';
 const me = (text, dur, o = {}) => say(PLAYER, text, dur, { radio: false, ...o });
-// on the Cradle nobody wears a pressure suit: their own clothes, or the ship's slate coverall
-const COVERALL = { tex: 'coverall', top: 0x46525c, pants: 0x46525c, trim: 0xc8963a, zip: true, stripes: true, shoes: 0x2a2622 };
 function cn(key, pos, ry = 0, state = 'idle', o = {}) {
-  if (G.cradleNow && !o.fit && !o.suitColor && !o.eva && !M.CREW[key]?.suitColor) o = { ...o, fit: M.CREW[key]?.offDuty || COVERALL };
   const a = npc(key, pos, ry, state, o); a.key = key; a.name = NM[key] || key; setSpeaker(NM[key] || key.toUpperCase(), a); return a;
 }
 function strip(dark = {}) { HUD.crew(M2C.map((k) => ({ key: k, pic: portrait(k), name: NM[k], dark: !!dark[k], label: dark[k] }))); }

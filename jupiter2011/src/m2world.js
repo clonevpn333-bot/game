@@ -10,7 +10,7 @@ import { makeMother } from './m2mother.js';
 import { shipRot } from './shiprot.js';
 import * as F from './furniture.js';
 export { makeMother };
-import { grime, photoOn } from './phototex.js';
+import { grime, photoOn, photoImg } from './phototex.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -62,6 +62,11 @@ function arcStrip(cx, cy, r, th0, th1, z0, z1, n, mat, flip = false) {
 // screens: Earth on the walls, the big TV in the Den
 // ---------------------------------------------------------------------
 function earthScreenTex(seed = 0) {
+  const sun = photoImg('sunset');   // Nanny's sunset: the same one, on every wall, every day
+  if (sun) return ctex(512, 256, (x, w, h) => {
+    const sh = w * sun.height / sun.width; x.drawImage(sun, 0, (h - sh) * 0.5, w, sh);
+    x.fillStyle = 'rgba(0,0,0,0.08)'; for (let y = 0; y < h; y += 3) x.fillRect(0, y, w, 1);
+  });
   return ctex(512, 256, (x, w, h) => {
     const sky = x.createLinearGradient(0, 0, 0, h * 0.62); sky.addColorStop(0, '#5f8fd0'); sky.addColorStop(0.7, '#f2b67a'); sky.addColorStop(1, '#ffd9a0'); x.fillStyle = sky; x.fillRect(0, 0, w, h);
     x.fillStyle = 'rgba(255,240,200,0.95)'; x.beginPath(); x.arc(w * 0.62 + seed * 40, h * 0.58, 26, 0, 7); x.fill();
@@ -109,7 +114,7 @@ export const CR = {
 };
 export function cradleWorld({ rot = 0 } = {}) {
   rot = G.forceRot ?? rot;   // test hook
-  G.cradleNow = true;   // on board, the crew wear their own clothes, not pressure suits
+  G.cradleNow = true;
   const ref = { screens: [], lamps: [], rot }; const RM = [];
   G.scene.background = new THREE.Color(0x05060a); G.scene.fog = new THREE.Fog(0x0e0b08, 16, 70);
   const L = new Level({ rows: CR_ROWS, style: 'ship', S: 4, H: 7.5 }); G.level = L; G.world.add(L.root);   // tall: a long-haul ship built to feel roomy
@@ -264,7 +269,8 @@ export function cradleWorld({ rot = 0 } = {}) {
   for (let i = 0; i < 3; i++) { const b = M.makeBunk(); b.position.set(38.5 + i * 3, 0, 31.2); b.rotation.y = PI; set.add(b); L.addCollider(37.5 + i * 3, 39.5 + i * 3, 30.4, 32, 1.6); }
   // ---- STORES: shelves, and the walk-in freezer door
   for (let i = 0; i < 3; i++) { box(set, 0.6, 2.2, 3, std(0x9aa0a6, { metalness: 0.5, roughness: 0.5 }), 53.6 + i * 2.6, 1.1, 30.2); L.addCollider(53.2 + i * 2.6, 54 + i * 2.6, 28.6, 31.8, 2.3); }
-  ref.freezer = box(set, 0.2, 2.4, 1.6, std(0xdfe8ef, { metalness: 0.6, roughness: 0.25 }), 63.9, 1.2, 26.4, 0);
+  { const fm2 = std(0xdfe8ef, { metalness: 0.6, roughness: 0.25 }); if (photoOn(fm2, 'frost', 1, 1.5, { normal: 1.5 })) { fm2.metalness = 0.3; fm2.roughness = 0.5; }   // frost thick on the steel
+    ref.freezer = box(set, 0.2, 2.4, 1.6, fm2, 63.9, 1.2, 26.4, 0); }
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: TX.signTex('FREEZER  -18°C', '#9fd8ff'), transparent: true })); fl.position.set(63.78, 2.2, 26.4); fl.rotation.y = -PI / 2; set.add(fl);
   // signs over the doorways
   const sign = (t, x, z, ry) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.28), new THREE.MeshBasicMaterial({ map: TX.signTex(t, '#e8b878'), transparent: true })); s.position.set(x, 3.08, z); s.rotation.y = ry; set.add(s); };
@@ -430,9 +436,12 @@ export function cavernWorld() {
   const L = new Level({ rows: CV_ROWS, style: 'void', S: 4, H: 22 }); G.level = L; G.world.add(L.root);
   const set = new THREE.Group(); G.world.add(set); ref.set = set;
   const glass = new THREE.MeshStandardMaterial({ color: 0x0a080a, roughness: 0.15, metalness: 0.6 });
+  if (photoOn(glass, 'ls_rock', 3, 6, { normal: 1.8 })) { glass.color.setHex(0x8a8078); glass.roughness = 0.4; glass.metalness = 0.25; }   // fractured rock, gold flecks
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0x0c0a0a, roughness: 0.35, metalness: 0.4 })); floor.rotation.x = -PI / 2; floor.position.set(36, 0, 20); floor.receiveShadow = true; set.add(floor);
+  if (photoOn(floor.material, 'ls_ground', 20, 20, { normal: 1.6 })) floor.material.color.setHex(0x6a6460);
   // the vault: a lumpy dome of glass and gristle
   const dome = new THREE.Mesh(new THREE.SphereGeometry(70, 24, 14, 0, PI * 2, 0, PI / 2), new THREE.MeshStandardMaterial({ color: 0x120c0a, roughness: 0.6, side: THREE.BackSide })); dome.position.set(36, -4, 10); dome.scale.set(1, 0.42, 1); set.add(dome);
+  if (photoOn(dome.material, 'ls_rock', 14, 4, { normal: 2 })) dome.material.color.setHex(0x5a504a);
   // pillars: glass columns where the grid says so, swelling where they meet the roof
   const pg = [];
   for (let cz = 0; cz < L.D; cz++) for (let cx = 0; cx < L.W; cx++) {

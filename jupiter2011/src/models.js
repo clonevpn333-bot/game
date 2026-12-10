@@ -105,6 +105,7 @@ export function makeAstronaut(o = {}) {
   const TRIM = fit && fit.trim != null ? new THREE.MeshStandardMaterial({ color: fit.trim, roughness: 0.7 }) : null;
   const HAND = fit ? new THREE.MeshStandardMaterial({ color: o.skin ?? SKIN.light, roughness: 0.75 }) : MAT.glove;
   const SHOE = fit ? new THREE.MeshStandardMaterial({ color: fit.shoes ?? 0xe8e6e0, roughness: 0.7 }) : MAT.boot;
+  if (!MAT.suit.userData.weave) { MAT.suit.userData.weave = true; photoOn(MAT.suit, 'coverall', 5, 5, { normal: 0.7, map: false }); photoOn(MAT.glove, 'coverall', 3, 3, { normal: 0.5, map: false }); }   // the suit's canvas weave
   // cloth you can feel: the coverall wears its painted canvas; everything else gets the weave as bumps only
   if (fit) for (const m of new Set([S, PANTS])) photoOn(m, fit.tex || 'coverall', 3, 3, { normal: 0.9, map: !!fit.tex });
 
@@ -245,6 +246,7 @@ export function makeAstronaut(o = {}) {
 
   const a = {
     root, rig, head, torso, hips, helmet, mouth, eyes, pupilM, L, R, LL, RL,
+    idleStyle: o.idle || ['relaxed', 'crossed', 'behind', 'clasped'][[...(o.face || o.name || '')].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) % 4],
     state: o.state || 'idle', phase: 0, t: rand(0, 10), lookTarget: null, talk: 0, blink: rand(1, 4),
     stiffness: 10, name: o.name || '',
     setHelmet(v) { helmet.visible = v; },
@@ -271,6 +273,8 @@ export function makeAstronaut(o = {}) {
         tg.lE = run ? -1.3 : -0.35; tg.rE = run ? -1.3 : -0.35;
         tg.hipY = 0.97 + Math.abs(Math.sin(p)) * (run ? 0.07 : 0.035);
         tg.tX = run ? 0.28 : 0.07; tg.tY = Math.sin(p) * 0.09; tg.hX = run ? -0.2 : -0.04;
+        tg.tZ = Math.sin(p) * (run ? 0.025 : 0.04); tg.hZ = -tg.tZ * 0.8; tg.hY = -tg.tY * 0.7;   // weight over the planted foot, head steady
+        if (!run) { tg.lE -= Math.max(0, -Math.sin(p)) * 0.3; tg.rE -= Math.max(0, Math.sin(p)) * 0.3; }   // the forward arm bends a little more
       } else if (st === 'pilot' || st === 'sit') {
         tg.hipY = 0.56; tg.lhX = -1.5; tg.rhX = -1.5; tg.lK = 1.45; tg.rK = 1.45; tg.tX = -0.08;
         if (st === 'pilot') { tg.lsX = -0.75; tg.rsX = -0.75; tg.lE = -0.7; tg.rE = -0.7; tg.lsZ = 0.15; tg.rsZ = -0.15; tg.rsX += Math.sin(t * 2.1) * 0.05; }
@@ -281,10 +285,13 @@ export function makeAstronaut(o = {}) {
         if (st === 'poseL') { tg.lsZ = 0.15; tg.lsX = -0.85; tg.lE = -1.6; } // left end: thumbs up with left hand
         if (st === 'poseR') { tg.rsZ = -0.15; tg.rsX = -0.85; tg.rE = -1.6; }
         tg.hX = -0.05 + Math.sin(t * 2.2) * 0.02; tg.tX = Math.sin(t * 3) * 0.01;
-      } else if (st === 'talk') {
-        tg.rsX = -0.45 + Math.sin(t * 2.6) * 0.25; tg.rE = -1.1 + Math.sin(t * 2.1) * 0.35; tg.rsZ = -0.2;
-        tg.lsX = -0.15 + Math.sin(t * 1.7 + 1) * 0.12; tg.lE = -0.6;
-        tg.hX = Math.sin(t * 4.5) * 0.05; tg.hZ = Math.sin(t * 1.3) * 0.05;
+      } else if (st === 'talk') {   // cycles through gestures so nobody loops the same wave
+        const g = Math.floor(t / 2.6) % 4, w = Math.sin(t * 2.6);
+        if (g === 0) { tg.rsX = -0.45 + w * 0.25; tg.rE = -1.1 + Math.sin(t * 2.1) * 0.35; tg.rsZ = -0.2; tg.lsX = -0.1; tg.lE = -0.5; }   // explaining with one hand
+        else if (g === 1) { tg.lsX = -0.5; tg.rsX = -0.5; tg.lE = -1.2 + w * 0.15; tg.rE = -1.2 - w * 0.15; tg.lsZ = 0.35; tg.rsZ = -0.35; tg.rwZ = 0.4; }   // both palms open
+        else if (g === 2) { const sh = Math.max(0, Math.sin(t * 1.2)); tg.lsZ = 0.2 + sh * 0.25; tg.rsZ = -0.2 - sh * 0.25; tg.lE = -0.9; tg.rE = -0.9; tg.lsX = -0.2; tg.rsX = -0.2; tg.tX = -0.03 * sh; }   // a shrug
+        else { tg.rsX = -0.95; tg.rsZ = -0.1; tg.rE = -0.5 + w * 0.1; tg.lsX = 0.05; tg.lE = -0.3; }   // pointing it out
+        tg.hX = Math.sin(t * 4.5) * 0.05 + Math.max(0, Math.sin(t * 2.2)) * 0.06; tg.hZ = Math.sin(t * 1.3) * 0.05; tg.tY = Math.sin(t * 0.9) * 0.06;
       } else if (st === 'panic') {
         tg.lsX = -2.6 + Math.sin(t * 9) * 0.3; tg.rsX = -2.6 + Math.cos(t * 8) * 0.3; tg.lE = -0.6; tg.rE = -0.6;
         tg.lsZ = 0.4; tg.rsZ = -0.4; tg.tX = -0.15 + Math.sin(t * 13) * 0.05; tg.hX = -0.3;
@@ -358,6 +365,13 @@ export function makeAstronaut(o = {}) {
         tg.lhX = -0.4; tg.lK = 0.5; tg.rhX = 0.2; tg.rK = 0.3;
       } else if (st === 'limp') {
         tg.tX = 0.5; tg.hX = 0.6; tg.lsZ = 0.3; tg.rsZ = -0.3; tg.lK = 0.6; tg.rK = 0.4; tg.lhX = -0.4;
+      }
+      if (st === 'idle') {   // everyone stands their own way, and shifts their weight now and then
+        const s = a.idleStyle;
+        if (s === 'crossed') { tg.lsX = -0.55; tg.lsZ = 0.3; tg.lE = -2.0; tg.rsX = -0.48; tg.rsZ = -0.3; tg.rE = -2.05; }
+        else if (s === 'behind') { tg.lsX = 0.38; tg.lsZ = 0.1; tg.lE = -0.7; tg.rsX = 0.38; tg.rsZ = -0.1; tg.rE = -0.7; }
+        else if (s === 'clasped') { tg.lsX = -0.3; tg.lsZ = -0.1; tg.lE = -0.9; tg.rsX = -0.3; tg.rsZ = 0.1; tg.rE = -0.92; }
+        tg.tZ += Math.sin(t * 0.37) * 0.03; tg.hZ += Math.sin(t * 0.37 + 0.8) * 0.03; tg.hY += Math.sin(t * 0.23) * 0.12;
       }
       ok.visible = st === 'fair';
       // head look
