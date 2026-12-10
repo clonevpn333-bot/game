@@ -6,6 +6,7 @@ import { THREE, G, rand, clamp, wait, waitFor } from './core.js';
 import { HUD } from './hud.js';
 import { A } from './audio.js';
 import { forest, sea, terrain, fbm, sstep, forestGround } from './m2world.js';
+import { photoOn, photoTex } from './phototex.js';
 import { makeMother } from './m2mother.js';
 import * as TX from './textures.js';
 
@@ -40,32 +41,37 @@ function frameAt(T, s) {
 }
 
 function roadMesh(T, set) {
-  const pos = [], col = [], idx = [], W = HALF + 2.5;
-  const dirt = new THREE.Color(0x3a2e20), moss = new THREE.Color(0x2a3a1c), ice = new THREE.Color(0xc8dce8), iceD = new THREE.Color(0x8aaabb);
+  const pos = [], col = [], idx = [], uv = [], W = HALF + 2.5, ph = !!photoTex('fo_mud');
+  const dirt = new THREE.Color(ph ? 0xd8c8b0 : 0x3a2e20), moss = new THREE.Color(ph ? 0xb8c8a0 : 0x2a3a1c), ice = new THREE.Color(0xc8dce8), iceD = new THREE.Color(0x8aaabb);
   const end = Math.floor(T.N * WATER);
   for (let i = 0; i <= end; i++) {
     const s = T.S[i], lift = Math.sin(s.bank) * W;
     for (const side of [-1, 1]) {
       const q = s.p.clone().addScaledVector(s.r, side * W); q.y += side * lift + 0.02;
-      pos.push(q.x, q.y, q.z);
+      pos.push(q.x, q.y, q.z); uv.push(side < 0 ? 0 : 2, i * T.len / T.N / 8);
       const c = s.u < ICE ? (Math.random() < 0.5 ? dirt : moss) : (Math.random() < 0.5 ? ice : iceD); col.push(c.r, c.g, c.b);
     }
     if (i < end) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const rm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }); photoOn(rm, 'fo_mud', 1, 1, { normal: 1.4 });
+  const m = new THREE.Mesh(g, rm);
   m.receiveShadow = true; set.add(m);
   // the ice, in slabs, so it can melt away slab by slab behind you
-  const slabs = [], iceM = new THREE.MeshStandardMaterial({ color: 0xd8ecf4, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.92 });
+  const slabs = [], iceM = new THREE.MeshStandardMaterial({ color: 0xd8ecf4, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.92 }), thinM = iceM.clone();
+  if (photoOn(iceM, 'fo_ice', 2.6, 1, { normal: 1.2 })) iceM.color.setHex(0xc8dce8);
+  if (photoOn(thinM, 'fo_ice_thin', 2.6, 1, { normal: 1.4 })) thinM.color.setHex(0xc8dce8);
   for (let i = Math.floor(T.N * ICE); i < end; i += 6) {
-    const s = T.S[i], sl = new THREE.Mesh(new THREE.BoxGeometry(W * 2.2, 0.5, 8.2), iceM);
+    const s = T.S[i], sl = new THREE.Mesh(new THREE.BoxGeometry(W * 2.2, 0.5, 8.2), s.u > (ICE + WATER) / 2 ? thinM : iceM);
     sl.position.copy(s.p).setY(s.p.y - 0.22); sl.rotation.y = Math.atan2(s.t.x, s.t.z); set.add(sl); slabs.push({ m: sl, s: s.u * T.len, gone: false });
   }
   return { slabs };
 }
 
 function obstacles(T, set) {
+  const photo = (m, k, r) => { photoOn(m, k, r, r, { normal: 1.6, keepColor: true }); m.color.multiplyScalar(2.2); return m; };
   const list = [], logM = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 }), rockM = new THREE.MeshStandardMaterial({ color: 0x4a4a48, roughness: 0.9, flatShading: true }), chunkM = new THREE.MeshStandardMaterial({ color: 0xe8f4fa, roughness: 0.15, flatShading: true });
+  if (photoTex('fo_bark')) { photo(logM, 'fo_bark', 1); photo(rockM, 'fo_rock2', 1); rockM.flatShading = false; photo(chunkM, 'fo_ice', 1); chunkM.color.setHex(0xd8e8f0); }
   for (let s = 90; s < T.len * WATER - 20; s += rand(26, 40)) {
     const f = frameAt(T, s), lat = rand(-HALF + 1.2, HALF - 1.2), onIce = f.u > ICE;
     let m, w;
@@ -130,7 +136,8 @@ export async function roverRun({ line = () => {} } = {}) {
   // water from the river onward; the lander on the far shore
   const wEnd = T.S[T.N].p;
   sea(set, V((minX + maxX) / 2, -0.35, (zIce + wEnd.z) / 2 - 130), 900, Math.abs(wEnd.z - zIce) + 260);
-  const shore = new THREE.Mesh(new THREE.CylinderGeometry(40, 46, 4, 24), new THREE.MeshStandardMaterial({ color: 0x2a3220, roughness: 1 })); shore.position.set(wEnd.x, -1.6, wEnd.z - 34); set.add(shore);
+  const shoreM = new THREE.MeshStandardMaterial({ color: 0x2a3220, roughness: 1 }); if (photoOn(shoreM, 'fo_stones', 10, 10, { normal: 1.6 })) shoreM.color.setHex(0xb0b0a8);
+  const shore = new THREE.Mesh(new THREE.CylinderGeometry(40, 46, 4, 24), shoreM); shore.position.set(wEnd.x, -1.6, wEnd.z - 34); set.add(shore);
   const lander = new THREE.Group(); lander.position.set(wEnd.x, 0.4, wEnd.z - 30); set.add(lander);
   { const hull = new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.5, metalness: 0.3 });
     const b = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3, 3.2, 12), hull); b.position.y = 3.4; lander.add(b);

@@ -400,17 +400,17 @@ export { sstep };
 // the forest floor from the photo set: moss everywhere, with drifts of needles, mud and gold-root mats blended in by
 // world-space noise (so no two stretches look the same) and rock showing on the steep slopes. roots: 0..1, how much
 // of the root mat. Returns false if the photos aren't there.
-export function forestGround(mat, { roots = 1 } = {}) {
-  const T = ['fo_floor', 'fo_needles_floor', 'fo_mud', 'fo_roots', 'fo_rock'].map((k) => photoTex(k));
+export function forestGround(mat, { roots = 1, beachZ = -1e9 } = {}) {
+  const T = ['fo_floor', 'fo_needles_floor', 'fo_mud', 'fo_roots', 'fo_rock', 'fo_sand', 'fo_stones'].map((k) => photoTex(k));
   if (!T[0]) return false;
-  for (let i = 1; i < 5; i++) T[i] = T[i] || T[0];
+  for (let i = 1; i < 7; i++) T[i] = T[i] || T[0];
   mat.map = T[0]; mat.color.setHex(0xffffff);
   const n = photoTex('fo_floor_n', { srgb: false, nearest: false }); if (n) { mat.normalMap = n; mat.normalScale = new THREE.Vector2(1.4, 1.4); }
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.fT1 = { value: T[1] }; sh.uniforms.fT2 = { value: T[2] }; sh.uniforms.fT3 = { value: T[3] }; sh.uniforms.fT4 = { value: T[4] }; sh.uniforms.fRoots = { value: roots };
+    sh.uniforms.fT1 = { value: T[1] }; sh.uniforms.fT2 = { value: T[2] }; sh.uniforms.fT3 = { value: T[3] }; sh.uniforms.fT4 = { value: T[4] }; sh.uniforms.fRoots = { value: roots }; sh.uniforms.fT5 = { value: T[5] }; sh.uniforms.fT6 = { value: T[6] }; sh.uniforms.fBeachZ = { value: beachZ };
     sh.vertexShader = 'varying vec3 vFW; varying vec3 vFN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vFW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFN = normalize(mat3(modelMatrix) * objectNormal);`);
-    sh.fragmentShader = `varying vec3 vFW; varying vec3 vFN; uniform sampler2D fT1, fT2, fT3, fT4; uniform float fRoots;
+    sh.fragmentShader = `varying vec3 vFW; varying vec3 vFN; uniform sampler2D fT1, fT2, fT3, fT4, fT5, fT6; uniform float fRoots, fBeachZ;
       float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(fH(i), fH(i + vec2(1.0, 0.0)), f.x), mix(fH(i + vec2(0.0, 1.0)), fH(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -421,7 +421,12 @@ export function forestGround(mat, { roots = 1 } = {}) {
       fc = mix(fc, texture2D(fT2, vMapUv * 1.07 + 0.61).rgb, smoothstep(0.56, 0.76, fB(vFW.xz * 0.055 + 13.1)));
       fc = mix(fc, texture2D(fT3, vMapUv * 0.88 + 0.19).rgb, smoothstep(0.6, 0.78, fB(vFW.xz * 0.03 + 41.0)) * fRoots);
       fc = mix(fc, texture2D(fT4, vec2(vFW.x + vFW.z, vFW.y) / 5.0).rgb, smoothstep(0.22, 0.42, 1.0 - vFN.y));
-      diffuseColor.rgb *= fc * vec3(1.35, 1.75, 1.15);   // the photos are dark and muted: lift them, push the green`);
+      fc *= vec3(1.35, 1.75, 1.15);   // the photos are dark and muted: lift them, push the green
+      // the black beach down by the sea: sand, and wet stones at the waterline
+      float bch = (1.0 - smoothstep(-0.8, 1.6, vFW.y)) * (1.0 - smoothstep(fBeachZ - 6.0, fBeachZ + 6.0, vFW.z));
+      vec3 sd = mix(texture2D(fT5, vMapUv * 0.8).rgb, texture2D(fT6, vMapUv * 0.7 + 0.3).rgb, smoothstep(0.45, 0.65, fB(vFW.xz * 0.08 + 7.0)) * (1.0 - smoothstep(-1.2, 0.4, vFW.y)) + 0.0);
+      fc = mix(fc, sd * 1.5, bch);
+      diffuseColor.rgb *= fc;`);
   };
   mat.customProgramCacheKey = () => 'fground';
   mat.needsUpdate = true;
@@ -587,7 +592,7 @@ export function planetWorld() {
   const hgt = (x, z) => { const o = out(x, z), hill = (fbm(x * 0.014, z * 0.014) * 34 + Math.abs(fbm(x * 0.04 + 5, z * 0.04) - 0.5) * 16) * sstep(0, 45, o);
     const bump = fbm(x * 0.3, z * 0.3, 2) * 0.12 * (1 - sstep(0, 6, o)) - 0.06; return hill + bump - sstep(-30, -95, z) * (hill + 4); };
   ref.hgt = hgt;
-  forestGround(groundM);
+  forestGround(groundM, { beachZ: -40 });
   const ground = terrain(set, groundM, { cx: 52, cz: 52, w: 420, d: 420, seg: G.quality === 'low' ? 90 : 140, h: hgt });
   // the forest: huge dark trees with blue-green crowns, ferns underneath. The clearing is where the pod came down.
   forest(set, L, { x0: -80, x1: 185, z0: -60, z1: 185, n: 150, hgt, clear: (x, z) => x > 6 && x < 98 && z > 6 && z < 98 && Math.random() < 0.82, collide: (x, z) => x > 4 && x < 100 && z > 4 && z < 100 });
