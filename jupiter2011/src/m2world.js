@@ -10,7 +10,7 @@ import { makeMother } from './m2mother.js';
 import { shipRot } from './shiprot.js';
 import * as F from './furniture.js';
 export { makeMother };
-import { grime, photoOn, photoImg } from './phototex.js';
+import { grime, photoOn, photoImg, photoTex } from './phototex.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -397,6 +397,36 @@ export function terrain(set, mat, { cx, cz, w, d, seg = 96, h, tile = 6.6 }) {
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; set.add(m); return m;
 }
 export { sstep };
+// the forest floor from the photo set: moss everywhere, with drifts of needles, mud and gold-root mats blended in by
+// world-space noise (so no two stretches look the same) and rock showing on the steep slopes. roots: 0..1, how much
+// of the root mat. Returns false if the photos aren't there.
+export function forestGround(mat, { roots = 1 } = {}) {
+  const T = ['fo_floor', 'fo_needles_floor', 'fo_mud', 'fo_roots', 'fo_rock'].map((k) => photoTex(k));
+  if (!T[0]) return false;
+  for (let i = 1; i < 5; i++) T[i] = T[i] || T[0];
+  mat.map = T[0]; mat.color.setHex(0xffffff);
+  const n = photoTex('fo_floor_n', { srgb: false, nearest: false }); if (n) { mat.normalMap = n; mat.normalScale = new THREE.Vector2(1.4, 1.4); }
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.fT1 = { value: T[1] }; sh.uniforms.fT2 = { value: T[2] }; sh.uniforms.fT3 = { value: T[3] }; sh.uniforms.fT4 = { value: T[4] }; sh.uniforms.fRoots = { value: roots };
+    sh.vertexShader = 'varying vec3 vFW; varying vec3 vFN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vFW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFN = normalize(mat3(modelMatrix) * objectNormal);`);
+    sh.fragmentShader = `varying vec3 vFW; varying vec3 vFN; uniform sampler2D fT1, fT2, fT3, fT4; uniform float fRoots;
+      float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(fH(i), fH(i + vec2(1.0, 0.0)), f.x), mix(fH(i + vec2(0.0, 1.0)), fH(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fB(vec2 p) { return fN(p) * 0.65 + fN(p * 2.7 + 3.1) * 0.35; }
+      ` + sh.fragmentShader.replace('#include <map_fragment>', `
+      vec3 fc = texture2D(map, vMapUv).rgb;
+      fc = mix(fc, texture2D(fT1, vMapUv * 0.93 + 0.37).rgb, smoothstep(0.48, 0.7, fB(vFW.xz * 0.045)));
+      fc = mix(fc, texture2D(fT2, vMapUv * 1.07 + 0.61).rgb, smoothstep(0.56, 0.76, fB(vFW.xz * 0.055 + 13.1)));
+      fc = mix(fc, texture2D(fT3, vMapUv * 0.88 + 0.19).rgb, smoothstep(0.6, 0.78, fB(vFW.xz * 0.03 + 41.0)) * fRoots);
+      fc = mix(fc, texture2D(fT4, vec2(vFW.x + vFW.z, vFW.y) / 5.0).rgb, smoothstep(0.22, 0.42, 1.0 - vFN.y));
+      diffuseColor.rgb *= fc * vec3(1.35, 1.75, 1.15);   // the photos are dark and muted: lift them, push the green`);
+  };
+  mat.customProgramCacheKey = () => 'fground';
+  mat.needsUpdate = true;
+  return true;
+}
 // forest textures, drawn once: bark, a needle branch spray and a fern frond (both cut out with alpha)
 let FT = null;
 function forestTex() {
@@ -455,7 +485,7 @@ const solidCol = (g, k) => { const n = g.attributes.position.count, c = new Floa
 // One draw call each for trunks, needles and ferns. `path(x,z)` keeps a lane clear; `collide` gives a tree a collider.
 export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide = () => false, path = null, hgt = () => 0 }) {
   const tx = forestTex(), lo = G.quality === 'low';
-  const trunks = [], leaves = [], ferns = [], nv = V(0, 0, 0);
+  const trunks = [], trunks2 = [], leaves = [], ferns = [], grass = [], hang = [], nv = V(0, 0, 0), photo = !!photoTex('fo_branch');
   for (let i = 0; i < n; i++) {
     let x, z, k = 0; do { x = rand(x0, x1); z = rand(z0, z1); k++; } while (k < 20 && (clear(x, z) || (path && path(x, z))));
     if (k >= 20) continue;
@@ -463,8 +493,8 @@ export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide
     // trunk: tapered, a little crooked, bark repeats every 4m
     const t = new THREE.CylinderGeometry(r * 0.12, r, h, 9, 6, true); t.translate(0, h / 2, 0);
     { const p = t.attributes.position, uv = t.attributes.uv; for (let j = 0; j < p.count; j++) { const y = p.getY(j), f = y / h; p.setX(j, p.getX(j) + lean.x * f * f * 3 + Math.sin(y * 0.4 + i) * 0.12); p.setZ(j, p.getZ(j) + lean.z * f * f * 3); uv.setXY(j, uv.getX(j) * 2, uv.getY(j) * h / 4); } }
-    const gy = hgt(x, z) - 0.25; t.translate(x, gy, z); trunks.push(solidCol(t, 1));
-    for (let j = 0; j < 4; j++) { const a = j * PI / 2 + rand(-0.4, 0.4), root = new THREE.CylinderGeometry(0.08, r * 0.55, 2.6, 6, 1, true); root.rotateZ(1.2); root.translate(1.0, 0.45, 0); root.rotateY(a); root.translate(x, gy, z); trunks.push(solidCol(root, 0.8)); }
+    const gy = hgt(x, z) - 0.25, pale = photo && Math.random() < 0.25, TR = pale ? trunks2 : trunks; t.translate(x, gy, z); TR.push(solidCol(t, 1));
+    for (let j = 0; j < 4; j++) { const a = j * PI / 2 + rand(-0.4, 0.4), root = new THREE.CylinderGeometry(0.08, r * 0.55, 2.6, 6, 1, true); root.rotateZ(1.2); root.translate(1.0, 0.45, 0); root.rotateY(a); root.translate(x, gy, z); TR.push(solidCol(root, 0.8)); }
     // branches: whorls from a third of the way up to the top, longer at the bottom
     const base = h * rand(0.22, 0.35), tiers = lo ? 8 : 12;
     for (let tI = 0; tI < tiers; tI++) {
@@ -480,6 +510,9 @@ export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide
           const nn = g.attributes.normal; nv.set(Math.cos(az) * 0.6, 1, -Math.sin(az) * 0.6).normalize(); for (let v = 0; v < nn.count; v++) nn.setXYZ(v, nv.x, nv.y, nv.z);
           leaves.push(g);
         }
+        // grey-green moss hanging off the lower boughs
+        if (photo && f < 0.45 && Math.random() < 0.22) { const hl = rand(1.6, 3.2), m = new THREE.PlaneGeometry(hl * 0.7, hl); m.translate(0, -hl / 2, 0); solidCol(m, rand(0.7, 1));
+          const d = len * rand(0.35, 0.7); m.rotateY(rand(0, PI)); m.translate(cx + Math.cos(az) * d, y - d * Math.sin(droop) - 0.2, cz - Math.sin(az) * d); hang.push(m); }
       }
     }
     { const tip = card(3.2, 1.4, PI / 2, 1.05, 1); tip.rotateZ(PI / 2); tip.translate(x + lean.x * 3, gy + h - 1.2, z + lean.z * 3); leaves.push(tip); const t2 = tip.clone(); t2.translate(-(x + lean.x * 3), 0, -(z + lean.z * 3)); t2.rotateY(PI / 2); t2.translate(x + lean.x * 3, 0, z + lean.z * 3); leaves.push(t2); }
@@ -490,11 +523,19 @@ export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide
     const x = rand(x0, x1), z = rand(z0, z1); if (path && path(x, z)) continue; const sc = rand(0.7, 1.6), az0 = rand(0, 6.3);
     for (let j = 0; j < 5; j++) { const g = card(1.6 * sc, 0.8 * sc, rand(0.9, 1.4), rand(0.7, 1.1), 2, 0.2); g.rotateZ(rand(0.5, 0.95)); g.rotateY(az0 + j * 1.26); g.translate(x, hgt(x, z) + 0.05, z); ferns.push(g); }
   }
+  // tall grass clumps: two crossed upright cards
+  if (photo) for (let i = 0; i < n * (lo ? 1.2 : 2.5); i++) {
+    const x = rand(x0, x1), z = rand(z0, z1); if (path && path(x, z)) continue; const hh = rand(0.8, 1.7), y = hgt(x, z) - 0.05, a = rand(0, PI);
+    for (let j = 0; j < 2; j++) { const g = new THREE.PlaneGeometry(hh * 1.1, hh); g.translate(0, hh / 2, 0); g.rotateY(a + j * PI / 2); g.translate(x, y, z); grass.push(solidCol(g, rand(0.75, 1.05))); }
+  }
   const leafM = (map) => new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.9, emissive: 0x081a12, emissiveIntensity: 0.6 });
-  const bark = new THREE.MeshStandardMaterial({ map: tx.bark, vertexColors: true, roughness: 0.95 });
-  const tm = new THREE.Mesh(mergeGeometries(trunks), bark); set.add(tm);
-  const cm = new THREE.Mesh(mergeGeometries(leaves), leafM(tx.needles)); set.add(cm);
-  if (ferns.length) set.add(new THREE.Mesh(mergeGeometries(ferns), leafM(tx.fern)));
+  const barkM = (k) => { const m = new THREE.MeshStandardMaterial({ map: tx.bark, vertexColors: true, roughness: 0.95 }); photoOn(m, k, 1, 1, { normal: 1.6 }); if (k === 'fo_bark2') m.color.setHex(0x8a8a80); return m; };
+  const tm = new THREE.Mesh(mergeGeometries(trunks), barkM('fo_bark')); set.add(tm);
+  if (trunks2.length) set.add(new THREE.Mesh(mergeGeometries(trunks2), barkM('fo_bark2')));
+  const cm = new THREE.Mesh(mergeGeometries(leaves), leafM(photoTex('fo_branch') || tx.needles)); set.add(cm);
+  if (grass.length) set.add(new THREE.Mesh(mergeGeometries(grass), leafM(photoTex('fo_grass'))));
+  if (hang.length) set.add(new THREE.Mesh(mergeGeometries(hang), leafM(photoTex('fo_hangmoss'))));
+  if (ferns.length) set.add(new THREE.Mesh(mergeGeometries(ferns), leafM(photoTex('fo_fern') || tx.fern)));
   return { tm, cm };
 }
 // a big slow sea: a plane with a scrolling wave texture
@@ -546,6 +587,7 @@ export function planetWorld() {
   const hgt = (x, z) => { const o = out(x, z), hill = (fbm(x * 0.014, z * 0.014) * 34 + Math.abs(fbm(x * 0.04 + 5, z * 0.04) - 0.5) * 16) * sstep(0, 45, o);
     const bump = fbm(x * 0.3, z * 0.3, 2) * 0.12 * (1 - sstep(0, 6, o)) - 0.06; return hill + bump - sstep(-30, -95, z) * (hill + 4); };
   ref.hgt = hgt;
+  forestGround(groundM);
   const ground = terrain(set, groundM, { cx: 52, cz: 52, w: 420, d: 420, seg: G.quality === 'low' ? 90 : 140, h: hgt });
   // the forest: huge dark trees with blue-green crowns, ferns underneath. The clearing is where the pod came down.
   forest(set, L, { x0: -80, x1: 185, z0: -60, z1: 185, n: 150, hgt, clear: (x, z) => x > 6 && x < 98 && z > 6 && z < 98 && Math.random() < 0.82, collide: (x, z) => x > 4 && x < 100 && z > 4 && z < 100 });

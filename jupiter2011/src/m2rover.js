@@ -5,7 +5,7 @@
 import { THREE, G, rand, clamp, wait, waitFor } from './core.js';
 import { HUD } from './hud.js';
 import { A } from './audio.js';
-import { forest, sea, terrain, fbm, sstep } from './m2world.js';
+import { forest, sea, terrain, fbm, sstep, forestGround } from './m2world.js';
 import { makeMother } from './m2mother.js';
 import * as TX from './textures.js';
 
@@ -125,7 +125,8 @@ export async function roverRun({ line = () => {} } = {}) {
   const mossC = document.createElement('canvas'); mossC.width = mossC.height = 256; { const m = mossC.getContext('2d'); m.fillStyle = '#1c2a16'; m.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 2600; i++) { const g = rand(0, 1); m.fillStyle = g < 0.5 ? `rgba(${40 + rand(0, 30) | 0},${70 + rand(0, 50) | 0},${30 + rand(0, 20) | 0},0.5)` : `rgba(${20 + rand(0, 20) | 0},${22 + rand(0, 16) | 0},${14 + rand(0, 10) | 0},0.6)`; m.fillRect(rand(0, 256), rand(0, 256), rand(1, 4), rand(1, 4)); } }
   const mossT = new THREE.CanvasTexture(mossC); mossT.wrapS = mossT.wrapT = THREE.RepeatWrapping; mossT.colorSpace = THREE.SRGBColorSpace;
-  terrain(set, new THREE.MeshStandardMaterial({ map: mossT, roughness: 1 }), { cx: (minX + maxX) / 2, cz: 200 - gl / 2, w: maxX - minX + 260, d: gl, seg: G.quality === 'low' ? 60 : 90, h: hgt });
+  const gM = new THREE.MeshStandardMaterial({ map: mossT, roughness: 1 }); forestGround(gM, { roots: 0.5 });
+  terrain(set, gM, { cx: (minX + maxX) / 2, cz: 200 - gl / 2, w: maxX - minX + 260, d: gl, seg: G.quality === 'low' ? 60 : 90, h: hgt });
   // water from the river onward; the lander on the far shore
   const wEnd = T.S[T.N].p;
   sea(set, V((minX + maxX) / 2, -0.35, (zIce + wEnd.z) / 2 - 130), 900, Math.abs(wEnd.z - zIce) + 260);
