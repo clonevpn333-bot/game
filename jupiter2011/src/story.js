@@ -74,7 +74,7 @@ async function cut(fn, { letterbox = true, skippable = true, shots = false } = {
   G.mode = 'cut'; G.canSkip = skippable; G.skipping = false; G.autoShots = shots; shotLast = null;
   HUD.letterbox(FP() ? false : letterbox); HUD.show(false); HUD.skip(skippable); HUD.prompt(null);
   if (!FP()) { G.camera.fov = 50; G.camera.updateProjectionMatrix(); }
-  else { const P = G.player.pos; eyeY = 1.62; G.camera.position.set(P.x, (P.y || 0) + eyeY, P.z); const d = V(0, 0, -1).applyQuaternion(G.camera.quaternion); curLook.copy(G.camera.position).addScaledVector(d, 4); lookGoal.copy(curLook); }
+  else { const P = G.player.pos; eyeY = 1.62; G.camera.position.set(P.x, (P.y || 0) + eyeY, P.z); const d = V(0, 0, -1).applyQuaternion(G.camera.quaternion); curLook.copy(G.camera.position).addScaledVector(d, 4); lookGoal.copy(curLook); syncHead(); walkGoal = null; }
   if (FP()) { ensureHead(); if (!G.updaters.includes(headTurn)) G.updaters.push(headTurn); }
   const P0 = G.player.pos.clone();
   try { await fn(); } finally { G.autoShots = false; }
@@ -94,15 +94,26 @@ function play() {
 // a pan is you walking and turning. Nothing ever cuts to a camera you aren't holding.
 // (Mission 2 only: Mission 1 keeps its shots exactly as they were)
 const FP = () => G.campaign === 'm2';
-const lookGoal = new THREE.Vector3(); let headTurn = null, eyeY = 1.62;
+const lookGoal = new THREE.Vector3(); let headTurn = null, eyeY = 1.62, hYaw = 0, hPitch = 0, walkGoal = null;
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// your head's yaw and pitch, read off the camera (forward = (-sin yaw, 0, -cos yaw), as the player uses)
+function syncHead() { const d = V(0, 0, -1).applyQuaternion(G.camera.quaternion); hYaw = Math.atan2(-d.x, -d.z); hPitch = Math.asin(Math.max(-1, Math.min(1, d.y))); }
+function faceNow(look) { const c = G.camera.position, dx = look.x - c.x, dz = look.z - c.z; hYaw = Math.atan2(-dx, -dz); hPitch = Math.max(-1.2, Math.min(1.2, Math.atan2(look.y - c.y, Math.max(0.05, Math.hypot(dx, dz))))); }
 function eyeAt(pos) { eyeY = Math.min(1.72, Math.max(1.15, pos.y)); G.player.pos.x = pos.x; G.player.pos.z = pos.z; }
 function placeEye() { const P = G.player.pos; G.camera.position.set(P.x, (P.y || 0) + eyeY + Math.sin(G.time * 1.7) * 0.006, P.z); }
 function ensureHead() {
   if (headTurn) return;
   headTurn = (dt) => {
     if (G.mode !== 'cut') return;
+    if (G.feedCam) { G.camera.position.copy(G.feedCam.pos); G.camera.lookAt(G.feedCam.look); return; }   // watching a recording: the frame is the security camera's
+    // a scene that wants you somewhere nearby: you walk there, you don't teleport
+    if (walkGoal) { const P = G.player.pos, dx = walkGoal.x - P.x, dz = walkGoal.z - P.z, d = Math.hypot(dx, dz), st = Math.min(d, dt * 2.6); if (d < 0.03) walkGoal = null; else { P.x += dx / d * st; P.z += dz / d * st; } }
     placeEye();
-    curLook.lerp(lookGoal, 1 - Math.exp(-dt * 4.5));   // the head turns, it doesn't snap
+    // the head turns by angle, the short way round. (Sliding the look point toward a target behind you dragged it
+    // through your own head and flipped the camera.)
+    const c = G.camera.position, dx = lookGoal.x - c.x, dz = lookGoal.z - c.z, h = Math.hypot(dx, dz);
+    if (h > 0.08) { const k = 1 - Math.exp(-dt * 4.5), gp = Math.max(-1.2, Math.min(1.2, Math.atan2(lookGoal.y - c.y, h))); hYaw += wrapA(Math.atan2(-dx, -dz) - hYaw) * k; hPitch += (gp - hPitch) * k; }
+    const cp = Math.cos(hPitch); curLook.set(c.x - Math.sin(hYaw) * cp * 4, c.y + Math.sin(hPitch) * 4, c.z - Math.cos(hYaw) * cp * 4);
     G.camera.lookAt(curLook.x + Math.sin(G.time * 0.9) * 0.01, curLook.y + Math.sin(G.time * 1.3) * 0.008, curLook.z);   // hand-held
   };
   G.updaters.push(headTurn);
@@ -110,9 +121,11 @@ function ensureHead() {
 function camSet(pos, look) {
   if (!FP()) { G.camera.position.copy(pos); curLook.copy(look); G.camera.lookAt(curLook); return; }
   ensureHead(); if (!G.updaters.includes(headTurn)) G.updaters.push(headTurn);
-  const P = G.player.pos, far = Math.hypot(pos.x - P.x, pos.z - P.z) > 0.6;
-  eyeAt(pos); lookGoal.copy(look);
-  if (far || curLook.lengthSq() === 0) { curLook.copy(look); placeEye(); G.camera.lookAt(curLook); }
+  const P = G.player.pos, d = Math.hypot(pos.x - P.x, pos.z - P.z);
+  lookGoal.copy(look);
+  if (d > 14 || curLook.lengthSq() === 0) {   // a new place entirely: that's a new scene, not a turn of the head
+    walkGoal = null; eyeAt(pos); placeEye(); faceNow(look); curLook.copy(look); G.camera.lookAt(curLook);
+  } else { eyeY = Math.min(1.72, Math.max(1.15, pos.y)); walkGoal = d > 0.3 ? V(pos.x, 0, pos.z) : null; }
 }
 async function camTo(pos, look, dur, e = ease.inOut) {
   if (!FP()) {
@@ -121,7 +134,7 @@ async function camTo(pos, look, dur, e = ease.inOut) {
     return;
   }
   ensureHead(); if (!G.updaters.includes(headTurn)) G.updaters.push(headTurn);
-  const P = G.player.pos, x0 = P.x, z0 = P.z, y0 = eyeY, ty = Math.min(1.72, Math.max(1.15, pos.y));
+  walkGoal = null; const P = G.player.pos, x0 = P.x, z0 = P.z, y0 = eyeY, ty = Math.min(1.72, Math.max(1.15, pos.y));
   lookGoal.copy(look);
   await tween(dur, (k) => { P.x = x0 + (pos.x - x0) * k; P.z = z0 + (pos.z - z0) * k; eyeY = y0 + (ty - y0) * k; lookGoal.copy(look); }, e);
 }

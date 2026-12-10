@@ -22,6 +22,51 @@ Object.assign(PORTKEY, { MYRON: 'myron', DAX: 'dax', RON: 'ron', OHNE: 'ohne', J
 
 // ---------------- helpers ----------------
 let PLAYER = 'NICK';
+// WHO YOU ARE. Every time the person holding the camera changes, you're told, big, with their face; a badge stays in
+// the corner while you play; and Case's footage is framed as a phone screen, so it never feels like Nick's body cam.
+const POV = {
+  NICK: { key: 'nickeh', name: 'NICK EH 30', sub: 'COMMANDER OF THE CRADLE · HIS BODY CAM', col: '#7ad0ff', phone: false },
+  CASE: { key: 'case', name: 'CASEOH', sub: 'ON EARTH · HIS PHONE', col: '#ffb347', phone: true },
+};
+let lastPov = null, phoneOn = false;
+function povEl() {
+  let el = document.getElementById('povbadge');
+  if (!el) {
+    const css = document.createElement('style');
+    css.textContent = `#povbadge{position:absolute;left:14px;bottom:14px;z-index:30;font:bold 13px monospace;letter-spacing:1px;padding:4px 8px;background:rgba(0,0,0,.55);border-left:4px solid;pointer-events:none}
+#povcard{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:22px;background:rgba(0,0,0,.82);opacity:0;transition:opacity .5s;pointer-events:none;font-family:monospace;color:#fff}
+#povcard.on{opacity:1}#povcard canvas{width:150px;height:150px;border:3px solid;image-rendering:pixelated}
+#povcard .t{font-size:16px;letter-spacing:4px;opacity:.8}#povcard .n{font-size:44px;font-weight:bold;letter-spacing:3px;margin:4px 0}#povcard .s{font-size:14px;letter-spacing:2px;opacity:.85}
+#phoneframe{position:absolute;inset:0;z-index:25;pointer-events:none;display:none;border:10px solid #000;border-radius:34px;box-shadow:inset 0 0 0 2px #222, 0 0 0 40px #000}
+#phoneframe .bar{position:absolute;top:6px;left:24px;right:24px;display:flex;justify-content:space-between;font:bold 12px monospace;color:#fff;opacity:.85}
+#phoneframe .notch{position:absolute;top:-2px;left:50%;width:120px;height:18px;margin-left:-60px;background:#000;border-radius:0 0 12px 12px}`;
+    document.head.appendChild(css);
+    el = document.createElement('div'); el.id = 'povbadge'; document.body.appendChild(el);
+    const c = document.createElement('div'); c.id = 'povcard'; c.innerHTML = '<canvas width="120" height="120"></canvas><div><div class="t">YOU ARE NOW</div><div class="n"></div><div class="s"></div></div>'; document.body.appendChild(c);
+    const f = document.createElement('div'); f.id = 'phoneframe'; f.innerHTML = '<div class="notch"></div><div class="bar"><span>CASE\'S PHONE</span><span>● REC · 12%</span></div>'; document.body.appendChild(f);
+    // only while you're actually playing Mission 2
+    const tick = () => { const on = G.campaign === 'm2' && G.mode !== 'menu' && !document.querySelector('.menu:not(.hide)'); el.style.display = on ? '' : 'none'; f.style.display = on && phoneOn ? 'block' : 'none'; requestAnimationFrame(tick); };
+    tick();
+  }
+  return el;
+}
+function pov(who) {
+  PLAYER = who; const P = POV[who]; if (!P) return;
+  const el = povEl(); el.textContent = `YOU · ${P.name}`; el.style.borderColor = P.col; el.style.color = P.col;
+  phoneOn = P.phone;
+  if (lastPov === who) return;
+  lastPov = who;
+  // the big card, after the chapter's title card has gone
+  const run = G.run;
+  setTimeout(() => {
+    if (run !== G.run) return;
+    const c = document.getElementById('povcard'), cv = c.querySelector('canvas'), x = cv.getContext('2d');
+    x.fillStyle = '#0a0c10'; x.fillRect(0, 0, 120, 120); try { const pic = portrait(P.key), ph = 112, pw = ph * pic.width / pic.height; x.drawImage(pic, 60 - pw / 2, 4, pw, ph); } catch (e) { /* no portrait */ }
+    cv.style.borderColor = P.col; c.querySelector('.n').textContent = P.name; c.querySelector('.n').style.color = P.col; c.querySelector('.s').textContent = P.sub;
+    c.classList.add('on'); A.play('beep', 0.6);
+    setTimeout(() => c.classList.remove('on'), 3200);
+  }, 3300);
+}
 const me = (text, dur, o = {}) => say(PLAYER, text, dur, { radio: false, ...o });
 function cn(key, pos, ry = 0, state = 'idle', o = {}) {
   const a = npc(key, pos, ry, state, o); a.key = key; a.name = NM[key] || key; setSpeaker(NM[key] || key.toUpperCase(), a); return a;
@@ -68,7 +113,7 @@ function chatBox(title, col = '#b48cff') {
 const USERS = ['diggerdan', 'pollosfan22', 'nanaB', 'xX_kie_Xx', 'fairenjoyer', 'kaiwatcher', 'moonbus', 'cradlewatch', 'lockpick44', 'notabot', 'ehhhh30', 'sleepyhead'];
 const cm = (...msgs) => msgs.map((m, i) => [USERS[(i * 7 + m.length) % USERS.length], m]);
 function nannyTalk(text, dur) { return say('NANNY', text, dur, { radio: false }); }
-function crewSetup(rec = 'N.E.30 · BODY CAM · THE CRADLE') { resetSpeakers(); PLAYER = 'NICK'; recShip(rec, ''); gloveTint(null); visor(false); }
+function crewSetup(rec = 'N.E.30 · BODY CAM · THE CRADLE') { resetSpeakers(); pov('NICK'); recShip(rec, ''); gloveTint(null); visor(false); }
 async function story(chapter, title, sub) { await hardCut(chapter, title, sub, 2.6); }
 // the faces of the Cradle's crew drawn into a TV feed
 function camcorderProp() {
@@ -93,7 +138,7 @@ function tvFace(x, w, h, key, cap, t, gold = false) {
 // M0 · THE BEACON. October 2026. Case's basement, the CASE KNOWS stream, 3 AM.
 // =====================================================================
 async function m0() {
-  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE KNOWS · LIVE', ''); gloveTint(0xf3cfb3); visor(false);
+  resetSpeakers(); pov('CASE'); recShip('CASE KNOWS · LIVE', ''); gloveTint(0xf3cfb3); visor(false);
   const ref = basementWorld();
   G.clockDate = 'OCT 14 2026'; G.clockBase = 3 * 3600 + 2 * 60;
   HUD.setLoc('CASE\'S BASEMENT · 03:02');
@@ -379,6 +424,31 @@ async function m2a() {   // DAY 98: the strike. Save what food you can, then sea
   const hole = V(58, 1.2, 31.6), crateM = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.85 }), lbl = new THREE.MeshStandardMaterial({ color: 0xe8d8a0, roughness: 0.8 });
   const spots = [V(54.6, 0, 25.6), V(61.4, 0, 25.4), V(55, 0, 29.6), V(61, 0, 29.8), V(58, 0, 27.4)];
   const crates = spots.map((p) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.55), crateM); b.position.y = 0.28; g.add(b); const t = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.18), lbl); t.position.set(0, 0.32, 0.28); g.add(t); g.position.copy(p); G.world.add(g); return g; });
+  // the breach: a torn hole in the back wall, black and full of stars, the metal petals bent OUT
+  const hc = document.createElement('canvas'); hc.width = hc.height = 256; { const x = hc.getContext('2d'); x.clearRect(0, 0, 256, 256);
+    const pts = []; for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2, r = 70 + rand(-26, 30); pts.push([128 + Math.cos(a) * r, 128 + Math.sin(a) * r]); }
+    x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath();
+    x.lineWidth = 16; x.strokeStyle = '#8a8478'; x.stroke(); x.lineWidth = 5; x.strokeStyle = '#d8cdb0'; x.stroke(); x.fillStyle = '#010104'; x.fill();
+    x.save(); x.clip(); for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${rand(0.3, 1)})`; x.fillRect(rand(40, 216), rand(40, 216), rand(1, 2.4), rand(1, 2.4)); } x.restore(); }
+  const ht = new THREE.CanvasTexture(hc); ht.colorSpace = THREE.SRGBColorSpace;
+  const breach = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: ht, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, toneMapped: false }));
+  breach.position.set(58, 1.4, 31.95); breach.rotation.y = PI; G.world.add(breach);
+  // the shelves get stripped: pack after pack tears loose and goes tumbling out of the hole. You watch half the food go.
+  const SH = ref.shelves, flying = [], dm = new THREE.Object3D(); let ripT = 0, ripping = true, lost = 0;
+  const total = SH.packs.filter((p) => p.on).length;
+  const rip = track((dt) => {
+    ripT += dt;
+    if (ripping) while (ripT > 0.07) { ripT -= 0.07; const on = SH.packs.filter((p) => p.on); if (!on.length || lost > total * 0.55) { ripping = false; break; }
+      const p = on[(Math.random() * on.length) | 0]; p.on = false; lost++; flying.push({ p: p.p.clone(), v: V(rand(-0.5, 0.5), rand(0, 0.6), rand(-0.3, 0.3)), r: V(rand(-6, 6), rand(-6, 6), rand(-6, 6)), e: V(), i: p.i, out: 0 }); }
+    for (let k = flying.length - 1; k >= 0; k--) { const f = flying[k];
+      if (!f.out) { const dx = hole.x - f.p.x, dy = hole.y - f.p.y, dz = hole.z - f.p.z, dd = Math.hypot(dx, dy, dz) || 1; f.v.x += dx / dd * 22 * dt; f.v.y += dy / dd * 22 * dt; f.v.z += dz / dd * 22 * dt; if (dd < 0.7) f.out = 1; }
+      else f.v.z += 30 * dt;
+      f.p.addScaledVector(f.v, dt); f.e.addScaledVector(f.r, dt);
+      dm.position.copy(f.p); dm.rotation.set(f.e.x, f.e.y, f.e.z); dm.scale.setScalar(f.p.z > 33 ? 0 : 1); dm.updateMatrix(); SH.im.setMatrixAt(f.i, dm.matrix);
+      if (f.p.z > 33) flying.splice(k, 1); }
+    SH.im.instanceMatrix.needsUpdate = true;
+  });
+  HUD.caption('the back shelves are tearing loose · ration packs tumble through the air and out of the hole into space');
   c.pollos.state = 'fix'; c.pollos.lookTarget = hole;
   await say('POLLOS', 'NICK! The crates! Grab the crates, get \'em out the door! I can\'t hold the hatch AND do this!', 3.4);
   let left = 22, saved = 0;
@@ -408,7 +478,8 @@ async function m2a() {   // DAY 98: the strike. Save what food you can, then sea
   const r = await qteHold('HOLD to drag the stores hatch shut', 4, (slip) => { if (slip) A.play('crit', 0.4); });
   A.play('door', 1); A.loop('wind', false); A.loop('alarm', false); HUD.caption('the hatch slams · the wind stops');
   ref.lamps.forEach((l) => { l.color.set(0xffe2b8); });
-  crates.forEach((g) => g.removeFromParent());
+  crates.forEach((g) => g.removeFromParent()); rip();
+  HUD.caption(`through the hatch window: the shelves behind you are half bare · ${lost} packs gone`);
   G.m2Saved = saved;
   await cut(async () => {
     camSet(V(56.6, 1.6, 18.6), V(58, 1.3, 20.8));
@@ -514,6 +585,88 @@ async function m2c() {   // DAY 171: Vance is gone. Never shown.
   });
 }
 
+// SECURITY FOOTAGE. You watch a recording on a screen: the frame is the security camera's, black and white, with a
+// timestamp, and the parts Security blacked out stay blacked out (boxes that follow faces, or whatever's on the table).
+async function feed({ cam, look, label, run }) {
+  const cv = G.renderer.domElement, f0 = cv.style.filter;
+  let ov = document.getElementById('feedov');
+  if (!ov) {
+    const css = document.createElement('style');
+    css.textContent = `#feedov{position:absolute;inset:0;z-index:40;pointer-events:none;font:bold 14px monospace;color:#e8e8e8;display:none}
+#feedov .l{position:absolute;left:18px;top:14px;text-shadow:0 0 3px #000}#feedov .r{position:absolute;right:18px;top:14px;color:#ff4a3a}
+#feedov .b{position:absolute;left:18px;bottom:16px;opacity:.85}#feedov .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+#feedov .rd{position:absolute;background:#000;color:#bbb;font-size:11px;letter-spacing:2px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%)}`;
+    document.head.appendChild(css);
+    ov = document.createElement('div'); ov.id = 'feedov'; ov.innerHTML = '<div class="scan"></div><div class="l"></div><div class="r">▶ PLAYBACK</div><div class="b"></div>'; document.body.appendChild(ov);
+  }
+  ov.querySelector('.l').textContent = label; ov.style.display = 'block'; cv.style.filter = 'grayscale(1) contrast(1.35) brightness(1.1)';
+  G.feedCam = { pos: cam, look }; G.glitchT = 0.3; A.play('glitch', 0.5);
+  const boxes = [], pv = V(), t0 = G.time;
+  // redact(obj or Vector3, w, h): a black box over it, in screen pixels, that follows it
+  const redact = (what, w = 70, h = 34) => { const el = document.createElement('div'); el.className = 'rd'; el.textContent = 'REDACTED'; el.style.width = w + 'px'; el.style.height = h + 'px'; ov.appendChild(el); const b = { what, el }; boxes.push(b); return () => { el.remove(); boxes.splice(boxes.indexOf(b), 1); }; };
+  const stop = track(() => {
+    const s = Math.floor(G.time - t0); ov.querySelector('.b').textContent = `00:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')} · AUDIO PARTIAL`;
+    for (const b of boxes) { if (b.what.isVector3) pv.copy(b.what); else if (b.what.head) b.what.head.getWorldPosition(pv).setY(pv.y + 0.08); else b.what.getWorldPosition(pv);
+      pv.project(G.camera); b.el.style.display = pv.z < 1 ? '' : 'none'; b.el.style.left = ((pv.x + 1) / 2 * innerWidth) + 'px'; b.el.style.top = ((1 - pv.y) / 2 * innerHeight) + 'px'; }
+  });
+  try { await run(redact); } finally {
+    stop(); boxes.slice().forEach((b) => b.el.remove()); boxes.length = 0;
+    ov.style.display = 'none'; cv.style.filter = f0; G.feedCam = null; A.play('click', 0.6);
+  }
+}
+const tarpBody = () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 1.4, 4, 10), new THREE.MeshStandardMaterial({ color: 0x4a5a6a, roughness: 0.75 })); m.rotation.z = PI / 2; m.position.y = 0.3; g.add(m);
+  for (const x of [-0.5, 0, 0.5]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.02, 4, 12), new THREE.MeshStandardMaterial({ color: 0x1a1a1a })); r.rotation.y = PI / 2; r.position.set(x, 0.3, 0); g.add(r); } return g; };
+const cleaver = () => { const g = new THREE.Group(); const bl = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.1, 0.22), new THREE.MeshStandardMaterial({ color: 0xb8bcc0, metalness: 0.8, roughness: 0.3 })); bl.position.z = 0.12; g.add(bl);
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 6), new THREE.MeshStandardMaterial({ color: 0x2a1a10 })); h.rotation.x = PI / 2; h.position.z = -0.03; g.add(h); return g; };
+
+// the three files Ohne pulled off the security drive before Mercer wiped it
+async function securityFiles() {
+  // FILE 1 · CRYO · DAY 169: Vance, coming apart
+  await feed({ cam: V(37, 4.6, 4.6), look: V(44, 0.9, 9), label: 'CAM 06 · CRYO BAY · DAY 169 · 02:14 · FILE 1/3', run: async (redact) => {
+    const v = cn('vance', V(45, 0, 8.6), PI / 2 + 0.4, 'idle', { collide: false }); v.lookTarget = V(47, 1.4, 8.6);
+    HUD.caption('Vance, alone in the cryo bay · talking to the pods · rocking');
+    await say('VANCE', '(on the recording, to the pods) I hear you. I hear you. Every night at eight forty-one you say hello.', 4.2, { radio: true });
+    v.state = 'fix'; A.play('hit', 0.3); HUD.caption('he scratches at the wall with a spoon · tally marks · hundreds of them'); await wait(2.2); v.state = 'idle';
+    await say('VANCE', '(on the recording) It\'s got all of us now. Every voice on this ship. It\'s got Nick\'s. Listen. LISTEN.', 4, { radio: true });
+    A.play('glitch', 0.5);
+    await say('"NICK"', '(on the recording, out of Vance\'s mouth, in YOUR voice) ...Let\'s go, eh.', 3, { radio: true });
+    v.lookTarget = G.camera.position; const un = redact(v, 90, 46);
+    HUD.caption('he turns · walks right up to the camera · his face fills the frame');
+    await walkTo(v, V(38.2, 0, 5.6), 1.1);
+    await say('VANCE', '(right up against the lens, whispering) ...Don\'t let them put me in the freezer, Nick.', 3.4, { radio: true });
+    un(); removeNpc(v); A.play('glitch', 0.7); G.glitchT = 0.6;
+  } });
+  // FILE 2 · STORES · DAY 171: they take the body
+  await feed({ cam: V(53, 4.4, 24.6), look: V(60, 0.4, 28.6), label: 'CAM 09 · FOOD STORES · DAY 171 · 03:40 · FILE 2/3', run: async (redact) => {
+    const h = cn('hollis', V(57.2, 0, 24.4), PI, 'walk', { collide: false }), m = cn('mercer', V(58.8, 0, 22.6), PI, 'walk', { collide: false });
+    const body = tarpBody(); body.position.set(58, 0, 23.5); G.world.add(body);
+    redact(h, 64, 30); redact(m, 64, 30);
+    HUD.caption('two people · faces blacked out by Security · dragging something long, wrapped in a tarp');
+    const drag = track(() => { body.position.set((h.root.position.x + m.root.position.x) / 2, 0, (h.root.position.z + m.root.position.z) / 2); body.rotation.y = Math.atan2(m.root.position.x - h.root.position.x, m.root.position.z - h.root.position.z) + PI / 2; });
+    A.play('step', 0.5); await Promise.all([walkTo(h, V(61.4, 0, 27.4), 0.9, 'walk'), walkTo(m, V(60.2, 0, 26), 0.9, 'walk')]);
+    A.play('door', 0.6); HUD.caption('the freezer door opens · cold fog rolls out across the floor');
+    await say('MERCER', '(on the recording, low) Feet first. Feet first, it fits.', 2.6, { radio: true });
+    await wait(1.2); drag(); body.removeFromParent(); A.play('door', 0.8); HUD.caption('the freezer door shuts · they stand there a while');
+    await say('HOLLIS', '(on the recording) It\'s in the report. He did it himself.', 2.8, { radio: true });
+    removeNpc(h); removeNpc(m);
+  } });
+  // FILE 3 · GALLEY · DAY 172: the meat
+  await feed({ cam: V(21.2, 4.4, 4.6), look: V(26.4, 0.9, 8.4), label: 'CAM 03 · GALLEY · DAY 172 · 03:12 · FILE 3/3', run: async (redact) => {
+    const h = cn('hollis', V(26, 0, 7.4), 0, 'fix', { collide: false }); holdProp(h, cleaver(), 'R'); h.lookTarget = V(26, 0.8, 8.4);
+    const packs = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.2), new THREE.MeshStandardMaterial({ color: 0x8a8a8c, roughness: 0.4, metalness: 0.5 })); b.position.set(0, 0.04 + i * 0.085, 0); packs.add(b); } packs.position.set(27.3, 0.78, 8.3); G.world.add(packs);
+    redact(V(26, 0.85, 8.4), 150, 46);
+    HUD.caption('Hollis, alone at the galley table at three in the morning · something on the table · blacked out');
+    let chop = 0; const ch = track((dt) => { chop += dt; if (chop > 0.7) { chop = 0; A.play('hit', 0.45); HUD.caption('[thunk]'); } });
+    await wait(3.2);
+    HUD.caption('a stack of fresh grey ration packs beside him · hand-written on the top one: PROTEIN'); await wait(2.6);
+    ch(); h.state = 'idle'; h.lookTarget = G.camera.position; const un = redact(h, 70, 32);
+    HUD.caption('he stops · he looks up · straight at the camera'); await wait(2);
+    await walkTo(h, V(22.4, 0, 5.4), 1.4); un();
+    HUD.caption('a dish towel goes over the lens'); A.play('hit', 0.3);
+    HUD.fade(1); await wait(1.2); removeNpc(h); packs.removeFromParent(); HUD.fade(0);
+  } });
+}
+
 async function m2d() {   // DAY 188: Pratt is missing. Find her. Count the freezer.
   crewSetup();
   const ref = cradleWorld({ rot: 0.75 }); A.loop('cradle', true); strip();
@@ -557,6 +710,11 @@ async function m2d() {   // DAY 188: Pratt is missing. Find her. Count the freez
     await say('POLLOS', '...So who\'s putting food IN the freezer?', 3);
     HUD.caption('her bag · the five new packs · thirty-one hours');
     await G.evidence('m2_freezer');
+    await say('POLLOS', '(pulls out a cracked tablet) Ohne got these off the stores cams before Mercer wiped the drive. He said don\'t watch them alone.', 4.4);
+    HUD.caption('the tablet · three files · SECURITY: PARTIALLY REDACTED');
+    await securityFiles();
+    await me('(barely) ...Protein.', 2);
+    await say('POLLOS', '(very quiet) Nick. What have we been eating.', 2.8);
     c.hollis.root.visible = true; c.hollis.root.position.set(57.6, 0, 24.6); c.hollis.state = 'idle'; c.hollis.lookTarget = G.camera.position;
     A.play('step', 0.6); camTo(V(60, 1.6, 27), V(57.6, 1.6, 24.6), 1.2);
     await say('HOLLIS', 'Everything alright in here, Commander? It\'s two in the morning.', 2.8);
@@ -637,7 +795,7 @@ async function m2e() {   // DAY 212: Hollis on the big TV. Get him out of the fr
 // M3 · LOCKSMITH. Landfall. The dig. Pod two. Mateo. The ground wakes up.
 // =====================================================================
 async function m3a() {
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
+  resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
   const ref = planetWorld(); G.planetRef = ref; strip();
   G.clockDate = 'AUG 04 2027'; G.clockBase = 0;
   HUD.setLoc('LOCKSMITH · LANDING SITE');
@@ -723,7 +881,7 @@ async function m3a() {
   });
 }
 async function m3b() {
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
+  resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
   const ref = planetWorld(); strip(); ref.veins = 0.35;
   G.clockDate = 'AUG 04 2027'; G.clockBase = 3600;
   HUD.setLoc('LOCKSMITH · POD TWO');
@@ -770,7 +928,7 @@ async function m3b() {
 // M4 · THE MOTHER. Under the forest. The thing that makes the kies.
 // =====================================================================
 async function m4a() {
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
+  resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
   const ref = cavernWorld(); const mo = ref.mother; strip();
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600;
   HUD.setLoc('UNDER LOCKSMITH');
@@ -842,7 +1000,7 @@ async function m4a() {
   await lastWords({ name: 'Lacy', key: 'lacy', crew: M2C, quote: 'Nick? You\'re right here. So who—' });
 }
 async function m4b() {
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
+  resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
   const ref = cavernWorld(); const mo = ref.mother; strip({ lacy: 'TAKEN', jason: 'TAKEN' });
   mo.addFace('lacy', mo.spots[mo.nextSpot++], { emerge: 0.25 });
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600 + 600;
@@ -962,7 +1120,7 @@ async function m4b() {
   await lastWords({ name: 'Dr Donut', key: 'donut', crew: M2C, quote: 'Told you. All the way down. Bro is such a digger.' });
 }
 async function m4r() {   // THE RUN: the rover, the forest, the river, the sea. She's right behind you.
-  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
+  resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
   G.clockDate = 'AUG 05 2027'; G.clockBase = 1 * 3600 + 12 * 60;
   HUD.setLoc('LOCKSMITH · THE RUN');
   await cut(async () => {
@@ -1065,7 +1223,7 @@ async function m4d() {
 // M5 · HOME. December 2027. You're Case again.
 // =====================================================================
 async function m5a() {
-  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE KNOWS · LIVE', ''); gloveTint(0xf3cfb3); visor(false);
+  resetSpeakers(); pov('CASE'); recShip('CASE KNOWS · LIVE', ''); gloveTint(0xf3cfb3); visor(false);
   const ref = basementWorld();
   G.clockDate = 'DEC 18 2027'; G.clockBase = 23 * 3600 + 40 * 60;
   HUD.setLoc('CASE\'S BASEMENT · 23:40');
@@ -1106,7 +1264,7 @@ async function m5a() {
   await fadeTo(1, 1.2);
 }
 async function m5b() {
-  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE · PHONE CAM', ''); gloveTint(0xf3cfb3); visor(false);
+  resetSpeakers(); pov('CASE'); recShip('CASE · PHONE CAM', ''); gloveTint(0xf3cfb3); visor(false);
   const ref = facilityWorld(); G.facRef = ref;
   G.clockDate = 'DEC 19 2027'; G.clockBase = 4 * 3600 + 10 * 60;
   HUD.setLoc('QUARANTINE FACILITY · NEVADA · 04:10');
@@ -1218,7 +1376,7 @@ async function m5b() {
   unst3();
 }
 async function m5c() {
-  resetSpeakers(); PLAYER = 'CASE'; recShip('CASE · PHONE CAM', ''); gloveTint(0xf3cfb3); visor(false);
+  resetSpeakers(); pov('CASE'); recShip('CASE · PHONE CAM', ''); gloveTint(0xf3cfb3); visor(false);
   const ref = facilityWorld();
   G.clockDate = 'DEC 19 2027'; G.clockBase = 8 * 3600 + 38 * 60;
   HUD.setLoc('QUARANTINE FACILITY · 08:38');

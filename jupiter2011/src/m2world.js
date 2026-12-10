@@ -290,7 +290,91 @@ export function cradleWorld({ rot = 0 } = {}) {
   sign('BRIDGE', 10, 19.98, PI); sign('DRILL BAY', 26, 19.98, PI); sign('BUNKS', 42, 19.98, PI); sign('STORES', 58, 19.98, PI);
   dressCradle(ref, L, set);
   shipRot(L, set, rot, ref, RM, track);
+  ref.shelves = storeShelves(set, rot <= 0.3 ? 1 : rot < 0.6 ? 0.16 : 0.05);
+  livedIn(L, set, rot, ref);
   return ref;
+}
+
+// THE STORES. Steel shelving on the back and west walls, stacked with ration packs. fill: how many are still there.
+// Returns the packs (an InstancedMesh) so a scene can rip them off the shelves one by one.
+export function storeShelves(set, fill = 1) {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8a8c90, metalness: 0.6, roughness: 0.5 }), fr = [];
+  const levels = [0.3, 0.9, 1.5, 2.1, 2.7], spots = [];
+  const run = (x0, x1, z, alongX) => {
+    const len = Math.abs(x1 - x0), mid = (x0 + x1) / 2;
+    for (const y of levels) { const g = new THREE.BoxGeometry(alongX ? len : 0.55, 0.04, alongX ? 0.55 : len); g.translate(alongX ? mid : z, y - 0.02, alongX ? z : mid); fr.push(g); }
+    for (let t = 0; t <= len + 0.01; t += len / 4) { const g = new THREE.BoxGeometry(0.05, 3.0, 0.05); g.translate(alongX ? Math.min(x0, x1) + t : z, 1.5, alongX ? z : Math.min(x0, x1) + t); fr.push(g); }
+    for (const y of levels) for (let t = 0.2; t < len - 0.1; t += 0.36) for (const dd of [-0.12, 0.12]) spots.push(alongX ? V(Math.min(x0, x1) + t, y + 0.06, z + dd) : V(z + dd, y + 0.06, Math.min(x0, x1) + t));
+  };
+  run(52.6, 57.0, 31.6, true); run(59.0, 63.2, 31.6, true); run(24.6, 31.0, 52.4, false);
+  set.add(new THREE.Mesh(mergeGeometries(fr), steel));
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.11, 0.2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.2 }), spots.length);
+  const d = new THREE.Object3D(), cols = [0xd8c8a0, 0xc8a070, 0x9aa890, 0xb8bcc0, 0xd89048].map((c) => new THREE.Color(c));
+  const packs = spots.map((p, i) => { const on = Math.random() < fill; d.position.copy(p); d.rotation.set(0, rand(-0.15, 0.15), 0); d.scale.setScalar(on ? 1 : 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, cols[i % cols.length]); return { p: p.clone(), on, i }; });
+  im.instanceMatrix.needsUpdate = true; set.add(im);
+  return { im, packs };
+}
+
+// LIVED IN. Nine people, months in a tin can, then the food goes. You see it on the walls: day counts scratched by the
+// bunks, the rules taped up in the galley, the ration board with its numbers crossed out, notes nobody signs, tape over
+// every speaker once Fair's notes go round, and mattresses dragged into the den so nobody sleeps alone.
+function livedIn(L, set, rot, ref) {
+  if (rot < 0.05) return;
+  const S = L.S;
+  // a spot on the wall nearest (x, z), in the room that holds it: {p, ry} with the face looking into the room
+  const wall = (x, z, prefer) => {
+    const cx = Math.floor(x / S), cz = Math.floor(z / S); let best = null;
+    for (const [dx, dz, ry] of [[1, 0, -PI / 2], [-1, 0, PI / 2], [0, 1, PI], [0, -1, 0]]) {
+      if (L.type(cx + dx, cz + dz) !== '#') continue;
+      const wx = dx ? (cx + (dx > 0 ? 1 : 0)) * S - dx * 0.03 : x, wz = dz ? (cz + (dz > 0 ? 1 : 0)) * S - dz * 0.03 : z;
+      const dd = Math.hypot(wx - x, wz - z) + (prefer && (prefer[0] !== dx || prefer[1] !== dz) ? 100 : 0);
+      if (!best || dd < best.d) best = { d: dd, p: V(wx, 0, wz), ry };
+    }
+    return best;
+  };
+  const paper = (w, h, draw, tape = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h);
+    if (tape) { x.fillStyle = 'rgba(220,210,170,0.8)'; x.save(); x.translate(18, 10); x.rotate(-0.5); x.fillRect(-16, -6, 32, 12); x.restore(); x.save(); x.translate(w - 18, 10); x.rotate(0.5); x.fillRect(-16, -6, 32, 12); x.restore(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const note = (lines, { bg = '#efe9d8', ink = '#1a1a24', font = 'bold 26px "Comic Sans MS", cursive', w = 256, h = 180 } = {}) => paper(w, h, (x) => {
+    x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,0.06)'; for (let i = 0; i < 6; i++) x.fillRect(0, 30 + i * 26, w, 1);
+    x.fillStyle = ink; x.font = font; lines.forEach((l, i) => { x.save(); x.translate(14, 40 + i * 32); x.rotate(rand(-0.03, 0.03)); x.fillText(l, 0, 0); x.restore(); });
+  });
+  const stick = (tex, x, z, y, w, h, prefer) => { const s = wall(x, z, prefer); if (!s) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.position.set(s.p.x, y, s.p.z); m.rotation.set(0, s.ry, rand(-0.06, 0.06)); set.add(m); return m; };
+  const day = Math.round(rot * 216);
+  // the day count, scratched into the wall by the bunks: groups of five, hundreds of them by the end
+  const tally = paper(512, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = 'rgba(30,26,20,0.85)'; x.lineWidth = 3; x.lineCap = 'round';
+    for (let g = 0; g < Math.ceil(day / 5); g++) { const gx = 10 + (g % 14) * 35, gy = 14 + Math.floor(g / 14) * 52, n = Math.min(5, day - g * 5);
+      for (let k = 0; k < Math.min(4, n); k++) { x.beginPath(); x.moveTo(gx + k * 6 + rand(-1, 1), gy); x.lineTo(gx + k * 6 + rand(-2, 2), gy + 38); x.stroke(); }
+      if (n === 5) { x.beginPath(); x.moveTo(gx - 3, gy + 32); x.lineTo(gx + 24, gy + 6); x.stroke(); } } }, false);
+  stick(tally, 38, 31.5, 1.5, 2.6, 1.3); stick(tally, 6.5, 8, 1.4, 2.6, 1.3);
+  // after the strike: the rules, the board, the locked stores
+  if (rot >= 0.3) {
+    stick(note(['HALF RATIONS', '1 PACK A DAY', 'NO EXCEPTIONS', '        - Nick']), 23, 4.1, 1.7, 0.9, 0.64);
+    const steps = [[320, 0], [160, 0.3], [138, 0.5], [106, 0.62], [89, 0.75], [46, 0.85]].filter(([, r]) => rot >= r);
+    stick(paper(256, 300, (x, w, h) => { x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, w, h); x.fillStyle = '#c01818'; x.font = 'bold 28px sans-serif'; x.fillText('FOOD (DAYS)', 14, 36);
+      steps.forEach(([n], i) => { const y = 82 + i * 38; x.fillStyle = '#1838a8'; x.font = 'bold 30px "Comic Sans MS", cursive'; x.fillText(String(n), 30, y); if (i < steps.length - 1) { x.strokeStyle = '#c01818'; x.lineWidth = 4; x.beginPath(); x.moveTo(22, y - 10); x.lineTo(110, y - 12); x.stroke(); } });
+      if (rot >= 0.85) { x.fillStyle = '#1838a8'; x.font = 'bold 22px "Comic Sans MS", cursive'; x.fillText('ENOUGH??', 130, 270); } }), 29, 4.1, 1.6, 0.8, 0.95);
+    stick(note(['STORES LOCKED', 'ask Nick', 'DO NOT TOUCH'], { bg: '#f8e070' }), 56.2, 21, 1.8, 0.8, 0.56, [0, -1]);
+  }
+  if (rot >= 0.5) {
+    stick(note(['WHO TOOK', 'MY PACK??', 'i know it was', 'one of you']), 44.5, 31.5, 1.5, 0.8, 0.56);
+    stick(note(['VANCE IS', 'NOT WELL', 'someone sit', 'with him'], { bg: '#e8f0f8' }), 44.6, 4.1, 1.6, 0.8, 0.56);
+  }
+  if (rot >= 0.62) {
+    // Fair's notes are everywhere now, and the speakers are taped over
+    for (const [x, z] of [[10, 4.1], [26, 11.9], [42, 24.1], [58, 4.1], [12, 31.9]]) stick(note(["DON'T TALK", 'NEAR THE', 'SPEAKERS'], { bg: '#fff', font: 'bold 28px monospace' }), x, z, 2.3, 0.6, 0.42);
+    const tapeX = paper(128, 128, (x) => { x.fillStyle = '#2a2a2e'; x.fillRect(14, 14, 100, 100); x.fillStyle = '#111'; for (let i = 0; i < 9; i++) x.fillRect(24, 22 + i * 10, 80, 4);
+      x.strokeStyle = 'rgba(200,190,160,0.95)'; x.lineWidth = 18; x.beginPath(); x.moveTo(6, 6); x.lineTo(122, 122); x.moveTo(122, 6); x.lineTo(6, 122); x.stroke(); }, false);
+    for (const [x, z] of [[8, 4.1], [24, 4.1], [40, 4.1], [56, 4.1], [8, 31.9], [24, 31.9], [40, 31.9]]) stick(tapeX, x, z, 3.4, 0.4, 0.4);
+    stick(note(['DO NOT', 'OPEN', 'THE FREEZER'], { bg: '#ffd0c8', ink: '#801010' }), 63.9, 26, 1.9, 0.7, 0.5, [1, 0]);
+  }
+  if (rot >= 0.75) {
+    stick(note(['46'], { bg: 'rgba(0,0,0,0)', ink: '#5a1010', font: 'bold 120px sans-serif', w: 256, h: 160 }), 63.9, 29.6, 1.2, 1.0, 0.62, [1, 0]);
+    stick(note(["IT'S NOT", 'A ROCK', '-O'], { bg: '#f4f4f0' }), 52.1, 26, 1.5, 0.7, 0.5, [-1, 0]);
+  }
+  // mattresses dragged into the den: nobody sleeps alone any more
+  if (rot >= 0.5) for (let i = 0; i < 2 + Math.round(rot * 4); i++) { const m = F.mattress(0.8, 1.9, [0x3060a0, 0xa04030, 0x408050, 0x6a5a8a, 0xc08a40][i % 5], rot); m.position.set(6.6 + (i % 3) * 1.1, 0.02, 9.6 + Math.floor(i / 3) * 2.1); m.rotation.y = rand(-0.2, 0.2); set.add(m); }
 }
 
 // ---------------------------------------------------------------------
