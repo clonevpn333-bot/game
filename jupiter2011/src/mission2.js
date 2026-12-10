@@ -1005,66 +1005,86 @@ async function m4a() {
   await lastWords({ name: 'Lacy', key: 'lacy', crew: M2C, quote: 'Nick? You\'re right here. So who—' });
   await motherCloseUp(mo, pollos, donut);
 }
-// SHE COMES BACK. Pollos rolls a flare into the dark and she walks right into its light, close enough to count the faces.
-// Everything she can do, on camera: the stalk, the fits, the singing faces, the owl turn, the scream, the run.
+// SHE COMES BACK. Pollos rolls a flare into the dark and it stops beside something lying on the floor.
+// Everything she can do, on camera, close: the unfold, the sniff, the upside-down crawl, the skipping tape, the fits,
+// the ripple under the skin, the screaming faces, the owl turn, the reach, the scream, the run.
 async function motherCloseUp(mo, pollos, donut) {
-  const P = V(50, 0, 50), fp = V(50, 0, 46.2), far = V(50.5, 0, 20);   // the open lane between the pillars: nothing between you and her
+  const P = V(50, 0, 50), fp = V(50, 0, 45.6), far = V(50.5, 0, 20);   // the open lane between the pillars: nothing between you and her
   const flare = (at) => { const g = new THREE.Group(); const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), new THREE.MeshBasicMaterial({ color: 0xff5030, toneMapped: false })); stick.rotation.z = PI / 2; stick.position.y = 0.03; g.add(stick);
     const l = new THREE.PointLight(0xff4020, 60, 18, 1.4); l.position.y = 0.35; g.add(l); g.position.copy(at); G.world.add(g);
     const fl = track(() => { l.intensity = 50 + Math.random() * 25; }); g.userData.off = () => { fl(); g.removeFromParent(); }; return g; };
-  const fill = new THREE.PointLight(0x8090b0, 14, 12, 1.5); G.world.add(fill);
-  const fit = (s) => { mo.ev = { k: s, t: 0, a: Math.random() > 0.5 ? 1 : -1, b: 1.2 }; };
-  mo.stop(); mo.sweep.on = false; mo.lookTarget = null; mo.lookAt = null; mo.mode = 'idle'; mo.wake = 1; mo.sing = 0.4;
+  const fill = new THREE.PointLight(0x8090b0, 16, 12, 1.5); G.world.add(fill);
+  const fit = (k) => { mo.ev = { k, t: 0, a: Math.random() > 0.5 ? 1 : -1, b: 1.2 }; };
+  const cracks = (n, every) => { for (let i = 0; i < n; i++) setTimeout(() => A.play('crit', 0.35 + Math.random() * 0.4), i * every * 1000); };
+  mo.stop(); mo.sweep.on = false; mo.lookTarget = null; mo.lookAt = null; mo.mode = 'idle'; mo.wake = 1; mo.sing = 0.3; mo.evT = 99;
   if (mo.size !== 1.25) { mo.size = 1.25; mo.root.scale.setScalar(1.25); }
-  mo.root.position.set(fp.x + 0.5, 0, fp.z - 10.5); mo.root.rotation.y = Math.atan2(fp.x - mo.root.position.x, fp.z - mo.root.position.z);
+  mo.root.position.set(fp.x + 0.9, 0, fp.z - 1.6); mo.root.rotation.y = Math.atan2(P.x - mo.root.position.x, P.z - mo.root.position.z);
   let F1 = null, F2 = null; const offs = [];
+  const eye = () => V(G.player.pos.x, 0.75, G.player.pos.z);
   await cut(async () => {
     HUD.fade(1);
-    camSet(V(P.x, 0.75, P.z), V(fp.x, 0.4, fp.z));
-    pollos.root.position.set(P.x + 1.3, 0, P.z + 1.2); if (donut) { donut.root.position.set(P.x - 1.2, 0, P.z + 1.4); donut.state = 'crouch'; } pollos.state = 'crouch'; pollos.lookTarget = fp;
+    camSet(V(P.x, 0.75, P.z), V(fp.x, 0.3, fp.z));
+    pollos.root.position.set(P.x + 1.3, 0, P.z + 1.2); pollos.state = 'crouch'; pollos.lookTarget = fp;
+    if (donut) { donut.root.position.set(P.x - 1.2, 0, P.z + 1.4); donut.state = 'crouch'; }
+    const lightOn = track(() => { const h = mo.head.getWorldPosition(V()); fill.position.set(h.x + 1.2, h.y + 1.1, h.z + 1.6); }); offs.push(lightOn);
+    // she starts as a heap: hold the unfold at frame zero
+    mo.play('unfold', 4.4); mo.act.hold = true;
     await fadeTo(0, 0.8);
-    await say('POLLOS', '(whispering) She\'s coming back. Down. Get DOWN. Nobody breathe.', 2.6);
-    F1 = flare(fp); A.play('whoosh', 0.4); HUD.caption('Pollos cracks a flare and rolls it out across the floor · the cave goes red');
-    await wait(1.2);
-    // the stalk: reach, plant, drag, one limb at a time, in jerks
-    const eyeOn = track(() => { const h = mo.head.getWorldPosition(V()); camSet(V(G.player.pos.x, 0.75, G.player.pos.z), V(h.x, h.y * 0.8, h.z)); fill.position.set(h.x + 1.2, h.y + 1.2, h.z + 1.4); }); offs.push(eyeOn);
-    A.play('creak', 0.6); HUD.caption('something comes into the red light on all fours · the long arms reach out, plant, and drag the body after them');
-    await Promise.race([mo.moveTo(V(fp.x - 0.8, 0, fp.z - 1.4), 1.4), wait(8)]); mo.stop();
-    // the fits
-    fit('snap'); A.play('crit', 0.7); HUD.caption('her head snaps sideways · too far · and stays there'); await wait(1.3);
-    fit('crack'); A.play('crit', 0.9); HUD.caption('her neck cracks · the whole chest twists the wrong way'); await wait(1.2);
-    fit('claws'); HUD.caption('one hand claws at the air by itself · the fingers twitch like they\'re typing'); await wait(1.2);
-    fit('shudder'); HUD.caption('a shudder runs through the whole body, fast, like a dog shaking off water'); await wait(1.2);
-    // the faces
-    eyeOn();
-    const ch = mo.head.getWorldPosition(V()); camTo(V(G.player.pos.x, 0.75, G.player.pos.z), V(ch.x, ch.y * 0.55, ch.z), 1.4);
-    mo.sing = 1.8; A.play('heartbeat', 0.8);
-    HUD.caption('the faces in her chest are moving · four mouths opening and closing · all singing the lullaby');
-    await say('"DARREN"', '(from inside her chest, softly) ...it\'s okay. It\'s okay. It\'s okay.', 3);
-    await say('"RAKAI"', '(from inside her chest, the same words, half a beat behind) ...it\'s okay. It\'s okay.', 2.6);
+    await say('POLLOS', '(whispering) She\'s coming back. Down. Get DOWN. Nobody breathe.', 2.4);
+    F1 = flare(fp); A.play('whoosh', 0.4); HUD.caption('Pollos cracks a flare and rolls it out · it stops next to something lying on the floor · a heap of long limbs');
+    await wait(1.4);
+    const watch = (y = 0.8) => { const f = track(() => { const h = mo.head.getWorldPosition(V()); camSet(eye(), V(h.x, h.y * y, h.z)); }); offs.push(f); return f; };
+    let w = watch(0.6);
+    // THE UNFOLD
+    await wait(1.2); if (mo.act) mo.act.hold = false;
+    HUD.caption('the heap moves · it unfolds · one joint at a time · every joint lands with a crack'); cracks(9, 0.42); A.play('creak', 0.6);
+    await waitFor(() => !mo.act || mo.act.k !== 'unfold');
+    // THE SNIFF
+    mo.play('sniff', 2.6); HUD.caption('the neck stretches out · the skull twitches in tiny jerks · tasting the air'); A.play('heartbeat', 0.7);
+    await wait(2.6);
+    // THE UPSIDE-DOWN CRAWL, and the tape skips
+    w(); w = watch(0.75);
+    mo.play('upside', 6.4); mo.stutter = 3.2; cracks(3, 0.2);
+    HUD.caption('her skull turns over · all the way · upside down · and she comes closer like that · the tape skips');
+    G.glitchT = 0.5;
+    await Promise.race([mo.moveTo(V(P.x + 0.3, 0, P.z - 3.0), 0.75), wait(6.2)]); mo.stop();
+    // THE FITS
+    fit('snap'); A.play('crit', 0.7); HUD.caption('her head snaps sideways · too far · and stays there'); await wait(1.1);
+    fit('crack'); cracks(3, 0.12); HUD.caption('her neck cracks · the chest twists the wrong way'); await wait(1.1);
+    fit('claws'); HUD.caption('one hand claws at the air by itself · the fingers twitch like they\'re typing'); await wait(1.1);
+    // THE RIPPLE
+    mo.play('ripple', 2.4); A.play('creak', 0.8); HUD.caption('something moves under her skin · a wave · from the tail barb up her spine to the skull'); await wait(2.4);
+    // THE FACES
+    w(); w = watch(0.45);
+    mo.play('faces', 6.5); mo.sing = 2; A.play('heartbeat', 0.9);
+    HUD.caption('the faces in her chest push out against the skin · stretching it · four mouths wide open');
+    await say('"DARREN"', '(from inside her chest) ...it\'s okay. It\'s okay. It\'s okay.', 2.6);
+    await say('"RAKAI"', '(from inside her chest, screaming the same words) IT\'S OKAY. IT\'S OKAY.', 2.4);
+    await waitFor(() => !mo.act);
     await me('(barely a breath) ...Rakai.', 1.6);
-    // the owl turn: she hears you
-    mo.sing = 0.1; mo.lookTarget = G.camera.position; A.play('crit', 0.5);
-    HUD.caption('she heard that · the head turns all the way round, past where a neck should stop · to the lens');
-    const lookOn = track(() => { const h = mo.head.getWorldPosition(V()); camSet(V(G.player.pos.x, 0.75, G.player.pos.z), V(h.x, h.y, h.z)); }); offs.push(lookOn);
-    await wait(2.4);
-    HUD.caption('she stops moving completely'); await wait(1.4);
-    // the scream
-    mo.mode = 'scream'; A.play('roar', 1); G.shake = 1; G.glitchT = 0.4;
+    // THE OWL TURN
+    mo.sing = 0.1; w(); w = watch(1); mo.lookTarget = G.camera.position; A.play('crit', 0.5);
+    HUD.caption('she heard that · the head turns all the way round · past where a neck should stop · to the lens');
+    await wait(2); HUD.caption('she stops moving completely'); await wait(1.3);
+    // THE REACH
+    mo.play('reach', 5); HUD.caption('one arm comes up toward the lens · slow · the fingers spread wide · a metre from your face');
+    await wait(3); HUD.caption('the fingers curl shut · one · at · a · time'); cracks(4, 0.22); await waitFor(() => !mo.act);
+    // THE SCREAM
+    mo.mode = 'scream'; A.play('roar', 1); G.shake = 1; G.glitchT = 0.4; mo.stutter = 0.8;
     HUD.caption('she rears up and SCREAMS · arms flung wide · the claws hooked toward you · the jaw hangs open');
     await wait(1.6);
-    // the run: Pollos throws the second flare as far as he can, and she goes after it
-    mo.mode = 'idle'; mo.lookTarget = null; lookOn();
+    // THE RUN
+    mo.mode = 'idle'; mo.lookTarget = null; w();
     F2 = flare(far); A.play('whoosh', 0.7);
     await say('POLLOS', '(throwing) GO GET IT!', 1.1);
-    HUD.caption('the second flare spins away down the tunnel · she drops onto all fours and RUNS after it · fast · way too fast');
-    const runOn = track(() => { const p = mo.root.position; camSet(V(G.player.pos.x, 0.75, G.player.pos.z), V(p.x, 0.6, p.z)); }); offs.push(runOn);
+    HUD.caption('the second flare spins away down the tunnel · she whips round · the tail lashes · she drops onto all fours and RUNS');
+    const runOn = track(() => { const p = mo.root.position; camSet(eye(), V(p.x, 0.6, p.z)); }); offs.push(runOn);
     await Promise.race([mo.moveTo(far, 12), wait(2.6)]);
     runOn(); mo.stop();
     await say('POLLOS', '(whispering) ...She runs like a dog. Why does she run like a dog.', 2.6);
     await fadeTo(1, 1);
   }, { letterbox: false });
-  offs.forEach((f) => f()); mo.stop(); mo.mode = 'idle'; mo.lookTarget = null; G.shake = 0;
+  offs.forEach((f) => f()); mo.stop(); mo.mode = 'idle'; mo.lookTarget = null; mo.stutter = 0; G.shake = 0; if (mo.act) { const o = mo.act; mo.act = null; if (o.end) o.end(); o.res(); }
   if (F1) F1.userData.off(); if (F2) F2.userData.off(); fill.removeFromParent();
 }
 async function m4b() {
@@ -1496,6 +1516,21 @@ async function m5c() {
   });
 }
 
+// TEST BUILD: straight into the Mother close-up, then offer a replay
+export async function motherTest() {
+  resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
+  const ref = cavernWorld(); const mo = ref.mother; strip({ lacy: 'TAKEN', jason: 'TAKEN' });
+  G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600; HUD.setLoc('UNDER LOCKSMITH');
+  mo.size = 1.25; mo.root.scale.setScalar(1.25); mo.wake = 1;
+  G.player.reset(V(50, 0, 50), 0); G.player.setFlashlight(true); G.player.crouch = true;
+  const hel = { helmet: true, collide: false };
+  const pollos = cn('pollos', V(51.3, 0, 51.2), 0, 'crouch', hel), donut = cn('donut', V(48.8, 0, 51.4), 0, 'crouch', hel);
+  A.loop('lullaby', true);
+  await motherCloseUp(mo, pollos, donut);
+  HUD.fade(1); HUD.caption('TEST BUILD · click or press any key to watch it again');
+  await new Promise((r) => { const go = () => { window.removeEventListener('keydown', go); window.removeEventListener('pointerdown', go); r(); }; window.addEventListener('keydown', go); window.addEventListener('pointerdown', go); });
+  location.reload();
+}
 export const M2_CHAPTERS = [
   { title: 'THE BEACON', label: 'M2 · 00', sub: 'Oct 2026 · Case\'s basement · "come see, Case"', run: m0 },
   { title: 'THE CRADLE', label: 'M2 · 01', sub: 'Jan 2027 · day one · say good morning · movie night', run: m1 },

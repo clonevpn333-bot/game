@@ -272,6 +272,16 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     G.updaters.push(step);
   });
   const hw = V(), tgt = V(), glow = m.body.userData.glow;
+  // ================= scripted moves: mo.play('unfold' | 'sniff' | 'upside' | 'ripple' | 'faces' | 'reach', seconds) =================
+  const backOut = (x) => { x = clamp(x, 0, 1); const c = 2.4; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
+  mo.act = null; mo.stutter = 0; mo.sk = 0; mo.skHold = -1;
+  mo.play = (k, dur = 2) => new Promise((res) => {
+    if (mo.act) { const o = mo.act; mo.act = null; if (o.end) o.end(); o.res(); }
+    const a = { k, t: 0, dur, res };
+    if (k === 'unfold') a.arm = (i, rx, rz, ex) => { const f = a.fold ? a.fold(i) : 1; return [rx + (0.5 - rx) * f, rz, ex + (-2.5 - ex) * f]; };
+    if (k === 'reach') a.arm = (i, rx, rz, ex, s) => { if (i !== 1) return [rx, rz, ex]; const k2 = a.reachK || 0; return [rx + (-1.6 - rx) * k2, rz + (s * 0.05 - rz) * k2, ex + (-0.12 - ex) * k2]; };
+    mo.act = a;
+  });
   mo.update = (dt) => {
     mo.t += dt; const t = mo.t, S = mo.size, LA = mo.lookTarget || mo.lookAt;   // stealth() sets lookTarget when she starts to notice you
     if (mo.target) {
@@ -298,6 +308,11 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     // ---- lunge / scream overrides
     const L = mo.lunge0 != null ? t - mo.lunge0 : -1, rear = L < 0 ? 0 : L < 0.45 ? L / 0.45 : L < 0.62 ? 1 - (L - 0.45) / 0.17 : 0, strike = L < 0.45 ? 0 : clamp((L - 0.45) / 0.15, 0, 1);
     const scream = mo.mode === 'scream' ? 1 : 0, wide = Math.max(scream, rear);
+    // stutter: whole frames of her go missing, like the tape is skipping. She jumps from pose to pose.
+    if (mo.stutter > 0) { mo.stutter -= dt; mo.sk -= dt; if (mo.sk <= 0) mo.sk = rand(0.06, 0.24); }
+    pose: {
+    if (mo.stutter > 0 && mo.sk < mo.skHold) break pose;
+    mo.skHold = mo.stutter > 0 ? rand(0, 0.12) : -1;
     // posture: hunched, breathing; drops onto all fours to run; rears up to strike
     hips.position.y = mo.hipY - run * 0.34 - stalk * 0.12 + Math.abs(Math.sin(phs)) * 0.05 * g + rear * 0.08;
     waist.rotation.x = 0.75 + run * 0.55 + stalk * 0.25 + br * 0.03 * still - rear * 0.55 + strike * 0.35 * (1 - rear) + shud;
@@ -310,6 +325,7 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
       let rx = a.b[0] - run * 0.9 + Math.sin(p) * 0.7 * g * (0.4 + run) + Math.sin(tq * 0.7 + a.ph) * 0.06 * still, rz = a.b[1] + Math.sin(tq * 0.5 + a.ph) * 0.05 * still, ex = a.b[2] - Math.max(0, Math.sin(p + 1)) * 0.6 * g;
       if (stalk) { rx = a.b[0] - 0.85 + Math.sin(p) * 0.75; ex = -0.15 - Math.max(0, Math.cos(p)) * 0.9; rz = a.b[1] + s * 0.25; }   // reach, plant, drag
       if (evk('claws') && (i === (evk('claws').a > 0 ? 1 : 0))) { const e = ramp(evk('claws'), 0.06, 0.5, 0.4); rx -= 1.3 * e; ex -= 0.9 * e; }
+      if (mo.act && mo.act.arm) [rx, rz, ex] = mo.act.arm(i, rx, rz, ex, s);
       // spread wide (scream, rearing), then sweep in (strike)
       rx = rx * (1 - wide) + -2.75 * wide; rz = rz * (1 - wide) + s * 0.95 * wide; ex = ex * (1 - wide) - 1.05 * wide;   // claws up and hooked toward you
       rx = rx * (1 - strike) + -0.35 * strike * (1 - rear); rz = rz * (1 - strike) + s * 0.15 * strike;
@@ -335,6 +351,52 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     glow.value = 0.04 + mo.wake * 0.22 + Math.max(0, Math.sin(t * 1.4)) * 0.08;
     for (const c of mo.cords) c.k.update(dt, 0.2);
     for (const f of mo.faces) { f.t += dt; const mm = f.VH.mouth; if (mm) mm.scale.y = mm.userData.base.y * (1 + (0.5 + Math.sin(f.t * 2.4) * 0.5) * 3 * mo.sing); if (f.VH.eyes) f.VH.eyes.scale.y = Math.sin(f.t * 0.5) > 0.97 ? 0.1 : 1; f.head.position.z += (-f.scale * 0.25 * (1 - f.out) - f.head.position.z) * Math.min(1, dt * 0.6); }
+    // ================= PERFORMANCE: scripted moves, layered over the base pose =================
+    const act = mo.act;
+    if (act) {
+      if (!act.hold) act.t += dt; const T = act.t, D = act.dur, env = Math.min(1, T / 0.25, Math.max(0, (D - T) / 0.35));
+      const seg = (st, d) => backOut((T - st) / d);
+      if (act.k === 'unfold') {   // a crumpled heap on the floor, then joint by joint, each one landing with a snap
+        const fH = 1 - seg(0.1, 0.7), fW = 1 - seg(0.6, 0.6), fC = 1 - seg(0.95, 0.55), fN = 1 - seg(1.3, 0.45), fHd = 1 - seg(1.6, 0.3), fT = 1 - seg(2.2, 0.9);
+        hips.position.y -= 0.52 * fH;
+        legs.forEach((Lg) => { Lg.th.rotation.x -= 1.1 * fH; Lg.sh.rotation.x += 1.5 * fH; Lg.mt.rotation.x -= 0.7 * fH; });
+        waist.rotation.x += 0.95 * fW; chest.rotation.x += 0.85 * fC;
+        neck.forEach((n) => { n.rotation.x += 0.65 * fN; }); head.rotation.x += 1.2 * fHd; head.rotation.z += 0.8 * fHd;
+        tail.forEach((sg, i) => { sg.rotation.y += 0.32 * fT * (i < 12 ? 1 : 0.5); });
+        mo.extra.forEach((a, i) => { const f = 1 - seg(2.6 + i * 0.12, 0.25); a.sh.rotation.x += 1.2 * f; a.el.rotation.x -= 1.0 * f; });
+        act.fold = (i) => 1 - seg(1.9 + i * 0.4, 0.45);
+      } else if (act.k === 'sniff') {   // neck out, the skull jerking in tiny held steps, tasting the air
+        if ((act.jT = (act.jT || 0) - dt) <= 0) { act.jT = rand(0.05, 0.11); act.j = [rand(-0.14, 0.14), rand(-0.22, 0.22), rand(-0.12, 0.12)]; }
+        neck.forEach((n) => { n.rotation.x -= 0.28 * env; }); chest.rotation.x += 0.15 * env;
+        head.rotation.x += (act.j[0] - 0.2) * env; head.rotation.y += act.j[1] * env; head.rotation.z += act.j[2] * env;
+        jaw.rotation.x += (Math.sin(T * 31) > 0.2 ? 0.1 : 0.02) * env;
+      } else if (act.k === 'upside') {   // the skull turns over, all the way, and stays upside down while the rest of her keeps coming
+        const k = clamp(backOut(T / 0.7), 0, 1.2) * Math.min(1, Math.max(0, (D - T) / 0.5));
+        head.rotation.z += PI * 0.97 * k; neck[2].rotation.z += 0.3 * k;
+      } else if (act.k === 'ripple') {   // a wave runs up her from the tail barb to the skull, like something moving under the skin
+        const ch = [...tail].reverse().concat([waist, chest, ...neck, head]);
+        ch.forEach((b, i) => { const w = Math.sin(T * 15 - i * 0.55) * 0.13 * env; b.rotation.x += w; b.rotation.z += w * 0.6; });
+        hips.position.y += Math.sin(T * 15) * 0.02 * env; chest.scale.x *= 1 + Math.max(0, Math.sin(T * 15 - 18 * 0.55)) * 0.08 * env;
+      } else if (act.k === 'faces') {   // the faces push out against the skin and scream, each in its own rhythm
+        mo.faces.forEach((f, i) => { f.out = 1 + 1.3 * env; f.holder.scale.setScalar(1 + 0.55 * env + Math.sin(T * 41 + i) * 0.05 * env);
+          const mm = f.VH.mouth; if (mm) mm.scale.y = mm.userData.base.y * (1 + 5 * env + Math.sin(T * 47 + i * 3) * 1.2 * env);
+          f.head.rotation.z = Math.sin(T * 23 + i * 2) * 0.28 * env; f.head.rotation.y = Math.sin(T * 17 + i) * 0.32 * env; });
+        chest.scale.x *= 1 + 0.07 * env; chest.scale.z *= 1 + 0.1 * env; chest.rotation.x -= 0.25 * env; head.rotation.x -= 0.3 * env;
+        act.end = () => mo.faces.forEach((f) => { f.out = 1; f.holder.scale.setScalar(1); f.head.rotation.set(0, 0, 0); });
+      } else if (act.k === 'reach') {   // one long arm comes up toward you, slow; the fingers spread, then curl shut one at a time
+        const k = clamp(T / (D * 0.55), 0, 1), kk = k * k * (3 - 2 * k), a = mo.arms[1];
+        chest.rotation.x += 0.18 * env; head.rotation.z += 0.45 * env; head.rotation.x += 0.15 * env;
+        a.fj.forEach((f, n) => { const curl = clamp((T - D * 0.6 - n * 0.22) / 0.3, 0, 1) * env, sp = kk * env * (1 - curl);
+          f[0].rotation.z = (n - 1.5) * (0.13 + 0.3 * sp); f.forEach((j, q) => { if (q) j.rotation.x = 0.1 - 0.25 * sp + 1.25 * curl + Math.sin(t * 29 + n) * 0.04; }); });
+        act.reachK = kk * env;
+      }
+      if (T >= D) { mo.act = null; if (act.end) act.end(); act.res(); }
+    }
+    // the tail lags behind every turn she makes, then whips back past it
+    { let yv = (root.rotation.y - (mo.lastY ?? root.rotation.y)); yv = Math.atan2(Math.sin(yv), Math.cos(yv)) / Math.max(dt, 1e-3); mo.lastY = root.rotation.y;
+      mo.tlv = (mo.tlv || 0) + ((-yv * 0.12) - (mo.tl || 0)) * dt * 38; mo.tlv *= Math.exp(-dt * 4.5); mo.tl = clamp((mo.tl || 0) + mo.tlv * dt, -0.6, 0.6);
+      tail.forEach((sg, i) => { sg.rotation.y += mo.tl * (0.4 + i / 10); }); }
+    }
     // gaze: big and standing still, she turns her whole body to look; small, she looks where she goes
     const sw = mo.sweep;
     if (!mo.target && sw.on) { mo.gazeYaw = sw.target != null ? sw.target : sw.center + Math.sin(t * PI * 2 / sw.period) * sw.amp; root.rotation.y += (mo.gazeYaw - root.rotation.y) * Math.min(1, dt * 1.5); }

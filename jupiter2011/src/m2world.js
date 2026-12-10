@@ -630,41 +630,46 @@ function card(len, wid, roll, shade, segs = 3, sag = 0) {
 const solidCol = (g, k) => { const n = g.attributes.position.count, c = new Float32Array(n * 3).fill(k); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
 // a forest: tall spruces (bark trunks, drooping needle branches cut from alpha cards), fallen-light ferns under them.
 // One draw call each for trunks, needles and ferns. `path(x,z)` keeps a lane clear; `collide` gives a tree a collider.
-export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide = () => false, path = null, hgt = () => 0 }) {
+export function forest(set, L, { x0, x1, z0, z1, n, fill = 0, young = 0, clear = () => false, collide = () => false, path = null, hgt = () => 0 }) {
   const tx = forestTex(), lo = G.quality === 'low';
   const trunks = [], trunks2 = [], leaves = [], ferns = [], grass = [], hang = [], nv = V(0, 0, 0), photo = !!photoTex('fo_branch');
-  for (let i = 0; i < n; i++) {
-    let x, z, k = 0; do { x = rand(x0, x1); z = rand(z0, z1); k++; } while (k < 20 && (clear(x, z) || (path && path(x, z))));
-    if (k >= 20) continue;
-    const h = rand(18, 34), r = rand(0.45, 0.95), lean = V(rand(-0.4, 0.4), 0, rand(-0.4, 0.4));
+  // one spruce. q: 1 = full detail (the trees you walk between), 0.5 = background (fewer, single cards), 0.3 = a young one
+  const tree = (i, x, z, h, r, q) => {
+    const lean = V(rand(-0.4, 0.4) * q, 0, rand(-0.4, 0.4) * q), segs = q > 0.6 ? 9 : 6;
     // trunk: tapered, a little crooked, bark repeats every 4m
-    const t = new THREE.CylinderGeometry(r * 0.12, r, h, 9, 6, true); t.translate(0, h / 2, 0);
-    { const p = t.attributes.position, uv = t.attributes.uv; for (let j = 0; j < p.count; j++) { const y = p.getY(j), f = y / h; p.setX(j, p.getX(j) + lean.x * f * f * 3 + Math.sin(y * 0.4 + i) * 0.12); p.setZ(j, p.getZ(j) + lean.z * f * f * 3); uv.setXY(j, uv.getX(j) * 2, uv.getY(j) * h / 4); } }
+    const t = new THREE.CylinderGeometry(r * 0.12, r, h, segs, q > 0.6 ? 6 : 2, true); t.translate(0, h / 2, 0);
+    { const p = t.attributes.position, uv = t.attributes.uv; for (let j = 0; j < p.count; j++) { const y = p.getY(j), f = y / h; p.setX(j, p.getX(j) + lean.x * f * f * 3 + Math.sin(y * 0.4 + i) * 0.12 * q); p.setZ(j, p.getZ(j) + lean.z * f * f * 3); uv.setXY(j, uv.getX(j) * 2, uv.getY(j) * h / 4); } }
     const gy = hgt(x, z) - 0.25, pale = photo && Math.random() < 0.25, TR = pale ? trunks2 : trunks; t.translate(x, gy, z); TR.push(solidCol(t, 1));
-    for (let j = 0; j < 4; j++) { const a = j * PI / 2 + rand(-0.4, 0.4), root = new THREE.CylinderGeometry(0.08, r * 0.55, 2.6, 6, 1, true); root.rotateZ(1.2); root.translate(1.0, 0.45, 0); root.rotateY(a); root.translate(x, gy, z); TR.push(solidCol(root, 0.8)); }
-    // branches: whorls from a third of the way up to the top, longer at the bottom
-    const base = h * rand(0.22, 0.35), tiers = lo ? 8 : 12;
+    if (q > 0.6) for (let j = 0; j < 4; j++) { const a = j * PI / 2 + rand(-0.4, 0.4), root = new THREE.CylinderGeometry(0.08, r * 0.55, 2.6, 6, 1, true); root.rotateZ(1.2); root.translate(1.0, 0.45, 0); root.rotateY(a); root.translate(x, gy, z); TR.push(solidCol(root, 0.8)); }
+    // branches: whorls from low on the trunk to the top, longer at the bottom
+    const base = h * (q < 0.4 ? rand(0.05, 0.15) : rand(0.22, 0.35)), tiers = q > 0.6 ? (lo ? 8 : 12) : q > 0.4 ? 6 : 5, per = q > 0.6 ? (lo ? 5 : 7) : 4;
     for (let tI = 0; tI < tiers; tI++) {
-      const f = tI / (tiers - 1), y = gy + base + (h - base) * f, len = (1 - f) * rand(5.5, 7.5) * (0.6 + r * 0.5) + 1.2, per = lo ? 5 : 7;
-      const cx = x + lean.x * f * f * 3, cz = z + lean.z * f * f * 3, shade = 0.55 + f * 0.5;
+      const f = tI / (tiers - 1), y = gy + base + (h - base) * f, len = ((1 - f) * rand(5.5, 7.5) * (0.6 + r * 0.5) + 1.2) * (q < 0.4 ? h / 22 : 1), cards = q > 0.6 && !lo ? 2 : 1;
+      const cx = x + lean.x * f * f * 3, cz = z + lean.z * f * f * 3, shade = (0.55 + f * 0.5) * (q < 0.6 ? 0.85 : 1);
       for (let b = 0; b < per; b++) {
         const az = (b / per) * PI * 2 + tI * 1.3 + rand(-0.3, 0.3), droop = rand(0.25, 0.55);
-        for (let c = 0; c < (lo ? 1 : 2); c++) {
+        for (let c = 0; c < cards; c++) {
           // one card lies nearly flat, its twin is rolled up across it; both sag toward the tip
-          const g = card(len, len * 0.5, c ? 1.2 : rand(0.2, 0.45), shade * rand(0.85, 1.1), 3, 0.28);
+          const g = card(len, len * (q > 0.6 ? 0.5 : 0.7), c ? 1.2 : rand(0.2, 0.45) + (q > 0.6 ? 0 : 0.5), shade * rand(0.85, 1.1), q > 0.6 ? 3 : 2, 0.28);
           g.rotateZ(-droop); g.rotateY(az); g.translate(cx, y, cz);
           // soft foliage light: normals mostly up, a little outward
           const nn = g.attributes.normal; nv.set(Math.cos(az) * 0.6, 1, -Math.sin(az) * 0.6).normalize(); for (let v = 0; v < nn.count; v++) nn.setXYZ(v, nv.x, nv.y, nv.z);
           leaves.push(g);
         }
         // grey-green moss hanging off the lower boughs
-        if (photo && f < 0.45 && Math.random() < 0.22) { const hl = rand(1.6, 3.2), m = new THREE.PlaneGeometry(hl * 0.7, hl); m.translate(0, -hl / 2, 0); solidCol(m, rand(0.7, 1));
+        if (photo && q > 0.6 && f < 0.45 && Math.random() < 0.22) { const hl = rand(1.6, 3.2), m = new THREE.PlaneGeometry(hl * 0.7, hl); m.translate(0, -hl / 2, 0); solidCol(m, rand(0.7, 1));
           const d = len * rand(0.35, 0.7); m.rotateY(rand(0, PI)); m.translate(cx + Math.cos(az) * d, y - d * Math.sin(droop) - 0.2, cz - Math.sin(az) * d); hang.push(m); }
       }
     }
-    { const tip = card(3.2, 1.4, PI / 2, 1.05, 1); tip.rotateZ(PI / 2); tip.translate(x + lean.x * 3, gy + h - 1.2, z + lean.z * 3); leaves.push(tip); const t2 = tip.clone(); t2.translate(-(x + lean.x * 3), 0, -(z + lean.z * 3)); t2.rotateY(PI / 2); t2.translate(x + lean.x * 3, 0, z + lean.z * 3); leaves.push(t2); }
-    if (L && collide(x, z)) L.addCollider(x - r, x + r, z - r, z + r, h);
-  }
+    { const tl = q < 0.4 ? h * 0.18 : 3.2, tip = card(tl, tl * 0.45, PI / 2, 1.05, 1); tip.rotateZ(PI / 2); tip.translate(x + lean.x * 3, gy + h - tl * 0.4, z + lean.z * 3); leaves.push(tip); const t2 = tip.clone(); t2.translate(-(x + lean.x * 3), 0, -(z + lean.z * 3)); t2.rotateY(PI / 2); t2.translate(x + lean.x * 3, 0, z + lean.z * 3); leaves.push(t2); }
+    if (L && q > 0.25 && collide(x, z)) L.addCollider(x - r, x + r, z - r, z + r, h);
+  };
+  const spot = () => { let x, z, k = 0; do { x = rand(x0, x1); z = rand(z0, z1); k++; } while (k < 20 && (clear(x, z) || (path && path(x, z)))); return k >= 20 ? null : [x, z]; };
+  for (let i = 0; i < n; i++) { const p = spot(); if (p) tree(i, p[0], p[1], rand(18, 34), rand(0.45, 0.95), 1); }
+  // the forest behind the forest: more trunks, simpler crowns, filling every gap the fog doesn't
+  for (let i = 0; i < (lo ? fill * 0.6 : fill); i++) { const p = spot(); if (p) tree(n + i, p[0], p[1], rand(16, 30), rand(0.35, 0.8), 0.5); }
+  // young spruces and saplings: the understory, chest high to twice your height
+  for (let i = 0; i < (lo ? young * 0.6 : young); i++) { const p = spot(); if (p) tree(n + fill + i, p[0], p[1], rand(1.6, 6.5), rand(0.06, 0.16), 0.3); }
   // ferns: a few crossed fronds in a rosette
   for (let i = 0; i < n * (lo ? 1.5 : 3); i++) {
     const x = rand(x0, x1), z = rand(z0, z1); if (path && path(x, z)) continue; const sc = rand(0.7, 1.6), az0 = rand(0, 6.3);
@@ -712,7 +717,7 @@ export const LS = { lander: V(40, 0, 88), dig: V(56, 0, 64), pod: V(76, 0, 30), 
 export function planetWorld() {
   G.outside = true;
   const ref = { veins: 0 };
-  G.scene.background = new THREE.Color(0x0a1612); G.scene.fog = new THREE.FogExp2(0x0c1a14, 0.016);   // green dusk, forest haze
+  G.scene.background = new THREE.Color(0x0a1612); G.scene.fog = new THREE.FogExp2(0x0c1a14, 0.019);   // green dusk, forest haze: the trees fade into it
   const L = new Level({ rows: LS_ROWS, style: 'void', S: 4, H: 30 }); G.level = L; G.world.add(L.root);
   const set = new THREE.Group(); G.world.add(set); ref.set = set;
   const stars = TX.starField(2200, 700); G.world.add(stars);
@@ -737,7 +742,12 @@ export function planetWorld() {
   forestGround(groundM, { beachZ: -40 });
   const ground = terrain(set, groundM, { cx: 52, cz: 52, w: 420, d: 420, seg: G.quality === 'low' ? 90 : 140, h: hgt });
   // the forest: huge dark trees with blue-green crowns, ferns underneath. The clearing is where the pod came down.
-  forest(set, L, { x0: -80, x1: 185, z0: -60, z1: 185, n: 150, hgt, clear: (x, z) => x > 6 && x < 98 && z > 6 && z < 98 && Math.random() < 0.82, collide: (x, z) => x > 4 && x < 100 && z > 4 && z < 100 });
+  { // dense: a tree every few metres. Only the landing spots and the walks between them stay open.
+    const keyP = [LS.lander, LS.dig, LS.hole, LS.pod], lanes = [[LS.lander, LS.dig], [LS.dig, LS.hole], [LS.hole, LS.pod], [LS.dig, LS.pod]];
+    const segD = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a.x - dx * t, z - a.z - dz * t); };
+    const open = (x, z) => keyP.some((p) => Math.hypot(p.x - x, p.z - z) < 13) || lanes.some(([a, b]) => segD(x, z, a, b) < 4.5);
+    const inside = (x, z) => x > 6 && x < 98 && z > 6 && z < 98;
+    forest(set, L, { x0: -80, x1: 185, z0: -60, z1: 185, n: 230, fill: 650, young: 450, hgt, clear: (x, z) => open(x, z) || (inside(x, z) && Math.random() < 0.3), collide: (x, z) => x > 4 && x < 100 && z > 4 && z < 100 }); }
   { const busy = (x, z) => [LS.lander, LS.dig, LS.pod, LS.hole].some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 100);
     const inside = (x, z) => x > 2 && x < 102 && z > 2 && z < 102;
     litter(set, { x0: -60, x1: 170, z0: -45, z1: 170, n: 260, hgt, keep: (x, z) => !busy(x, z), big: (x, z) => !inside(x, z) }); }

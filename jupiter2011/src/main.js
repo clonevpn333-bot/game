@@ -16,7 +16,7 @@ import { FX } from './fx.js';
 import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
 import { CHAPTERS, JOE_CHAPTERS, LOG_LIST, playLog, PORTKEY } from './story.js';
-import { M2_CHAPTERS } from './mission2.js';
+import { M2_CHAPTERS, motherTest } from './mission2.js';
 import { EVIDENCE, evidence, viewEvidence, evidenceSrc } from './evidence.js';
 const LIST = () => (G.campaign === 'joe' ? JOE_CHAPTERS : G.campaign === 'm2' ? M2_CHAPTERS : CHAPTERS);
 import { clearWorld, spaceWorld } from './worlds.js';
@@ -458,7 +458,7 @@ async function startChapter(i, { fromCp = false } = {}) {
   G.player.reset(new THREE.Vector3(), 0); G.dmgFlash = 0; G.kills = 0;
   if (isTouch) $('touch').classList.remove('hide');
   A.music(true);
-  const list = LIST(), ch = list[i];
+  const list = LIST(), ch = G.testRun ? { run: G.testRun } : list[i]; G.testRun = null;
   try {
     await ch.run();
     if (run !== G.run) return;
@@ -593,5 +593,12 @@ async function boot() {
   frame();
   // debug hooks for automated testing
   window.__G = G; window.__A = A; window.__HUD = HUD; G.HUD = HUD; G.THREE = THREE; G.A = A;
+  // test build: skip everything and go straight to the Mother close-up
+  if (window.__SKIP === 'mother' || location.hash === '#mother') {
+    const b = document.createElement('div'); b.textContent = 'TEST BUILD · CLICK TO PLAY THE MOTHER SCENE';
+    b.style.cssText = 'position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:#000;color:#ffb347;font:bold 22px monospace;letter-spacing:3px;cursor:pointer;text-align:center;padding:20px';
+    document.body.appendChild(b);
+    b.onclick = () => { b.remove(); A.init(); G.campaign = 'm2'; G.testRun = motherTest; startChapter(4); };
+  }
 }
 boot().catch((e) => { console.error(e); $('loadmsg').textContent = 'Error: ' + e.message; });
