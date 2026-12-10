@@ -53,8 +53,10 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
   const bones = [], prims = [];
   const bone = (par, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const b = new THREE.Bone(); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); par.add(b); bones.push(b); return b; };
   // round cone between two local points; ellipsoid; carve (subtract)
-  const rc = (b, reg, a, c, r1, r2, k = 0.03, mat = 'skin') => prims.push({ b, reg, t: 'rc', a, c, r1, r2, k, mat });
-  const el = (b, reg, c, rad, rot = null, k = 0.03, mat = 'skin') => prims.push({ b, reg, t: 'el', c, rad, rot, k, mat });
+  // BULK: her body is heavy, all knotted muscle over the ribs; the skull and claws stay lean
+  const BK = (reg, mat) => (reg === 'body' && mat === 'skin' ? 1.45 : reg === 'body' ? 1.2 : reg.startsWith('xa') ? 1.3 : 1);
+  const rc = (b, reg, a, c, r1, r2, k = 0.03, mat = 'skin') => { const q = BK(reg, mat); prims.push({ b, reg, t: 'rc', a, c, r1: r1 * q, r2: r2 * q, k: k * q, mat }); };
+  const el = (b, reg, c, rad, rot = null, k = 0.03, mat = 'skin') => { const q = BK(reg, mat); prims.push({ b, reg, t: 'el', c, rad: rad.map((v) => v * q), rot, k: k * q, mat }); };
   const carve = (b, reg, c, rad, rot = null, k = 0.01) => prims.push({ b, reg, t: 'el', c, rad, rot, k, mat: 'skin', sub: true });
   const chain = (b, reg, pts, r0, r1, k, mat) => { for (let i = 0; i < pts.length - 1; i++) rc(b, reg, pts[i], pts[i + 1], r0 + (r1 - r0) * i / (pts.length - 1), r0 + (r1 - r0) * (i + 1) / (pts.length - 1), k, mat); };
   // a curved spike: out from the base, bending along `back`
@@ -206,7 +208,7 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
   };
   for (const s of [-1, 1]) mo.arms.push(Object.assign(arm('body', s < 0 ? 'handL' : 'handR', s * 0.25, 0.5, 0.02, -1.0, s * 0.25, 1.15, 0.05, 4, 0.11, 1), { s }));
   let xi = 0;
-  for (const s of [-1, 1]) for (const [y, L] of [[0.3, 0.5], [0.14, 0.42]]) { const r = 'xa' + (xi++); mo.extra.push(Object.assign(arm(r, r, s * 0.15, y, 0.12, -0.4, s * 1.1, L, 0.026, 3, 0.06, 0.55), { s })); }
+  for (const s of [-1, 1]) for (const [y, L] of [[0.3, 0.5], [0.14, 0.42]]) { const r = 'xa' + (xi++); mo.extra.push(Object.assign(arm(r, r, s * 0.17, y, 0.13, -0.4, s * 1.1, L * 1.35, 0.03, 3, 0.08, 0.7), { s })); }
   // ================= tail: a long spined whip =================
   const tail = []; let tp = bone(hips, 0, -0.02, -0.12, 1.15);
   for (let i = 0; i < 16; i++) {
@@ -272,6 +274,12 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     G.updaters.push(step);
   });
   const hw = V(), tgt = V(), glow = m.body.userData.glow;
+  const cv = V();
+  // turn a joint, a little at a time, whichever way raises the probe, until it clears minY
+  const lift = (b, ax, y, minY) => { let cur = y(); if (cur >= minY) return; let dir = 0;
+    for (let it = 0; it < 8 && cur < minY; it++) {
+      if (!dir) { b.rotation[ax] += 0.06; b.updateMatrixWorld(true); const up = y(); b.rotation[ax] -= 0.06; b.updateMatrixWorld(true); dir = up > cur ? 1 : -1; }
+      b.rotation[ax] += dir * 0.06; b.updateMatrixWorld(true); const n = y(); if (n <= cur) { b.rotation[ax] -= dir * 0.06; b.updateMatrixWorld(true); break; } cur = n; } };
   // ================= scripted moves: mo.play('unfold' | 'sniff' | 'upside' | 'ripple' | 'faces' | 'reach', seconds) =================
   const backOut = (x) => { x = clamp(x, 0, 1); const c = 2.4; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
   mo.act = null; mo.stutter = 0; mo.sk = 0; mo.skHold = -1;
@@ -287,7 +295,9 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     if (mo.target) {
       const P = root.position, dx = mo.target.x - P.x, dz = mo.target.z - P.z, d = Math.hypot(dx, dz);
       const want = Math.atan2(dx, dz); let dy = want - root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); root.rotation.y += dy * Math.min(1, dt * 8);
-      const st = Math.min(d, mo.speed * dt); P.x += dx / (d || 1) * st; P.z += dz / (d || 1) * st;
+      const style0 = mo.gait || (mo.speed / (2.2 * S) > 0.55 ? 'gallop' : mo.walk || 'gecko');
+      const burst = style0 === 'gecko' ? (Math.sin(mo.t * 2.7) + Math.sin(mo.t * 4.3) * 0.5 > -0.3 ? 1.7 : 0.04) : 1;   // a gecko darts, freezes, darts
+      const st = Math.min(d, mo.speed * burst * dt); P.x += dx / (d || 1) * st; P.z += dz / (d || 1) * st;
       if (d < 0.15 * S + 0.05) mo.stop();
     }
     const run = clamp(mo.target ? mo.speed / (2.2 * S) : 0, 0, 1);
@@ -296,7 +306,10 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     const g = mo.g, ph = mo.ph;
     // stop-motion: her idle body only moves in held frames, ~11 a second, so she never looks like she's breathing right
     const tq = Math.floor(t * 11) / 11, br = Math.sin(tq * 1.3) + Math.sin(tq * 3.1) * 0.25;
-    const stalk = mo.target && run < 0.55 ? 1 : 0;                                 // slow: the long arms plant ahead like front legs
+    const style = mo.gait || (run > 0.55 ? 'gallop' : mo.walk || 'gecko');
+    const stalk = mo.target && run < 0.55 && style !== 'prowl' ? 1 : 0;           // slow on all fours: the long arms plant ahead like front legs
+    const prowl = mo.target && run < 0.55 && style === 'prowl' ? 1 : 0;          // slow on two: upright, heavy, arms hanging
+    const gal = clamp((run - 0.45) * 2.2, 0, 1);                                 // fast: a horse's gallop, legs paired, spine folding and opening
     const phs = stalk ? Math.floor(ph * 5) / 5 : ph;                                // and the stalk jerks, limb by limb
     // ---- fits: every few seconds something in her goes wrong
     if ((mo.evT -= dt) <= 0 && mo.mode === 'idle') { mo.evT = rand(1.2, 3.6) / (0.5 + mo.wake); mo.ev = { k: ['snap', 'shudder', 'crack', 'claws', 'snap', 'still'][Math.floor(rand(0, 6))], t: 0, a: rand(-1, 1) > 0 ? 1 : -1, b: rand(0.6, 1.2) }; }
@@ -319,9 +332,9 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     chest.rotation.x = 0.45 + run * 0.15 + stalk * 0.15 + br * 0.04 * still - rear * 0.55 - scream * 0.25 + shud * 0.7;
     chest.rotation.z = shud * 0.6 + (evk('crack') ? evk('crack').a * 0.12 * ramp(evk('crack'), 0.05, 0.4, 0.5) : 0);
     chest.scale.set(1 + br * 0.025 * still, 1, 1 + br * 0.04 * still);
-    legs.forEach((Lg, i) => { const p = phs + i * PI; Lg.th.rotation.x = Lg.b[0] + Math.sin(p) * 0.55 * g - run * 0.25 - rear * 0.3; Lg.sh.rotation.x = Lg.b[1] + Math.max(0, Math.sin(p + 1.2)) * 0.7 * g + run * 0.3 + stalk * 0.25; Lg.mt.rotation.x = Lg.b[2] - Math.max(0, Math.sin(p + 0.4)) * 0.4 * g; });
+    legs.forEach((Lg, i) => { const p = phs + i * (PI * (1 - gal) + 0.3 * gal); Lg.th.rotation.x = Lg.b[0] + Math.sin(p) * 0.55 * g - run * 0.25 - rear * 0.3; Lg.sh.rotation.x = Lg.b[1] + Math.max(0, Math.sin(p + 1.2)) * 0.7 * g + run * 0.3 + stalk * 0.25; Lg.mt.rotation.x = Lg.b[2] - Math.max(0, Math.sin(p + 0.4)) * 0.4 * g; });
     mo.arms.forEach((a, i) => {
-      const p = phs + (i ? 0 : PI) + 0.6, s = a.s;
+      const p = phs + (i ? 0 : PI * (1 - gal) + 0.3 * gal) + 0.6 + PI * gal, s = a.s;
       let rx = a.b[0] - run * 0.9 + Math.sin(p) * 0.7 * g * (0.4 + run) + Math.sin(tq * 0.7 + a.ph) * 0.06 * still, rz = a.b[1] + Math.sin(tq * 0.5 + a.ph) * 0.05 * still, ex = a.b[2] - Math.max(0, Math.sin(p + 1)) * 0.6 * g;
       if (stalk) { rx = a.b[0] - 0.85 + Math.sin(p) * 0.75; ex = -0.15 - Math.max(0, Math.cos(p)) * 0.9; rz = a.b[1] + s * 0.25; }   // reach, plant, drag
       if (evk('claws') && (i === (evk('claws').a > 0 ? 1 : 0))) { const e = ramp(evk('claws'), 0.06, 0.5, 0.4); rx -= 1.3 * e; ex -= 0.9 * e; }
@@ -337,7 +350,7 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     tail.forEach((s, i) => { s.rotation.y = Math.sin(t * (1.7 + g * 3) - i * 0.45) * (0.08 + g * 0.08 + rear * 0.1) * (still || 0.15); if (i) s.rotation.x = 0.06 - run * 0.04 + Math.sin(tq * 0.9 - i * 0.3) * 0.03 + rear * 0.04; });
     // ---- head: locks onto you, snaps, twists like an owl; the jaw sings, screams, unhinges
     let ly = 0, lp = 0;
-    if (LA) { head.getWorldPosition(hw); const dx = LA.x - hw.x, dz = LA.z - hw.z; let a = Math.atan2(dx, dz) - root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); ly = clamp(a, -1.9, 1.9); lp = clamp(Math.atan2((LA.y ?? 1.6) - hw.y, Math.hypot(dx, dz)), -0.9, 0.9); }
+    if (LA) { head.getWorldPosition(hw); const dx = LA.x - hw.x, dz = LA.z - hw.z; let a = Math.atan2(dx, dz) - root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); ly = clamp(a, -1.35, 1.35); lp = clamp(Math.atan2((LA.y ?? 1.6) - hw.y, Math.hypot(dx, dz)), -0.9, 0.9); }
     mo.locked += ((LA ? 1 : 0) - mo.locked) * Math.min(1, dt * 4);
     const snap = evk('snap') ? ramp(evk('snap'), 0.05, 0.55, 0.6) : 0;
     const wantY = LA ? ly : Math.sin(tq * 0.31) * 0.25 * still + snap * (evk('snap')?.a || 0) * 1.5 * (evk('snap')?.b || 0);
@@ -392,10 +405,34 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
       }
       if (T >= D) { mo.act = null; if (act.end) act.end(); act.res(); }
     }
+    // ---- gaits on top of the base pose
+    if (stalk && style === 'gecko') {   // low and splayed, the spine swinging side to side, the skull held dead still
+      const w = Math.sin(phs), k = g;
+      hips.position.y -= 0.1 * k; waist.rotation.y += w * 0.38 * k; chest.rotation.y -= w * 0.3 * k; waist.rotation.z += w * 0.12 * k;
+      head.rotation.y -= (w * 0.38 - w * 0.3) * k; tail.forEach((sg, i) => { sg.rotation.y += Math.sin(phs - i * 0.5) * 0.12 * k; });
+    }
+    if (prowl) {   // up on two: tall, shoulders rolling, arms long and loose, the head low and forward
+      const k = g; waist.rotation.x -= 0.42 * k; chest.rotation.x -= 0.2 * k; chest.rotation.y += Math.sin(ph) * 0.16 * k; head.rotation.x += 0.35 * k; hips.position.y += 0.06 * k;
+      mo.arms.forEach((a, i) => { a.sh.rotation.x = a.sh.rotation.x * (1 - k * 0.7) + (0.2 + Math.sin(ph + (i ? PI : 0)) * 0.35) * k * 0.7; });
+    }
+    if (gal) {   // the gallop: back folds as the legs gather, opens as they push; the whole body bounds
+      waist.rotation.x += Math.sin(phs) * 0.32 * gal; chest.rotation.x -= Math.sin(phs + 0.6) * 0.22 * gal; hips.position.y += Math.abs(Math.sin(phs)) * 0.12 * gal; head.rotation.x += Math.sin(phs + 0.6) * 0.15 * gal;
+    }
     // the tail lags behind every turn she makes, then whips back past it
     { let yv = (root.rotation.y - (mo.lastY ?? root.rotation.y)); yv = Math.atan2(Math.sin(yv), Math.cos(yv)) / Math.max(dt, 1e-3); mo.lastY = root.rotation.y;
       mo.tlv = (mo.tlv || 0) + ((-yv * 0.12) - (mo.tl || 0)) * dt * 38; mo.tlv *= Math.exp(-dt * 4.5); mo.tl = clamp((mo.tl || 0) + mo.tlv * dt, -0.6, 0.6);
       tail.forEach((sg, i) => { sg.rotation.y += mo.tl * (0.4 + i / 10); }); }
+    // ---- contact: the feet carry her weight on the floor, and nothing of her goes through it
+    if (!mo.noGround) {
+      const gy = root.position.y, probe = (o) => o.getWorldPosition(cv).y;
+      root.updateMatrixWorld(true);
+      let minF = 1e9; for (const Lg of legs) minF = Math.min(minF, probe(Lg.ft));
+      const want = gy + 0.075 * S, dy = want - minF;
+      if (dy > 0 || gal < 0.3) { hips.position.y += dy / S * (dy > 0 ? 1 : 0.6); root.updateMatrixWorld(true); }
+      lift(chest, 'x', () => probe(head), gy + 0.32 * S); lift(neck[0], 'x', () => probe(head), gy + 0.3 * S);
+      mo.arms.forEach((a) => lift(a.el, 'x', () => probe(a.wr), gy + 0.05 * S));
+      lift(tail[2], 'x', () => probe(tail[tail.length - 1]), gy + 0.04 * S);
+    }
     }
     // gaze: big and standing still, she turns her whole body to look; small, she looks where she goes
     const sw = mo.sweep;

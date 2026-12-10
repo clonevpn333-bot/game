@@ -7,6 +7,7 @@ import { Level } from './level.js';
 import { blockHead } from './blockhead.js';
 import { P } from './clutter.js';
 import { makeMother } from './m2mother.js';
+import { A } from './audio.js';
 import { shipRot } from './shiprot.js';
 import * as F from './furniture.js';
 export { makeMother };
@@ -814,20 +815,84 @@ export function cavernWorld() {
   G.scene.background = new THREE.Color(0x030203); G.scene.fog = new THREE.FogExp2(0x0a0604, 0.015);
   const L = new Level({ rows: CV_ROWS, style: 'void', S: 4, H: 22 }); G.level = L; G.world.add(L.root);
   const set = new THREE.Group(); G.world.add(set); ref.set = set;
-  const glass = new THREE.MeshStandardMaterial({ color: 0x0a080a, roughness: 0.15, metalness: 0.6 });
-  if (photoOn(glass, 'ls_rock', 3, 6, { normal: 1.8 })) { glass.color.setHex(0x8a8078); glass.roughness = 0.4; glass.metalness = 0.25; }   // fractured rock, gold flecks
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0x0c0a0a, roughness: 0.35, metalness: 0.4 })); floor.rotation.x = -PI / 2; floor.position.set(36, 0, 20); floor.receiveShadow = true; set.add(floor);
-  if (photoOn(floor.material, 'ls_ground', 20, 20, { normal: 1.6 })) floor.material.color.setHex(0x6a6460);
-  // the vault: a lumpy dome of glass and gristle
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(70, 24, 14, 0, PI * 2, 0, PI / 2), new THREE.MeshStandardMaterial({ color: 0x120c0a, roughness: 0.6, side: THREE.BackSide })); dome.position.set(36, -4, 10); dome.scale.set(1, 0.42, 1); set.add(dome);
-  if (photoOn(dome.material, 'ls_rock', 14, 4, { normal: 2 })) dome.material.color.setHex(0x5a504a);
-  // pillars: glass columns where the grid says so, swelling where they meet the roof
-  const pg = [];
+  // ===== A CAVE UNDER THE FOREST: limestone, dripping, the forest's roots coming down through the roof =====
+  G.scene.background = new THREE.Color(0x050706); G.scene.fog = new THREE.FogExp2(0x0b100d, 0.021);
+  const lo = G.quality === 'low';
+  const rockM = new THREE.MeshStandardMaterial({ color: 0x4a443c, roughness: 0.6, metalness: 0.05 });
+  if (photoOn(rockM, 'fo_rock2', 1, 1, { normal: 2.4 })) rockM.color.setHex(0x8a7e70);
+  const rockM2 = rockM.clone(); if (photoOn(rockM2, 'fo_rock', 1, 1, { normal: 2.4 })) rockM2.color.setHex(0x8a8276);
+  const barkM = new THREE.MeshStandardMaterial({ color: 0x3a2c20, roughness: 0.9 }); if (photoOn(barkM, 'fo_bark', 1, 1, { normal: 1.8 })) barkM.color.setHex(0x6a5a4a);
+  const lump = (g, amt, f = 0.9) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = fbm(x * f + 7, z * f + y * 0.7, 3) - 0.5; const r = Math.hypot(x, z) || 1; p.setX(i, x + x / r * n * amt); p.setZ(i, z + z / r * n * amt); } g.computeVertexNormals(); return g; };
+  const wuv = (g, tile) => { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + p.getZ(i)) / tile, p.getY(i) / tile); return g; };
+  // the floor: wet mud and grit, uneven
+  const floorM = new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: 0.75 });
+  if (photoOn(floorM, 'fo_mud', 1, 1, { normal: 2 })) floorM.color.setHex(0x7a6a5a);
+  terrain(set, floorM, { cx: 36, cz: 20, w: 160, d: 160, seg: lo ? 60 : 96, h: (x, z) => (fbm(x * 0.22, z * 0.22, 3) - 0.5) * 0.3, tile: 5 });
+  // the roof: a low lumpy vault of rock, folded and bulging, nothing smooth about it
+  const domeY = (x, z) => -4 + 0.42 * Math.sqrt(Math.max(0, 70 * 70 - (x - 36) ** 2 - (z - 10) ** 2));
+  { const g = new THREE.SphereGeometry(70, lo ? 48 : 72, lo ? 18 : 26, 0, PI * 2, 0, PI / 2), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const v = V(p.getX(i), p.getY(i), p.getZ(i)), n = fbm(v.x * 0.06 + 3, v.z * 0.06 + v.y * 0.05, 4), rid = Math.abs(fbm(v.x * 0.15, v.z * 0.15 + 9, 2) - 0.5); v.multiplyScalar(1 - (n - 0.5) * 0.16 - rid * 0.06); p.setXYZ(i, v.x, v.y, v.z); uv.setXY(i, (v.x + v.z) / 9, v.y / 9); }
+    g.computeVertexNormals(); const dome = new THREE.Mesh(g, rockM.clone()); dome.material.side = THREE.BackSide; dome.position.set(36, -4, 10); dome.scale.set(1, 0.42, 1); set.add(dome); }
+  // columns: where the grid says so. Flowstone, thick at the floor and the roof, some of them strangled by tree roots
+  const pg = [], pg2 = [], wrap = [], cols = [];
   for (let cz = 0; cz < L.D; cz++) for (let cx = 0; cx < L.W; cx++) {
     if (L.type(cx, cz) !== '#' || cz < 2 || cz >= L.D - 1 || cx === 0 || cx === L.W - 1) continue;
-    const g = new THREE.CylinderGeometry(rand(1.2, 1.6), rand(1.6, 2.2), 26, 7); g.translate((cx + 0.5) * 4, 13, (cz + 0.5) * 4); pg.push(g);
+    const x = (cx + 0.5) * 4, z = (cz + 0.5) * 4, top = domeY(x, z) + 2, r = rand(1.1, 1.5);
+    const g = new THREE.CylinderGeometry(r, r, top, lo ? 10 : 14, lo ? 10 : 16, true); g.translate(0, top / 2, 0);
+    { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), f = y / top, flare = 1 + 1.3 * Math.max(0, 1 - f * 6) ** 2 + 1.6 * Math.max(0, f * 3 - 2) ** 2; p.setX(i, p.getX(i) * flare); p.setZ(i, p.getZ(i) * flare); } }
+    lump(g, 1.4, 0.7); wuv(g, 5); g.translate(x, 0, z); (Math.random() < 0.5 ? pg : pg2).push(g); cols.push([x, z, r]);
+    if (Math.random() < 0.55) for (let k = 0; k < 4; k++) {   // roots from the trees above, spiralling down the rock and splaying over the floor
+      const a0 = rand(0, PI * 2), turns = rand(0.4, 1.1), R = r * 1.05, pts = [];
+      for (let q = 0; q <= 16; q++) { const f = q / 16, y = top * (1 - f), a = a0 + f * turns * PI * 2, fl = 1 + 1.3 * Math.max(0, 1 - (1 - f) * 6) ** 2; pts.push(V(x + Math.cos(a) * R * fl, y, z + Math.sin(a) * R * fl)); }
+      const end = pts[pts.length - 1]; pts.push(V(end.x + Math.cos(a0) * 2.5, 0.05, end.z + Math.sin(a0) * 2.5));
+      const t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), lo ? 20 : 36, rand(0.08, 0.2), 5); wrap.push(t);
+    }
   }
-  if (pg.length) { const pm = new THREE.Mesh(mergeGeometries(pg), glass); pm.castShadow = true; set.add(pm); }
+  if (pg.length) set.add(new THREE.Mesh(mergeGeometries(pg), rockM)); if (pg2.length) set.add(new THREE.Mesh(mergeGeometries(pg2), rockM2));
+  // stalactites from the roof, stalagmites up from the floor near the walls and the columns
+  { const sg = [], mg = [];
+    for (let i = 0; i < (lo ? 160 : 280); i++) {
+      const x = rand(-20, 92), z = rand(-40, 60); if ((x - 36) ** 2 + (z - 10) ** 2 > 64 * 64) continue;
+      const len = rand(1, 2) * (Math.random() < 0.2 ? 4 : 1.6), r = len * rand(0.1, 0.2), g = new THREE.ConeGeometry(r, len, 7, 4); g.rotateX(PI); lump(g, r * 0.5, 2.5);
+      g.translate(x, domeY(x, z) - len / 2 + 0.6, z); sg.push(g);
+    }
+    const nearCol = (x, z) => cols.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 6);
+    for (let i = 0; i < (lo ? 70 : 130); i++) {
+      const x = rand(0, 72), z = rand(4, 56), edge = x < 6 || x > 66 || z < 8 || z > 52; if (!edge && !nearCol(x, z)) continue;
+      const h = rand(0.4, 2.6), g = new THREE.ConeGeometry(h * rand(0.25, 0.4), h, 7, 3); lump(g, h * 0.12, 2); g.translate(x, h / 2 - 0.05, z); mg.push(g);
+    }
+    for (const gs of [sg, mg]) if (gs.length) { gs.forEach((g) => wuv(g, 4)); set.add(new THREE.Mesh(mergeGeometries(gs), rockM)); } }
+  // roots hanging down through the roof, thin and long, swaying a little
+  { const hg = [];
+    for (let i = 0; i < (lo ? 110 : 200); i++) {
+      const x = rand(-6, 78), z = rand(-20, 58); if ((x - 36) ** 2 + (z - 10) ** 2 > 60 * 60) continue;
+      const top = domeY(x, z) + 0.5, len = rand(2, Math.min(top - 1.5, Math.random() < 0.3 ? 16 : 7)), pts = [];
+      for (let q = 0; q <= 6; q++) { const f = q / 6; pts.push(V(x + Math.sin(f * 3 + i) * 0.4 * f, top - len * f, z + Math.cos(f * 2.3 + i) * 0.4 * f)); }
+      hg.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, rand(0.02, 0.09), 4));
+    }
+    const rootsM = barkM.clone(); rootsM.color.multiplyScalar(0.7);
+    set.add(new THREE.Mesh(mergeGeometries(hg.concat(wrap)), rootsM)); }
+  // the sinkholes: where the forest floor fell in. Grey daylight comes down in shafts, with dust and needles drifting in it
+  ref.holes = [V(22, 0, 38), V(50, 0, 30), V(34, 0, 16)];
+  { const beamM = new THREE.MeshBasicMaterial({ color: 0xa8c0b0, transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const skyM = new THREE.MeshBasicMaterial({ color: 0x4a5a50, fog: false });
+    const moundM = new THREE.MeshStandardMaterial({ color: 0x3a3a24, roughness: 0.95 }); if (photoOn(moundM, 'fo_needles_floor', 3, 3, { normal: 1.6 })) moundM.color.setHex(0x8a8a6a);
+    const dust = [];
+    for (const h of ref.holes) {
+      const y = domeY(h.x, h.z), rad = rand(3, 4.2);
+      const sky = new THREE.Mesh(new THREE.CircleGeometry(rad * 0.8, 16), skyM); sky.rotation.x = PI / 2; sky.position.set(h.x, y - 0.4, h.z); set.add(sky);
+      const sl = new THREE.SpotLight(0xb8d0c0, 520, y + 8, Math.atan(rad * 1.6 / y), 0.6, 1.2); sl.position.set(h.x, y, h.z); sl.target.position.set(h.x, 0, h.z); set.add(sl, sl.target);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.9, rad * 1.8, y, 20, 1, true), beamM); beam.position.set(h.x, y / 2, h.z); set.add(beam);
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(rad * 1.3, 18, 8, 0, PI * 2, 0, PI / 2), moundM); mound.scale.y = 0.22; mound.position.set(h.x, -0.1, h.z); set.add(mound);
+      for (let i = 0; i < 70; i++) dust.push(h.x + rand(-rad, rad), rand(0, y), h.z + rand(-rad, rad));
+    }
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dust, 3));
+    const pts = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xd8e0d0, size: 0.06, transparent: true, opacity: 0.7, depthWrite: false }));
+    set.add(pts);
+    track((dt) => { const p = dg.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * (0.25 + (i % 5) * 0.08); if (y < 0) y = 18; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(G.time * 0.6 + i) * dt * 0.05); } p.needsUpdate = true; }); }
+  // what fell in with the floor: boulders, branches, logs, cones
+  { const lane = (x, z) => Math.abs(x - 50) < 2.5 && z > 20 && z < 52;
+    litter(set, { x0: 2, x1: 70, z0: 4, z1: 56, n: lo ? 90 : 150, keep: (x, z) => !lane(x, z) && Math.hypot(x - CV.start.x, z - CV.start.z) > 3, big: (x, z) => x < 8 || x > 64 || z < 8 || ref.holes.some((h) => Math.hypot(h.x - x, h.z - z) < 6) }); }
   // the back wall fades into the Mother; bones and old suits in the drifts
   const boneM = std(0xd8ccb0, { roughness: 0.7 });
   const bg = []; for (let i = 0; i < 60; i++) { const g = new THREE.CapsuleGeometry(0.05, rand(0.3, 0.9), 3, 6); g.rotateZ(PI / 2); g.rotateY(rand(0, 6)); g.translate(rand(6, 66), 0.06, rand(10, 52)); bg.push(g); }
@@ -835,11 +900,13 @@ export function cavernWorld() {
   // the shaft up and out (where the rope hangs)
   { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 22, 5), std(0xc8a060)); r.position.set(CV.exit.x, 11, CV.exit.z); set.add(r);
     const shaftL = new THREE.SpotLight(0xd0d8ff, 300, 30, 0.35, 0.6, 1.2); shaftL.position.set(CV.exit.x, 22, CV.exit.z); shaftL.target.position.set(CV.exit.x, 0, CV.exit.z); set.add(shaftL, shaftL.target); ref.shaftL = shaftL; }
-  set.add(new THREE.HemisphereLight(0x302030, 0x080404, 0.35));
+  set.add(new THREE.HemisphereLight(0x3a4a44, 0x0a0806, 0.32));
   // the Mother
   const mo = makeMother(); mo.root.position.set(CV.mother.x, 0, CV.mother.z - 2); mo.size = 14; mo.root.scale.setScalar(14); set.add(mo.root); ref.mother = mo;   // leviathan: she fills the back of the cavern
   { const rim = new THREE.SpotLight(0xb8c8ff, 260, 90, 0.7, 0.8, 1.1); rim.position.set(CV.mother.x + 10, 40, CV.mother.z + 30); rim.target = mo.root; set.add(rim); }
-  mo.gazeMinZ = 8.6; set.add(mo.gaze.root); track((dt) => mo.update(dt)); G.caveRef = ref;
+  mo.gazeMinZ = 8.6; set.add(mo.gaze.root); G.caveRef = ref;
+  // whenever she's near, you hear her: the wet rumble swells and the death song comes in
+  track((dt) => { mo.update(dt); const P = G.player.pos, h = mo.root.position, S = mo.size, d = Math.hypot(P.x - h.x, P.z - h.z); A.monsterNear(clamp(1 - (d - 2.5 * S) / (5 * S + 8), 0, 1)); });
   return ref;
 }
 

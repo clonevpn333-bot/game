@@ -594,6 +594,12 @@ async function boot() {
   // debug hooks for automated testing
   window.__G = G; window.__A = A; window.__HUD = HUD; G.HUD = HUD; G.THREE = THREE; G.A = A;
   // test build: skip everything and go straight to the Mother close-up
+  if (window.__SKIP === 'sea' || location.hash === '#sea') {
+    const b = document.createElement('div'); b.textContent = 'TEST BUILD · CLICK TO PLAY THE SEA SCENE (hold W to drive)';
+    b.style.cssText = 'position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:#000;color:#7ad0ff;font:bold 22px monospace;letter-spacing:3px;cursor:pointer;text-align:center;padding:20px';
+    document.body.appendChild(b);
+    b.onclick = () => { b.remove(); A.init(); G.campaign = 'm2'; G.cpChapter = 4; G.cpStage = 2; G.roverFrom = 0.765; startChapter(4, { fromCp: true }); };
+  }
   if (window.__SKIP === 'mother' || location.hash === '#mother') {
     const b = document.createElement('div'); b.textContent = 'TEST BUILD · CLICK TO PLAY THE MOTHER SCENE';
     b.style.cssText = 'position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:#000;color:#ffb347;font:bold 22px monospace;letter-spacing:3px;cursor:pointer;text-align:center;padding:20px';

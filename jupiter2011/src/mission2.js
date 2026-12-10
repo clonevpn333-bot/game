@@ -936,11 +936,11 @@ async function m4a() {
   resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
   const ref = cavernWorld(); const mo = ref.mother; strip();
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600;
-  HUD.setLoc('UNDER LOCKSMITH');
+  HUD.setLoc('THE CAVE UNDER THE FOREST');
   G.player.reset(CV.start, 0); lookAt(V(36, 1, 30)); G.player.setFlashlight(true); G.player.crouch = true;
   const hel = { helmet: true, collide: false };
   const lacy = cn('lacy', V(34, 0, 48), 0.3, 'idle', hel), pollos = cn('pollos', V(39, 0, 49), -0.3, 'idle', hel), donut = cn('donut', V(37.5, 0, 47), 0, 'idle', hel);
-  A.loop('lullaby', true); mo.sweep.amp = 0.75; mo.sweep.period = 11;
+  A.loop('dread', true); mo.sweep.amp = 0.75; mo.sweep.period = 11;
   await cut(async () => {
     HUD.fade(1); HUD.lids(1);
     await wait(1.4);
@@ -953,12 +953,12 @@ async function m4a() {
     await say('KAI', '(radio, crackling) Nick! Nick, you good?! Nick! I can see your light! Fair\'s at the hole, we got a rope down, east side!', 4.4, { radio: true });
     await fadeTo(0, 0.4); await tween(2, (k) => HUD.lids(1 - k));
     camSet(V(36, 0.6, 51), V(36, 4, 20));
-    HUD.caption('singing · far off · a lullaby · in a lot of voices at once');
+    HUD.caption('far off · something enormous breathing · wet and slow · it echoes up through the roots'); A.monster('call', 0.7);
     await camTo(V(36, 1.7, 50), V(30, 8, -8), 4);
     await say('DR DONUT', '...Bro.', 1.6);
     mo.wake = 0.6;
     await camTo(V(34, 2.5, 36), V(30, 6, -6), 3.2);
-    await say('POLLOS', 'It\'s singing. Why\'s it singing?', 2.4);
+    await say('POLLOS', 'Listen to it breathe. Whatever that is, it\'s the size of a building.', 3);
     await camTo(V(32, 6, 18), V(28, 8, -6), 3);
     await me('Those are faces. On it. That\'s... that\'s Darren. That\'s Rakai. From the Black Box. From the TV.', 4);
     await say('LACY', 'Don\'t look at the eyes. Nick. Don\'t look at the big one.', 2.6);
@@ -983,12 +983,12 @@ async function m4a() {
     // the big one folds herself down to the size of a person. then she runs.
     camSet(V(G.player.pos.x - 1, 1.6, G.player.pos.z + 1.5), V(CV.mother.x, 10, CV.mother.z));
     A.play('crit', 1); A.play('creak', 1); HUD.caption('bones cracking · hundreds of them · she is folding herself down');
-    await Promise.all([mo.setSize(1.25, 2.4), camTo(V(G.player.pos.x - 1, 1.6, G.player.pos.z + 1.5), V(CV.mother.x, 1, CV.mother.z + 2), 2.4)]);
-    mo.wake = 1; A.play('roar', 0.7);
+    await Promise.all([mo.setSize(2, 2.4), camTo(V(G.player.pos.x - 1, 1.6, G.player.pos.z + 1.5), V(CV.mother.x, 1, CV.mother.z + 2), 2.4)]);
+    mo.wake = 1; A.monster('roar', 0.7);
     const lp = lacy.root.position.clone();
     const follow = track(() => { const p = mo.root.position; G.camera.lookAt(p.x, 0.9, p.z); });
     await mo.moveTo(V(lp.x - 2.2, 0, lp.z - 1.6), 17);
-    lacy.lookTarget = mo.head.getWorldPosition(V()); A.play('roar', 1); HUD.caption('she rears up · arms wide · her jaw unhinges');
+    lacy.lookTarget = mo.head.getWorldPosition(V()); A.monster('roar2', 1); HUD.caption('she rears up · arms wide · her jaw unhinges');
     await mo.lunge(lp);
     follow(); A.play('whoosh', 1); A.play('jingle', 1.2, -0.8, 0, 20);
     lacy.state = 'dragged';
@@ -1017,7 +1017,7 @@ async function motherCloseUp(mo, pollos, donut) {
   const fit = (k) => { mo.ev = { k, t: 0, a: Math.random() > 0.5 ? 1 : -1, b: 1.2 }; };
   const cracks = (n, every) => { for (let i = 0; i < n; i++) setTimeout(() => A.play('crit', 0.35 + Math.random() * 0.4), i * every * 1000); };
   mo.stop(); mo.sweep.on = false; mo.lookTarget = null; mo.lookAt = null; mo.mode = 'idle'; mo.wake = 1; mo.sing = 0.3; mo.evT = 99;
-  if (mo.size !== 1.25) { mo.size = 1.25; mo.root.scale.setScalar(1.25); }
+  if (mo.size !== 2) { mo.size = 2; mo.root.scale.setScalar(2); }
   mo.root.position.set(fp.x + 0.9, 0, fp.z - 1.6); mo.root.rotation.y = Math.atan2(P.x - mo.root.position.x, P.z - mo.root.position.z);
   let F1 = null, F2 = null; const offs = [];
   const eye = () => V(G.player.pos.x, 0.75, G.player.pos.z);
@@ -1044,10 +1044,10 @@ async function motherCloseUp(mo, pollos, donut) {
     await wait(2.6);
     // THE UPSIDE-DOWN CRAWL, and the tape skips
     w(); w = watch(0.75);
-    mo.play('upside', 6.4); mo.stutter = 3.2; cracks(3, 0.2);
-    HUD.caption('her skull turns over · all the way · upside down · and she comes closer like that · the tape skips');
+    mo.walk = 'gecko'; mo.stutter = 2.4; cracks(3, 0.2);
+    HUD.caption('she comes closer like a gecko · low and splayed · darting · freezing · darting · the tape skips');
     G.glitchT = 0.5;
-    await Promise.race([mo.moveTo(V(P.x + 0.3, 0, P.z - 3.0), 0.75), wait(6.2)]); mo.stop();
+    await Promise.race([mo.moveTo(V(P.x + 0.3, 0, P.z - 4.4), 1.1), wait(6.2)]); mo.stop();
     // THE FITS
     fit('snap'); A.play('crit', 0.7); HUD.caption('her head snaps sideways · too far · and stays there'); await wait(1.1);
     fit('crack'); cracks(3, 0.12); HUD.caption('her neck cracks · the chest twists the wrong way'); await wait(1.1);
@@ -1070,14 +1070,14 @@ async function motherCloseUp(mo, pollos, donut) {
     mo.play('reach', 5); HUD.caption('one arm comes up toward the lens · slow · the fingers spread wide · a metre from your face');
     await wait(3); HUD.caption('the fingers curl shut · one · at · a · time'); cracks(4, 0.22); await waitFor(() => !mo.act);
     // THE SCREAM
-    mo.mode = 'scream'; A.play('roar', 1); G.shake = 1; G.glitchT = 0.4; mo.stutter = 0.8;
+    mo.mode = 'scream'; A.monster('roar', 1); G.shake = 1; G.glitchT = 0.4; mo.stutter = 0.8;
     HUD.caption('she rears up and SCREAMS · arms flung wide · the claws hooked toward you · the jaw hangs open');
     await wait(1.6);
     // THE RUN
     mo.mode = 'idle'; mo.lookTarget = null; w();
     F2 = flare(far); A.play('whoosh', 0.7);
     await say('POLLOS', '(throwing) GO GET IT!', 1.1);
-    HUD.caption('the second flare spins away down the tunnel · she whips round · the tail lashes · she drops onto all fours and RUNS');
+    HUD.caption('the second flare spins away down the tunnel · she whips round · the tail lashes · she gallops after it like a horse');
     const runOn = track(() => { const p = mo.root.position; camSet(eye(), V(p.x, 0.6, p.z)); }); offs.push(runOn);
     await Promise.race([mo.moveTo(far, 12), wait(2.6)]);
     runOn(); mo.stop();
@@ -1092,13 +1092,13 @@ async function m4b() {
   const ref = cavernWorld(); const mo = ref.mother; strip({ lacy: 'TAKEN', jason: 'TAKEN' });
   mo.addFace('lacy', mo.spots[mo.nextSpot++], { emerge: 0.25 });
   G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600 + 600;
-  HUD.setLoc('UNDER LOCKSMITH');
+  HUD.setLoc('THE CAVE UNDER THE FOREST');
   G.player.reset(V(36, 0, 31), 0); G.player.setFlashlight(true); G.player.crouch = true; lookAt(CV.exit);
   const hel = { helmet: true, collide: false };
   const pollos = cn('pollos', V(38, 0, 32.4), 0, 'crouch', hel), donut = cn('donut', V(35, 0, 32.6), 0, 'crouch', hel);
   // she's still small. she's between you and the rope, and she's looking.
-  A.loop('lullaby', true); mo.wake = 0.8; mo.sing = 0.4;
-  mo.size = 1.25; mo.root.scale.setScalar(1.25); mo.root.position.set(48, 0, 22); mo.sweep.on = false;
+  A.loop('dread', true); mo.wake = 0.8; mo.sing = 0.4;
+  mo.size = 1.8; mo.root.scale.setScalar(1.8); mo.walk = 'prowl'; mo.root.position.set(48, 0, 22); mo.sweep.on = false;
   await cut(async () => {
     camSet(V(36, 0.9, 32), V(48, 0.8, 22));
     HUD.caption('clicking · in the dark ahead · something the size of a person, on all fours');
@@ -1110,7 +1110,7 @@ async function m4b() {
   watcher(mo, 'THE MOTHER', { fov: 0.55, range: 15, lines: ['(in Lacy\'s voice, right behind you) Nick? You\'re right here.', '(every voice at once) There you are.'], title: 'SHE FOUND YOU', rate: 0.8, msg: 'She hunts by sight. Stay behind her, stay low, and move when she looks away.' });
   const unst = stealth();
   // caught: she rears up and comes for the camera
-  const strikeW = track(() => { const w = (G.watchers || []).find((x) => x.a === mo); if (w && w.m >= 1 && !mo._struck) { mo._struck = true; hunting = false; mo.lunge(G.player.pos); A.play('roar', 1); } });
+  const strikeW = track(() => { const w = (G.watchers || []).find((x) => x.a === mo); if (w && w.m >= 1 && !mo._struck) { mo._struck = true; hunting = false; mo.lunge(G.player.pos); A.monster('roar2', 1); } });
   // the hunt: prowl between spots, stop, look around; drift toward wherever the player was last heard
   let hunting = true; mo.ctl = { stop: () => { hunting = false; mo.stop(); } };
   (async () => {
@@ -1138,8 +1138,8 @@ async function m4b() {
   await cut(async () => {
     mo.root.position.set(CV.mother.x, 0, CV.mother.z - 2); mo.root.rotation.y = Math.atan2(CV.exit.x - CV.mother.x, CV.exit.z - CV.mother.z);
     camSet(V(60, 1.6, 16), V(CV.mother.x, 2, CV.mother.z));
-    HUD.caption('the singing stops · bones cracking · she is unfolding');
-    A.play('creak', 1); A.play('roar', 1); G.shake = 0.8; mo.mode = 'scream';
+    HUD.caption('the breathing stops · bones cracking · she is unfolding');
+    A.play('creak', 1); A.monster('roar', 1); G.shake = 0.8; mo.mode = 'scream';
     await Promise.all([mo.setSize(14, 3.2), camTo(V(60, 1.6, 16), V(CV.mother.x, 16, CV.mother.z), 3.2)]);
     mo.mode = 'idle'; mo.sing = 1;
   });
@@ -1197,7 +1197,7 @@ async function m4b() {
   await say('"LACY"', '(singing) ...you\'re right here...', 2.4);
   await say('"POLLOS"', '(singing) ...one scoop each...', 2.4);
   horror(false);
-  A.loop('lullaby', false);
+  A.loop('dread', false); A.monsterQuiet();
   await cut(async () => {
     HUD.fade(1);
     await say('KAI', '(radio) GOT HIM! Fair, pull! PULL! I got you, Nick, I got you!', 3, { radio: true });
@@ -1214,7 +1214,7 @@ async function m4r() {   // THE RUN: the rover, the forest, the river, the sea. 
   await cut(async () => {
     HUD.fade(1); await hardCut('AUGUST 5, 2027 · 01:12', 'THE RUN', 'the rover · the forest · the river · the sea · the lander', 2.6);
     await say('KAI', '(radio, out of breath) Rover\'s running! Pod\'s on the sled! Nick, you drive, you DRIVE—', 3, { radio: true });
-    A.play('boom', 1); A.play('roar', 1); G.shake = 1.2; HUD.caption('behind you the hole tears open · the trees go over like grass');
+    A.play('boom', 1); A.monster('roar2', 1); G.shake = 1.2; HUD.caption('behind you the hole tears open · the trees go over like grass');
   }, { letterbox: false });
   await roverRun({ line: (who, text) => { say(who, text, undefined, { auto: true }); } });
   await cut(async () => {
@@ -1520,12 +1520,13 @@ async function m5c() {
 export async function motherTest() {
   resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
   const ref = cavernWorld(); const mo = ref.mother; strip({ lacy: 'TAKEN', jason: 'TAKEN' });
-  G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600; HUD.setLoc('UNDER LOCKSMITH');
-  mo.size = 1.25; mo.root.scale.setScalar(1.25); mo.wake = 1;
+  G.clockDate = 'AUG 04 2027'; G.clockBase = 2 * 3600; HUD.setLoc('THE CAVE UNDER THE FOREST');
+  mo.size = 2; mo.root.scale.setScalar(2); mo.wake = 1;
   G.player.reset(V(50, 0, 50), 0); G.player.setFlashlight(true); G.player.crouch = true;
   const hel = { helmet: true, collide: false };
   const pollos = cn('pollos', V(51.3, 0, 51.2), 0, 'crouch', hel), donut = cn('donut', V(48.8, 0, 51.4), 0, 'crouch', hel);
-  A.loop('lullaby', true);
+  A.loop('dread', true);
+  HUD.caption('a cave under the forest floor · the ground gave way · grey daylight comes down through the sinkholes · tree roots hang through the rock');
   await motherCloseUp(mo, pollos, donut);
   HUD.fade(1); HUD.caption('TEST BUILD · click or press any key to watch it again');
   await new Promise((r) => { const go = () => { window.removeEventListener('keydown', go); window.removeEventListener('pointerdown', go); r(); }; window.addEventListener('keydown', go); window.addEventListener('pointerdown', go); });

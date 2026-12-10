@@ -9,6 +9,12 @@ import MUSH_B64 from './assets/mushroom.ogg';   // dreams
 import CAM_B64 from './assets/camcorder.ogg';   // the original camcorder-tape track
 import CREDITS_B64 from './assets/credits.ogg';   // Mission 2's ending
 import MENU_B64 from './assets/menu.ogg';
+// THE MOTHER's voice (sea-monster recordings): growls, two roars, a call, and the wet rumble you hear when she's close
+import MO_GROWL from './assets/mo_growl.ogg';
+import MO_ROAR from './assets/mo_roar.ogg';
+import MO_ROAR2 from './assets/mo_roar2.ogg';
+import MO_CALL from './assets/mo_call.ogg';
+import MO_NEAR from './assets/mo_near.ogg';
 
 let ctx = null, master, sfx, music, amb, noiseBuf, comp;
 const tmp = new THREE.Vector3();
@@ -386,6 +392,7 @@ async function loadTracks() {
   const [m, d, s, h] = await Promise.all([decode(MAIN_B64), decode(DEATH_B64), decode(SCREAM_B64), decode(HORDE_B64)]);
   TR.main = m; TR.death = d; TR.scream = s; TR.horde = h;
   decode(OUTRO_B64).then((o) => { TR.outro = o; });       // only needed at the very end
+  Promise.all([MO_GROWL, MO_ROAR, MO_ROAR2, MO_CALL, MO_NEAR].map(decode)).then(([g, r, r2, c, n]) => { TR.mo = { growl: g, roar: r, roar2: r2, call: c, near: n }; });
   if (M.on) startMainTrack();
 }
 function startMainTrack() {
@@ -566,6 +573,26 @@ export const A = {
     o.g.gain.setTargetAtTime(0.0001, ctx.currentTime, Math.max(0.03, fade / 4));
     setTimeout(() => { try { o.src.stop(); } catch (e) { } o.g.disconnect(); }, fade * 1000 + 400);
   },
+  // THE MOTHER. kind: growl | roar | roar2 | call. A slice of the growl reel each time, so it never repeats the same way.
+  monster(kind = 'growl', vol = 1, len = 0) {
+    if (!ctx || !TR.mo || !TR.mo[kind]) return;
+    const b = TR.mo[kind], src = ctx.createBufferSource(); src.buffer = b; src.playbackRate.value = 0.9 + Math.random() * 0.15;
+    const g = ctx.createGain(); g.gain.value = vol; src.connect(g); g.connect(sfx);
+    const off = kind === 'growl' ? Math.random() * Math.max(0, b.duration - 3) : 0, dur = len || (kind === 'growl' ? 2.2 + Math.random() * 1.6 : b.duration);
+    const t = ctx.currentTime; src.start(t, off, dur); g.gain.setValueAtTime(vol, t + Math.max(0, dur - 0.3)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    G.caption && G.caption({ growl: 'a huge wet growl', roar: 'a deafening ROAR', roar2: 'a ROAR · closer', call: 'a long low call echoes through the cave' }[kind], 0, 'mo' + kind);
+  },
+  // how close she is, 0..1: the wet rumble swells, and past halfway the death song comes in
+  monsterNear(k) {
+    if (!ctx || !TR.mo) return;
+    if (!TR.moN) { const src = ctx.createBufferSource(); src.buffer = TR.mo.near; src.loop = true; const g = ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(sfx); src.start(); TR.moN = { src, g }; }
+    TR.moN.g.gain.setTargetAtTime(Math.min(1, k) * 1.1, ctx.currentTime, 0.4);
+    if (k > 0.5 && !TR.dSrc && !TR.moSong) { TR.moSong = 1; this.deathSong(); }
+    if (k < 0.15 && TR.moSong) { TR.moSong = 0; this.deathSongEnd(4); }
+    if (k > 0.05 && Math.random() < 0.0022 * (0.3 + k)) this.monster('growl', 0.4 + k * 0.6);
+    if (k > 0.3 && !TR.moCap) { TR.moCap = 1; G.caption && G.caption('a wet rumble · close · something very big breathing', 0, 'monear'); } else if (k < 0.15) TR.moCap = 0;
+  },
+  monsterQuiet() { if (TR.moN) { const n = TR.moN; TR.moN = null; n.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3); setTimeout(() => { try { n.src.stop(); } catch (e) { } }, 1500); } if (TR.moSong) { TR.moSong = 0; this.deathSongEnd(3); } },
   // the death song: the theme drops out and this swells in under the capture
   deathSong() {
     if (!ctx || !TR.death) return;
