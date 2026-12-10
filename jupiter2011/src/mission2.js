@@ -12,6 +12,7 @@ import {
   lastWords, ally, qteMash, qteHold, use, spawn, wave, cleared, giveLoadout, removeNpc, parts, deathMoment, stealth, watcher,
   patrol, scanner, unwatch, recShip, visor, holdProp, phoneProp, resetSpeakers, setSpeaker, sneakHint,
 } from './story.js';
+import { roverRun } from './m2rover.js';
 import { cradleWorld, CR, planetWorld, LS, cavernWorld, CV, basementWorld, facilityWorld, QF, staticFrame, plainKey } from './m2world.js';
 
 const PI = Math.PI;
@@ -620,16 +621,14 @@ async function m3a() {
   const c = { lacy: cn('lacy', V(37, 0, 81), PI, 'idle', hel), pollos: cn('pollos', V(43.5, 0, 82), PI, 'idle', hel), donut: cn('donut', V(41, 0, 80.5), PI, 'idle', hel), fair: cn('fair', V(39, 0, 83), PI, 'idle', hel), jason: cn('jason', V(35, 0, 82.4), PI, 'idle', hel) };
   G.player.reset(V(40, 0, 83.6), 0); lookAt(LS.dig);
   await cut(async () => {
-    HUD.fade(1); await hardCut('AUGUST 4, 2027 · DAY 215', 'LOCKSMITH', 'no sun · no sky · just glass', 2.6);
+    HUD.fade(1); await hardCut('AUGUST 4, 2027 · DAY 215', 'LOCKSMITH', 'a forest under a green sky · a black sea to the north', 2.6);
     camSet(V(46, 4, 92), V(40, 2, 80)); await fadeTo(0, 1.4);
     camTo(V(36, 1.8, 86), V(56, 1, 60), 5);
-    await say('LACY', 'Touchdown. Bus has arrived at its stop. Please take all your belongings.', 3.4);
-    await say('KAI', '(radio, from the lander) Chat, we on a PLANET. Nobody\'s ever stood here, chat. Nobody!', 3.6, { radio: true });
-    await say('DR DONUT', 'It\'s glass. It\'s ALL glass. Nick. Nick, I\'m about to dig so hard.', 3.4);
-    await say('POLLOS', 'Gold in the cracks. Look at that. We\'re rich, boys.', 2.8);
+    await say('KAI', '(radio, from the lander) Chat. Trees. It\'s got TREES. Nobody\'s ever stood here, chat.', 3.4, { radio: true });
+    await say('DR DONUT', 'The roots are glowing, Nick. Gold. Under the moss. I gotta dig.', 3);
     await G.evidence('m2_locksmith');
-    await say('JASON', 'Chat! First person to backflip on another planet! ...I\'m not doing it. Chat, I\'m scared. It\'s too quiet.', 4);
-    await me('Okay, crew! Dig site first, then the beacon. Let\'s go, eh!', 2.8);
+    await say('JASON', '(quiet) No birds. No bugs. Nothing\'s moving. It\'s too quiet, chat.', 3.2);
+    await me('Dig site, then the beacon, then home. Let\'s go, eh.', 2.6);
   });
   play(); HUD.caption('stay with Dr Donut', 0, 'hint');
   objective('Walk Dr Donut to the dig site', LS.dig, 'DIG');
@@ -642,7 +641,7 @@ async function m3a() {
   await qteHold('HOLD to keep the drill steady', 5, (slip) => { if (slip) HUD.caption('the drill bucks'); });
   A.loop('rumble', false);
   await tween(2, (k) => { ref.veins = k * 0.35; });
-  HUD.caption('the gold in the cracks brightens · then dims · like breathing');
+  HUD.caption('the gold in the roots brightens · then dims · like breathing');
   await say('DR DONUT', 'Nick. The gold. It\'s not ore. It\'s... warm. It\'s warm, Nick.', 3.2);
   await say('DR DONUT', 'Bro, the rock\'s on thin ice. ...No, seriously. There\'s something under it. It\'s hollow.', 3.8);
   HUD.caption('Fair takes a step back from the drill hole');
@@ -713,7 +712,7 @@ async function m3b() {
   // the ground opens
   await cut(async () => {
     camSet(V(G.player.pos.x, 1.7, G.player.pos.z), V(LS.pod.x, 0.5, LS.pod.z));
-    A.play('crit', 1); A.play('boom', 1); G.shake = 1.6; A.play('shatter', 1); HUD.caption('the glass under all of you cracks like ice');
+    A.play('crit', 1); A.play('boom', 1); G.shake = 1.6; A.play('shatter', 1); HUD.caption('the ground under all of you gives way · roots snapping like cables');
     await camTo(V(G.player.pos.x, 0.4, G.player.pos.z), V(LS.pod.x, -6, LS.pod.z), 0.7);
     HUD.fade(1); A.loop('wind', false); A.loop('rumble', false);
     await say('LACY', 'NICK—', 1.2);
@@ -725,7 +724,7 @@ async function m3b() {
 }
 
 // =====================================================================
-// M4 · THE MOTHER. Under the glass. The thing that makes the kies.
+// M4 · THE MOTHER. Under the forest. The thing that makes the kies.
 // =====================================================================
 async function m4a() {
   resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
@@ -918,6 +917,23 @@ async function m4b() {
   });
   await lastWords({ name: 'Los Pollos', key: 'pollos', crew: M2C, quote: 'Go! I got the winch! Go, Nick, I got it!' });
   await lastWords({ name: 'Dr Donut', key: 'donut', crew: M2C, quote: 'Told you. All the way down. Bro is such a digger.' });
+}
+async function m4r() {   // THE RUN: the rover, the forest, the river, the sea. She's right behind you.
+  resetSpeakers(); PLAYER = 'NICK'; recShip('N.E.30 · EVA CAM · LOCKSMITH', ''); gloveTint(null); visor(true);
+  G.clockDate = 'AUG 05 2027'; G.clockBase = 1 * 3600 + 12 * 60;
+  HUD.setLoc('LOCKSMITH · THE RUN');
+  await cut(async () => {
+    HUD.fade(1); await hardCut('AUGUST 5, 2027 · 01:12', 'THE RUN', 'the rover · the forest · the river · the sea · the lander', 2.6);
+    await say('KAI', '(radio, out of breath) Rover\'s running! Pod\'s on the sled! Nick, you drive, you DRIVE—', 3, { radio: true });
+    A.play('boom', 1); A.play('roar', 1); G.shake = 1.2; HUD.caption('behind you the hole tears open · the trees go over like grass');
+  }, { letterbox: false });
+  await roverRun({ line: (who, text) => { say(who, text, undefined, { auto: true }); } });
+  await cut(async () => {
+    A.play('door', 1); HUD.caption('the rover grinds up the lander ramp · the hatch slams');
+    await say('KAI', '(gasping) We made it. We made it. ...Chat. Chat, we made it.', 3);
+    await fairSign(cn('fair', V(0, -50, 0), 0, 'idle', { collide: false }), 1.6, '(in the back, holding the pod down, makes the sign) 👌');
+    await fadeTo(1, 1.2);
+  }, { letterbox: false });
 }
 async function m4c() {   // back on the Cradle: Hollis's pod
   crewSetup();
@@ -1216,7 +1232,7 @@ export const M2_CHAPTERS = [
   { title: 'THE CRADLE', label: 'M2 · 01', sub: 'Jan 2027 · day one · say good morning · movie night', run: m1 },
   { title: 'DAY 212', label: 'M2 · 02', sub: 'the food · the strike · half rations · the freezer · Hollis', run: parts(m2a, m2b, m2c, m2d, m2e) },
   { title: 'LOCKSMITH', label: 'M2 · 03', sub: 'Aug 2027 · the dig · pod two · Mateo', run: parts(m3a, m3b) },
-  { title: 'THE MOTHER', label: 'M2 · 04', sub: 'under the glass · don\'t look at the big one', run: parts(m4a, m4b, m4c, m4d) },
+  { title: 'THE MOTHER', label: 'M2 · 04', sub: 'under the forest · the rover · across the sea', run: parts(m4a, m4b, m4r, m4c, m4d) },
   { title: 'HOME', label: 'M2 · 05', sub: 'Dec 2027 · play as Case · quarantine · 08:41', run: parts(m5a, m5b, m5c) },
 ];
 

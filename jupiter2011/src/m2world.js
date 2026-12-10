@@ -376,8 +376,44 @@ function dressCradle(ref, L, set) {
   return R;
 }
 
+
+// giant alien trees (merged: two meshes for the whole forest) and ferns. clear(x,z) skips a spot, collide(x,z) gives it a collider.
+export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide = () => false, path = null }) {
+  const trunks = [], crowns = [], ferns = [];
+  for (let i = 0; i < n; i++) {
+    let x, z, k = 0; do { x = rand(x0, x1); z = rand(z0, z1); k++; } while (k < 20 && (clear(x, z) || (path && path(x, z))));
+    if (k >= 20) continue;
+    const h = rand(14, 30), r = rand(0.5, 1.2);
+    const t = new THREE.CylinderGeometry(r * 0.55, r, h, 7); t.translate(x, h / 2, z); trunks.push(t);
+    for (let j = 0; j < 3; j++) { const c = new THREE.IcosahedronGeometry(rand(3, 6), 0); c.scale(1, rand(0.5, 0.8), 1); c.translate(x + rand(-2.5, 2.5), h - j * 3 + rand(-1, 1), z + rand(-2.5, 2.5)); crowns.push(c); }
+    for (let j = 0; j < 2; j++) { const root = new THREE.CylinderGeometry(0.12, r * 0.4, 3.4, 5); root.rotateZ(rand(0.9, 1.2) * (j ? 1 : -1)); root.rotateY(rand(0, 6)); root.translate(x, 0.6, z); trunks.push(root); }
+    if (L && collide(x, z)) L.addCollider(x - r, x + r, z - r, z + r, h);
+  }
+  for (let i = 0; i < n * 3; i++) { let x, z; x = rand(x0, x1); z = rand(z0, z1); if (path && path(x, z)) continue; const f = new THREE.ConeGeometry(rand(0.5, 1.1), rand(0.6, 1.4), 5); f.translate(x, 0.4, z); ferns.push(f); }
+  const bark = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.95 });
+  const leaf = new THREE.MeshStandardMaterial({ color: 0x1e4a3c, roughness: 0.9, emissive: 0x0a2a20, emissiveIntensity: 0.4, flatShading: true });
+  const fern = new THREE.MeshStandardMaterial({ color: 0x2a5a2a, roughness: 0.9, flatShading: true });
+  const tm = new THREE.Mesh(mergeGeometries(trunks), bark); tm.castShadow = true; set.add(tm);
+  const cm = new THREE.Mesh(mergeGeometries(crowns), leaf); set.add(cm);
+  if (ferns.length) set.add(new THREE.Mesh(mergeGeometries(ferns), fern));
+  return { tm, cm };
+}
+// a big slow sea: a plane with a scrolling wave texture
+export function sea(set, at, w, d) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#0a1820'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 60; i++) { x.strokeStyle = `rgba(120,170,180,${rand(0.08, 0.25)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, 128); x.moveTo(0, y); for (let k = 0; k <= 128; k += 16) x.lineTo(k, y + Math.sin(k * 0.1 + i) * 3); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 10, d / 10); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshStandardMaterial({ map: t, color: 0x8aa8b0, roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.94 });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 40, 16), m); p.rotation.x = -PI / 2; p.position.copy(at); set.add(p);
+  const pos = p.geometry.attributes.position, base = pos.array.slice();
+  let tt = 0;
+  track((dt) => { tt += dt; t.offset.y = tt * 0.02; t.offset.x = Math.sin(tt * 0.2) * 0.02; for (let i = 0; i < pos.count; i++) pos.setZ(i, base[i * 3 + 2] + Math.sin(base[i * 3] * 0.08 + tt * 1.1) * 0.35 + Math.cos(base[i * 3 + 1] * 0.06 + tt * 0.8) * 0.3); pos.needsUpdate = true; });
+  return p;
+}
+
 // ---------------------------------------------------------------------
-// LOCKSMITH. A rogue planet, no sun, black glass to the horizon with gold running through it.
+// LOCKSMITH. A dark forest planet under a green dusk, a black sea to the north. Gold runs through the roots.
 // The gold is asleep.
 // ---------------------------------------------------------------------
 const LS_ROWS = (() => {
@@ -389,35 +425,31 @@ export const LS = { lander: V(40, 0, 88), dig: V(56, 0, 64), pod: V(76, 0, 30), 
 export function planetWorld() {
   G.outside = true;
   const ref = { veins: 0 };
-  G.scene.background = new THREE.Color(0x020205); G.scene.fog = new THREE.FogExp2(0x05040a, 0.014);
+  G.scene.background = new THREE.Color(0x0a1612); G.scene.fog = new THREE.FogExp2(0x0c1a14, 0.016);   // green dusk, forest haze
   const L = new Level({ rows: LS_ROWS, style: 'void', S: 4, H: 30 }); G.level = L; G.world.add(L.root);
   const set = new THREE.Group(); G.world.add(set); ref.set = set;
   const stars = TX.starField(2200, 700); G.world.add(stars);
-  // the ground: black glass, cracked, gold in the cracks
+  // the ground: moss and black soil, and roots that glow gold when the planet wakes up
   const veinC = document.createElement('canvas'); veinC.width = veinC.height = 512; const vx = veinC.getContext('2d');
   vx.fillStyle = '#000'; vx.fillRect(0, 0, 512, 512);
   const crack = (x, y, a, len, w) => { vx.lineWidth = w; vx.beginPath(); vx.moveTo(x, y); for (let i = 0; i < len; i++) { a += rand(-0.5, 0.5); x += Math.cos(a) * 9; y += Math.sin(a) * 9; vx.lineTo(x, y); if (w > 1.2 && Math.random() < 0.08) crack(x, y, a + rand(-1.2, 1.2), len * 0.5, w * 0.6); } vx.stroke(); };
   vx.strokeStyle = '#ffc040'; vx.shadowColor = '#ffb020'; vx.shadowBlur = 6;
   for (let i = 0; i < 14; i++) crack(rand(0, 512), rand(0, 512), rand(0, 6.3), 40, rand(1.5, 3.2));
   const veinT = new THREE.CanvasTexture(veinC); veinT.wrapS = veinT.wrapT = THREE.RepeatWrapping; veinT.repeat.set(5, 5); veinT.colorSpace = THREE.SRGBColorSpace;
-  const groundM = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.12, metalness: 0.55, emissive: 0xffb030, emissiveMap: veinT, emissiveIntensity: 0.25 });
-  if (photoOn(groundM, 'ls_ground', 50, 50, { normal: 1.6 })) { groundM.color.setHex(0x8a8580); groundM.roughness = 0.3; groundM.metalness = 0.35; }   // black glass, dust, gold in the cracks
+  const mossC = document.createElement('canvas'); mossC.width = mossC.height = 256; { const m = mossC.getContext('2d'); m.fillStyle = '#1c2a16'; m.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { const g = rand(0, 1); m.fillStyle = g < 0.5 ? `rgba(${40 + rand(0, 30) | 0},${70 + rand(0, 50) | 0},${30 + rand(0, 20) | 0},0.5)` : `rgba(${20 + rand(0, 20) | 0},${22 + rand(0, 16) | 0},${14 + rand(0, 10) | 0},0.6)`; m.fillRect(rand(0, 256), rand(0, 256), rand(1, 4), rand(1, 4)); } }
+  const mossT = new THREE.CanvasTexture(mossC); mossT.wrapS = mossT.wrapT = THREE.RepeatWrapping; mossT.repeat.set(60, 60); mossT.colorSpace = THREE.SRGBColorSpace;
+  const groundM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: mossT, roughness: 0.95, metalness: 0, emissive: 0xffb030, emissiveMap: veinT, emissiveIntensity: 0.25 });
   ref.groundM = groundM;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 1, 1), groundM); ground.rotation.x = -PI / 2; ground.position.set(52, 0, 52); ground.receiveShadow = true; set.add(ground);
-  // glass shards: black, sharp, everywhere
-  const shardG = []; const shardM = new THREE.MeshStandardMaterial({ color: 0x08080c, roughness: 0.08, metalness: 0.7 });
-  for (let i = 0; i < 90; i++) {
-    const g = new THREE.OctahedronGeometry(1, 0); const sx = rand(0.4, 1.4), sy = rand(1, 5), sz = rand(0.4, 1.2); g.scale(sx, sy, sz); g.rotateZ(rand(-0.5, 0.5)); g.rotateX(rand(-0.4, 0.4)); g.rotateY(rand(0, 6));
-    let x, z; do { x = rand(-60, 160); z = rand(-60, 160); } while (x > 2 && x < 102 && z > 2 && z < 102 && (Math.random() < 0.85));
-    g.translate(x, sy * 0.4, z); shardG.push(g);
-    if (x > 4 && x < 100 && z > 4 && z < 100) { const r = Math.max(sx, sz) * 0.7; L.addCollider(x - r, x + r, z - r, z + r, sy); }
-  }
-  const shards = new THREE.Mesh(mergeGeometries(shardG), shardM); shards.castShadow = true; set.add(shards);
+  // the forest: huge dark trees with blue-green crowns, ferns underneath. The clearing is where the pod came down.
+  forest(set, L, { x0: -60, x1: 160, z0: -60, z1: 160, n: 110, clear: (x, z) => x > 6 && x < 98 && z > 6 && z < 98 && Math.random() < 0.82, collide: (x, z) => x > 4 && x < 100 && z > 4 && z < 100 });
+  // the sea, past the trees to the north: black water, slow swell
+  ref.sea = sea(set, V(52, -0.4, -150), 400, 160);
   // the sky: no sun. One far star brighter than the rest, and the Cradle, a slow light crossing over.
   const sun = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff2e0 })); sun.position.set(-300, 220, -400); set.add(sun);
   ref.cradleDot = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd090 })); ref.cradleDot.position.set(200, 260, -300); set.add(ref.cradleDot);
-  set.add(new THREE.HemisphereLight(0x3a3a60, 0x100806, 0.5));
-  const moon = new THREE.DirectionalLight(0x8090c0, 0.55); moon.position.set(-60, 80, -40); set.add(moon);
+  set.add(new THREE.HemisphereLight(0x5a8a7a, 0x10140a, 0.6));
+  const moon = new THREE.DirectionalLight(0xa0c0b0, 0.6); moon.position.set(-60, 80, -40); set.add(moon);
   // the lander, floodlights on
   { const g = new THREE.Group(); g.position.copy(LS.lander); set.add(g); ref.lander = g;
     const hull = std(0xd8d8d0, { roughness: 0.5, metalness: 0.3 }), dk = std(0x2a2a2e, { metalness: 0.6 });
