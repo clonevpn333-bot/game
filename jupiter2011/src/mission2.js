@@ -471,12 +471,16 @@ async function m2a() {   // DAY 98: the strike. Save what food you can, then sea
   await wait(0.8);
   // seal it
   walkTo(c.pollos, V(58, 0, 21.4), 3.6, 'run');
-  await say('POLLOS', 'OUT! Get out, I\'m sealing it!', 1.8);
-  objective('Get out of the stores and drag the hatch shut', V(58, 0, 20.5), 'HATCH');
+  await say('POLLOS', 'OUT! Get out of the stores! I\'m shutting the stores HATCH, the big door behind you!', 2.6);
+  await say('POLLOS', 'We can\'t plug the hole, Nick, but we can shut the room! Close that door and the hole only gets what\'s in there. Leave it open and it sucks the air out of the whole ring!', 4.6);
+  await me('The food\'s still in there!', 1.4);
+  await say('POLLOS', 'The food\'s GONE, Nick! Pick, the food or the air! MOVE!', 2.2);
+  HUD.caption('the stores hatch: a heavy sliding door between the stores and the ring corridor · shut it and the breach is sealed off');
+  objective('Get out into the ring and drag the stores hatch shut (seal off the breach)', V(58, 0, 20.5), 'HATCH');
   await reach(V(58, 0, 20.5), 2.2);
   objective('');
   const r = await qteHold('HOLD to drag the stores hatch shut', 4, (slip) => { if (slip) A.play('crit', 0.4); });
-  A.play('door', 1); A.loop('wind', false); A.loop('alarm', false); HUD.caption('the hatch slams · the wind stops');
+  A.play('door', 1); A.loop('wind', false); A.loop('alarm', false); HUD.caption('the stores hatch slams shut · the breach is sealed off behind it · the wind stops · the ring keeps its air');
   ref.lamps.forEach((l) => { l.color.set(0xffe2b8); });
   crates.forEach((g) => g.removeFromParent()); rip();
   HUD.caption(`through the hatch window: the shelves behind you are half bare · ${lost} packs gone`);
@@ -998,6 +1002,69 @@ async function m4a() {
   });
   await lastWords({ name: 'Jason', key: 'jason', crew: M2C, quote: 'Chat, I\'m scared. It\'s too quiet.' });
   await lastWords({ name: 'Lacy', key: 'lacy', crew: M2C, quote: 'Nick? You\'re right here. So who—' });
+  await motherCloseUp(mo, pollos);
+}
+// SHE COMES BACK. Pollos rolls a flare into the dark and she walks right into its light, close enough to count the faces.
+// Everything she can do, on camera: the stalk, the fits, the singing faces, the owl turn, the scream, the run.
+async function motherCloseUp(mo, pollos) {
+  const P = G.player.pos.clone(), fp = V(P.x - 4.5, 0, P.z - 3.5), far = V(P.x - 24, 0, P.z - 22);
+  const flare = (at) => { const g = new THREE.Group(); const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), new THREE.MeshBasicMaterial({ color: 0xff5030, toneMapped: false })); stick.rotation.z = PI / 2; stick.position.y = 0.03; g.add(stick);
+    const l = new THREE.PointLight(0xff4020, 60, 18, 1.4); l.position.y = 0.35; g.add(l); g.position.copy(at); G.world.add(g);
+    const fl = track(() => { l.intensity = 50 + Math.random() * 25; }); g.userData.off = () => { fl(); g.removeFromParent(); }; return g; };
+  const fill = new THREE.PointLight(0x8090b0, 14, 12, 1.5); G.world.add(fill);
+  const fit = (s) => { mo.ev = { k: s, t: 0, a: Math.random() > 0.5 ? 1 : -1, b: 1.2 }; };
+  mo.stop(); mo.sweep.on = false; mo.lookTarget = null; mo.lookAt = null; mo.mode = 'idle'; mo.wake = 1; mo.sing = 0.4;
+  if (mo.size !== 1.25) { mo.size = 1.25; mo.root.scale.setScalar(1.25); }
+  mo.root.position.set(fp.x - 9, 0, fp.z - 5); mo.root.rotation.y = Math.atan2(fp.x - mo.root.position.x, fp.z - mo.root.position.z);
+  let F1 = null, F2 = null; const offs = [];
+  await cut(async () => {
+    HUD.fade(1);
+    camSet(V(P.x, 0.75, P.z), V(fp.x, 0.4, fp.z));
+    pollos.root.position.set(P.x + 0.9, 0, P.z + 0.4); pollos.state = 'crouch'; pollos.lookTarget = fp;
+    await fadeTo(0, 0.8);
+    await say('POLLOS', '(whispering) She\'s coming back. Down. Get DOWN. Nobody breathe.', 2.6);
+    F1 = flare(fp); A.play('whoosh', 0.4); HUD.caption('Pollos cracks a flare and rolls it out across the floor · the cave goes red');
+    await wait(1.2);
+    // the stalk: reach, plant, drag, one limb at a time, in jerks
+    const eyeOn = track(() => { const h = mo.head.getWorldPosition(V()); camSet(V(G.player.pos.x, 0.75, G.player.pos.z), V(h.x, h.y * 0.8, h.z)); fill.position.set(h.x + 1.2, h.y + 1.2, h.z + 1.4); }); offs.push(eyeOn);
+    A.play('creak', 0.6); HUD.caption('something comes into the red light on all fours · the long arms reach out, plant, and drag the body after them');
+    await Promise.race([mo.moveTo(V(fp.x - 1.4, 0, fp.z - 0.6), 1.3), wait(6.5)]); mo.stop();
+    // the fits
+    fit('snap'); A.play('crit', 0.7); HUD.caption('her head snaps sideways · too far · and stays there'); await wait(1.3);
+    fit('crack'); A.play('crit', 0.9); HUD.caption('her neck cracks · the whole chest twists the wrong way'); await wait(1.2);
+    fit('claws'); HUD.caption('one hand claws at the air by itself · the fingers twitch like they\'re typing'); await wait(1.2);
+    fit('shudder'); HUD.caption('a shudder runs through the whole body, fast, like a dog shaking off water'); await wait(1.2);
+    // the faces
+    eyeOn();
+    const ch = mo.head.getWorldPosition(V()); camTo(V(G.player.pos.x, 0.75, G.player.pos.z), V(ch.x, ch.y * 0.55, ch.z), 1.4);
+    mo.sing = 1.8; A.play('heartbeat', 0.8);
+    HUD.caption('the faces in her chest are moving · four mouths opening and closing · all singing the lullaby');
+    await say('"DARREN"', '(from inside her chest, softly) ...it\'s okay. It\'s okay. It\'s okay.', 3);
+    await say('"RAKAI"', '(from inside her chest, the same words, half a beat behind) ...it\'s okay. It\'s okay.', 2.6);
+    await me('(barely a breath) ...Rakai.', 1.6);
+    // the owl turn: she hears you
+    mo.sing = 0.1; mo.lookTarget = G.camera.position; A.play('crit', 0.5);
+    HUD.caption('she heard that · the head turns all the way round, past where a neck should stop · to the lens');
+    const lookOn = track(() => { const h = mo.head.getWorldPosition(V()); camSet(V(G.player.pos.x, 0.75, G.player.pos.z), V(h.x, h.y, h.z)); }); offs.push(lookOn);
+    await wait(2.4);
+    HUD.caption('she stops moving completely'); await wait(1.4);
+    // the scream
+    mo.mode = 'scream'; A.play('roar', 1); G.shake = 1; G.glitchT = 0.4;
+    HUD.caption('she rears up and SCREAMS · arms flung wide · the claws hooked toward you · the jaw hangs open');
+    await wait(1.6);
+    // the run: Pollos throws the second flare as far as he can, and she goes after it
+    mo.mode = 'idle'; mo.lookTarget = null; lookOn();
+    F2 = flare(far); A.play('whoosh', 0.7);
+    await say('POLLOS', '(throwing) GO GET IT!', 1.1);
+    HUD.caption('the second flare spins away down the tunnel · she drops onto all fours and RUNS after it · fast · way too fast');
+    const runOn = track(() => { const p = mo.root.position; camSet(V(G.player.pos.x, 0.75, G.player.pos.z), V(p.x, 0.6, p.z)); }); offs.push(runOn);
+    await Promise.race([mo.moveTo(far, 12), wait(2.6)]);
+    runOn(); mo.stop();
+    await say('POLLOS', '(whispering) ...She runs like a dog. Why does she run like a dog.', 2.6);
+    await fadeTo(1, 1);
+  }, { letterbox: false });
+  offs.forEach((f) => f()); mo.stop(); mo.mode = 'idle'; mo.lookTarget = null; G.shake = 0;
+  if (F1) F1.userData.off(); if (F2) F2.userData.off(); fill.removeFromParent();
 }
 async function m4b() {
   resetSpeakers(); pov('NICK'); recShip('N.E.30 · EVA CAM · ??? M BELOW', ''); gloveTint(null); visor(true);
