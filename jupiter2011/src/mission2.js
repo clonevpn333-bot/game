@@ -470,6 +470,7 @@ async function m2a() {   // DAY 98: the strike. Save what food you can, then sea
   A.play('whoosh', 0.8); HUD.caption(saved >= spots.length ? 'you got every crate out' : `${spots.length - saved} crate${spots.length - saved > 1 ? 's' : ''} tumble out the hole into the dark`);
   await wait(0.8);
   // seal it
+  objective('');
   walkTo(c.pollos, V(58, 0, 21.4), 3.6, 'run');
   await say('POLLOS', 'OUT! Get out of the stores! I\'m shutting the stores HATCH, the big door behind you!', 2.6);
   await say('POLLOS', 'We can\'t plug the hole, Nick, but we can shut the room! Close that door and the hole only gets what\'s in there. Leave it open and it sucks the air out of the whole ring!', 4.6);
@@ -1002,12 +1003,12 @@ async function m4a() {
   });
   await lastWords({ name: 'Jason', key: 'jason', crew: M2C, quote: 'Chat, I\'m scared. It\'s too quiet.' });
   await lastWords({ name: 'Lacy', key: 'lacy', crew: M2C, quote: 'Nick? You\'re right here. So who—' });
-  await motherCloseUp(mo, pollos);
+  await motherCloseUp(mo, pollos, donut);
 }
 // SHE COMES BACK. Pollos rolls a flare into the dark and she walks right into its light, close enough to count the faces.
 // Everything she can do, on camera: the stalk, the fits, the singing faces, the owl turn, the scream, the run.
-async function motherCloseUp(mo, pollos) {
-  const P = G.player.pos.clone(), fp = V(P.x - 4.5, 0, P.z - 3.5), far = V(P.x - 24, 0, P.z - 22);
+async function motherCloseUp(mo, pollos, donut) {
+  const P = V(50, 0, 50), fp = V(50, 0, 46.2), far = V(50.5, 0, 20);   // the open lane between the pillars: nothing between you and her
   const flare = (at) => { const g = new THREE.Group(); const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), new THREE.MeshBasicMaterial({ color: 0xff5030, toneMapped: false })); stick.rotation.z = PI / 2; stick.position.y = 0.03; g.add(stick);
     const l = new THREE.PointLight(0xff4020, 60, 18, 1.4); l.position.y = 0.35; g.add(l); g.position.copy(at); G.world.add(g);
     const fl = track(() => { l.intensity = 50 + Math.random() * 25; }); g.userData.off = () => { fl(); g.removeFromParent(); }; return g; };
@@ -1015,12 +1016,12 @@ async function motherCloseUp(mo, pollos) {
   const fit = (s) => { mo.ev = { k: s, t: 0, a: Math.random() > 0.5 ? 1 : -1, b: 1.2 }; };
   mo.stop(); mo.sweep.on = false; mo.lookTarget = null; mo.lookAt = null; mo.mode = 'idle'; mo.wake = 1; mo.sing = 0.4;
   if (mo.size !== 1.25) { mo.size = 1.25; mo.root.scale.setScalar(1.25); }
-  mo.root.position.set(fp.x - 9, 0, fp.z - 5); mo.root.rotation.y = Math.atan2(fp.x - mo.root.position.x, fp.z - mo.root.position.z);
+  mo.root.position.set(fp.x + 0.5, 0, fp.z - 10.5); mo.root.rotation.y = Math.atan2(fp.x - mo.root.position.x, fp.z - mo.root.position.z);
   let F1 = null, F2 = null; const offs = [];
   await cut(async () => {
     HUD.fade(1);
     camSet(V(P.x, 0.75, P.z), V(fp.x, 0.4, fp.z));
-    pollos.root.position.set(P.x + 0.9, 0, P.z + 0.4); pollos.state = 'crouch'; pollos.lookTarget = fp;
+    pollos.root.position.set(P.x + 1.3, 0, P.z + 1.2); if (donut) { donut.root.position.set(P.x - 1.2, 0, P.z + 1.4); donut.state = 'crouch'; } pollos.state = 'crouch'; pollos.lookTarget = fp;
     await fadeTo(0, 0.8);
     await say('POLLOS', '(whispering) She\'s coming back. Down. Get DOWN. Nobody breathe.', 2.6);
     F1 = flare(fp); A.play('whoosh', 0.4); HUD.caption('Pollos cracks a flare and rolls it out across the floor · the cave goes red');
@@ -1028,7 +1029,7 @@ async function motherCloseUp(mo, pollos) {
     // the stalk: reach, plant, drag, one limb at a time, in jerks
     const eyeOn = track(() => { const h = mo.head.getWorldPosition(V()); camSet(V(G.player.pos.x, 0.75, G.player.pos.z), V(h.x, h.y * 0.8, h.z)); fill.position.set(h.x + 1.2, h.y + 1.2, h.z + 1.4); }); offs.push(eyeOn);
     A.play('creak', 0.6); HUD.caption('something comes into the red light on all fours · the long arms reach out, plant, and drag the body after them');
-    await Promise.race([mo.moveTo(V(fp.x - 1.4, 0, fp.z - 0.6), 1.3), wait(6.5)]); mo.stop();
+    await Promise.race([mo.moveTo(V(fp.x - 0.8, 0, fp.z - 1.4), 1.4), wait(8)]); mo.stop();
     // the fits
     fit('snap'); A.play('crit', 0.7); HUD.caption('her head snaps sideways · too far · and stays there'); await wait(1.3);
     fit('crack'); A.play('crit', 0.9); HUD.caption('her neck cracks · the whole chest twists the wrong way'); await wait(1.2);
