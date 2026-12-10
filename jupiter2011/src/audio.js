@@ -5,7 +5,9 @@ import DEATH_B64 from './assets/death.ogg';
 import SCREAM_B64 from './assets/scream.ogg';
 import HORDE_B64 from './assets/horde.ogg';
 import OUTRO_B64 from './assets/outro.ogg';
-import MUSH_B64 from './assets/mushroom.ogg';   // camcorder tapes and dreams share one track
+import MUSH_B64 from './assets/mushroom.ogg';   // dreams
+import CAM_B64 from './assets/camcorder.ogg';   // the original camcorder-tape track
+import CREDITS_B64 from './assets/credits.ogg';   // Mission 2's ending
 import MENU_B64 from './assets/menu.ogg';
 
 let ctx = null, master, sfx, music, amb, noiseBuf, comp;
@@ -341,7 +343,8 @@ function setChord(i, t) {
 const BG = { want: null, name: null, src: null, g: null, bufs: {}, loading: {}, pos: {}, t0: 0, off: 0 };
 const BG_DEF = {
   menu: [MENU_B64, 0.5, 'eerie synth music'],
-  cam: [MUSH_B64, 0.7, 'uneasy music, like an old home video'],
+  cam: [CAM_B64, 0.8, 'uneasy music, like an old home video'],
+  credits: [CREDITS_B64, 0.6, 'slow, sad credits music'],
   dream: [MUSH_B64, 0.6, 'warped, dreamlike music'],
 };
 function bgApply() {
@@ -372,7 +375,7 @@ function bgApply() {
 }
 // ---- recorded tracks: main theme (seamless loop), death song, the scream ----
 const TR = { horde: null, main: null, death: null, scream: null, mainSrc: null, mainGain: null, mainLp: null, dSrc: null, duck: 0, screams: {} };
-const MAIN_LEN = 4420608 / 44100;          // exact loop length of main.ogg (the Credits theme)
+const MAIN_LEN = 2892548 / 48000;          // exact loop length of main.ogg (the original walking-around theme, both missions)
 function b64buf(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
 function decode(b) {
   return new Promise((res) => {

@@ -17,6 +17,7 @@ import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
 import { CHAPTERS, JOE_CHAPTERS, LOG_LIST, playLog, PORTKEY } from './story.js';
 import { M2_CHAPTERS } from './mission2.js';
+import { EVIDENCE, evidence, viewEvidence, evidenceSrc } from './evidence.js';
 const LIST = () => (G.campaign === 'joe' ? JOE_CHAPTERS : G.campaign === 'm2' ? M2_CHAPTERS : CHAPTERS);
 import { clearWorld, spaceWorld } from './worlds.js';
 
@@ -289,7 +290,7 @@ $('skip').addEventListener('click', (e) => { e.stopPropagation(); requestSkip();
 $('skip').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); requestSkip(); }, { passive: false });
 
 // ---------- menus ----------
-const menus = ['mMain', 'mChap', 'mSet', 'mHelp', 'mPause', 'mDead'];
+const menus = ['mMain', 'mChap', 'mSet', 'mHelp', 'mPause', 'mDead', 'mLogs', 'mEv'];
 let menuStack = [];
 function showMenu(id, push = true) {
   menus.forEach((m) => $(m).classList.toggle('hide', m !== id));
@@ -306,6 +307,19 @@ $('bCont').onclick = () => {
   A.init(); A.play('ui'); G.lock();
   if (save.last === 'm2' && m2Open()) { G.campaign = 'm2'; startChapter(save.m2Unlocked || 0); } else { G.campaign = 'main'; startChapter(save.unlocked || 0); }
 };
+// evidence: photos found in the story (see evidence.js / IMAGE_PROMPTS.md)
+G.evidence = (id) => evidence(id, { save, persist });
+$('bEv').onclick = () => { A.play('ui'); buildEvList(); showMenu('mEv'); };
+function buildEvList() {
+  const el = $('evlist'); el.innerHTML = ''; const got = save.evidence || [];
+  $('evtag').textContent = `EVIDENCE · ${got.length} / ${EVIDENCE.length} FOUND`;
+  EVIDENCE.forEach((e) => {
+    const have = got.includes(e.id), b = document.createElement('button'); b.className = 'chc'; b.disabled = !have;
+    b.innerHTML = have ? `<img src="${evidenceSrc(e)}" style="width:100%;aspect-ratio:4/3;object-fit:cover;filter:sepia(0.25)"><i>MISSION ${e.m}</i><span>${e.title}</span>` : `<i>MISSION ${e.m}</i><span>▮▮▮▮▮▮</span><small>NOT FOUND YET</small>`;
+    b.onclick = () => { A.play('ui'); viewEvidence(e.id); };
+    el.appendChild(b);
+  });
+}
 $('bLogs').onclick = () => { A.play('ui'); buildLogList(); showMenu('mLogs'); };
 function buildLogList() {
   const el = $('loglist'); el.innerHTML = '';

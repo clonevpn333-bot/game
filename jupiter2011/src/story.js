@@ -1706,6 +1706,7 @@ async function bbPrologue() {
     nick.lookTarget = joe.root.position.clone().setY(1.6);
     await say('NICK', '(Flight Director) Bartolozzi, you are not on my roster. Behind the rope. Now.', 3.6, { radio: false });
     await say('JOE', 'Totally, Nick. Behind the rope. Yep. Love the rope.', 3, { radio: false });
+    await G.evidence('m1_manifest');
     HUD.news(null);
     await fadeTo(1, 0.8);
     [...ref.crew, joe, nick].forEach((a) => { a.root.visible = false; });
@@ -1942,6 +1943,7 @@ async function bbCh1() {
     await say('CASE', 'Everybody shut up.', 1.8);
     await say('CASE', 'Computer. Log it. Rakai. Lost at twenty-one fourteen. Cargo airlock two.', 3.8);
     await say('SHIP COMPUTER', 'Logged.', 1.4, { radio: false });
+    await G.evidence('m1_airlock_cam');
     await say('FORREST', '...We should turn around. Call the agency. Tell them everything.', 3.2);
     await say('CASE', 'And tell them what? We lied our way to Jupiter and the guy who wasn\'t supposed to be here killed the new guy?', 4.6);
     await say('CASE', 'Tomorrow. Seven-thirty. We see the meteor, we go home, we tell them all of it.', 3.6);
@@ -2640,6 +2642,7 @@ async function bbEpilogue() {
   await boatScene();
   await hearingScene();
   await card('FLIGHT RECORDER', 'THE BLACK BOX', 'Recovered by the trawler Margaret Ann, April 2016. Sealed by the agency. Released November 2026.', 5);
+  await G.evidence('m1_trawler_box');
   HUD.letterbox(false); await blackboxScene();
   await manhattanScene();
   await elevenSeconds();
@@ -4150,6 +4153,7 @@ async function cookTape(ref) {
     camSet(V(27.5, 1.65, 9.5), V(29, 6, -30)); camTo(V(26.8, 1.62, 8.4), V(29.5, 8, -30), 9);
     await fadeTo(0, 1);
     await say('COOK', 'My name is Henry Cook. I run the dish out here. If you\'re a Waldron, I\'m sorry to be sending you this.', 5);
+    await G.evidence('m1_cook_plate');
     await say('COOK', 'Three nights ago something near Jupiter started transmitting on your father\'s old mission frequency. The agency won\'t take my calls.', 6);
     await say('COOK', 'So I\'m going to ask it a question. On tape. So somebody believes me.', 3.4);
   }, { letterbox: false });

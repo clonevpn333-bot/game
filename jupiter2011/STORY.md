@@ -95,3 +95,9 @@ Names on the caption labels are full public names where the person is widely kno
 | M5 | HOME | December 18-19, 2027. You play Case, sneaking into the quarantine facility. Four of thirteen came back. Nick, Kai and Ron pass "say something only you would say" perfectly. Hollis is on the intercom, alive and in charge: the key is logged, and the crew are just witnesses now. Fair can't, so Fair does the fair sign. The unchanged key goes into a lab tech's pocket. Kai goes live to forty million people: "Chat, say hello." Every phone says hello back. At 08:41 every door on Earth unlocks at once. "...Yeah. We're cooked." |
 
 The madness, the death in the cryo bay and the freezer all happen to the fictional agency crew. None of it is shown on screen. The streamer crew are lost non-graphically: taken into the dark, signal lost, a face on the Mother, or heard only over the radio (screams, blows, static) and never shown.
+
+## Evidence photos
+Twelve photos and documents come up full screen at story moments, four in Mission 1 and eight in Mission 2, and are collected in the EVIDENCE gallery on the main menu. Each one is proof of something the characters can't prove otherwise. Image files go in `src/assets/evidence/<id>.jpg`; until then a grainy "PHOTO DAMAGED" stand-in shows. IMAGE_PROMPTS.md has the prompts and where each one appears.
+
+## Music
+Both missions use the original walking-around theme (main.ogg). Mission 1's camera tapes use the original camcorder track. Dreams use Mushroom Eater, and the Credits song plays under Mission 2's ending credits roll.

@@ -98,6 +98,7 @@ async function m0() {
     camSet(V(14, 1.25, 6.8), V(14, 1.1, 4.6));
     await fadeTo(0, 1.6);
     await say('CASE', 'Chat. Chat, I\'m not crazy. Fifteen years I been telling y\'all.', 3.4, { radio: false });
+    await G.evidence('m2_beacon_printout');
     chat.add('notabot', 'here we go again');
     await say('CASE', 'Some guy in Arizona pointed a dish at the sky last week. Hobby guy. Look what it heard.', 3.6, { radio: false });
   }, { letterbox: false });
@@ -238,6 +239,7 @@ async function m1() {
       await me('They\'re food crates, Ohne.', 1.8);
       await say('OHNE', 'Everything has a float, Nick. Everything.', 2.4);
       await say('OHNE', '(quieter) Weird thing though. Three crates in here are stamped for the drill bay. No contents on the manifest. None. In any market, that\'s a red flag.', 4.8);
+      await G.evidence('m2_crates');
       await me('Ask Hollis, eh? He loaded the stores.', 2.2);
       await say('OHNE', 'Yeah. ...Yeah, I\'ll ask Hollis.', 2.2);
     } },
@@ -355,6 +357,7 @@ async function m2a() {   // DAY 98: the strike
   await say('OHNE', '(radio) Nick. The stores hatch. The metal\'s bent OUT. Outward. A rock doesn\'t hit you from the inside.', 4.2, { radio: true });
   await say('MERCER', '(radio) Security has it, Ohne. Micrometeorite. It\'s in the report.', 3, { radio: true });
   await say('OHNE', '(radio) ...There\'s already a report?', 2.2, { radio: true });
+  await G.evidence('m2_hatch_out');
   await nannyTalk('Everything is going to be okay!', 2);
   await fadeTo(1, 1);
 }
@@ -467,6 +470,7 @@ async function m2d() {   // DAY 188: Pratt is missing. The freezer.
     HUD.caption('the freezer compressor hums');
     await wait(2);
     await say('POLLOS', '...Who\'s putting food IN the freezer?', 3);
+    await G.evidence('m2_freezer');
     c.hollis.root.visible = true; c.hollis.root.position.set(57.6, 0, 24.6); c.hollis.state = 'idle'; c.hollis.lookTarget = G.camera.position;
     A.play('step', 0.6); camTo(V(59.6, 1.6, 27), V(57.6, 1.6, 24.6), 1.2);
     await say('HOLLIS', 'Everything alright in here, Commander?', 2.6);
@@ -544,6 +548,7 @@ async function m3a() {
     await say('KAI', '(radio, from the lander) Chat, we on a PLANET. Nobody\'s ever stood here, chat. Nobody!', 3.6, { radio: true });
     await say('DR DONUT', 'It\'s glass. It\'s ALL glass. Nick. Nick, I\'m about to dig so hard.', 3.4);
     await say('POLLOS', 'Gold in the cracks. Look at that. We\'re rich, boys.', 2.8);
+    await G.evidence('m2_locksmith');
     await say('JASON', 'Chat! First person to backflip on another planet! ...I\'m not doing it. Chat, I\'m scared. It\'s too quiet.', 4);
     await me('Okay, crew! Dig site first, then the beacon. Let\'s go, eh!', 2.8);
   });
@@ -830,6 +835,7 @@ async function m4b() {
     HUD.fade(1);
     await say('KAI', '(radio) GOT HIM! Fair, pull! PULL! I got you, Nick, I got you!', 3, { radio: true });
     await hardCut('', 'THREE', 'came back up', 2.2);
+    await G.evidence('m2_mother');
   });
   await lastWords({ name: 'Los Pollos', key: 'pollos', crew: M2C, quote: 'Go! I got the winch! Go, Nick, I got it!' });
   await lastWords({ name: 'Dr Donut', key: 'donut', crew: M2C, quote: 'Told you. All the way down. Bro is such a digger.' });
@@ -903,6 +909,7 @@ async function m4d() {
     camSet(V(27, 1.4, 26.5), V(24.5, 0.8, 29.5)); ron.lookTarget = G.camera.position;
     await say('RON', '(whispering, shaking) Nick. Nick, he gave me this. Before. He said if he doesn\'t call back, it\'s mine.', 3.8);
     HUD.caption('a thumb drive · OHNE written on it in marker');
+    await G.evidence('m2_ohne_drive');
     await say('RON', 'He was gonna stream it. All of it. He was gonna stream it, Nick.', 3);
     A.play('creak', 1); A.play('boom', 0.5); G.shake = 0.7; HUD.caption('clamps releasing · a long hiss · the whole ring lurches');
     await nannyTalk('Return capsule away! Have a safe trip, Lieutenant Mercer! Have a safe trip, Hollis!', 3.6);
@@ -1022,6 +1029,7 @@ async function m5b() {
   await cut(async () => {
     camSet(V(70, 1.6, 13.5), V(70.4, 1.0, 6.5));
     tech2.lookTarget = ref.plainKey.position;
+    await G.evidence('m2_lab_key');
     await say('LAB TECH', '(to nobody) Huh. Just a regular key. No face, no nothing. They had a whole team on this.', 3.6);
     await say('HOLLIS', '(intercom, calm) Is the key logged? Good. Then the Cradle crew are just witnesses now. Witnesses can stay in quarantine forever.', 4.6, { radio: true });
     await say('LAB TECH', 'Yes, Commander Reyes.', 1.8);
@@ -1100,7 +1108,15 @@ async function m5c() {
     await wait(1);
     await say('CASE', '...Yeah. We\'re cooked.', 2.8, { radio: false });
     await wait(1.2);
+    A.musicIntensity(0); A.bgm('credits');
     await card('MISSION 2 · END', 'THE CRADLE', 'Fair still hasn\'t said a word. He\'s the only one anybody trusts.', 5.2);
+    // the Cradle's credits, under the Credits song
+    for (const [n, f] of [['CMDR. NICHOLAS AMYOONY', 'CAME BACK · VOICE MATCH 100%'], ['KAI CENAT', 'CAME BACK · LIVE · 41 MILLION WATCHING'], ['FAIR', 'CAME BACK · HAS NOT SAID A WORD'], ['RANI NETZ', 'CAME BACK · KEPT OHNE\'S DRIVE'],
+      ['LACY', 'TAKEN · UNDER LOCKSMITH'], ['POLLOS', 'TAKEN · UNDER LOCKSMITH'], ['DR DONUT', 'TAKEN · ALL THE WAY DOWN'], ['JASON', 'TAKEN · "IT\'S TOO QUIET"'], ['MARK ZIMMERMAN', 'SIGNAL LOST · "EVERYTHING HAS A FLOAT"'],
+      ['TEO VANCE', 'MISSING · DAY 171'], ['DR. IMOGEN PRATT', 'THE FREEZER · DAY 188'], ['CMDR. HOLLIS REYES', 'LOGGED THE KEY'], ['LT. DANA MERCER', 'IT\'S IN THE REPORT'], ['MATEO O. ALGO', 'CAME HOME · 5,819 DAYS LATE'], ['MYRON GAINES', 'WNX NEWS · LOCKS ARE OVERRATED']])
+      await card('THE CREW OF THE CRADLE', n, f, 2.2);
+    await card('', 'JUPITER 2011', 'a fan-made parody · thanks for playing', 3.4);
+    A.bgm(null);
   });
 }
 
