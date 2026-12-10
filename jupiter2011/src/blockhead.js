@@ -76,7 +76,7 @@ const SHAPE = {
   darren: { w: 0.194, h: 0.228, d: 0.2, nose: [0.04, 0.036, 0.03], jaw: 0.97, lids: 0.05, jawW: 0.82, cheek: 0.98, faceL: 0.012, chin: 0.4, smile: 0.6, mouthW: 1.2 },   // slim, long, all grin
   forest: { w: 0.19, h: 0.226, d: 0.198, nose: [0.03, 0.046, 0.032], jaw: 0.96, lids: 0 },
   algo: { w: 0.272, h: 0.206, d: 0.222, nose: [0.052, 0.04, 0.038], jaw: 1.16, lids: 0.4, round: 0.34, chub: 1 },   // wide oval face, chubby
-  joe: { w: 0.198, h: 0.224, d: 0.2, nose: [0.032, 0.044, 0.03], jaw: 1, lids: 0 },
+  joe: { w: 0.2, h: 0.23, d: 0.202, nose: [0.034, 0.048, 0.032], jaw: 1.06, lids: 0.2, jawW: 0.96, cheek: 0.98, faceL: 0.014, chin: 0.5, smile: -0.45, eyeS: [0.95, 0.78], browTilt: 0.15 },   // square jaw, a flat scowl
   nick: { w: 0.196, h: 0.222, d: 0.2, nose: [0.034, 0.044, 0.032], jaw: 0.98, lids: 0 },
   rakai: { w: 0.196, h: 0.218, d: 0.198, nose: [0.042, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.22 },   // young, rounder
   kai: { w: 0.19, h: 0.238, d: 0.2, nose: [0.044, 0.04, 0.032], jaw: 1, lids: 0, jawW: 0.82, cheek: 0.98, faceL: 0.016, chin: 0.5, mouthW: 1.14, eyeS: [1, 0.92] },
@@ -88,7 +88,7 @@ const SHAPE = {
   ohne: { smile: -0.35, w: 0.206, h: 0.226, d: 0.204, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, round: 0.28, jawW: 0.88, cheek: 0.98, faceL: 0.012, chin: 0.2, eyeS: [0.82, 0.8], browTilt: -0.02 },
   jason: { w: 0.206, h: 0.218, d: 0.2, nose: [0.036, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.3, jawW: 0.8, cheek: 1.1, faceL: 0.0, chin: 0.25, chinW: 0.55, smile: 1, mouthW: 1.32, eyeS: [1.12, 0.66], eyeY: 0.117, browTilt: -0.04 },
   mercer: { w: 0.208, h: 0.228, d: 0.206, nose: [0.036, 0.046, 0.034], jaw: 1.08, lids: 0.1, jawW: 1.04, cheek: 1.0, faceL: 0.012, chin: 0.5, eyeS: [0.9, 0.8], browTilt: 0.12 },
-  donut: { w: 0.206, h: 0.22, d: 0.204, nose: [0.036, 0.038, 0.032], jaw: 1.0, lids: 0.05, round: 0.32, jawW: 0.88, cheek: 1.0, faceL: -0.002, chin: 0.1, smile: 0.3, eyeS: [1.08, 1.08] },
+  donut: { w: 0.2, h: 0.222, d: 0.202, nose: [0.034, 0.04, 0.03], jaw: 0.98, lids: 0.12, round: 0.2, jawW: 0.84, cheek: 1.0, faceL: 0.004, chin: 0.25, smile: 0.1, eyeS: [1.02, 0.86] },   // young, narrow chin, a half-squint
   fair: { w: 0.19, h: 0.226, d: 0.196, nose: [0.03, 0.036, 0.028], jaw: 0.94, lids: 0, round: 0.36, jawW: 0.8, cheek: 1.0, faceL: 0.01, eyeX: 0.038, eyeY: 0.122, eyeS: [1.5, 1.75], browTilt: -0.1 },
   hollis: { w: 0.206, h: 0.232, d: 0.206, nose: [0.036, 0.05, 0.036], jaw: 1.06, lids: 0.22, jawW: 1.0, cheek: 0.98, faceL: 0.014, chin: 0.5, eyeS: [0.9, 0.85], browTilt: 0.04 },
   pratt: { w: 0.19, h: 0.226, d: 0.196, nose: [0.028, 0.044, 0.03], jaw: 0.92, lids: 0, jawW: 0.74, cheek: 0.98, faceL: 0.012, chin: 0.3, chinW: 0.6, eyeS: [1.05, 1.0] },
@@ -353,6 +353,17 @@ function hairBlocks(add, o, sh, hc, dark, skin, addT) {
     add(W - 0.01, 0.05, D - 0.02, 0.45, 0, top + 0.012, -0.004, hc);
     add(W - 0.03, 0.06, 0.07, 0.5, 0.005, top + 0.03, sh.d / 2 - 0.035, hi, -0.55, 0, 0.06);   // the front, swept up
     for (let i = 0; i < 9; i++) add(0.05, 0.035, 0.06, 0.5, -0.06 + (i % 5) * 0.03, top + 0.035 + (i % 2) * 0.006, 0.03 - Math.floor(i / 5) * 0.06, i % 2 ? hi : hc, -0.5, 0, (i - 4) * 0.08);
+    return;
+  }
+  if (style === 'waves') {                  // short sides, a tall messy mop of waves pushed up, a few curls falling at the front
+    const sc = hc.clone().lerp(skin, 0.3), hi = hc.clone().lerp(new THREE.Color(0xd0a878), 0.22), lo = hc.clone().multiplyScalar(0.72);
+    addT(W - 0.004, 0.15, D - 0.004, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, hc, sc);
+    add(W - 0.016, 0.07, D - 0.03, 0.5, 0, top + 0.022, -0.008, lo);                              // the volume underneath
+    for (let i = 0; i < 14; i++) {                                                                // clumps of waves, taller at the front
+      const col = i % 5, row = Math.floor(i / 5), x = -0.072 + col * 0.036 + (row % 2) * 0.018, z = 0.05 - row * 0.055;
+      add(0.056, 0.05 + (2 - row) * 0.008, 0.062, 0.55, x, top + 0.05 + (2 - row) * 0.008 + (i % 3) * 0.006, z, i % 3 === 1 ? hi : hc, -0.35 - (i % 2) * 0.2, 0, (col - 2) * 0.16);
+    }
+    for (let i = 0; i < 3; i++) add(0.026, 0.04, 0.022, 0.6, -0.03 + i * 0.028, top + 0.012 - (i % 2) * 0.006, sh.d / 2 + 0.002, i === 1 ? lo : hc, 0.3, 0, (i - 1) * 0.35);   // pieces over the forehead
     return;
   }
   if (style === 'buzz') {

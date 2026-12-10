@@ -142,6 +142,7 @@ export function makeAstronaut(o = {}) {
     if (fit.hood) mk(Sph(0.16), S, 0, 0.66, -0.12, torso, { sx: 1.2 * bulk, sy: 0.6, sz: 0.8 });                      // hood bunched at the back
     if (fit.zip) mk(Box(0.014, 0.5, 0.01), TRIM || MAT.joint, 0, 0.38, 0.205 * (belly ? 1.18 : 1) * 1.0, torso, { shadow: false });   // zip
     if (fit.hood) for (const sd of [-1, 1]) mk(Cyl(0.006, 0.006, 0.16, 5), MAT.joint, sd * 0.05, 0.56, 0.2, torso, { shadow: false });   // drawstrings
+    if (fit.chain) mk(Tor(0.12, 0.007, 5, 22), new THREE.MeshStandardMaterial({ color: 0xd8a83a, roughness: 0.3, metalness: 0.9 }), 0, 0.66, 0.035, torso, { rx: PI / 2 + 0.45, shadow: false });   // a gold chain
   }
   if (!o.civ) {
   // chest control unit
@@ -244,8 +245,9 @@ export function makeAstronaut(o = {}) {
   function arm(side) {
     const sh = new THREE.Group(); sh.position.set(side * (0.29 * bulk + 0.02), 0.58, 0); torso.add(sh);
     const lw = puff * (bulk > 1.15 ? 1.15 : 1);
-    mk(Sph(0.088, 12, 8), !fit && !o.suitColor ? MAT.band : S, 0, 0.005, 0, sh, { sx: lw, sy: 0.9, sz: lw });   // the deltoid, rounding the shoulder off (red on a crew suit)
-    mk(BODY.upper(), S, 0, 0, 0, sh, { sx: lw, sz: lw * 0.94 });
+    const UA = fit && fit.tank ? HAND : S;   // a tank top leaves the whole arm bare
+    mk(Sph(0.088, 12, 8), !fit && !o.suitColor ? MAT.band : UA, 0, 0.005, 0, sh, { sx: lw, sy: 0.9, sz: lw });   // the deltoid, rounding the shoulder off (red on a crew suit)
+    mk(BODY.upper(), UA, 0, 0, 0, sh, { sx: lw * (UA === HAND ? 0.92 : 1), sz: lw * 0.94 });
     if (!fit && !o.suitColor && o.accent) {   // their colours on the suit: a band on each upper arm
       mk(Cyl(0.09, 0.09, 0.07, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[0], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
       mk(Cyl(0.091, 0.091, 0.016, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[1], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
@@ -489,7 +491,9 @@ export const CREW = {
   rakai: { face: 'rakai', name: 'Rakai', hair: 'durag', hairColor: 0x0e0e12, skin: 0x4e3020, iris: 0x24160e, earrings: true, bulk: 0.96, height: 0.97, accent: [0xf4f2ee, 0x1a1a1e],
     offDuty: { top: 0xf2f0ea, short: true, pants: 0x2a2e38, shoes: 0x16161a } },
   // Houston
-  joe: { face: 'joe', name: 'Joe', hair: 'short', hairColor: HAIR.blonde, browColor: 0x9a7a45, iris: 0x4a6a8a, skin: SKIN.light, bulk: 1.0, height: 1.0 },
+  // Joe: messy dirty-blonde waves pushed up, stubble along the jaw, heavy brows in a scowl; a grey tank and a gold chain off duty
+  joe: { face: 'joe', name: 'Joe', hair: 'waves', hairColor: 0x9a7648, browColor: 0x6a4a2c, beard: true, beardStyle: 'stubble', beardColor: 0x8a6a44, thickBrows: true, iris: 0x5a4a34, skin: 0xf0c4a8, bulk: 1.04, height: 1.01,
+    offDuty: { top: 0x8a8c8e, short: true, tank: true, chain: true, pants: 0x2a2e36, shoes: 0xf0eee8 } },
   // Odyssey 10
   nick: { face: 'nick', name: 'Nick', hair: 'buzz', headset: true, hairColor: 0x8a6a48, iris: 0x6a8a78, skin: SKIN.light, bulk: 1.02, height: 1.0 },
   // Kai: short twists on top, goatee and moustache, a stud, the light-blue hoodie
@@ -500,9 +504,9 @@ export const CREW = {
   // Mission 2 · the Cradle (2027). Looks are stylized: hair, colours, one thing each you'd know them by.
   nickeh: { face: 'nickeh', name: 'Nick', hair: 'fringe', hairColor: 0x4a2e1c, browColor: 0x2e1c12, iris: 0x5a5a3a, skin: 0xf2cdb2, bulk: 1.0, height: 1.0, headset: true, accent: [0xd8261e, 0xffffff],
     offDuty: { top: 0x9ac0dc, short: true, pants: 0x30343c, shoes: 0xf0eee8 } },
-  // Dr Donut: young, fluffy brown hair with the fringe down, black over-ear headphones, clean-shaven
-  donut: { face: 'donut', name: 'Dr Donut', hair: 'fringe', hairColor: 0x5a3a24, browColor: 0x4a2e1c, iris: 0x5a4a3a, headset: true, skin: 0xf0c6ae, bulk: 1.0, height: 1.0, accent: [0xf07aa8, 0x8a5a30],
-    offDuty: { top: 0xf07aa8, pants: 0x3a2a1e, shoes: 0x2a1a12 } },
+  // Dr Donut: young, thick brown hair with the fringe swept down, black over-ear headphones, clean-shaven, a pale blue tee
+  donut: { face: 'donut', name: 'Dr Donut', hair: 'fringe', hairColor: 0x4e3220, browColor: 0x3e281a, iris: 0x4a3a2a, headset: true, skin: 0xf2cab4, bulk: 0.98, height: 1.0, accent: [0xf07aa8, 0x8a5a30],
+    offDuty: { top: 0xbcd6ea, short: true, pants: 0x3a3a40, shoes: 0xf0eee8 } },
   // Fair: spiky black hair, a black mask he never takes off, and the 👌 (the fair sign). Never says a word.
   fair: { face: 'fair', name: 'Fair', hair: 'spiky', hairColor: 0x121214, mask: 0x202024, iris: 0x1a1210, skin: 0xf0c4a8, bulk: 0.9, height: 0.92, accent: [0x7ad05a, 0x1a1a1e],
     offDuty: { top: 0x3e6a44, trim: 0xf0ece0, tex: 'coverall', pants: 0x5a5448, shoes: 0x3a2a20 } },   // a green knit vest over a white shirt
