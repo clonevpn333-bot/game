@@ -35,13 +35,8 @@ function convoShot(who, opts) {
     const look = hp.clone().setY(hp.y + 0.08);
     let pos = hp.clone().addScaledVector(fwd, 1.15 + (shotN % 3) * 0.3).addScaledVector(right, side * 0.42).setY(hp.y + 0.1);
     if (G.level && G.level.los && !G.level.los(look, pos)) pos = hp.clone().addScaledVector(fwd, 0.75).setY(hp.y + 0.1);
-    camSet(pos, look); shotLast = a;
-  } else if (opts.radio === false && !a && shotLast && shotLast.root.parent) {
-    // you talking: back to your own body cam, on them
-    const P = G.player.pos, hp = shotLast.head.getWorldPosition(V());
-    camSet(V(P.x, 1.62, P.z), hp.setY(hp.y + 0.02));
-  } else return;
-  G.glitchT = Math.max(G.glitchT || 0, 0.06); A.play('click', 0.18);
+    void pos; lookGoal.copy(look); shotLast = a;   // first person: you just turn to whoever's talking
+  }
 }
 async function say(who, text, dur, opts = {}) {
   const id = ++lineId;
@@ -71,17 +66,49 @@ async function say(who, text, dur, opts = {}) {
 async function cut(fn, { letterbox = true, skippable = true, shots = false } = {}) {
   const run = G.run;
   G.mode = 'cut'; G.canSkip = skippable; G.skipping = false; G.autoShots = shots; shotLast = null;
-  HUD.letterbox(letterbox); HUD.show(false); HUD.skip(skippable); HUD.prompt(null);
-  G.camera.fov = 50; G.camera.updateProjectionMatrix();
+  void letterbox; HUD.letterbox(false); HUD.show(false); HUD.skip(skippable); HUD.prompt(null);
+  { const P = G.player.pos; eyeY = 1.62; G.camera.position.set(P.x, (P.y || 0) + eyeY, P.z); const d = V(0, 0, -1).applyQuaternion(G.camera.quaternion); curLook.copy(G.camera.position).addScaledVector(d, 4); lookGoal.copy(curLook); }
+  ensureHead(); if (!G.updaters.includes(headTurn)) G.updaters.push(headTurn);
+  const P0 = G.player.pos.clone();
   try { await fn(); } finally { G.autoShots = false; }
   if (run !== G.run) return;
+  // wherever the scene walked you, don't hand control back inside a wall
+  try { const L = G.level, P = G.player.pos; if (L && L.solid && L.solid(L.cellX(P.x), L.cellX(P.z))) { P.x = P0.x; P.z = P0.z; } } catch (e) { /* worlds without a grid */ }
   G.skipping = false; G.canSkip = false; HUD.skip(false); HUD.letterbox(false); HUD.sub(null);
 }
-function play() { G.mode = 'play'; HUD.show(true); G.player.controls = true; }
-function camSet(pos, look) { G.camera.position.copy(pos); curLook.copy(look); G.camera.lookAt(curLook); }
+function play() {
+  // pick up exactly where your head was pointing
+  const c = G.camera.position, P = G.player;
+  if (curLook.lengthSq() > 0) { const dx = curLook.x - c.x, dz = curLook.z - c.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(curLook.y - c.y, Math.hypot(dx, dz)))); }
+  G.mode = 'play'; HUD.show(true); G.player.controls = true;
+}
+// FIRST PERSON, ALWAYS. This is your camcorder, in your hands, in real time: there are no other cameras.
+// A scene that asks for a shot from somewhere moves YOU there (you walked over) and turns your head;
+// a pan is you walking and turning. Nothing ever cuts to a camera you aren't holding.
+const lookGoal = new THREE.Vector3(); let headTurn = null, eyeY = 1.62;
+function eyeAt(pos) { eyeY = Math.min(1.72, Math.max(1.15, pos.y)); G.player.pos.x = pos.x; G.player.pos.z = pos.z; }
+function placeEye() { const P = G.player.pos; G.camera.position.set(P.x, (P.y || 0) + eyeY + Math.sin(G.time * 1.7) * 0.006, P.z); }
+function ensureHead() {
+  if (headTurn) return;
+  headTurn = (dt) => {
+    if (G.mode !== 'cut') return;
+    placeEye();
+    curLook.lerp(lookGoal, 1 - Math.exp(-dt * 4.5));   // the head turns, it doesn't snap
+    G.camera.lookAt(curLook.x + Math.sin(G.time * 0.9) * 0.01, curLook.y + Math.sin(G.time * 1.3) * 0.008, curLook.z);   // hand-held
+  };
+  G.updaters.push(headTurn);
+}
+function camSet(pos, look) {
+  ensureHead(); if (!G.updaters.includes(headTurn)) G.updaters.push(headTurn);
+  const P = G.player.pos, far = Math.hypot(pos.x - P.x, pos.z - P.z) > 0.6;
+  eyeAt(pos); lookGoal.copy(look);
+  if (far || curLook.lengthSq() === 0) { curLook.copy(look); placeEye(); G.camera.lookAt(curLook); }
+}
 async function camTo(pos, look, dur, e = ease.inOut) {
-  const p0 = G.camera.position.clone(), l0 = curLook.clone();
-  await tween(dur, (k) => { G.camera.position.lerpVectors(p0, pos, k); curLook.lerpVectors(l0, look, k); G.camera.lookAt(curLook); }, e);
+  ensureHead(); if (!G.updaters.includes(headTurn)) G.updaters.push(headTurn);
+  const P = G.player.pos, x0 = P.x, z0 = P.z, y0 = eyeY, ty = Math.min(1.72, Math.max(1.15, pos.y));
+  lookGoal.copy(look);
+  await tween(dur, (k) => { P.x = x0 + (pos.x - x0) * k; P.z = z0 + (pos.z - z0) * k; eyeY = y0 + (ty - y0) * k; lookGoal.copy(look); }, e);
 }
 async function fadeTo(v, dur = 1, color = '#000') { document.getElementById('fade').style.background = color; const f0 = +document.getElementById('fade').style.opacity || 0; await tween(dur, (k) => HUD.fade(f0 + (v - f0) * k), ease.linear); }
 async function card(c1, c2, c3, dur = 3.2) { HUD.card(c1, c2, c3); await wait(dur); HUD.card(); await wait(0.8); }
