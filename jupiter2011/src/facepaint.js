@@ -101,6 +101,11 @@ function cell(ctx, ox, oy, F, shut, open) {
       const k = jaw * (0.22 + 0.3 * hash(px, py, F.seed + 11)) * P.stubK;
       if (k > 0.02) c = mix(c, rgb(F.stub), Math.min(0.7, k));
     }
+    if (F.buzz != null) {   // a buzz cut, painted: a grain of short hair above a soft hairline that dips at the middle and recedes at the temples
+      const hl = F.top - 0.042 - 0.004 * Math.exp(-xu * xu / 0.0008) + 0.006 * sm(0.03, 0.06, ax);
+      const k = sm(hl - 0.003, hl + 0.008, yu) * (0.7 + 0.3 * hash(px, py, F.seed + 29));
+      if (k > 0.02) c = mix(c, rgb(F.buzz), Math.min(0.92, k));
+    }
     c = [c[0] * m, c[1] * m, c[2] * m];
     if (dark) c = c.map((v) => v + sheen * 0.07);                                            // dark skin shines where light hits
     // ---- lips

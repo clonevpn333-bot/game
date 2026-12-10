@@ -113,16 +113,17 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
   const addH = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => y > hatTop ? null : HB.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz);
   const addTH = (w, h, d, r, tb, td, x, y, z, col, col2 = null) => HB.add(tbox(w * S, h * S, d * S, r, tb, td), ...at(x, y, z), col, 0, 0, 0, 1, col2);
   const FB = paint ? blockBuilder() : null;   // the skin pieces again, for the painted face to sit on
-  const addS = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => { add(w, h, d, r, x, y, z, col, rx, ry, rz); if (FB) FB.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz); };
+  const addS = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0, col2 = null) => { B.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz, 1, col2); if (FB) FB.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz); };
   // tapered, optionally fading to col2 at the bottom
   const addT = (w, h, d, r, tb, td, x, y, z, col, col2 = null) => B.add(tbox(w * S, h * S, d * S, r, tb, td), ...at(x, y, z), col, 0, 0, 0, 1, col2);
   // ---- head, jaw, nose, ears
   // v2 faces (jawW set) are built from a cranium, cheeks, a jaw and a chin, so every face can have its own shape:
   // a V-taper, a wide square jaw, round full cheeks, a long face, a strong chin
   const v2 = sh.jawW != null, cheekW = sh.cheek ?? 1, jawW = v2 ? sh.jawW : 0.96 * sh.jaw, fl = sh.faceL || 0, r0 = sh.round || 0.16;
-  if (!v2) addS(sh.w, sh.h, sh.d, r0, 0, 0.108, 0.005, skin);
+  const crown = o.hair === 'buzz' ? hair.clone().lerp(skin, 0.12) : null;   // a buzz cut isn't geometry: the scalp itself is tinted, fading out down the sides
+  if (!v2) addS(sh.w, sh.h, sh.d, r0, 0, 0.108, 0.005, crown || skin, 0, 0, 0, crown && skin);
   else {
-    addS(sh.w, sh.h * 0.74, sh.d, r0, 0, 0.108 + sh.h * 0.13, 0.005, skin);                                  // cranium and brow
+    addS(sh.w, sh.h * 0.74, sh.d, r0, 0, 0.108 + sh.h * 0.13, 0.005, crown || skin, 0, 0, 0, crown && skin);   // cranium and brow
     addS(sh.w * cheekW, 0.075, sh.d * 0.96, Math.max(r0, 0.3), 0, 0.074, 0.008, skin);                         // cheeks
     addS(sh.w * (cheekW + jawW) / 2, 0.05, sh.d * 0.92, 0.35, 0, 0.044 - fl * 0.3, 0.01, skin);                // lower cheeks
     addS(sh.w * jawW, 0.05 + fl, sh.d * 0.84, 0.35, 0, 0.024 - fl / 2, 0.016, skin);                           // jaw
@@ -130,7 +131,7 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
   }
   {                                                      // one smooth back of the skull, tapering into the jaw and neck, so the
     const top = 0.108 + sh.h / 2, yb = 0.004 - fl, H = top - 0.012 - yb, Dd = sh.d * 0.62;   // layers don't show from behind
-    addT(sh.w * 0.995, H, Dd, 0.42, Math.max(0.6, jawW * 0.92), 0.62, 0, yb + H / 2, 0.005 - sh.d / 2 + Dd / 2 - 0.001, skin);
+    addT(sh.w * 0.995, H, Dd, 0.42, Math.max(0.6, jawW * 0.92), 0.62, 0, yb + H / 2, 0.005 - sh.d / 2 + Dd / 2 - 0.001, crown || skin, crown && skin);
   }
   if (sh.chub) {                                         // big cheeks and a double chin
     for (const s2 of [1, -1]) addS(0.075, 0.06, 0.05, 0.45, s2 * (sh.w / 2 - 0.045), 0.07, sh.d / 2 - 0.012, skin);
@@ -214,6 +215,7 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
   if (paint) {
     faceTex = paintFace({ face: o.face, w: sh.w * cheekW, EX: sh.eyeX ?? FACE.eye[0], EY: sh.eyeY ?? FACE.eye[1], my: FACE.mouthY - fl * 0.4, mw: sh.mouthW ?? 1, smile: sh.smile || 0,
       nw: sh.nose[0], lids: sh.lids || 0, esx: (sh.eyeS || [1, 1])[0], esy: (sh.eyeS || [1, 1])[1], tilt: sh.browTilt ?? 0.08, browY: sh.browY || 0, thick: !!o.thickBrows,
+      buzz: crown && crown.getHex(THREE.SRGBColorSpace), top: 0.108 + sh.h / 2,
       thin: jawW < 0.85, stub: bs === 'stubble' || bs === 'chin' ? bc.getHex(THREE.SRGBColorSpace) : null, skin: skin.getHex(THREE.SRGBColorSpace), brow: browC.getHex(THREE.SRGBColorSpace), iris: o.iris ?? 0x4a3424, seed: [...(o.face || 'x')].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 3) % 9973 });
     setFaceFrame(faceTex, false, false);
     const fm = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -3 });
@@ -359,22 +361,16 @@ function hairBlocks(add, o, sh, hc, dark, skin, addT) {
   if (style === 'waves') {                  // short sides, a tall messy mop of waves pushed up, a few curls falling at the front
     const sc = hc.clone().lerp(skin, 0.3), hi = hc.clone().lerp(new THREE.Color(0xd0a878), hc.r + hc.g + hc.b < 0.3 ? 0.06 : 0.22), lo = hc.clone().multiplyScalar(0.72);
     addT(W - 0.004, 0.15, D - 0.004, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, hc, sc);
-    add(W - 0.016, 0.07, D - 0.03, 0.5, 0, top + 0.022, -0.008, lo);                              // the volume underneath
+    const k = o.hairH ?? 1;                                                                       // how much volume on top (short hair: well under 1)
+    add(W - 0.016, 0.07 * k, D - 0.03, 0.5, 0, top + 0.002 + 0.02 * k, -0.008, lo);              // the volume underneath
     for (let i = 0; i < 14; i++) {                                                                // clumps of waves, taller at the front
       const col = i % 5, row = Math.floor(i / 5), x = -0.072 + col * 0.036 + (row % 2) * 0.018, z = 0.05 - row * 0.055;
-      add(0.056, 0.05 + (2 - row) * 0.008, 0.062, 0.55, x, top + 0.05 + (2 - row) * 0.008 + (i % 3) * 0.006, z, i % 3 === 1 ? hi : hc, -0.35 - (i % 2) * 0.2, 0, (col - 2) * 0.16);
+      add(0.056, (0.05 + (2 - row) * 0.008) * k, 0.062, 0.55, x, top + 0.004 + (0.046 + (2 - row) * 0.008 + (i % 3) * 0.006) * k, z, i % 3 === 1 ? hi : hc, -0.35 - (i % 2) * 0.2, 0, (col - 2) * 0.16);
     }
     for (let i = 0; i < 3; i++) add(0.026, 0.04, 0.022, 0.6, -0.03 + i * 0.028, top + 0.012 - (i % 2) * 0.006, sh.d / 2 + 0.002, i === 1 ? lo : hc, 0.3, 0, (i - 1) * 0.35);   // pieces over the forehead
     return;
   }
-  if (style === 'buzz') {
-    const sc = hc.clone().lerp(skin, 0.12);
-    add(W - 0.008, 0.026, D - 0.008, 0.3, 0, top + 0.002, 0.005, sc);
-    add(W - 0.008, 0.1, 0.02, 0.3, 0, top - 0.05, -sh.d / 2 - 0.002, sc);
-    for (const s of [1, -1]) add(0.014, 0.06, sh.d * 0.7, 0.3, s * (sh.w / 2 + 0.002), top - 0.04, -0.015, sc);
-    add(W - 0.02, 0.016, 0.02, 0.3, 0, top - 0.008, sh.d / 2 - 0.004, sc);           // hairline
-    return;
-  }
+  if (style === 'buzz') return;   // painted on the scalp itself (see `crown`)
   if (style === 'fade') {                    // short sides, a block of tight curls on top
     const sc = hc.clone().lerp(skin, 0.45);
     addT(W - 0.006, 0.15, D - 0.006, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, sc, skin);

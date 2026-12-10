@@ -492,7 +492,7 @@ export const CREW = {
     offDuty: { top: 0xf2f0ea, short: true, pants: 0x2a2e38, shoes: 0x16161a } },
   // Houston
   // Joe: messy dirty-blonde waves pushed up, stubble along the jaw, heavy brows in a scowl; a grey tank and a gold chain off duty
-  joe: { face: 'joe', name: 'Joe', hair: 'waves', hairColor: 0x9a7648, browColor: 0x6a4a2c, beard: true, beardStyle: 'stubble', beardColor: 0x8a6a44, thickBrows: true, iris: 0x5a4a34, skin: 0xf0c4a8, bulk: 1.04, height: 1.01,
+  joe: { face: 'joe', name: 'Joe', hair: 'waves', hairH: 0.5, hairColor: 0x9a7648, browColor: 0x6a4a2c, beard: true, beardStyle: 'stubble', beardColor: 0x8a6a44, thickBrows: true, iris: 0x5a4a34, skin: 0xf0c4a8, bulk: 1.04, height: 1.01,
     offDuty: { top: 0x8a8c8e, short: true, tank: true, chain: true, pants: 0x2a2e36, shoes: 0xf0eee8 } },
   // Odyssey 10
   // Nick (Jynxzi): a light-brown buzz cut, ears that stick out, a round face and a huge toothy grin
@@ -505,7 +505,7 @@ export const CREW = {
   lacy: { face: 'lacy', name: 'Lacy', hair: 'fade', hairColor: 0x3a2618, beard: true, beardStyle: 'chin', beardColor: 0x5a3a26, browColor: 0x24160e, thickBrows: true, earrings: true, iris: 0x6a7448, skin: 0xf0c8a8, bulk: 1.0, height: 1.01 },
   // Mission 2 · the Cradle (2027). Looks are stylized: hair, colours, one thing each you'd know them by.
   // Nickeh30: short dark hair spiked up on top with faded sides, thin black glasses with green arms, a wide happy smile
-  nickeh: { face: 'nickeh', name: 'Nick', hair: 'waves', hairColor: 0x1e1612, browColor: 0x1a120e, glasses: true, glassArms: 0x3ac040, iris: 0x3a2618, skin: 0xeec0a0, bulk: 1.0, height: 1.0, accent: [0xd8261e, 0xffffff],
+  nickeh: { face: 'nickeh', name: 'Nick', hair: 'waves', hairH: 0.32, hairColor: 0x1e1612, browColor: 0x1a120e, glasses: true, glassArms: 0x3ac040, iris: 0x3a2618, skin: 0xeec0a0, bulk: 1.0, height: 1.0, accent: [0xd8261e, 0xffffff],
     offDuty: { top: 0x9ac0dc, short: true, pants: 0x30343c, shoes: 0xf0eee8 } },
   // Dr Donut: young, thick brown hair with the fringe swept down, black over-ear headphones, clean-shaven, a pale blue tee
   donut: { face: 'donut', name: 'Dr Donut', hair: 'fringe', hairColor: 0x4e3220, browColor: 0x3e281a, iris: 0x4a3a2a, headset: true, skin: 0xf2cab4, bulk: 0.98, height: 1.0, accent: [0xf07aa8, 0x8a5a30],
