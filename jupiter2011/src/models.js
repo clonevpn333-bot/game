@@ -152,7 +152,14 @@ export function makeAstronaut(o = {}) {
     for (const s of [-1, 1]) { mk(Cyl(0.04, 0.04, 0.028, 16), hm, s * 0.142, 0.13, -0.01, head, { rz: PI / 2 }); mk(Cyl(0.03, 0.03, 0.03, 12), MAT.joint, s * 0.152, 0.13, -0.01, head, { rz: PI / 2 }); }
     mk(Cap(0.005, 0.07, 3, 6), hm, -0.14, 0.085, 0.05, head, { rx: 1.2, rz: 0.2 });
   }
-  if (o.glasses) { // block frames
+  if (o.glasses === 'round') { // thin round wire frames
+    const gm = new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.4, metalness: 0.6 }), gz = VH.front + 0.014, ey = VH.eyeY, ex = VH.eyeX;
+    for (const sd of [1, -1]) {
+      mk(Tor(0.03, 0.0035, 6, 20), gm, sd * ex, ey, gz, head, { shadow: false });
+      mk(Box(0.004, 0.004, 0.12), gm, sd * 0.118, ey + 0.008, gz - 0.06, head, { shadow: false });
+    }
+    mk(Box(0.026, 0.004, 0.004), gm, 0, ey + 0.008, gz, head, { shadow: false });
+  } else if (o.glasses) { // block frames
     const gm = MAT.black, gz = VH.front + 0.016, ey = VH.eyeY, ex = VH.eyeX;
     for (const sd of [1, -1]) {
       mk(Box(0.05, 0.008, 0.008), gm, sd * ex, ey + 0.026, gz, head, { shadow: false }); mk(Box(0.05, 0.008, 0.008), gm, sd * ex, ey - 0.024, gz, head, { shadow: false });
@@ -369,7 +376,7 @@ export function makeAstronaut(o = {}) {
       if (st === 'limp' && !a.wounded) { a.wounded = true; a.eyesShut = true; addWounds(a); }
       // blink + talk
       a.blink -= dt;
-      eyes.children.forEach((e) => { e.scale.y = a.eyesShut ? 0.05 : a.blink < 0.12 ? 0.12 : 1; });
+      eyes.children.forEach((e) => { e.scale.y = (e.userData.sy || 1) * (a.eyesShut ? 0.05 : a.blink < 0.12 ? 0.12 : 1); });
       if (a.blink < 0) a.blink = rand(2, 5);
       const mb = mouth.userData.base;
       if (a.talk > 0) { a.talk -= dt; mouth.scale.set(mb.x * (1 - Math.abs(Math.sin(t * 9)) * 0.25), mb.y * (1 + Math.abs(Math.sin(t * 17)) * 2.6), mb.z); }
@@ -439,20 +446,20 @@ export const CREW = {
   tech: { face: 'tech', name: 'Lab Tech', hair: 'short', hairColor: HAIR.brown, glasses: true, mask: 0xd8e4ea, iris: 0x4a3424, skin: SKIN.tan, bulk: 1.0, height: 0.98, suitColor: 0xe8ecef },
   guard: { face: 'guard', name: 'Guard', hair: 'buzz', hairColor: HAIR.black, iris: 0x3a2a1a, skin: SKIN.brown, bulk: 1.15, height: 1.03, suitColor: 0x2a3038 },
   // Ron: fluffy brown hair, young, the yellow hoodie
-  ron: { face: 'ron', name: 'Ron', hair: 'wavy', hairColor: 0x4a2e1a, browColor: 0x3a2214, iris: 0x4a3424, skin: SKIN.fair, bulk: 0.94, height: 1.0, accent: [0xf2c230, 0x1a1a1e],
-    offDuty: { top: 0xf2c230, hood: true, pants: 0x2a2e36, shoes: 0xf0eee8 } },
+  ron: { face: 'ron', name: 'Ron', hair: 'fluffy', hairColor: 0x4a2e1c, browColor: 0x3a2214, iris: 0x3a2a1e, skin: 0xe8bf9c, headset: true, bulk: 0.94, height: 1.0, accent: [0xf2c230, 0x1a1a1e],
+    offDuty: { top: 0x1c1c20, pants: 0x2a2e36, shoes: 0xf0eee8 } },
   // Ohne: the beard, the headset, appraising everything
-  ohne: { face: 'ohne', name: 'Ohne', hair: 'short', hairColor: 0x3a2a1e, beard: true, beardStyle: 'full', beardColor: 0x3a2a1e, iris: 0x4a5a6a, skin: SKIN.light, bulk: 1.06, height: 1.02, headset: true, accent: [0xe8a020, 0x1a1a1e],
+  ohne: { face: 'ohne', name: 'Ohne', hair: 'short', hairColor: 0x5a3e28, browColor: 0x6a4a30, beard: true, beardStyle: 'stubble', beardColor: 0x9a6a40, glasses: 'round', iris: 0x5a6a6a, skin: 0xf2cdb4, bulk: 1.06, height: 1.02, headset: true, accent: [0xe8a020, 0x1a1a1e],
     offDuty: { top: 0x1e1e22, pants: 0x2a2e36, shoes: 0x1a1a1e } },
   // Jason: black hair down over his eyes, all energy
-  jason: { face: 'jason', name: 'Jason', hair: 'shaggy', hairColor: HAIR.black, browColor: 0x141012, iris: 0x24160e, skin: 0xe8c09a, bulk: 0.92, height: 0.97, accent: [0x6ad0ff, 0x1a1a1e],
-    offDuty: { top: 0x6ad0ff, pants: 0x1c1c20, shoes: 0xf0eee8 } },
+  jason: { face: 'jason', name: 'Jason', hair: 'textured', hairColor: 0xd8c29e, browColor: 0x5a4430, iris: 0x24160e, skin: 0xf0c8a2, bulk: 0.92, height: 0.97, accent: [0x6ad0ff, 0x1a1a1e],
+    offDuty: { top: 0x1a1a1e, pants: 0x1c1c20, shoes: 0xf0eee8 } },
   // Lt. Dana Mercer: ship security. Nobody remembers voting for ship security.
   mercer: { face: 'mercer', name: 'Mercer', hair: 'buzz', hairColor: HAIR.brown, iris: 0x3a4a5a, skin: SKIN.tan, bulk: 1.12, height: 1.04, suitColor: 0x2a3038 },
   // Myron: WNX NEWS's loudest reporter. Short black fade, full black beard, the black hoodie, never not talking
   myron: { face: 'myron', name: 'Myron', hair: 'buzz', hairColor: 0x0c0a0a, beard: true, beardStyle: 'full', beardColor: 0x0e0a0a, browColor: 0x0c0a0a, thickBrows: true, iris: 0x24160e, skin: 0x6a4028, bulk: 1.04, height: 1.02,
     fit: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a }, offDuty: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a } },
-  pollos: { face: 'pollos', name: 'Pollos', hair: 'buzz', hairColor: 0x3a2a1e, beard: true, beardStyle: 'stubble', beardColor: 0x4a3424, earrings: true, iris: 0x7a9ab4, skin: SKIN.light, bulk: 1.0, height: 0.99 },
+  pollos: { face: 'pollos', name: 'Pollos', hair: 'short', hairColor: 0x2a1c14, beard: true, beardStyle: 'stubble', beardColor: 0x2a1c14, iris: 0x4a3424, skin: SKIN.light, bulk: 1.0, height: 0.99 },
 };
 
 // =====================================================================

@@ -23,8 +23,29 @@ let curLook = new THREE.Vector3();
 // ---------------- helpers ----------------
 // Lines stay up until the player says so (SPACE / click / tap). "Auto" in settings brings back timed lines.
 let lineId = 0;
+// conversation shots: in a cutscene started with cut(fn, { shots: true }) every line hard-cuts, like a camcorder,
+// to whoever is talking. Your own lines cut back to your body cam, looking at whoever you're talking to.
+let shotN = 0, shotLast = null;
+function convoShot(who, opts) {
+  const a = speakers[who];
+  if (a && a.root.visible && a.root.parent && a.head && a.root.position.distanceTo(G.player.pos) < 14) {
+    a.root.updateMatrixWorld(true);
+    const hp = a.head.getWorldPosition(V()), yaw = a.root.rotation.y, side = shotN++ % 2 ? 1 : -1;
+    const fwd = V(Math.sin(yaw), 0, Math.cos(yaw)), right = V(Math.cos(yaw), 0, -Math.sin(yaw));
+    const look = hp.clone().setY(hp.y + 0.08);
+    let pos = hp.clone().addScaledVector(fwd, 1.15 + (shotN % 3) * 0.3).addScaledVector(right, side * 0.42).setY(hp.y + 0.1);
+    if (G.level && G.level.los && !G.level.los(look, pos)) pos = hp.clone().addScaledVector(fwd, 0.75).setY(hp.y + 0.1);
+    camSet(pos, look); shotLast = a;
+  } else if (opts.radio === false && !a && shotLast && shotLast.root.parent) {
+    // you talking: back to your own body cam, on them
+    const P = G.player.pos, hp = shotLast.head.getWorldPosition(V());
+    camSet(V(P.x, 1.62, P.z), hp.setY(hp.y + 0.02));
+  } else return;
+  G.glitchT = Math.max(G.glitchT || 0, 0.06); A.play('click', 0.18);
+}
 async function say(who, text, dur, opts = {}) {
   const id = ++lineId;
+  if (G.autoShots && G.mode === 'cut' && !G.skipping && opts.shot !== false) convoShot(who, opts);
   // only cutscenes wait for you; while you're free to walk around, lines play out on their own
   const manual = G.mode !== 'play' && !G.dialogAuto && !(G.settings && G.settings.dialogAuto) && !opts.auto;
   const radio = (RADIO.has(who) && !speakers[who] && opts.radio !== false) || opts.radio;
@@ -32,7 +53,8 @@ async function say(who, text, dur, opts = {}) {
   const kind = /COMPUTER|CAPSULE|NANNY/.test(who || '') ? 'sys' : radio ? 'radio' : sn && G.camera && sn.root.position.distanceTo(G.camera.position) > 7 ? 'near' : 'room';
   HUD.sub(who, text, manual, kind);
   if (radio) A.play('radio', 0.5);
-  const d = dur ?? clamp(1.5 + text.length * 0.05, 2.2, 7.5);
+  // long enough to actually read it: about fifteen characters a second, whatever the script asked for
+  const d = Math.max(dur ?? 0, clamp(1.6 + text.length * 0.068, 2.2, 11));
   const npc = speakers[who]; if (npc && !opts.radio) npc.talk = d * 0.85;
   if (!manual || G.skipping) await wait(d);
   else {
@@ -44,13 +66,14 @@ async function say(who, text, dur, opts = {}) {
     if (id === lineId) { G.advance = false; G.lineWait = false; }
   }
   if (id === lineId) HUD.sub(null);
+  if (!G.skipping && id === lineId) await wait(0.3);   // a breath between lines
 }
-async function cut(fn, { letterbox = true, skippable = true } = {}) {
+async function cut(fn, { letterbox = true, skippable = true, shots = false } = {}) {
   const run = G.run;
-  G.mode = 'cut'; G.canSkip = skippable; G.skipping = false;
+  G.mode = 'cut'; G.canSkip = skippable; G.skipping = false; G.autoShots = shots; shotLast = null;
   HUD.letterbox(letterbox); HUD.show(false); HUD.skip(skippable); HUD.prompt(null);
   G.camera.fov = 50; G.camera.updateProjectionMatrix();
-  await fn();
+  try { await fn(); } finally { G.autoShots = false; }
   if (run !== G.run) return;
   G.skipping = false; G.canSkip = false; HUD.skip(false); HUD.letterbox(false); HUD.sub(null);
 }
@@ -533,7 +556,7 @@ function life(a, post, { spots = null, r = 6, acts = ['idle'], postState = 'idle
       if (d < 0.15) {
         if (++ctl.i < ctl.path.length) return;
         if (ctl.mode === 'jog') { ctl.mode = 'post'; a.state = postState; if (postYaw != null) a.root.rotation.y = postYaw; const f = ctl.done; ctl.done = null; f && f(); return; }
-        ctl.mode = 'wait'; ctl.t = rand(dwell[0], dwell[1]); a.state = pick(acts); return;
+        ctl.mode = 'wait'; ctl.t = rand(dwell[0], dwell[1]); { const st = pick(acts), nearMe = pp && Math.hypot(pp.x - p.x, pp.z - p.z) < 6; a.state = st === 'wave' && !nearMe ? 'idle' : st; } return;   // only wave when someone is there to wave at
       }
       // don't walk straight through the Commander: wait a beat
       if (pp && ctl.mode === 'go') { tmp.set(p.x + dx / d * 0.9, 0, p.z + dz / d * 0.9); if (Math.hypot(pp.x - tmp.x, pp.z - tmp.z) < 0.7) { a.state = 'idle'; return; } a.state = 'walk'; }

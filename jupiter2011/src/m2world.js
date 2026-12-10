@@ -91,7 +91,7 @@ export function staticFrame(x, w, h) { const im = x.createImageData(w, h); for (
 //   north: Den · Galley · Cryo · Med        south: Bridge · Drill bay · Bunks · Stores/freezer
 // ---------------------------------------------------------------------
 const CR_ROWS = [
-  '#################',
+  '#www#www#########',
   '#...#...#...#...#',
   '#...#...#...#...#',
   '##.###.###.###.##',
@@ -99,7 +99,7 @@ const CR_ROWS = [
   '##.###.###.###.##',
   '#...#...#...#...#',
   '#...#...#...#...#',
-  '#################',
+  '#www#############',
 ];
 export const CR = {
   den: V(10, 0, 8), galley: V(26, 0, 8), cryo: V(42, 0, 8), med: V(58, 0, 8),
@@ -110,7 +110,7 @@ export function cradleWorld({ rot = 0 } = {}) {
   rot = G.forceRot ?? rot;   // test hook
   const ref = { screens: [], lamps: [], rot }; const RM = [];
   G.scene.background = new THREE.Color(0x05060a); G.scene.fog = new THREE.Fog(0x1a1612, 30, 120);
-  const L = new Level({ rows: CR_ROWS, style: 'ship', S: 4, H: 3.6 }); G.level = L; G.world.add(L.root);
+  const L = new Level({ rows: CR_ROWS, style: 'ship', S: 4, H: 7.5 }); G.level = L; G.world.add(L.root);   // tall: a long-haul ship built to feel roomy
   // the same modelled panels, rails and strip lights as the Odyssey, but warm: cream enamel, brass, amber light
   { const wm = L.mats.wallMat.clone(); wm.color.setHex(0xf4e4c8); wm.metalness = 0.25;
     const cm = L.mats.ceilMat.clone(); cm.color.setHex(0xf2e8d6); cm.metalness = 0.2;
@@ -171,14 +171,19 @@ export function cradleWorld({ rot = 0 } = {}) {
     }
   }
   // ---- ring lights: a soft warm strip, a few real lights
-  for (let x = 8; x <= 60; x += 13) { const p = new THREE.PointLight(0xffe2b8, 14, 16, 1.4); p.position.set(x, 2.9, 18); set.add(p); ref.lamps.push(p); }
-  for (const c of [CR.den, CR.galley, CR.cryo, CR.med, CR.bridge, CR.drill, CR.bunks, CR.stores]) { const p = new THREE.PointLight(c === CR.cryo || c === CR.med || c === CR.stores ? 0xdff0ff : 0xffd6a0, 11, 13, 1.4); p.position.set(c.x, 2.8, c.z); set.add(p); ref.lamps.push(p); }
+  for (let x = 8; x <= 60; x += 13) { const p = new THREE.PointLight(0xffe2b8, 34, 24, 1.3); p.position.set(x, L.H - 1.2, 18); set.add(p); ref.lamps.push(p); }
+  for (const c of [CR.den, CR.galley, CR.cryo, CR.med, CR.bridge, CR.drill, CR.bunks, CR.stores]) { const p = new THREE.PointLight(c === CR.cryo || c === CR.med || c === CR.stores ? 0xdff0ff : 0xffd6a0, 26, 20, 1.3); p.position.set(c.x, L.H - 1.4, c.z); set.add(p); ref.lamps.push(p); }
   set.add(new THREE.HemisphereLight(0xfff0dc, 0x2a2018, 0.55));
   // ---- the DEN: two couches, a rug, a TV the size of a wall
   const fab = F.fabricMat(0x8a6450, rot), fab2 = F.fabricMat(0x56687a, rot);
   const couch = (x, z, ry, m) => { const g = F.couch(m, { rot, pillow: F.fabricMat(0xc89a48, rot) }); g.position.set(x, 0, z); g.rotation.y = ry + PI; set.add(g); L.colliderFor(g, 2.8, 1.1, 0.9); return g; };
   couch(10, 10.4, 0, fab); couch(5.4, 8, -PI / 2, fab2); couch(14.6, 8, PI / 2, fab2);
-  ref.seats = [V(9.2, 0, 10.2), V(10.8, 0, 10.2), V(5.6, 0, 7.4), V(5.6, 0, 8.8), V(14.4, 0, 8)];
+  // real seat spots: 3 per couch, facing the way the couch faces (back 0-2, left 3-5, right 6-8)
+  ref.seats = [];
+  for (const [cx, cz, ry] of [[10, 10.4, 0], [5.4, 8, -PI / 2], [14.6, 8, PI / 2]]) {
+    const th = ry + PI, cs = Math.cos(th), sn = Math.sin(th);
+    for (const lx of [-0.7, 0, 0.7]) { const v = V(cx + lx * cs + 0.08 * sn, 0, cz - lx * sn + 0.08 * cs); v.ry = th; ref.seats.push(v); }
+  }
   { const rug = new THREE.Mesh(new THREE.CircleGeometry(2, 32), std(0x8a3a2a, { roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(10, 0.01, 8.2); set.add(rug); }
   { const t = F.table(1.2, 0.6, 0.42); t.position.set(10, 0, 8.2); set.add(t); } L.addCollider(9.4, 10.6, 7.9, 8.5, 0.4);
   ref.tv = makeTV(set, 6.2, 2.6, CR.tv, 0, { res: [320, 136], power: 5, light: 0xbfd0ff });
@@ -189,7 +194,7 @@ export function cradleWorld({ rot = 0 } = {}) {
   box(set, 1.2, 0.08, 0.7, std(0x1a1a1a), 24, 0.98, 4.5);
   ref.pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.25, 16), steel); ref.pot.position.set(24, 1.13, 4.5); set.add(ref.pot);
   { const t = F.table(3.4, 1.2, 0.78, { legs: 'steel' }); t.position.set(26, 0, 8.6); set.add(t); } L.addCollider(24.3, 27.7, 8, 9.2, 0.8);
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const c = F.chair([0xd86a3a, 0x3a8ad8, 0xe8c040, 0x48a868][(i + (s > 0 ? 2 : 0)) % 4]); c.position.set(24.6 + i * 0.95, 0, 8.6 + s * 0.85); c.rotation.y = s > 0 ? PI : 0; c.rotation.y += (rot > 0.5 ? rand(-0.5, 0.5) : rand(-0.08, 0.08)); set.add(c); }
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const c = F.chair([0xd86a3a, 0x3a8ad8, 0xe8c040, 0x48a868][(i + (s > 0 ? 2 : 0)) % 4]); c.position.set(24.6 + i * 0.95, 0, 8.6 + s * 0.85); c.rotation.y = s > 0 ? PI : 0; c.rotation.y += (rot > 0.5 ? rand(-0.5, 0.5) : rand(-0.08, 0.08)); set.add(c); const v = c.position.clone(); v.ry = c.rotation.y; v.side = s; (ref.chairs || (ref.chairs = [])).push(v); }
   ref.stove = V(24, 0, 5.6);
   // ---- CRYO: six pods along the wall. They hope to never use them.
   ref.pods = [];
@@ -205,8 +210,27 @@ export function cradleWorld({ rot = 0 } = {}) {
   box(set, 2, 0.6, 0.9, std(0xf0f0f0), 58, 0.3, 4.6); L.addCollider(57, 59, 4.1, 5.1, 0.7);
   box(set, 0.5, 1.8, 0.8, std(0xdfe6ea), 63.6, 0.9, 8); L.addCollider(63.2, 64, 7.5, 8.5, 1.9);
   // ---- BRIDGE: a wide window on the dark, two seats, consoles
-  { const win = new THREE.Mesh(new THREE.PlaneGeometry(10, 2), new THREE.MeshBasicMaterial({ color: 0x000004 })); win.position.set(10, 1.6, 31.96); win.rotation.y = PI; set.add(win);
-    const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 600 }, (_, i) => (i % 3 === 0 ? rand(-5, 5) : i % 3 === 1 ? rand(-1, 1) : 0)), 3)), new THREE.PointsMaterial({ color: 0xffffff, size: 0.03 })); stars.position.set(10, 1.6, 31.9); set.add(stars); ref.bridgeStars = stars; }
+  // ---- OUTSIDE: real space past the full-height windows (bridge, den, galley). The stars wheel past as the ring spins.
+  { const out = new THREE.Group(); G.world.add(out); ref.outside = out;
+    const stars = TX.starField(G.quality === 'low' ? 1600 : 3200, 700); out.add(stars);
+    const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.glowTex('rgba(255,250,235,1)', 'rgba(255,210,150,0)'), fog: false, depthWrite: false, transparent: true }));
+    sun.scale.setScalar(90); sun.position.set(-420, 160, 380); out.add(sun);
+    // Earth: big on day one, a dot later, gone by the time they're out past Neptune
+    const ec = document.createElement('canvas'); ec.width = 256; ec.height = 128; const ex = ec.getContext('2d');
+    ex.fillStyle = '#1d4f8a'; ex.fillRect(0, 0, 256, 128);
+    for (let k = 0; k < 26; k++) { ex.fillStyle = k % 3 ? '#3f7a3a' : '#8a7a4a'; ex.beginPath(); ex.ellipse(rand(0, 256), rand(20, 108), rand(8, 30), rand(6, 18), rand(0, 3), 0, 7); ex.fill(); }
+    ex.fillStyle = 'rgba(255,255,255,0.7)'; for (let k = 0; k < 40; k++) { ex.beginPath(); ex.ellipse(rand(0, 256), rand(0, 128), rand(6, 26), rand(2, 5), 0, 0, 7); ex.fill(); }
+    ex.fillStyle = '#f4f6f8'; ex.fillRect(0, 0, 256, 7); ex.fillRect(0, 121, 256, 7);
+    const et = new THREE.CanvasTexture(ec); et.colorSpace = THREE.SRGBColorSpace;
+    const earthR = rot < 0.2 ? 26 : rot < 0.5 ? 6 : 0;
+    if (earthR) { const earth = new THREE.Mesh(new THREE.SphereGeometry(earthR, 32, 20), new THREE.MeshBasicMaterial({ map: et, fog: false }));   // unlit: a light out here would brighten the whole ship
+      earth.position.set(150, -40, 420); out.add(earth);
+      track((dt) => { earth.rotation.y += dt * 0.01; }); }
+    // the ring turns about its axis (along z, through the hub above the deck), so the whole sky wheels past the glass
+    out.position.set(34, 34, 18); out.children.forEach((c) => { c.position.x -= 34; c.position.y -= 34; c.position.z -= 18; });
+    track((dt) => { out.rotation.z += dt * 0.012; });
+  }
+
   const con = M.makeConsole(['CRADLE · LONG HAUL', 'RING  0.92 g  NOMINAL', 'DAY 001 / 418', 'EARTH  2.1M KM', 'LOCKSMITH  ▮▯▯▯▯▯▯▯'], '#e8b878', 'HELM'); con.position.set(10, 0, 30.6); con.rotation.y = PI; set.add(con); L.addCollider(8.8, 11.2, 30.2, 31.2, 1.2); ref.helm = con;
   ref.seat = M.makeSeat(); ref.seat.position.set(10, 0, 29.4); ref.seat.rotation.y = PI; set.add(ref.seat);
   // ---- DRILL BAY: the core drill on its sled, rock samples, a whiteboard

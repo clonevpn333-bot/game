@@ -37,7 +37,7 @@ function scratches(x, n, X, Y, W, H, col) { x.strokeStyle = col; for (let i = 0;
 export const WALL = { kick: 0.32, rail1: 1.0, hand: 1.1, rail2: 2.3, cove: 2.85, stile: 0.24 };
 let WALLSET = null;
 export function wallSet(S, H) {
-  if (WALLSET) return WALLSET;
+  if (WALLSET && WALLSET.H === H) return WALLSET;   // cached per height: the Cradle is taller than the Odysseys
   const N = G.quality === 'low' ? 512 : 1024, W = WALL;
   const px = (m) => (m / S + 0.5) * N, py = (m) => (1 - m / H) * N;            // metres -> pixels
   const rect = (x0, x1, y0, y1) => [px(x0), py(y1), px(x1) - px(x0), py(y0) - py(y1)];
@@ -119,7 +119,9 @@ export function wallSet(S, H) {
   box(S, 0.03, 0.05, 0, W.rail1 + 0.015, 0.025); box(S, 0.03, 0.05, 0, W.rail2 + 0.015, 0.025);   // rails
   box(0.55, 0.55, 0.06, 1.175, 1.675, 0.03);                                       // control box
   // cove: a slanted plate from the top of the wall to the ceiling
-  const cv0 = new THREE.BufferGeometry(), y0 = W.cove, z0 = 0.06, y1 = H, z1 = 0.5;
+  // on a tall wall the cove stays a strip at the very top, with a plain upper wall and a second rail between
+  const cv0 = new THREE.BufferGeometry(), y0 = Math.max(W.cove, H - 0.7), z0 = 0.06, y1 = H, z1 = 0.5;
+  if (y0 > W.cove + 0.2) { box(S, 0.05, 0.08, 0, W.cove + 0.025, 0.04); box(S, 0.05, 0.08, 0, y0 - 0.025, 0.04); for (const sx of [-1, 1]) box(W.stile, y0 - W.cove, 0.08, sx * (S / 2 - W.stile / 2), (W.cove + y0) / 2, 0.04); }
   cv0.setAttribute('position', new THREE.Float32BufferAttribute([-S / 2, y0, z0, S / 2, y0, z0, S / 2, y1, z1, -S / 2, y0, z0, S / 2, y1, z1, -S / 2, y1, z1], 3));
   cv0.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(0), 2)); cv0.computeVertexNormals(); parts.push(cv0);
   const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
@@ -134,7 +136,7 @@ export function wallSet(S, H) {
   ].map((g) => g.toNonIndexed()));
   // cable tray under the cove
   const tray = mergeGeometries([0, 1, 2].map((k) => new THREE.CylinderGeometry(0.035 - k * 0.008, 0.035 - k * 0.008, S, 8).rotateZ(Math.PI / 2).translate(0, W.cove - 0.12 - k * 0.07, 0.2 + k * 0.03).toNonIndexed()));
-  return (WALLSET = { geo, mat, rail, tray });
+  return (WALLSET = { geo, mat, rail, tray, H });
 }
 
 // ---------------- floor: four worn tread plates per cell, bolted seams ----------------

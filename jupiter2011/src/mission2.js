@@ -34,6 +34,8 @@ function lost(key, label = 'SIGNAL LOST') {
 // the player looks at a point
 function lookAt(p) { const P = G.player.pos; G.player.yaw = Math.atan2(-(p.x - P.x), -(p.z - P.z)); G.player.pitch = Math.atan2((p.y ?? 1.6) - 1.68, Math.hypot(p.x - P.x, p.z - P.z)); }
 function faceTo(a, p) { const q = a.root.position; a.root.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); }
+// put someone on a real seat (a Vector3 with .ry from cradleWorld's seats/chairs)
+function sitOn(a, p) { a.root.position.set(p.x, 0, p.z); a.root.rotation.y = p.ry; a.state = 'sit'; a.lookTarget = null; if (a.col) a.col.on = false; }
 function walkTo(a, p, speed = 1.7, state = 'walk') {
   const from = a.root.position.clone(), d = Math.hypot(p.x - from.x, p.z - from.z); if (d < 0.05) return Promise.resolve();
   a.state = state; faceTo(a, p); if (a.col) a.col.on = false;
@@ -268,7 +270,9 @@ async function m1() {
     for (const v of visits) {
       if (v.done || !near(v.at(), 3.2)) continue;
       v.done = true; busy = true; v.a.lookTarget = G.camera.position; if (v.a.state !== 'pilot') { faceTo(v.a, G.player.pos); v.a.state = v.a === c.fair ? 'idle' : v.a.state; }
-      v.run().then(() => { busy = false; done++; upd(); }, () => {});
+      // a short conversation: letterbox, the camera cuts to whoever's talking, SPACE moves it along
+      const run = G.run;
+      cut(() => v.run(), { shots: true }).then(() => { if (run !== G.run) return; play(); busy = false; done++; upd(); }, () => {});
       return;
     }
     for (const b of barks) { if (b.done || !near(b.a.root.position, 3)) continue; b.done = true; busy = true; b.a.lookTarget = G.camera.position; faceTo(b.a, G.player.pos); say(b.line[0], b.line[1], 3.6).then(() => { busy = false; }, () => {}); return; }
@@ -284,10 +288,10 @@ async function m1() {
   objective('');
   await cut(async () => {
     // everyone on the couches
-    const seat = (a, p, ry) => { a.root.position.set(p.x, 0, p.z); a.root.rotation.y = ry; a.state = 'sit'; a.lookTarget = null; if (a.col) a.col.on = false; };
+    const seat = (a, p, ry) => { a.root.position.set(p.x, 0, p.z); a.root.rotation.y = p.ry ?? ry; a.state = 'sit'; a.lookTarget = null; if (a.col) a.col.on = false; };
     if (c.kai.hold) c.kai.hold('R', null);
-    seat(c.kai, ref.seats[0], PI); seat(c.donut, ref.seats[1], PI); seat(c.pollos, ref.seats[2], -PI / 2); seat(c.lacy, ref.seats[3], -PI / 2); seat(c.fair, ref.seats[4], PI / 2);
-    seat(c.ron, V(11.2, 0, 10.6), PI); seat(c.ohne, V(8.6, 0, 10.6), PI); c.jason.root.position.set(12.8, 0, 6.6); c.jason.state = 'sit'; c.jason.root.rotation.y = -PI / 2;
+    seat(c.kai, ref.seats[0]); seat(c.donut, ref.seats[1]); seat(c.ron, ref.seats[2]); seat(c.pollos, ref.seats[3]); seat(c.lacy, ref.seats[4]);
+    seat(c.ohne, ref.seats[5]); seat(c.fair, ref.seats[6]); seat(c.jason, ref.seats[7]);
     for (const a of [c.hollis, c.pratt, c.vance, c.mercer]) removeNpc(a);
     ref.tv.draw = (x, w, h, t) => { x.fillStyle = '#04040c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { x.fillStyle = '#fff'; x.fillRect((i * 53 + t * 30 * (1 + i % 3)) % w, (i * 37) % h, 1, 1); } const sx = (t * 25) % (w + 60) - 40; x.fillStyle = '#c8c0b0'; x.fillRect(sx, h * 0.45, 40, 10); x.fillRect(sx + 10, h * 0.42, 14, 4); x.fillStyle = '#ffb347'; x.fillRect(sx - 6, h * 0.47, 6, 5); x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.fillText('SPACE BUS III: THE RETURN', 8, 16); };
     camSet(V(12.5, 1.6, 11.6), V(9.5, 0.9, 8));
@@ -322,7 +326,7 @@ async function m1() {
     await say('KAI', 'Chat... chat, I\'m gonna end the stream for a sec.', 2.8);
     await fadeTo(1, 1.4);
     await hardCut('DAY 1', '', '"everything is going to be okay" · NANNY', 2.4);
-  });
+  }, { shots: true });
 }
 
 // =====================================================================
@@ -334,7 +338,7 @@ async function m2a() {   // DAY 98: the strike
   G.clockDate = 'APR 09 2027'; G.clockBase = 14 * 3600 + 12 * 60;
   HUD.setLoc('THE CRADLE · GALLEY · DAY 98');
   const c = cradleCrew(ref, { kai: false, lacy: false, donutAt: V(26, 0, 10.4) });
-  c.donut.state = 'sit';
+  sitOn(c.donut, ref.chairs[3]);
   G.player.reset(V(26, 0, 11), 0);
   await cut(async () => { HUD.fade(1); await hardCut('APRIL 9, 2027 · DAY 98', 'IMPACT', '', 2.2); await fadeTo(0, 0.6); }, { letterbox: false });
   play();
@@ -367,7 +371,7 @@ async function m2b() {   // DAY 140: half rations. Vance isn't sleeping.
   G.clockDate = 'MAY 21 2027'; G.clockBase = 19 * 3600;
   HUD.setLoc('THE CRADLE · GALLEY · DAY 140');
   const c = cradleCrew(ref, { lacy: false, kaiAt: V(25, 0, 10.4), donutAt: V(26.8, 0, 10.4), fairAt: V(28.2, 0, 8.6), pollosAt: V(26, 0, 6.9), vance: true });
-  c.kai.state = 'sit'; c.kai.root.rotation.y = PI; c.donut.state = 'sit'; c.donut.root.rotation.y = PI; c.pollos.state = 'fix'; c.pollos.root.rotation.y = 0;
+  sitOn(c.kai, ref.chairs[1]); sitOn(c.donut, ref.chairs[5]); c.pollos.state = 'fix'; c.pollos.root.rotation.y = 0;
   ref.screens.forEach((s) => { s.material.color.setRGB(0.85, 0.75, 0.7); });
   G.player.reset(V(26, 0, 12.6), 0);
   await cut(async () => {
@@ -382,7 +386,7 @@ async function m2b() {   // DAY 140: half rations. Vance isn't sleeping.
     HUD.caption('Fair looks at the wall screen for a long time');
     await wait(1.6);
     await say('POLLOS', 'Nick. Go check on Vance. He hasn\'t been eating his scoop.', 3);
-  });
+  }, { shots: true });
   play();
   objective('Check on Vance in the cryo bay', CR.cryo, 'CRYO');
   await reach(V(42, 0, 9), 3);
@@ -397,7 +401,7 @@ async function m2b() {   // DAY 140: half rations. Vance isn't sleeping.
     await me('One-forty. Come eat something, eh. Come sit with us.', 2.6);
     await say('VANCE', 'In a minute. They\'re talking.', 2.4);
     await fadeTo(1, 1.2);
-  });
+  }, { shots: true });
 }
 async function m2c() {   // DAY 171: Vance is gone. Never shown.
   crewSetup();
@@ -477,7 +481,7 @@ async function m2d() {   // DAY 188: Pratt is missing. The freezer.
     await wait(1);
     await me('...Yeah, Hollis. Everything\'s alright.', 2.4);
     await fadeTo(1, 1.4);
-  });
+  }, { shots: true });
 }
 async function m2e() {   // DAY 212: Hollis on the big TV. A choice that isn't one.
   crewSetup();
@@ -485,8 +489,8 @@ async function m2e() {   // DAY 212: Hollis on the big TV. A choice that isn't o
   G.clockDate = 'AUG 01 2027'; G.clockBase = 21 * 3600;
   HUD.setLoc('THE CRADLE · THE DEN · DAY 212');
   const c = cradleCrew(ref, { hollis: true, hollisAt: V(60, 0, 26) });
-  const seat = (a, p, ry, st = 'sit') => { a.root.position.set(p.x, 0, p.z); a.root.rotation.y = ry; a.state = st; a.lookTarget = null; if (a.col) a.col.on = false; if (a.hold) a.hold('R', null); };
-  seat(c.kai, ref.seats[0], PI); seat(c.donut, ref.seats[1], PI); seat(c.pollos, ref.seats[2], -PI / 2); seat(c.lacy, ref.seats[3], -PI / 2); seat(c.fair, V(14, 0, 10.5), PI, 'idle');
+  const seat = (a, p, ry, st = 'sit') => { a.root.position.set(p.x, 0, p.z); a.root.rotation.y = p.ry ?? ry; a.state = st; a.lookTarget = null; if (a.col) a.col.on = false; if (a.hold) a.hold('R', null); };
+  seat(c.kai, ref.seats[0]); seat(c.donut, ref.seats[1]); seat(c.pollos, ref.seats[3]); seat(c.lacy, ref.seats[4]); seat(c.fair, V(14, 0, 10.5), PI, 'idle');
   c.hollis.root.visible = false;
   ref.tv.draw = (x, w, h, t) => tvFace(x, w, h, 'hollis', 'NANNY · RECORDED 20:51 · STORES', t);
   G.player.reset(V(12, 0, 11.6), 0);
@@ -866,7 +870,7 @@ async function m4c() {   // back on the Cradle: Hollis's pod
     await say('OHNE', '(very quietly, close) Not here, Nick. Not where Nanny can hear. Tonight. Private channel.', 3.6);
     await say('RON', '(quietly) Where\'s Jason? ...Nick. Where\'s Jason.', 2.8);
     await fadeTo(1, 1.6);
-  });
+  }, { shots: true });
 }
 
 
@@ -918,7 +922,7 @@ async function m4d() {
     await say('RON', 'They took Mateo. They took MATEO.', 2.4);
     await me('...And the key. Ron. Hold onto that drive. We bring it home. All of it.', 3.4);
     await fadeTo(1, 1.6);
-  });
+  }, { shots: true });
   removeNpc(ron); removeNpc(hollis);
   await lastWords({ name: 'Ohne', key: 'ohne', crew: M2C, quote: 'Everything has a float, Nick. Everything.' });
 }
@@ -970,7 +974,7 @@ async function m5b() {
   HUD.setLoc('QUARANTINE FACILITY · NEVADA · 04:10');
   G.player.reset(QF.dock, 0); lookAt(V(36, 1.6, 38));
   // the three of them, behind the glass
-  const nick = cn('nickeh', V(12, 0, 8.2), 0, 'idle', { fit: M.CREW.nickeh.offDuty }), kai = cn('kai', V(32, 0, 8.2), 0, 'sit', { fit: { top: 0xe8ecef, pants: 0xe8ecef, shoes: 0xf0f0f0 } }), fair = cn('fair', V(52, 0, 9), 0, 'idle', { fit: { top: 0xe8ecef, pants: 0xe8ecef, shoes: 0xf0f0f0 } });
+  const nick = cn('nickeh', V(12, 0, 8.2), 0, 'idle', { fit: M.CREW.nickeh.offDuty }), kai = cn('kai', V(32, 0, 8.2), 0, 'idle', { fit: { top: 0xe8ecef, pants: 0xe8ecef, shoes: 0xf0f0f0 } }), fair = cn('fair', V(52, 0, 9), 0, 'idle', { fit: { top: 0xe8ecef, pants: 0xe8ecef, shoes: 0xf0f0f0 } });
   kai.root.position.set(28, 0, 6.4);
   cn('ron', V(35.6, 0, 8.4), -0.3, 'idle', { fit: { top: 0xe8ecef, pants: 0xe8ecef, shoes: 0xf0f0f0 } });
   // guards walk the corridors
