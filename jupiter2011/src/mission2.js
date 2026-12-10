@@ -131,6 +131,9 @@ async function m0() {
     ref.wave = 2;
     chat.add('moonbus', 'BRO'); chat.add('sleepyhead', 'it said ur name'); chat.add('diggerdan', 'chat he edited that');
     await say('CASE', '...That part\'s new.', 2.4, { radio: false });
+    HUD.caption('a timestamp in the file header · 08:41 · the same on every loop');
+    chat.add('lockpick44', 'why does it say 8:41');
+    await say('CASE', 'And every loop\'s got the same time stamped on it. Eight forty-one. It\'s not when it was sent. It\'s like it\'s counting down to something.', 4.6, { radio: false });
     // the news
     HUD.news('AGENCY ANNOUNCES "MISSION 2" TO ROGUE PLANET', 'WNX NEWS · LIVE', 'CREW TO BE REVEALED ON A LIVESTREAM · A PARODY NEWS NETWORK · LOCKSMITH: A "ROGUE PLANET" PAST NEPTUNE · ');
     mR.draw = (x, w, h, t) => tvFace(x, w, h, (t | 0) % 6 < 3 ? 'kai' : 'nickeh', 'WNX · MISSION 2 · LIVE', t);
@@ -221,7 +224,13 @@ async function m1() {
     { a: c.lacy, at: () => c.lacy.root.position, run: async () => {
       await say('LACY', 'Two hundred and fifteen days to LOCKSMITH. Steady as a bus. Go away, Nick.', 3);
     } },
-    { a: c.fair, at: () => c.fair.root.position, run: async () => { await fairSign(c.fair); } },
+    { a: c.fair, at: () => c.fair.root.position, run: async () => {
+      HUD.caption('Fair holds up a notepad · DON\'T TALK NEAR THE SPEAKERS · IT\'S LEARNING');
+      await wait(2.6);
+      await me('Nanny? She\'s just the ship, buddy.', 2.2);
+      HUD.caption('Fair underlines IT · twice');
+      await fairSign(c.fair, 2, '(puts the notepad away · makes the sign, slowly) 👌');
+    } },
     { a: c.ron, at: () => c.ron.root.position, run: async () => {
       await say('RON', 'Den\'s set up. Two controllers. You\'re on, Commander. Tonight.', 2.8);
     } },
@@ -237,8 +246,11 @@ async function m1() {
     } },
   ];
   const barks = [
-    { a: c.hollis, line: ['HOLLIS', 'Ring\'s at point-nine-two g, Commander. She\'ll hold. She\'ll hold for four hundred days.'] },
-    { a: c.pratt, line: ['DR. PRATT', 'Vitals when you have a minute, Commander. Everybody gets weighed on Sundays. Everybody.'] },
+    { a: c.hollis, line: ['HOLLIS', 'Ring\'s at point-nine-two g, Commander. She\'ll hold. She\'ll hold for four hundred days.'], after: async () => {
+      await nannyTalk('Welcome back, Commander Reyes!', 2.2);
+      await say('HOLLIS', '(doesn\'t look up) ...First time aboard, Nanny.', 2.6);
+    } },
+    { a: c.pratt, line: ['DR. PRATT', '(quietly) Commander. If I ever ask to go into cryo early... just say yes. Please. Don\'t ask me why.'] },
     { a: c.vance, line: ['VANCE', 'Six cryo pods. Hope we never need \'em, eh? That\'s what you say, right? "Eh?"'] },
     { a: c.mercer, line: ['MERCER', 'Lieutenant Mercer, ship security. Don\'t mind me, Commander. I\'m only here for the paperwork.'] },
   ];
@@ -258,10 +270,23 @@ async function m1() {
       cut(() => v.run(), { shots: true }).then(() => { if (run !== G.run) return; play(); busy = false; done++; upd(); }, () => {});
       return;
     }
-    for (const b of barks) { if (b.done || !near(b.a.root.position, 3)) continue; b.done = true; busy = true; b.a.lookTarget = G.camera.position; faceTo(b.a, G.player.pos); say(b.line[0], b.line[1], 3.6).then(() => { busy = false; }, () => {}); return; }
+    for (const b of barks) { if (b.done || !near(b.a.root.position, 3)) continue; b.done = true; busy = true; b.a.lookTarget = G.camera.position; faceTo(b.a, G.player.pos); say(b.line[0], b.line[1], 3.6).then(() => b.after && b.after()).then(() => { busy = false; }, () => {}); return; }
+  });
+  // 08:41: every lock on the ring opens at once. Nobody touched them.
+  G.clockBase = 8 * 3600 + 40 * 60 + 20 - G.gameTime;
+  let at841 = false;
+  const stopL = track(() => {
+    if (at841 || busy || G.mode !== 'play' || G.clockBase + G.gameTime < 8 * 3600 + 41 * 60) return;
+    at841 = true; busy = true;
+    (async () => {
+      A.play('click', 1); A.play('door', 0.7, -0.6, 0.1); A.play('door', 0.7, 0.6, 0.3); A.play('click', 0.8, 0.4, 0.45);
+      HUD.caption('08:41 · every lock on the ring clicks open at once · nobody touched them');
+      await nannyTalk('Oops! Every door just unlocked itself. Silly me. Locking them all again!', 3.4);
+      A.play('click', 0.8); busy = false;
+    })();
   });
   await waitFor(() => done >= visits.length);
-  stopV();
+  stopV(); stopL();
   // MOVIE NIGHT
   G.clockBase = 20 * 3600 + 5 * 60 - G.gameTime;
   objective('Movie night in the Den', CR.den, 'THE DEN');
@@ -628,6 +653,7 @@ async function m3a() {
     await say('DR DONUT', 'The roots are glowing, Nick. Gold. Under the moss. I gotta dig.', 3);
     await G.evidence('m2_locksmith');
     await say('JASON', '(quiet) No birds. No bugs. Nothing\'s moving. It\'s too quiet, chat.', 3.2);
+    HUD.caption('every tree around the clearing leans the same way · toward the dig site · like they\'re listening');
     await me('Dig site, then the beacon, then home. Let\'s go, eh.', 2.6);
   });
   play(); HUD.caption('stay with Dr Donut', 0, 'hint');
@@ -654,6 +680,23 @@ async function m3a() {
   walkTo(c.jason, V(LS.pod.x - 6.5, 0, LS.pod.z + 6), 1.7); walkTo(c.lacy, V(LS.pod.x - 5, 0, LS.pod.z + 4), 1.8); walkTo(c.pollos, V(LS.pod.x + 3, 0, LS.pod.z + 5), 1.8); walkTo(c.fair, V(LS.pod.x - 1, 0, LS.pod.z + 4.2), 1.6); walkTo(c.donut, V(LS.pod.x + 5, 0, LS.pod.z + 2), 1.8);
   await reach(LS.pod, 6);
   objective('');
+  // a tree by the pod, with something cut into it a long time ago
+  { const tp = V(LS.pod.x + 4.5, 0, LS.pod.z + 3.5), tg = new THREE.Group(); tg.position.copy(tp); G.world.add(tg);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.8, 14, 10), new THREE.MeshStandardMaterial({ color: 0x3a2e22, roughness: 0.95 })); tr.position.y = 7; tg.add(tr);
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192; const x = cv.getContext('2d');
+    x.strokeStyle = '#d8c4a0'; x.lineWidth = 5; x.lineCap = 'round'; x.font = 'bold 40px monospace';
+    const scr = (t, y) => { x.save(); x.translate(18, y); x.rotate(-0.03); x.strokeText(t, 0, 0); x.restore(); };
+    scr('DONT TALK', 50); scr('IT KEEPS', 104); scr('VOICES  -M', 158);
+    const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.82), new THREE.MeshStandardMaterial({ map: ct, transparent: true, roughness: 1 }));
+    pl.position.set(0, 1.6, 0.81); tg.add(pl); tg.lookAt(G.player.pos.x, 0, G.player.pos.z); }
+  await cut(async () => {
+    camSet(V(LS.pod.x + 4.5 + 0, 1.6, LS.pod.z + 3.5 + 2.2), V(LS.pod.x + 4.5, 1.6, LS.pod.z + 3.5));
+    HUD.caption('cut deep into the bark · years old · DONT TALK · IT KEEPS VOICES · -M');
+    await say('LACY', '...Mateo did that. He was out here. Awake.', 2.6);
+    HUD.caption('Fair reads it · he doesn\'t look surprised');
+    await wait(2.2);
+  });
   // Mateo, in cryo, under the frost
   const CP = V(LS.pod.x - 3.4, 0, LS.pod.z + 5.2);   // the cryo bed: thrown clear of pod two when it came down
   const cryo = new THREE.Group(); cryo.position.copy(CP); cryo.rotation.y = 0.4; G.world.add(cryo);
