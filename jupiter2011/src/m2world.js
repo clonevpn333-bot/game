@@ -378,6 +378,25 @@ function dressCradle(ref, L, set) {
 
 
 // giant alien trees (merged: two meshes for the whole forest) and ferns. clear(x,z) skips a spot, collide(x,z) gives it a collider.
+// smooth value noise and a few octaves of it, for hills
+const nh = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, z) { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, u = fx * fx * (3 - 2 * fx), w = fz * fz * (3 - 2 * fz);
+  const a = nh(ix, iz), b = nh(ix + 1, iz), c = nh(ix, iz + 1), d = nh(ix + 1, iz + 1); return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w; }
+export function fbm(x, z, oct = 4) { let v = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { v += a * vnoise(x * f, z * f); f *= 2.03; a *= 0.5; } return v / (1 - Math.pow(0.5, oct)); }
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// a heightmapped ground: w x d metres centred on (cx, cz), y = h(x, z). UVs are in metres / tile, so textures keep
+// their size on slopes. Vertex colour darkens the valleys and lightens the crests a little.
+export function terrain(set, mat, { cx, cz, w, d, seg = 96, h, tile = 6.6 }) {
+  const sx = seg, sz = Math.max(8, Math.round(seg * d / w));
+  const g = new THREE.PlaneGeometry(w, d, sx, sz); g.rotateX(-PI / 2); g.translate(cx, 0, cz);
+  const p = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = h(x, z); p.setY(i, y); uv.setXY(i, x / tile, -z / tile);
+    const k = 0.72 + 0.28 * fbm(x * 0.05 + 9, z * 0.05 - 3, 2); col[i * 3] = k; col[i * 3 + 1] = k; col[i * 3 + 2] = k; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  mat.vertexColors = true; mat.needsUpdate = true;
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; set.add(m); return m;
+}
+export { sstep };
 // forest textures, drawn once: bark, a needle branch spray and a fern frond (both cut out with alpha)
 let FT = null;
 function forestTex() {
@@ -395,12 +414,17 @@ function forestTex() {
   const needles = mk(256, 128, (x, w, h) => {   // one drooping branch: a stem left to right, needle sprays, thinner at the tip
     x.clearRect(0, 0, w, h); x.lineCap = 'round';
     const stem = (y0, x0, x1, sc) => {
+      // a solid ragged silhouette first, so the branch still reads as a full bough from far away
+      x.fillStyle = '#123022'; x.beginPath(); x.moveTo(x0, y0);
+      for (let t = 0; t <= 1.001; t += 0.05) x.lineTo(x0 + (x1 - x0) * t, y0 - (1 - t * 0.8) * 28 * sc * rand(0.75, 1));
+      for (let t = 1; t >= -0.001; t -= 0.05) x.lineTo(x0 + (x1 - x0) * t, y0 + 6 * sc * t * t + (1 - t * 0.8) * 28 * sc * rand(0.75, 1));
+      x.closePath(); x.fill();
       x.strokeStyle = '#2a2016'; x.lineWidth = 3 * sc; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo((x0 + x1) / 2, y0 - 4 * sc, x1, y0 + 6 * sc); x.stroke();
       for (let t = 0; t < 1; t += 0.012) {
         const px = x0 + (x1 - x0) * t, py = y0 - 4 * sc * 4 * t * (1 - t) + 6 * sc * t * t, reach = (1 - t * 0.75) * 34 * sc;
         for (const sd of [-1, 1]) {
           const g = rand(0, 1); x.strokeStyle = g < 0.25 ? '#0e241a' : g < 0.7 ? '#1d4430' : g < 0.93 ? '#2e6040' : '#4c7d4e';
-          x.lineWidth = rand(1, 2.2); x.beginPath(); x.moveTo(px, py); x.lineTo(px + rand(4, 14), py + sd * reach * rand(0.5, 1)); x.stroke();
+          x.lineWidth = rand(1.6, 3.2); x.beginPath(); x.moveTo(px, py); x.lineTo(px + rand(4, 14), py + sd * reach * rand(0.6, 1.05)); x.stroke();
         }
       }
     };
@@ -429,7 +453,7 @@ function card(len, wid, roll, shade, segs = 3, sag = 0) {
 const solidCol = (g, k) => { const n = g.attributes.position.count, c = new Float32Array(n * 3).fill(k); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
 // a forest: tall spruces (bark trunks, drooping needle branches cut from alpha cards), fallen-light ferns under them.
 // One draw call each for trunks, needles and ferns. `path(x,z)` keeps a lane clear; `collide` gives a tree a collider.
-export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide = () => false, path = null }) {
+export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide = () => false, path = null, hgt = () => 0 }) {
   const tx = forestTex(), lo = G.quality === 'low';
   const trunks = [], leaves = [], ferns = [], nv = V(0, 0, 0);
   for (let i = 0; i < n; i++) {
@@ -439,12 +463,12 @@ export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide
     // trunk: tapered, a little crooked, bark repeats every 4m
     const t = new THREE.CylinderGeometry(r * 0.12, r, h, 9, 6, true); t.translate(0, h / 2, 0);
     { const p = t.attributes.position, uv = t.attributes.uv; for (let j = 0; j < p.count; j++) { const y = p.getY(j), f = y / h; p.setX(j, p.getX(j) + lean.x * f * f * 3 + Math.sin(y * 0.4 + i) * 0.12); p.setZ(j, p.getZ(j) + lean.z * f * f * 3); uv.setXY(j, uv.getX(j) * 2, uv.getY(j) * h / 4); } }
-    t.translate(x, 0, z); trunks.push(solidCol(t, 1));
-    for (let j = 0; j < 4; j++) { const a = j * PI / 2 + rand(-0.4, 0.4), root = new THREE.CylinderGeometry(0.08, r * 0.55, 2.6, 6, 1, true); root.rotateZ(1.2); root.translate(1.0, 0.45, 0); root.rotateY(a); root.translate(x, 0, z); trunks.push(solidCol(root, 0.8)); }
+    const gy = hgt(x, z) - 0.25; t.translate(x, gy, z); trunks.push(solidCol(t, 1));
+    for (let j = 0; j < 4; j++) { const a = j * PI / 2 + rand(-0.4, 0.4), root = new THREE.CylinderGeometry(0.08, r * 0.55, 2.6, 6, 1, true); root.rotateZ(1.2); root.translate(1.0, 0.45, 0); root.rotateY(a); root.translate(x, gy, z); trunks.push(solidCol(root, 0.8)); }
     // branches: whorls from a third of the way up to the top, longer at the bottom
     const base = h * rand(0.22, 0.35), tiers = lo ? 8 : 12;
     for (let tI = 0; tI < tiers; tI++) {
-      const f = tI / (tiers - 1), y = base + (h - base) * f, len = (1 - f) * rand(5.5, 7.5) * (0.6 + r * 0.5) + 1.2, per = lo ? 5 : 7;
+      const f = tI / (tiers - 1), y = gy + base + (h - base) * f, len = (1 - f) * rand(5.5, 7.5) * (0.6 + r * 0.5) + 1.2, per = lo ? 5 : 7;
       const cx = x + lean.x * f * f * 3, cz = z + lean.z * f * f * 3, shade = 0.55 + f * 0.5;
       for (let b = 0; b < per; b++) {
         const az = (b / per) * PI * 2 + tI * 1.3 + rand(-0.3, 0.3), droop = rand(0.25, 0.55);
@@ -458,15 +482,15 @@ export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide
         }
       }
     }
-    { const tip = card(3.2, 1.4, PI / 2, 1.05, 1); tip.rotateZ(PI / 2); tip.translate(x + lean.x * 3, h - 1.2, z + lean.z * 3); leaves.push(tip); const t2 = tip.clone(); t2.translate(-(x + lean.x * 3), 0, -(z + lean.z * 3)); t2.rotateY(PI / 2); t2.translate(x + lean.x * 3, 0, z + lean.z * 3); leaves.push(t2); }
+    { const tip = card(3.2, 1.4, PI / 2, 1.05, 1); tip.rotateZ(PI / 2); tip.translate(x + lean.x * 3, gy + h - 1.2, z + lean.z * 3); leaves.push(tip); const t2 = tip.clone(); t2.translate(-(x + lean.x * 3), 0, -(z + lean.z * 3)); t2.rotateY(PI / 2); t2.translate(x + lean.x * 3, 0, z + lean.z * 3); leaves.push(t2); }
     if (L && collide(x, z)) L.addCollider(x - r, x + r, z - r, z + r, h);
   }
   // ferns: a few crossed fronds in a rosette
   for (let i = 0; i < n * (lo ? 1.5 : 3); i++) {
     const x = rand(x0, x1), z = rand(z0, z1); if (path && path(x, z)) continue; const sc = rand(0.7, 1.6), az0 = rand(0, 6.3);
-    for (let j = 0; j < 5; j++) { const g = card(1.6 * sc, 0.8 * sc, rand(0.9, 1.4), rand(0.7, 1.1), 2, 0.2); g.rotateZ(rand(0.5, 0.95)); g.rotateY(az0 + j * 1.26); g.translate(x, 0.05, z); ferns.push(g); }
+    for (let j = 0; j < 5; j++) { const g = card(1.6 * sc, 0.8 * sc, rand(0.9, 1.4), rand(0.7, 1.1), 2, 0.2); g.rotateZ(rand(0.5, 0.95)); g.rotateY(az0 + j * 1.26); g.translate(x, hgt(x, z) + 0.05, z); ferns.push(g); }
   }
-  const leafM = (map) => new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9, emissive: 0x081a12, emissiveIntensity: 0.6 });
+  const leafM = (map) => new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.9, emissive: 0x081a12, emissiveIntensity: 0.6 });
   const bark = new THREE.MeshStandardMaterial({ map: tx.bark, vertexColors: true, roughness: 0.95 });
   const tm = new THREE.Mesh(mergeGeometries(trunks), bark); set.add(tm);
   const cm = new THREE.Mesh(mergeGeometries(leaves), leafM(tx.needles)); set.add(cm);
@@ -515,9 +539,16 @@ export function planetWorld() {
   const mossT = new THREE.CanvasTexture(mossC); mossT.wrapS = mossT.wrapT = THREE.RepeatWrapping; mossT.repeat.set(60, 60); mossT.colorSpace = THREE.SRGBColorSpace;
   const groundM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: mossT, roughness: 0.95, metalness: 0, emissive: 0xffb030, emissiveMap: veinT, emissiveIntensity: 0.25 });
   ref.groundM = groundM;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 1, 1), groundM); ground.rotation.x = -PI / 2; ground.position.set(52, 0, 52); ground.receiveShadow = true; set.add(ground);
+  mossT.repeat.set(1, 1); veinT.repeat.set(6.6 / 80, 6.6 / 80);   // the terrain's UVs are in tiles of 6.6 m
+  // the clearing you walk in stays flat; outside it the ground climbs into wooded hills and ridges,
+  // and to the north it falls away into the sea
+  const out = (x, z) => Math.hypot(Math.max(0, -2 - x, x - 106), Math.max(0, -2 - z, z - 106));
+  const hgt = (x, z) => { const o = out(x, z), hill = (fbm(x * 0.014, z * 0.014) * 34 + Math.abs(fbm(x * 0.04 + 5, z * 0.04) - 0.5) * 16) * sstep(0, 45, o);
+    const bump = fbm(x * 0.3, z * 0.3, 2) * 0.12 * (1 - sstep(0, 6, o)) - 0.06; return hill + bump - sstep(-30, -95, z) * (hill + 4); };
+  ref.hgt = hgt;
+  const ground = terrain(set, groundM, { cx: 52, cz: 52, w: 420, d: 420, seg: G.quality === 'low' ? 90 : 140, h: hgt });
   // the forest: huge dark trees with blue-green crowns, ferns underneath. The clearing is where the pod came down.
-  forest(set, L, { x0: -60, x1: 160, z0: -60, z1: 160, n: 110, clear: (x, z) => x > 6 && x < 98 && z > 6 && z < 98 && Math.random() < 0.82, collide: (x, z) => x > 4 && x < 100 && z > 4 && z < 100 });
+  forest(set, L, { x0: -80, x1: 185, z0: -60, z1: 185, n: 150, hgt, clear: (x, z) => x > 6 && x < 98 && z > 6 && z < 98 && Math.random() < 0.82, collide: (x, z) => x > 4 && x < 100 && z > 4 && z < 100 });
   // the sea, past the trees to the north: black water, slow swell
   ref.sea = sea(set, V(52, -0.4, -150), 400, 160);
   // the sky: no sun. One far star brighter than the rest, and the Cradle, a slow light crossing over.

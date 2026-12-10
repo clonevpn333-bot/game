@@ -5,7 +5,7 @@
 import { THREE, G, rand, clamp, wait, waitFor } from './core.js';
 import { HUD } from './hud.js';
 import { A } from './audio.js';
-import { forest, sea } from './m2world.js';
+import { forest, sea, terrain, fbm, sstep } from './m2world.js';
 import { makeMother } from './m2mother.js';
 import * as TX from './textures.js';
 
@@ -116,9 +116,16 @@ export async function roverRun({ line = () => {} } = {}) {
   const far = (x, z, d) => { for (let i = 0; i <= Math.floor(T.N * ICE); i += 6) { const p = T.S[i].p; if ((p.x - x) ** 2 + (p.z - z) ** 2 < d * d) return true; } return false; };
   let minX = 1e9, maxX = -1e9; T.S.forEach((s) => { minX = Math.min(minX, s.p.x); maxX = Math.max(maxX, s.p.x); });
   const zIce = T.S[Math.floor(T.N * ICE)].p.z;
-  forest(set, null, { x0: minX - 60, x1: maxX + 60, z0: zIce + 10, z1: 40, n: 260, path: (x, z) => far(x, z, 12) });
+  // the valley: the road runs along its floor, wooded slopes climb away on both sides
+  const RS = []; for (let i = 0; i <= Math.min(T.N, Math.floor(T.N * ICE) + 30); i += 5) RS.push(T.S[i].p);
+  const hgt = (x, z) => { let bd = 1e9, by = 0; for (const p of RS) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; by = p.y; } }
+    const d = Math.sqrt(bd), wall = sstep(9, 70, d); return by - 0.4 + wall * (fbm(x * 0.016, z * 0.016) * 30 + 8) + Math.max(0, d - 9) * 0.12 + fbm(x * 0.25, z * 0.25, 2) * 0.3 * sstep(8, 14, d); };
+  forest(set, null, { x0: minX - 90, x1: maxX + 90, z0: zIce + 10, z1: 40, n: 300, path: (x, z) => far(x, z, 12), hgt });
   const gl = 200 - zIce;   // the forest floor, from behind the start to the riverbank
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, gl), new THREE.MeshStandardMaterial({ color: 0x1a2614, roughness: 1 })); ground.rotation.x = -PI / 2; ground.position.set((minX + maxX) / 2, 0, 200 - gl / 2); set.add(ground);
+  const mossC = document.createElement('canvas'); mossC.width = mossC.height = 256; { const m = mossC.getContext('2d'); m.fillStyle = '#1c2a16'; m.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) { const g = rand(0, 1); m.fillStyle = g < 0.5 ? `rgba(${40 + rand(0, 30) | 0},${70 + rand(0, 50) | 0},${30 + rand(0, 20) | 0},0.5)` : `rgba(${20 + rand(0, 20) | 0},${22 + rand(0, 16) | 0},${14 + rand(0, 10) | 0},0.6)`; m.fillRect(rand(0, 256), rand(0, 256), rand(1, 4), rand(1, 4)); } }
+  const mossT = new THREE.CanvasTexture(mossC); mossT.wrapS = mossT.wrapT = THREE.RepeatWrapping; mossT.colorSpace = THREE.SRGBColorSpace;
+  terrain(set, new THREE.MeshStandardMaterial({ map: mossT, roughness: 1 }), { cx: (minX + maxX) / 2, cz: 200 - gl / 2, w: maxX - minX + 260, d: gl, seg: G.quality === 'low' ? 60 : 90, h: hgt });
   // water from the river onward; the lander on the far shore
   const wEnd = T.S[T.N].p;
   sea(set, V((minX + maxX) / 2, -0.35, (zIce + wEnd.z) / 2 - 130), 900, Math.abs(wEnd.z - zIce) + 260);
