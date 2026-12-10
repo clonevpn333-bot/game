@@ -8,6 +8,7 @@ import { A } from './audio.js';
 import { forest, sea, terrain, fbm, sstep, forestGround, litter } from './m2world.js';
 import { photoOn, photoTex } from './phototex.js';
 import { makeMother } from './m2mother.js';
+import { makeSeaHead } from './m2seahead.js';
 import * as TX from './textures.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -156,7 +157,7 @@ export async function roverRun({ line = () => {} } = {}) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(225,238,242,0.55)'); gr.addColorStop(1, 'rgba(200,220,230,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), color: 0xcfe2ea, size: 9, transparent: true, opacity: 0.5, depthWrite: false })); pts.frustumCulled = false; set.add(pts);
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), color: 0xcfe2ea, size: 2.6, transparent: true, opacity: 0.45, depthWrite: false })); pts.frustumCulled = false; set.add(pts);
     const ringM = new THREE.MeshBasicMaterial({ color: 0xe8f2f4, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
     const rings = []; let h = 0;
     return {
@@ -181,44 +182,45 @@ export async function roverRun({ line = () => {} } = {}) {
     for (let i = 0; i < 90; i++) { const xx = rand(0, 64), w = rand(1, 4); const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(230,240,245,0)'); g.addColorStop(rand(0.2, 0.6), `rgba(230,240,245,${rand(0.2, 0.7)})`); g.addColorStop(1, 'rgba(230,240,245,0)'); x.fillStyle = g; x.fillRect(xx, rand(-100, 100), w, rand(120, 256)); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
   const sheets = []; for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: sheetT, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, color: 0xd8e6ec })); m.userData = { dx: rand(-1, 1), dz: rand(-1, 1), w: rand(6, 16), a: rand(0, PI) }; m.visible = false; set.add(m); sheets.push(m); }
-  // ===== THE RISE: halfway across the sea her head comes up in front of you. She was never chasing. She was waiting. =====
-  let lev = null; const LEV0 = T.len * WATER + 26, hw = V(), hOff = V();
-  const levUp = (dt, P, cam, f0) => {
-    const t = (lev.t += dt), fw = V(-Math.sin(R.g.rotation.y), 0, -Math.cos(R.g.rotation.y)), rt = V(-fw.z, 0, fw.x), HS = 70;
-    if (!lev.at) { lev.at = P.clone().addScaledVector(fw, 170).addScaledVector(rt, -35); lev.at.y = 0; mo.size = HS; mo.root.scale.setScalar(HS); mo.target = null; mo.sweep.on = false; mo.stutter = 0; }
-    const rise = clamp(t / 5.5, 0, 1), re = 1 - (1 - rise) ** 3, dive = clamp((t - 8) / 2.4, 0, 1), de = dive * dive, sink = clamp((t - 11) / 3.5, 0, 1);
-    if (t < 10.3) lev.diveP = P.clone().addScaledVector(fw, 6 + v * 0.25);
-    const up = lev.at.clone(); up.y = -60 + 120 * re;
-    const Hd = up.lerp(V(lev.diveP.x, 5, lev.diveP.z), de); Hd.y -= sink * 130;
-    mo.mode = t > 8 && t < 10.4 ? 'scream' : 'idle'; mo.lookTarget = cam.position; mo.wake = 1;
-    mo.root.rotation.y = Math.atan2(P.x - mo.root.position.x, P.z - mo.root.position.z);
-    mo.update(dt); mo.head.getWorldPosition(hw); hOff.subVectors(hw, mo.root.position); mo.root.position.copy(Hd).sub(hOff);
-    // light her: the cold light, the eyes, and lightning every few seconds
-    onHer.position.copy(hw).add(V(0, 40, 0)).addScaledVector(fw, -60); onHer.intensity = 9000 * (1 - sink);
-    eyeL.position.copy(hw).addScaledVector(fw, -8); eyeL.intensity = 4000 * (1 - sink);
-    if ((lev.fT = (lev.fT ?? 1.2) - dt) <= 0) { lev.fT = rand(1.4, 3.2); lev.fl = 1; A.play('boom', 0.25); }
-    lev.fl = Math.max(0, (lev.fl || 0) - dt * 3.5); flash.intensity = (lev.fl > 0.6 || (lev.fl > 0.2 && lev.fl < 0.35) ? 6 : 0) * (1 - sink); flash.position.copy(P).add(V(-80, 200, -40)); flash.target.position.copy(hw);
-    sheets.forEach((m, i) => { const u = m.userData, on = t < 10.4 && rise > 0.2 && sink < 0.05; m.visible = on || m.material.opacity > 0.02; m.material.opacity += ((on ? 0.6 : 0) - m.material.opacity) * Math.min(1, dt * 3);
-      const top = hw.y - 2; m.position.set(hw.x + u.dx * HS * 0.12, Math.max(1, top / 2), hw.z + u.dz * HS * 0.12); m.scale.set(u.w, Math.max(1, top), 1); m.rotation.y = u.a + i; });
-    sheetT.offset.y += dt * 1.6;
-    // the water: pouring off her the whole way up, a skirt of spray where she breaks the surface, rings running out
-    if (t < 10.4 && sink < 0.1) {
-      wfx.emit(hw, Math.round(dt * 500), HS * 0.12, -2, 5);
-      const wl = V(mo.root.position.x + hOff.x * 0.4, 0, mo.root.position.z + hOff.z * 0.4); if (rise < 1) wfx.emit(wl, Math.round(dt * 700), HS * 0.35, 26, 9);
-      if ((lev.rT = (lev.rT || 0) - dt) <= 0) { lev.rT = 0.8; wfx.ring(wl, HS * 0.3, 0.9); }
-    }
-    if (t >= 10.4 && !lev.slam) { lev.slam = 1; wfx.emit(hw, 900, 9, 28, 12); wfx.ring(hw, 8, 3); splashLens(); G.shake = 1.8; A.play('boom', 1); A.monster('roar2', 1); v = 40; HUD.caption('the jaws SLAM shut right behind you · a wall of water comes down over the rover'); }
-    if (t > 3 && !lev.c1) { lev.c1 = 1; HUD.caption('her head comes up out of the sea · the size of a mountain · water pouring off the antlers in sheets'); A.monster('growl', 1, 4); }
-    if (t > 1.5 && !lev.l1) { lev.l1 = 1; line('KAI', 'What is that. Nick. What IS that—'); }
-    if (t > 6 && !lev.l2) { lev.l2 = 1; line('FAIR', '...She wasn\'t chasing us. She was WAITING for us.'); }
-    if (t > 8 && !lev.c2) { lev.c2 = 1; HUD.caption('she bends down toward you · the jaw drops open · you could drive the rover into it'); A.monster('roar', 1); G.shake = 0.8; }
-    if (t > 8.5 && !lev.l3) { lev.l3 = 1; line('KAI', 'FLOOR IT! NICK, FLOOR IT!!'); }
-    if (t > 12 && !lev.l4) { lev.l4 = 1; line('KAI', '(crying, laughing) GO GO GO GO GO'); }
-    if (t < 10.4) v = Math.min(v, 14); G.shake = Math.max(G.shake, 0.25 * rise * (1 - sink));
-    // you can't look away: the camera finds her
-    const hl = hw.clone(); R.g.worldToLocal(hl); const wy = Math.atan2(-hl.x, -hl.z), wp = clamp(Math.atan2(hl.y - 1.75, Math.hypot(hl.x, hl.z)), -0.5, 0.95);
-    let dy = wy - look; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); look += dy * Math.min(1, dt * 2.2); lookP += (wp - lookP) * Math.min(1, dt * 2.2);
-    if (t > 14.5) { lev.done = true; onHer.intensity = 0; flash.intensity = 0; sheets.forEach((m) => { m.visible = false; }); mo.size = 30; mo.root.scale.setScalar(30); mo.lookTarget = null; mo.mode = 'idle'; sb = s - 90; }
+  // ===== THE SEA: she goes under, and only her head comes back up, behind you. Half sunk, jaw hanging open, the sea
+  // pouring into it, antlers like a drowned forest. Fifty times the size of the rover, and gaining. =====
+  const SH = makeSeaHead(), HS = 260; SH.root.scale.setScalar(HS); SH.root.visible = false; set.add(SH.root);
+  const eyeLs = SH.eyes.map(() => { const l = new THREE.PointLight(0xffb020, 0, 260, 1.2); set.add(l); return l; });
+  const hw = V(), tip = V(), dv = V(); let ss = null;
+  const seaUp = (dt, P, cam, gap) => {
+    const fb = frameAt(T, Math.max(0, Math.min(sb + 30, s - 26))), fw = V(fb.t.x, 0, fb.t.z).normalize();   // she reads closer than the catch point: her snout fills the mirror
+    if (!ss) { ss = { t: 0, lb: 7, rT: 0 }; SH.root.visible = true; mo.root.visible = false; HUD.caption('behind you the sea bursts open · her head comes up · only her head · the size of a cathedral'); A.monster('roar', 1); G.shake = 1.4; line('KAI', 'BEHIND US! IT\'S RIGHT BEHIND US! DON\'T LOOK, DRIVE!'); }
+    const t = (ss.t += dt), emerge = 1 - (1 - Math.min(1, t / 3)) ** 3, near = clamp(1 - (gap - 12) / 70, 0, 1);
+    // place her: the tip of the muzzle sits on the chase point; the skull half under the water
+    SH.root.rotation.y = Math.atan2(fw.x, fw.z);
+    SH.root.position.set(fb.p.x - fw.x * 0.44 * HS, 0.07 * HS - (1 - emerge) * 0.4 * HS + Math.sin(t * 0.8) * 0.006 * HS, fb.p.z - fw.z * 0.44 * HS);
+    SH.skull.rotation.x = Math.sin(t * 0.6) * 0.035 - near * 0.05; SH.skull.rotation.z = Math.sin(t * 0.43) * 0.025;
+    SH.jaw.rotation.x = ss.slam ? Math.max(0, SH.jaw.rotation.x - dt * 6) : 0.32 + near * 0.32 + Math.sin(t * 9) * 0.015;
+    SH.root.updateMatrixWorld(true);
+    // eyes light the water in front of her
+    SH.eyes.forEach((e, i) => { e.getWorldPosition(eyeLs[i].position); eyeLs[i].intensity = 9000 * emerge; });
+    onHer.position.copy(P).add(V(-60, 90, 20)); onHer.intensity = 3200;
+    // the water: a bow wave off her jaw, sheets off the skull, foam behind
+    SH.skull.localToWorld(tip.set(0, -0.05, 0.45));
+    wfx.emit(V(tip.x, 0, tip.z), Math.round(dt * 520), HS * 0.05, 14 + near * 10, 7);
+    for (const s2 of [-1, 1]) { SH.skull.localToWorld(dv.set(s2 * 0.09, -0.06, 0.15)); wfx.emit(V(dv.x, 0, dv.z), Math.round(dt * 220), HS * 0.03, 10, 6); }
+    const d0 = SH.drip[Math.floor(Math.random() * SH.drip.length)]; SH.skull.localToWorld(dv.copy(d0)); wfx.emit(dv, Math.round(dt * 260), HS * 0.02, -1, 3);
+    if ((ss.rT -= dt) <= 0) { ss.rT = 0.5; wfx.ring(V(tip.x, 0, tip.z), HS * 0.05, 1.4); }
+    if (t < 3) wfx.emit(V(tip.x, 0, tip.z), Math.round(dt * 900), HS * 0.15, 30, 12);
+    sheets.forEach((m, i) => { const u = m.userData; SH.skull.localToWorld(dv.copy(SH.drip[i % SH.drip.length])); m.visible = dv.y > 2; m.material.opacity = 0.55;
+      m.position.set(dv.x, dv.y / 2, dv.z); m.scale.set(u.w * 2, Math.max(1, dv.y), 1); m.rotation.y = SH.root.rotation.y + PI / 2 + u.a * 0.3; });
+    sheetT.offset.y += dt * 1.8;
+    // lightning, now and then, so you see all of her at once
+    if ((ss.fT = (ss.fT ?? 0.5) - dt) <= 0) { ss.fT = rand(2, 4.5); ss.fl = 1; A.play('boom', 0.25); }
+    ss.fl = Math.max(0, (ss.fl || 0) - dt * 3.5); flash.intensity = ss.fl > 0.6 || (ss.fl > 0.2 && ss.fl < 0.35) ? 7 : 0; flash.position.copy(P).add(V(-120, 260, 60)); SH.skull.getWorldPosition(hw); flash.target.position.copy(hw);
+    if (near > 0.6 && Math.random() < dt * 0.5) A.monster(Math.random() < 0.5 ? 'roar' : 'roar2', 0.9);
+    if (G.scene.fog) G.scene.fog.density += (0.0042 - G.scene.fog.density) * Math.min(1, dt);
+    // when she comes up, you look back: the camera finds her for a few seconds
+    if (ss.lb > 0) { ss.lb -= dt; const hl = tip.clone(); hl.y = HS * 0.05; R.g.worldToLocal(hl); const wy = Math.atan2(-hl.x, -hl.z), wp = clamp(Math.atan2(hl.y - 1.75, Math.hypot(hl.x, hl.z)) + 0.12, -0.4, 0.6);
+      let dy = wy - look; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); look += dy * Math.min(1, dt * 2.5); lookP += (wp - lookP) * Math.min(1, dt * 2.5); }
+    if (t > 4 && !ss.l2) { ss.l2 = 1; line('FAIR', '...She wasn\'t chasing us through the forest. She was herding us. Into the water.'); }
+    // the last stretch: she snaps at you as you hit the shore
+    if (s > T.len - 26 && !ss.slam) { ss.slam = 1; wfx.emit(V(tip.x, HS * 0.02, tip.z), 900, 9, 26, 12); wfx.ring(V(tip.x, 0, tip.z), 8, 3); splashLens(); G.shake = 1.8; A.play('boom', 1); A.monster('roar2', 1); HUD.caption('the jaws SLAM shut right behind you · a wall of water comes down over the rover'); ss.lb = 2.5; }
   };
   // HUD: her distance on the bar, controls once
   const nm = document.querySelector('#boss .nm'); const nm0 = nm ? nm.textContent : ''; if (nm) nm.textContent = 'THE MOTHER · DISTANCE';
@@ -226,7 +228,7 @@ export async function roverRun({ line = () => {} } = {}) {
   A.loop('rumble', true); A.loop('wind', true); A.musicIntensity(1);
   G.mode = 'cut'; G.canSkip = false; HUD.skip(false); HUD.letterbox(false); HUD.show(false); G.player.controls = false; HUD.fade(0);
   let s = 4, lat = 0, v = 10, latV = 0, sb = -70, vb = 18, look = 0, lookP = 0, bob = 0, hitT = 0, cp = 0, caught = false, done = false, said = {};
-  if (G.roverFrom) { s = T.len * G.roverFrom; sb = s - 90; cp = 2; v = 16; G.roverFrom = 0; }   // test build: start out on the water
+  if (G.roverFrom) { s = T.len * WATER + 8; sb = s - 80; cp = 2; v = 16; G.roverFrom = 0; }   // test build: start out on the water
   const checkpoints = [0, T.len * ICE - 10, T.len * WATER + 4];
   const say1 = (k, who, text) => { if (said[k]) return; said[k] = 1; line(who, text); };
   const up = (dt) => {
@@ -249,8 +251,8 @@ export async function roverRun({ line = () => {} } = {}) {
     vb = gap > 110 ? 34 : gap > 60 ? v * 0.98 + 2.5 : v * 0.9 + 3.2;
     sb += vb * dt;
     HUD.boss(true, clamp(1 - (gap - 10) / 100, 0, 1));
-    if (gap < 12 && !caught && !(lev && !lev.done)) { caught = true; }
-    if (!lev && onWater && s > LEV0) lev = { t: 0 };
+    if (gap < 12 && !caught) { caught = true; }
+    const seaOn = s > T.len * WATER + 15;   // you hit the water: she goes under, and comes back up behind you
     // place the rover
     const f = frameAt(T, s);
     bob += dt * (onWater ? 1.6 : 9);
@@ -260,7 +262,7 @@ export async function roverRun({ line = () => {} } = {}) {
     // the sled swings behind
     R.sled.position.x = Math.sin(G.time * 1.3) * 0.4 - latV * 0.08;
     // her, behind, on the road
-    if (!lev || lev.done) {
+    if (!seaOn) {
     const fb = frameAt(T, Math.max(0, sb)), M0 = fb.p.clone(); M0.y = onWater && sb > T.len * WATER ? -10 + Math.sin(G.time) * 1.5 : fb.p.y - 2;
     mo.root.position.copy(M0); mo.root.rotation.y = Math.atan2(fb.t.x, fb.t.z) + PI * 0;
     mo.target = M0.clone().addScaledVector(fb.t, 40); mo.speed = vb; mo.mode = gap < 35 ? 'scream' : 'idle';
@@ -273,7 +275,7 @@ export async function roverRun({ line = () => {} } = {}) {
     if (G.touch) look += (I.lookX || 0) * 0;   // touch: the right side drags the view as usual
     look = clamp(look, -2.6, 2.6); lookP = clamp(lookP, -0.6, 0.5);
     if (!(I.mouseR)) { look *= 1 - Math.min(1, dt * 0.6); lookP *= 1 - Math.min(1, dt * 0.6); }
-    if (lev && !lev.done) levUp(dt, P, G.camera, f);
+    if (seaOn) seaUp(dt, P, G.camera, gap);
     wfx.update(dt);
     const cam = G.camera; cam.position.copy(P).add(V(0, 1.75, 0).applyQuaternion(R.g.quaternion)).add(V(-0.45, 0, -0.3).applyQuaternion(R.g.quaternion));
     cam.quaternion.copy(R.g.quaternion); cam.rotateY(look); cam.rotateX(lookP);
@@ -289,7 +291,7 @@ export async function roverRun({ line = () => {} } = {}) {
     if (s > T.len * ICE - 30) say1('c', 'KAI', 'River\'s frozen! Stay on the ice, stay on it!');
     if (s > T.len * ICE + 40) say1('d', 'KAI', 'It\'s MELTING behind us! It\'s melting where she walks!');
     if (s > T.len * WATER - 6) say1('e', 'KAI', 'WATER! Nick, we\'re in the— it floats! IT FLOATS! Go, go, go!');
-    if (s > T.len * WATER + 80 && (!lev || lev.done)) say1('f', 'KAI', 'The lander! Lights on the shore! Fair, hold the pod!');
+    if (s > T.len * WATER + 80) say1('f', 'KAI', 'The lander! Lights on the shore! Fair, hold the pod!');
     if (s >= T.len - 2) done = true;
   };
   G.updaters.push(up);
