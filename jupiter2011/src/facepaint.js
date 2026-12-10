@@ -29,7 +29,7 @@ export const LOOK = {
   case: { noseW: 1.15, tip: 1.35, lipU: 0.85, lipL: 1.0, round: -0.1, hood: 0.3, arch: 0.6, bags: 1.2, chub: 1, freckles: 0.15, rosy: 1.9 },
   algo: { noseW: 1.25, tip: 1.4, lipU: 1.0, lipL: 1.15, hood: 0.25, arch: 0.6, bags: 1.5, chub: 1, lines: 0.3 },
   nickeh: { noseW: 0.95, noseL: 1.0, lipU: 0.85, lipL: 1.05, round: -0.05, hood: 0.3, tilt: -0.05, arch: 0.7, bthick: 1.1, bags: 0.7, smirk: 0.3 },
-  nick: { noseW: 0.95, lipU: 0.85, round: 0.2, arch: 0.8, bags: 0.8 },
+  nick: { noseW: 1.2, noseL: 1.05, tip: 1.3, lipU: 0.9, lipL: 1.1, grin: 1, round: -0.2, tilt: 0.05, arch: 0.9, bthick: 0.85, bags: 0.8, lines: 0.7, dimples: 0.4, chub: 0.5, rosy: 1.5 },
   ohne: { noseW: 0.95, noseL: 1.2, tip: 1.0, lipU: 0.7, lipL: 0.85, round: -0.05, hood: 0.15, tilt: -0.12, arch: 0.5, bthick: 0.85, bags: 1.1, lines: 0.3, stubK: 1.1 },
   ron: { noseW: 0.9, noseL: 1.1, tip: 0.9, lipU: 0.85, lipL: 1.05, round: -0.1, hood: 0.45, tilt: -0.05, arch: 0.45, bthick: 1.35, bags: 0.8, smirk: 0.6 },
   jason: { noseW: 1.15, noseL: 0.85, tip: 1.1, lipU: 0.85, lipL: 1.15, grin: 1, round: -0.35, mono: 1, tilt: 0.08, arch: 0.5, bthick: 0.85, bags: 0.5, dimples: 0.2, lines: 0.6, chub: 0.35 },

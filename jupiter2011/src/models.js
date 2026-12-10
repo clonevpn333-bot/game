@@ -495,7 +495,9 @@ export const CREW = {
   joe: { face: 'joe', name: 'Joe', hair: 'waves', hairColor: 0x9a7648, browColor: 0x6a4a2c, beard: true, beardStyle: 'stubble', beardColor: 0x8a6a44, thickBrows: true, iris: 0x5a4a34, skin: 0xf0c4a8, bulk: 1.04, height: 1.01,
     offDuty: { top: 0x8a8c8e, short: true, tank: true, chain: true, pants: 0x2a2e36, shoes: 0xf0eee8 } },
   // Odyssey 10
-  nick: { face: 'nick', name: 'Nick', hair: 'buzz', headset: true, hairColor: 0x8a6a48, iris: 0x6a8a78, skin: SKIN.light, bulk: 1.02, height: 1.0 },
+  // Nick (Jynxzi): a light-brown buzz cut, ears that stick out, a round face and a huge toothy grin
+  nick: { face: 'nick', name: 'Nick', hair: 'buzz', headset: true, hairColor: 0x9a7a58, browColor: 0x7a5a3c, iris: 0x6a7a80, skin: 0xf0c4ac, bulk: 1.04, height: 1.0,
+    offDuty: { top: 0x26282c, short: true, pants: 0x2a2e36, shoes: 0xf0eee8 } },
   // Kai: short twists on top, goatee and moustache, a stud, the light-blue hoodie
   kai: { face: 'kai', name: 'Kai', hair: 'twists', hairColor: HAIR.black, beard: true, beardStyle: 'goatee', earrings: true, skin: 0x5e3a26, iris: 0x2a1a10, bulk: 1.0, height: 1.0, accent: [0x9cc4ea, 0xf2f0ea],
     offDuty: { top: 0x9cc4ea, hood: true, pants: 0x30343c, shoes: 0xf0eee8 } },

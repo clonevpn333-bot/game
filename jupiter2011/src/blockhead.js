@@ -77,7 +77,7 @@ const SHAPE = {
   forest: { w: 0.19, h: 0.226, d: 0.198, nose: [0.03, 0.046, 0.032], jaw: 0.96, lids: 0 },
   algo: { w: 0.272, h: 0.206, d: 0.222, nose: [0.052, 0.04, 0.038], jaw: 1.16, lids: 0.4, round: 0.34, chub: 1 },   // wide oval face, chubby
   joe: { w: 0.2, h: 0.23, d: 0.202, nose: [0.034, 0.048, 0.032], jaw: 1.06, lids: 0.2, jawW: 0.96, cheek: 0.98, faceL: 0.014, chin: 0.5, smile: -0.45, eyeS: [0.95, 0.78], browTilt: 0.15 },   // square jaw, a flat scowl
-  nick: { w: 0.196, h: 0.222, d: 0.2, nose: [0.034, 0.044, 0.032], jaw: 0.98, lids: 0 },
+  nick: { w: 0.204, h: 0.226, d: 0.202, nose: [0.04, 0.046, 0.034], jaw: 1.0, lids: 0.1, round: 0.3, jawW: 0.9, cheek: 1.04, faceL: 0.006, chin: 0.3, smile: 1, mouthW: 1.34, eyeS: [1.0, 0.8], browTilt: -0.04, ears: 1.35 },   // round face, ears out, a huge toothy grin
   rakai: { w: 0.196, h: 0.218, d: 0.198, nose: [0.042, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.22 },   // young, rounder
   kai: { w: 0.19, h: 0.238, d: 0.2, nose: [0.044, 0.04, 0.032], jaw: 1, lids: 0, jawW: 0.82, cheek: 0.98, faceL: 0.016, chin: 0.5, mouthW: 1.14, eyeS: [1, 0.92] },
   lacy: { w: 0.2, h: 0.226, d: 0.2, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, jawW: 0.88, cheek: 0.97, faceL: 0.006, browTilt: 0.0, eyeS: [0.95, 0.82], eyeY: 0.112 },
@@ -143,8 +143,9 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
   add(nw, nh, nd, 0.25, 0, 0.086, fz + 0.008, skinD);
   add(nw * 0.7, 0.012, nd * 0.6, 0.3, 0, 0.068, fz + 0.012, skinD.clone().multiplyScalar(0.92));   // nostrils
   }
-  for (const s of [1, -1]) add(0.02, 0.045, 0.032, 0.3, s * (sh.w / 2 + 0.004), 0.108, 0, skinD);
-  for (const s of [1, -1]) add(0.006, 0.026, 0.016, 0.3, s * (sh.w / 2 + 0.015), 0.108, 0.002, skinD.clone().multiplyScalar(0.78));   // inner ear
+  const ek = sh.ears || 1;   // ear size (a few stick out)
+  for (const s of [1, -1]) add(0.02 * ek, 0.045 * ek, 0.032, 0.3, s * (sh.w / 2 + 0.004 + 0.006 * (ek - 1)), 0.108, 0, skinD, 0, s * 0.25 * (ek - 1));
+  for (const s of [1, -1]) add(0.006, 0.026 * ek, 0.016, 0.3, s * (sh.w / 2 + 0.015 * ek), 0.108, 0.002, skinD.clone().multiplyScalar(0.78));   // inner ear
   const my = FACE.mouthY - fl * 0.4, mw = sh.mouthW ?? 1, smile = sh.smile || 0;
   if (!paint) {
   // ---- sculpting: the planes that make a block face read as a person (all merged, so free to draw)
