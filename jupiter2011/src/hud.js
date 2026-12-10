@@ -2,7 +2,7 @@
 import { THREE, G, clamp } from './core.js';
 
 const $ = (id) => document.getElementById(id);
-const pv = new THREE.Vector3();
+const pv = new THREE.Vector3(), pc = new THREE.Vector3();
 // lines type themselves out, a couple of letters a frame, like the text in Mouthwashing
 let typer = 0;
 function typeOut(s, text) {
@@ -246,12 +246,20 @@ export const HUD = {
     if (this.wpPos && G.mode === 'play' && G.camera) {
       pv.copy(this.wpPos); pv.y += 1.2;
       const dist = G.player ? Math.hypot(this.wpPos.x - G.player.pos.x, this.wpPos.z - G.player.pos.z) : 0;
+      // where it is relative to the camera (the camera looks down -z). Projecting a point that's behind you flips
+      // it through the lens, so off screen we steer by the camera-space direction instead: behind you, the marker
+      // sits on the bottom edge on the side you should turn toward.
+      pc.copy(pv).applyMatrix4(G.camera.matrixWorldInverse);
       pv.project(G.camera);
       let x = pv.x, y = pv.y;
-      if (pv.z > 1) { x = -x; y = -y; }
-      const W = innerWidth, H = innerHeight;
-      const behind = pv.z > 1 || Math.abs(x) > 1 || Math.abs(y) > 1;
-      if (behind) { const m = Math.max(Math.abs(x), Math.abs(y)) || 1; x /= m; y /= m; x *= 0.92; y *= 0.85; }
+      const back = pc.z > -0.2, off = back || Math.abs(x) > 0.92 || Math.abs(y) > 0.85;
+      if (off) {
+        if (back) { x = pc.x === 0 ? 0.001 : pc.x; y = -Math.max(Math.abs(pc.z), 0.5); }
+        const m = Math.max(Math.abs(x) / 0.92, Math.abs(y) / 0.85) || 1; x /= m; y /= m;
+      }
+      const W = innerWidth, H = innerHeight, wa = $('wpa');
+      wa.style.display = off ? 'block' : 'none';
+      if (off) wa.style.transform = `translate(-50%,-50%) rotate(${(-Math.atan2(y, x)).toFixed(3)}rad) translate(20px)`;
       wp.style.left = ((x * 0.5 + 0.5) * W) + 'px'; wp.style.top = ((-y * 0.5 + 0.5) * H) + 'px';
       $('wpd').textContent = (this.wpLabel ? this.wpLabel + ' ' : '') + Math.round(dist) + 'm';
       wp.classList.toggle('hide', dist < 2.5);

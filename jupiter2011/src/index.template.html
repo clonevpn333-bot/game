@@ -139,6 +139,7 @@ body.whiteout::before{content:'';position:fixed;inset:0;background:#fff;z-index:
 #ccap i.k{color:#ffcf6b}
 #ccap i.out{opacity:0}
 #wp{position:absolute;left:0;top:0;transform:translate(-50%,-50%);text-align:center;font-size:18px;color:var(--amb)}
+#wpa{display:none;position:absolute;left:50%;top:9px;font-size:14px;color:var(--amb);pointer-events:none}
 #wp:before{content:'';display:block;width:14px;height:14px;margin:0 auto 2px;border:2px solid var(--amb);transform:rotate(45deg)}
 #dmgdir{position:absolute;left:50%;top:50%;width:0;height:0}
 #dmgdir i{position:absolute;left:-30px;top:-170px;width:60px;height:22px;background:radial-gradient(ellipse at center,rgba(255,40,30,.9),rgba(255,40,30,0) 70%);opacity:0;transform-origin:30px 170px}
@@ -305,7 +306,7 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
   <div class="vfc tl"></div><div class="vfc tr"></div><div class="vfc bl"></div><div class="vfc br"></div>
   <div id="ammo"><div class="n" id="ammon">30<small> / 120</small></div><div class="w" id="ammow">M-11 PULSE RIFLE</div></div>
   <div id="cross"></div><div id="hitm"></div>
-  <div id="wp" class="hide"><span id="wpd"></span></div>
+  <div id="wp" class="hide"><b id="wpa">▶</b><span id="wpd"></span></div>
   <div id="dmgdir"></div>
   <div id="prompt" class="hide"><span class="k" id="pk">E</span><span id="pt"></span><div id="hold" class="hide"><i id="holdi"></i></div></div>
   <div id="boss" class="hide"><div class="nm">THE MASTER KIE</div><div class="bar"><i id="bossi"></i></div></div>
