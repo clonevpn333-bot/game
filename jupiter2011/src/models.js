@@ -9,12 +9,29 @@ const PI = Math.PI;
 const V3 = THREE.Vector3;
 const std = (color, roughness = 0.7, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
+// the suit's canvas, lived in: off-white gone cream, grime worked into it, darker down the seams
+function dirtySuitTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#d4c9b2'; x.fillRect(0, 0, 128, 128);
+  const im = x.getImageData(0, 0, 128, 128), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 16; d[i] += n; d[i + 1] += n; d[i + 2] += n * 0.8; }
+  x.putImageData(im, 0, 0);
+  for (let i = 0; i < 22; i++) {
+    const cx = Math.random() * 128, cy = Math.random() * 128, r = 4 + Math.random() * 16, g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `rgba(${90 + Math.random() * 30},${68 + Math.random() * 20},${40},${0.12 + Math.random() * 0.16})`); g.addColorStop(1, 'rgba(90,70,45,0)');
+    x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  x.fillStyle = 'rgba(70,56,40,0.35)'; for (const u of [31, 95]) x.fillRect(u, 0, 2, 128);   // seams down the sides
+  x.fillStyle = 'rgba(70,56,40,0.18)'; for (let y = 0; y < 128; y += 32) x.fillRect(0, y, 128, 1);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
 export const MAT = {
-  suit: new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.fabricTex(), bumpMap: TX.fabricTex(), bumpScale: 1.2, roughness: 0.92 }),
+  suit: new THREE.MeshStandardMaterial({ color: 0xffffff, map: dirtySuitTex(), bumpMap: TX.fabricTex(), bumpScale: 1.2, roughness: 0.92 }),
+  band: new THREE.MeshStandardMaterial({ color: 0x8e2b25, roughness: 0.8 }),   // the crew's red: collar, shoulders, waist, knees
   suitDark: std(0x6f747b, 0.6, 0.3),
   joint: new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.rubberTex('#8e9399'), bumpMap: TX.rubberTex('#8e9399'), bumpScale: 2, roughness: 0.55, metalness: 0.5 }),
-  glove: new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.fabricTex(), roughness: 0.85 }),
-  boot: new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.rubberTex('#c9c6bf'), bumpMap: TX.rubberTex('#c9c6bf'), bumpScale: 2, roughness: 0.8 }),
+  glove: new THREE.MeshStandardMaterial({ color: 0x5a4232, map: TX.fabricTex(), roughness: 0.85 }),
+  boot: new THREE.MeshStandardMaterial({ color: 0x4a3628, map: TX.rubberTex('#c9c6bf'), bumpMap: TX.rubberTex('#c9c6bf'), bumpScale: 2, roughness: 0.8 }),
   metal: std(0xa7adb3, 0.35, 0.85),
   darkMetal: std(0x2e3238, 0.45, 0.7),
   black: std(0x111214, 0.6),
@@ -40,6 +57,8 @@ export const MAT = {
   seam: std(0x8d8a82, 0.9),
   redStripe: std(0xc0281e, 0.8),
 };
+const O2M = std(0xb9b4a6, 0.5, 0.45), O2L = std(0x2a6a3a, 0.7);   // tank paint, green O2 label
+const VISOR = new THREE.MeshStandardMaterial({ color: 0x1c140e, roughness: 0.1, metalness: 0.75, transparent: true, opacity: 0.78, depthWrite: false });
 export const HAIR = { black: 0x15110f, brown: 0x4b2e1c, blonde: 0xd6b25e, ginger: 0xa9582a, grey: 0x5b5f66 };
 export const SKIN = { light: 0xf0c4a2, fair: 0xf3cfb3, tan: 0xd39a70, brown: 0x9a6440, dark: 0x5c3a25 };
 
@@ -92,6 +111,7 @@ function limb(p0, p1, r, mat, parent) {
 // =====================================================================
 export function makeAstronaut(o = {}) {
   // clothes instead of the suit: pass `fit` (CREW keeps each one's own look as `offDuty`, e.g. fit: CREW.darren.offDuty)
+  if (G.outside && o.helmet == null && !o.civ) o = { ...o, helmet: true, eva: true };   // nobody steps off the ship without a helmet and air
   const fit = o.fit && !o.suitColor && !o.eva ? o.fit : null;
   if (fit) o = { ...o, civ: true, suitColor: fit.top };
   const bulk = o.bulk || 1, belly = !!o.belly;
@@ -109,12 +129,14 @@ export function makeAstronaut(o = {}) {
   // cloth you can feel: the coverall wears its painted canvas; everything else gets the weave as bumps only
   if (fit) for (const m of new Set([S, PANTS])) photoOn(m, fit.tex || 'coverall', 3, 3, { normal: 0.9, map: !!fit.tex });
 
+  let pack = null;
   const puff = fit ? 1 : 1.13, tz = 0.8 * (belly ? 1.18 : 1);   // a pressure suit is puffier than a jacket
   mk(BODY.pelvis(), PANTS, 0, 0.02, 0, hips, { sx: bulk * 1.12 * puff, sz: 0.82 * puff });
   const front = 0.188 * tz * puff + 0.01;
   mk(BODY.torso(), S, 0, 0, 0, torso, { sx: bulk * 1.26 * puff, sz: tz * puff });
   if (belly) mk(Sph(0.25), S, 0, 0.22, 0.05, torso, { sx: bulk * 0.95, sy: 0.85, sz: 0.95 });
-  if (!fit) mk(Tor(0.15, 0.045, 8, 20), MAT.joint, 0, 0.7, 0, torso, { rx: PI / 2 });
+  const BAND = o.suitColor ? MAT.joint : MAT.band;
+  if (!fit) mk(Tor(0.15, 0.05, 8, 20), BAND, 0, 0.7, 0, torso, { rx: PI / 2 });   // collar
   else {
     mk(Tor(0.13, 0.04, 8, 20), fit.hood ? S : (TRIM || S), 0, 0.7, 0, torso, { rx: PI / 2 });                         // collar
     if (fit.hood) mk(Sph(0.16), S, 0, 0.66, -0.12, torso, { sx: 1.2 * bulk, sy: 0.6, sz: 0.8 });                      // hood bunched at the back
@@ -130,25 +152,30 @@ export function makeAstronaut(o = {}) {
   patch.rotation.y = 0.25;
   mk(Box(0.12, 0.03, 0.01), MAT.suitDark, -0.12 * bulk, 0.56, front - 0.01, torso, { ry: -0.25, shadow: false });
   // waist bearing + hoses from the chest unit round to the pack
-  mk(Tor(0.2 * bulk, 0.03, 8, 24), MAT.joint, 0, 0.06, 0, torso, { rx: PI / 2, sz: 1, sy: 0.82 * (belly ? 1.18 : 1) });
-  for (const sd of [-1, 1]) {
-    mk(Tor(0.16, 0.016, 6, 14, PI * 0.9), MAT.joint, sd * 0.2 * bulk, 0.4, front * 0.4, torso, { ry: sd * PI / 2, rz: 0.2, shadow: false });
-    mk(Cyl(0.03, 0.03, 0.04, 10), MAT.darkMetal, sd * 0.1, 0.4, front + 0.035, torso, { rx: PI / 2, shadow: false });
+  mk(Tor(0.2 * bulk, 0.034, 8, 24), BAND, 0, 0.06, 0, torso, { rx: PI / 2, sz: 1, sy: 0.82 * (belly ? 1.18 : 1) });   // waist band
+  for (const sd of [-1, 1]) mk(Cyl(0.03, 0.03, 0.04, 10), MAT.darkMetal, sd * 0.1, 0.4, front + 0.035, torso, { rx: PI / 2, shadow: false });
+  // EVA kit, only worn off the ship (setHelmet puts it on with the helmet): the pack, two O2 tanks, hoses
+  pack = new THREE.Group(); torso.add(pack); pack.visible = !!o.helmet;
+  for (const sd of [-1, 1]) mk(Tor(0.16, 0.016, 6, 14, PI * 0.9), MAT.joint, sd * 0.2 * bulk, 0.4, front * 0.4, pack, { ry: sd * PI / 2, rz: 0.2, shadow: false });
+  mk(RBox(0.44, 0.56, 0.2), S, 0, 0.4, -0.26, pack);
+  mk(RBox(0.38, 0.1, 0.2), MAT.suitDark, 0, 0.72, -0.26, pack);
+  mk(Box(0.46, 0.04, 0.21), MAT.band, 0, 0.18, -0.26, pack, { shadow: false });
+  for (const sd of [-1, 1]) {   // the O2 tanks: painted cylinders, domed, a red valve on top, a hose round to the collar
+    mk(Cyl(0.065, 0.065, 0.44, 12), O2M, sd * 0.11, 0.42, -0.42, pack);
+    mk(Sph(0.065, 12, 6, 0, PI * 2, 0, PI / 2), O2M, sd * 0.11, 0.64, -0.42, pack);
+    mk(Sph(0.065, 12, 6, 0, PI * 2, PI / 2, PI / 2), O2M, sd * 0.11, 0.2, -0.42, pack);
+    mk(Cyl(0.022, 0.022, 0.05, 8), MAT.band, sd * 0.11, 0.72, -0.42, pack);
+    mk(Box(0.1, 0.04, 0.004), O2L, sd * 0.11, 0.46, -0.487, pack, { shadow: false });
+    mk(Tor(0.12, 0.014, 6, 12, PI * 0.8), MAT.joint, sd * 0.11, 0.73, -0.3, pack, { ry: PI / 2, rz: PI * 0.1, shadow: false });
   }
-  // backpack PLSS: rounded shell, top cap, vents
-  mk(RBox(0.46, 0.58, 0.22), S, 0, 0.38, -0.27, torso);
-  mk(RBox(0.38, 0.12, 0.2), MAT.suitDark, 0, 0.72, -0.27, torso);
-  for (let i = 0; i < 4; i++) mk(Box(0.3, 0.012, 0.01), MAT.seam, 0, 0.2 + i * 0.035, -0.385, torso, { shadow: false });
-  mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, 0.16, 0.38, -0.4, torso);
-  mk(Cyl(0.05, 0.05, 0.5, 10), MAT.joint, -0.16, 0.38, -0.4, torso);
 
   }
   // head
-  const head = new THREE.Group(); head.position.y = 0.78; head.scale.setScalar(1.44); torso.add(head);
+  const head = new THREE.Group(); head.position.y = 0.78; head.scale.setScalar(1.26); torso.add(head);   // nearer real proportions
   const neckM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.skin || SKIN.light).multiplyScalar(0.85), roughness: 0.8 });
   mk(Cyl(0.064, 0.074, 0.15, 12), neckM, 0, 0.025, -0.012, head);
   // block head in the MARCHLIGHT style (see blockhead.js)
-  const VH = blockHead(o, head, pupilM);
+  const VH = blockHead(o, head, pupilM, undefined, undefined, true);
   const eyes = VH.eyes, mouth = VH.mouth;
   if (o.headset) { // gaming headset over the top
     const hm = MAT.black;
@@ -188,17 +215,24 @@ export function makeAstronaut(o = {}) {
     mk(Box(0.22, 0.014, 0.13), cm, 0, 0.24, VH.front + 0.05, head, { rx: -0.12 });
   }
   // helmet (Europa)
-  const helmet = new THREE.Group(); helmet.position.y = 0.12; head.add(helmet);
-  mk(Sph(0.235, 28, 20), MAT.glass, 0, 0.03, 0.01, helmet, { shadow: false });
-  mk(new THREE.SphereGeometry(0.24, 28, 16, -PI * 0.38, PI * 0.76, PI * 0.15, PI * 0.42), MAT.visor, 0, 0.03, 0.01, helmet, { shadow: false });
-  mk(Tor(0.17, 0.035, 8, 24), MAT.joint, 0, -0.15, 0, helmet, { rx: PI / 2 });
+  // helmet: a white shell with the crew's red stripe over the top, a dark visor you can just see a face through
+  const helmet = new THREE.Group(); helmet.position.y = 0.13; head.add(helmet);
+  const HS = o.suitColor ? MAT.white : MAT.suit, vo = PI * 0.4, fr = PI / 2;   // the visor opening: +-0.4 pi around the front
+  mk(new THREE.SphereGeometry(0.25, 20, 14, fr + vo, PI * 2 - vo * 2), HS, 0, 0.03, 0.01, helmet);
+  mk(new THREE.SphereGeometry(0.25, 12, 4, fr - vo, vo * 2, 0, PI * 0.2), HS, 0, 0.03, 0.01, helmet);            // brow of the shell
+  mk(new THREE.SphereGeometry(0.25, 12, 5, fr - vo, vo * 2, PI * 0.68, PI * 0.32), HS, 0, 0.03, 0.01, helmet);   // chin of the shell
+  mk(new THREE.SphereGeometry(0.248, 16, 8, fr - vo, vo * 2, PI * 0.2, PI * 0.48), VISOR, 0, 0.03, 0.01, helmet, { shadow: false });
+  { const g = Tor(0.252, 0.017, 5, 20, PI * 0.83).rotateZ(-PI * 0.15).rotateY(PI / 2); mk(g, MAT.band, 0, 0.03, 0.01, helmet, { shadow: false }); }   // red stripe, back of the neck to the top of the visor
+  mk(Tor(0.24, 0.012, 5, 18, vo * 2.1), MAT.suitDark, 0, 0.03, 0.01, helmet, { rx: PI / 2, rz: fr - vo * 1.05, shadow: false });   // visor seal
+  mk(Box(0.05, 0.03, 0.05), MAT.suitDark, 0.2, 0.12, 0.08, helmet, { shadow: false });   // helmet lamp
+  mk(Tor(0.19, 0.04, 8, 24), MAT.band, 0, -0.16, 0, helmet, { rx: PI / 2 });          // neck ring
   helmet.visible = !!o.helmet;
 
   // arms
   function arm(side) {
     const sh = new THREE.Group(); sh.position.set(side * (0.29 * bulk + 0.02), 0.58, 0); torso.add(sh);
     const lw = puff * (bulk > 1.15 ? 1.15 : 1);
-    mk(Sph(0.088, 12, 8), S, 0, 0.005, 0, sh, { sx: lw, sy: 0.9, sz: lw });   // the deltoid, rounding the shoulder off
+    mk(Sph(0.088, 12, 8), !fit && !o.suitColor ? MAT.band : S, 0, 0.005, 0, sh, { sx: lw, sy: 0.9, sz: lw });   // the deltoid, rounding the shoulder off (red on a crew suit)
     mk(BODY.upper(), S, 0, 0, 0, sh, { sx: lw, sz: lw * 0.94 });
     if (!fit && !o.suitColor && o.accent) {   // their colours on the suit: a band on each upper arm
       mk(Cyl(0.09, 0.09, 0.07, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[0], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
@@ -223,7 +257,7 @@ export function makeAstronaut(o = {}) {
     const hp = new THREE.Group(); hp.position.set(side * 0.12 * bulk, 0, 0); hips.add(hp);
     mk(BODY.thigh(), PANTS, 0, 0, 0, hp, { sx: bulk * puff, sz: Math.min(1.2, bulk) * puff * 0.95 });
     const kn = new THREE.Group(); kn.position.y = -0.46; hp.add(kn);
-    if (!fit) mk(Tor(0.097, 0.028), MAT.joint, 0, 0, 0, kn, { rx: PI / 2 });
+    if (!fit) mk(Tor(0.097, 0.03), o.suitColor ? MAT.joint : MAT.band, 0, 0, 0, kn, { rx: PI / 2 });   // knee band
     mk(BODY.shin(), PANTS, 0, 0, 0, kn, { sx: puff, sz: puff });
     if (!fit) for (const yy of [-0.12, -0.3]) mk(Tor(0.1, 0.008, 6, 20), MAT.seam, 0, yy, 0, kn, { rx: PI / 2, shadow: false });
     if (o.stripes) mk(Cyl(0.108, 0.108, 0.08, 20, 1, true), MAT.redStripe, 0, -0.06, 0, hp, { shadow: false });
@@ -249,11 +283,12 @@ export function makeAstronaut(o = {}) {
     idleStyle: o.idle || ['relaxed', 'crossed', 'behind', 'clasped'][[...(o.face || o.name || '')].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) % 4],
     state: o.state || 'idle', phase: 0, t: rand(0, 10), lookTarget: null, talk: 0, blink: rand(1, 4),
     stiffness: 10, name: o.name || '',
-    setHelmet(v) { helmet.visible = v; },
+    setHelmet(v) { helmet.visible = v; if (pack) pack.visible = v; },
     hands: { L: L.hand, R: R.hand },
     hold(side, obj) { const h = side === 'L' ? L.hand : R.hand; if (h.userData.held) h.userData.held.removeFromParent(); h.userData.held = obj; if (obj) { h.add(obj); obj.position.set(0, -0.08, 0.02); } return obj; },
     setGlowEyes(on) {
       pupilM.emissive.set(on ? 0xffb000 : 0x000000); pupilM.emissiveIntensity = on ? 6 : 0;
+      if (VH.paint) eyes.visible = on;   // painted eyes: the glowing ones push through
     },
     update(dt) {
       a.t += dt; const t = a.t;
@@ -394,6 +429,7 @@ export function makeAstronaut(o = {}) {
       // blink + talk
       a.blink -= dt;
       eyes.children.forEach((e) => { e.scale.y = (e.userData.sy || 1) * (a.eyesShut ? 0.05 : a.blink < 0.12 ? 0.12 : 1); });
+      if (VH.paint) VH.setFrame(a.eyesShut || a.blink < 0.12, a.talk > 0 && Math.sin(t * 17) > -0.2);
       if (a.blink < 0) a.blink = rand(2, 5);
       const mb = mouth.userData.base;
       if (a.talk > 0) { a.talk -= dt; mouth.scale.set(mb.x * (1 - Math.abs(Math.sin(t * 9)) * 0.25), mb.y * (1 + Math.abs(Math.sin(t * 17)) * 2.6), mb.z); }

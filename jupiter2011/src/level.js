@@ -3,7 +3,7 @@ import { THREE, G, clamp, rand } from './core.js';
 import * as TX from './textures.js';
 import { MAT, makeIceRockGeometries } from './models.js';
 import { A } from './audio.js';
-import { wallSet, floorSet, ceilSet, WALL } from './shipkit.js';
+import { wallSet, floorSet, ceilSet, ribSet, WALL } from './shipkit.js';
 
 const PI = Math.PI;
 const DIRS4 = [[0, -1], [0, 1], [-1, 0], [1, 0]];
@@ -278,7 +278,8 @@ export class Level {
     // modelled wall module: kick plate, pilasters, framed panels, cove up to the ceiling
     inst(KIT.geo, wallMat, walls, (w, p, eu) => wallPlace(w, p, eu));
     inst(KIT.rail, MAT.metal, walls, (w, p, eu) => wallPlace(w, p, eu));
-    inst(KIT.tray, MAT.darkMetal, walls, (w, p, eu) => wallPlace(w, p, eu));
+    if (!this.conduitMat) this.conduitMat = new THREE.MeshStandardMaterial({ color: 0x8a867a, roughness: 0.55, metalness: 0.3 });   // painted conduit, not a black void
+    inst(KIT.tray, this.conduitMat, walls, (w, p, eu) => wallPlace(w, p, eu));
     // emissive strip lights tucked under the cove (shared material – story recolours it for alarms)
     this.stripMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xbfe0ff, emissiveIntensity: 2.2 });
     inst(new THREE.BoxGeometry(S * 0.86, 0.045, 0.06), this.stripMat, walls, (w, p, eu) => wallPlace(w, p, eu, 0.1, WALL.cove - 0.03));
@@ -293,7 +294,8 @@ export class Level {
       else if (k === 2) ends = [[x, z], [x, z + 1]]; else ends = [[x + 1, z], [x + 1, z + 1]];
       for (const [a, b] of ends) ribs.set(a + ',' + b, [a * S, b * S]);
     }
-    inst(new THREE.BoxGeometry(0.42, H, 0.42), MAT.suitDark, [...ribs.values()], ([a, b], p) => p.set(a, H / 2, b));
+    const RIB = ribSet(H); this.ribMat = RIB.mat;
+    inst(RIB.geo, RIB.mat, [...ribs.values()], ([a, b], p) => p.set(a, 0, b));
     // ceiling lamps
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 3 });
     const lamps = lowFloors.filter(([x, z]) => (x + z) % 2 === 0 && this.type(x, z) === '.');

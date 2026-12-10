@@ -137,7 +137,15 @@ export function wallSet(S, H) {
     new THREE.BoxGeometry(0.05, 0.05, 0.15).translate(-1.3, W.hand, 0.075), new THREE.BoxGeometry(0.05, 0.05, 0.15).translate(1.3, W.hand, 0.075),
   ].map((g) => g.toNonIndexed()));
   // cable tray under the cove
-  const tray = mergeGeometries([0, 1, 2].map((k) => new THREE.CylinderGeometry(0.035 - k * 0.008, 0.035 - k * 0.008, S, 8).rotateZ(Math.PI / 2).translate(0, W.cove - 0.12 - k * 0.07, 0.2 + k * 0.03).toNonIndexed()));
+  // cable tray under the cove: three runs of conduit, held off the wall on brackets, with clamps and junction boxes
+  const tg = [0, 1, 2].map((k) => new THREE.CylinderGeometry(0.035 - k * 0.008, 0.035 - k * 0.008, S, 8).rotateZ(Math.PI / 2).translate(0, W.cove - 0.12 - k * 0.07, 0.2 + k * 0.03).toNonIndexed());
+  for (const bx of [-1.2, 1.2]) {
+    tg.push(new THREE.BoxGeometry(0.04, 0.26, 0.03).translate(bx, W.cove - 0.19, 0.015).toNonIndexed());                        // wall strap
+    for (let k = 0; k < 3; k++) tg.push(new THREE.BoxGeometry(0.03, 0.02, 0.24 + k * 0.03).translate(bx, W.cove - 0.12 - k * 0.07 - 0.04 + k * 0.008, 0.12 + k * 0.015).toNonIndexed());   // arms
+    for (let k = 0; k < 3; k++) tg.push(new THREE.CylinderGeometry(0.045 - k * 0.008, 0.045 - k * 0.008, 0.035, 8).rotateZ(Math.PI / 2).translate(bx, W.cove - 0.12 - k * 0.07, 0.2 + k * 0.03).toNonIndexed());   // clamps
+  }
+  tg.push(new THREE.BoxGeometry(0.16, 0.14, 0.08).translate(0.35, W.cove - 0.2, 0.26).toNonIndexed());                              // junction box
+  const tray = mergeGeometries(tg);
   return (WALLSET = { geo, mat, rail, tray, H });
 }
 
@@ -189,4 +197,36 @@ export function ceilSet() {
   const mat = new THREE.MeshStandardMaterial({ map: tex(ac, true), normalMap: normalFrom(hc, 4), roughness: 0.75, metalness: 0.35 });
   grime(mat, 'bb_ceiling', { scale: 1 / 3, amt: 0.7 });
   return (CEIL = { mat });
+}
+
+// structural ribs: painted steel with rivet rows, plate seams, chipped paint and rust run-off, bolted collars
+// up the height and a base plate, so the tall columns between wall panels read as heavy structure, not blank boxes
+let RIBSET = null;
+export function ribSet(H) {
+  if (RIBSET && RIBSET.H === H) return RIBSET;
+  const w = 64, h = 160, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.fillStyle = '#6a6c6a'; x.fillRect(0, 0, w, h);
+  const im = x.getImageData(0, 0, w, h), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  x.putImageData(im, 0, 0);
+  x.fillStyle = 'rgba(30,30,30,0.55)'; x.fillRect(0, 0, 3, h); x.fillRect(w - 3, 0, 3, h); x.fillRect(0, 78, w, 3);   // edges, a plate seam
+  x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(3, 0, 2, h); x.fillRect(0, 81, w, 1);
+  for (let y = 6; y < h; y += 12) for (const rx of [8, w - 10]) {   // rivets
+    x.fillStyle = 'rgba(20,20,20,0.6)'; x.fillRect(rx + 1, y + 1, 3, 3); x.fillStyle = 'rgba(200,200,190,0.5)'; x.fillRect(rx, y, 3, 3);
+  }
+  for (let i = 0; i < 9; i++) {   // chipped paint
+    x.fillStyle = `rgba(${60 + Math.random() * 40},${40 + Math.random() * 20},30,0.5)`; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1 + Math.random() * 4);
+  }
+  for (let i = 0; i < 5; i++) {   // rust running down from the rivets and the seam
+    const sx = 6 + Math.random() * (w - 12), sy = Math.random() * h, g = x.createLinearGradient(0, sy, 0, sy + 40);
+    g.addColorStop(0, 'rgba(120,60,30,0.45)'); g.addColorStop(1, 'rgba(120,60,30,0)'); x.fillStyle = g; x.fillRect(sx, sy, 2 + Math.random() * 3, 40);
+  }
+  const map = tex(c, true); map.magFilter = THREE.NearestFilter; map.repeat.set(1, Math.max(1, Math.round(H / 1.6)));
+  const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0.25, color: 0xffffff });
+  const parts = [new THREE.BoxGeometry(0.42, H, 0.42).translate(0, H / 2, 0), new THREE.BoxGeometry(0.54, 0.12, 0.54).translate(0, 0.06, 0)];   // the column, a base plate
+  for (let y = 1.6; y < H - 0.3; y += 1.6) parts.push(new THREE.BoxGeometry(0.47, 0.07, 0.47).translate(0, y, 0));   // bolted collars
+  parts.push(new THREE.BoxGeometry(0.5, 0.18, 0.5).translate(0, H - 0.09, 0));   // the cap where it meets the ceiling
+  const geo = mergeGeometries(parts.map((g) => g.toNonIndexed()));
+  grime(mat, 'bb_wall', { scale: 1 / 1.8, amt: 0.7 });
+  return (RIBSET = { geo, mat, H });
 }

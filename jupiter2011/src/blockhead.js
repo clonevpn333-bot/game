@@ -4,6 +4,7 @@
 // one mesh per head (one draw call); eyes and mouth stay separate so they can animate.
 import { THREE } from './core.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { paintFace, setFaceFrame, faceShell } from './facepaint.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const BOXES = new Map();
@@ -34,6 +35,21 @@ export function tbox(w, h, d, r, tb = 1, td = 1) {
   }
   g.computeVertexNormals(); TBOX.set(key, g); return g;
 }
+// hair and beards get a strand texture: streaks along the length, clumps, darker roots (multiplies the vertex colour)
+let STRANDS = null;
+function strandTex() {
+  if (STRANDS) return STRANDS;
+  const n = 64, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data;
+  const col = Array.from({ length: n }, () => 0.72 + Math.random() * 0.42), ph = Array.from({ length: n }, () => Math.random() * 6.28);
+  for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) {
+    const clump = 0.88 + 0.12 * Math.sin(i * 0.55 + Math.sin(y * 0.09) * 2), wave = 0.94 + 0.06 * Math.sin(y * 0.4 + ph[i]);
+    const v = Math.min(1.15, col[i] * clump * wave * (0.92 + Math.random() * 0.1)) * 222;
+    const k = (y * n + i) * 4; d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  STRANDS = new THREE.CanvasTexture(c); STRANDS.colorSpace = THREE.SRGBColorSpace; STRANDS.magFilter = THREE.NearestFilter; STRANDS.wrapS = STRANDS.wrapT = THREE.RepeatWrapping;
+  return STRANDS;
+}
 // collects coloured, placed boxes and merges them
 export function blockBuilder() {
   const parts = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -49,7 +65,7 @@ export function blockBuilder() {
       q.setFromEuler(e.set(rx, ry, rz)); m4.compose(V(x, y, z), q, V(s, s, s)); g.applyMatrix4(m4);
       g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g);
     },
-    build() { return mergeGeometries(parts); },
+    build() { return parts.length ? mergeGeometries(parts) : null; },
   };
 }
 
@@ -64,15 +80,15 @@ const SHAPE = {
   nick: { w: 0.196, h: 0.222, d: 0.2, nose: [0.034, 0.044, 0.032], jaw: 0.98, lids: 0 },
   rakai: { w: 0.196, h: 0.218, d: 0.198, nose: [0.042, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.22 },   // young, rounder
   kai: { w: 0.19, h: 0.238, d: 0.2, nose: [0.044, 0.04, 0.032], jaw: 1, lids: 0, jawW: 0.82, cheek: 0.98, faceL: 0.016, chin: 0.5, mouthW: 1.14, eyeS: [1, 0.92] },
-  lacy: { w: 0.224, h: 0.218, d: 0.206, nose: [0.036, 0.044, 0.034], jaw: 1.04, lids: 0.12, jawW: 1.0, cheek: 1.02, faceL: 0.006, browTilt: 0.0, eyeS: [0.95, 0.82], eyeY: 0.112 },
-  pollos: { w: 0.182, h: 0.236, d: 0.2, nose: [0.034, 0.052, 0.036], jaw: 1, lids: 0.1, jawW: 0.88, cheek: 0.95, faceL: 0.018, chin: 0.7, chinW: 0.42, eyeS: [1, 0.86], browTilt: -0.03 },
+  lacy: { w: 0.2, h: 0.226, d: 0.2, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, jawW: 0.88, cheek: 0.97, faceL: 0.006, browTilt: 0.0, eyeS: [0.95, 0.82], eyeY: 0.112 },
+  pollos: { w: 0.18, h: 0.238, d: 0.196, nose: [0.034, 0.052, 0.036], jaw: 0.95, lids: 0.1, jawW: 0.8, cheek: 0.9, faceL: 0.018, chin: 0.7, chinW: 0.42, eyeS: [1, 0.86], browTilt: -0.03 },
   nickeh: { w: 0.2, h: 0.224, d: 0.2, nose: [0.032, 0.042, 0.03], jaw: 0.98, lids: 0, round: 0.24, jawW: 0.86, cheek: 1.0, faceL: 0.006, chin: 0.3, smile: 0.4, eyeS: [1.05, 1.05] },
   myron: { w: 0.198, h: 0.244, d: 0.204, nose: [0.044, 0.042, 0.034], jaw: 1.04, lids: 0.06, jawW: 0.96, cheek: 0.98, faceL: 0.022, chin: 0.4, mouthW: 1.06, browTilt: 0.02 },
   ron: { w: 0.2, h: 0.222, d: 0.2, nose: [0.032, 0.04, 0.03], jaw: 0.96, lids: 0.28, round: 0.3, jawW: 0.84, cheek: 1.02, faceL: 0.004, chin: 0.2, smile: 0.35, eyeS: [1, 0.85] },
-  ohne: { w: 0.228, h: 0.222, d: 0.208, nose: [0.036, 0.044, 0.034], jaw: 1.04, lids: 0.12, round: 0.28, jawW: 0.95, cheek: 1.05, faceL: 0.012, chin: 0.2, eyeS: [0.82, 0.8], browTilt: -0.02 },
+  ohne: { w: 0.206, h: 0.226, d: 0.204, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, round: 0.28, jawW: 0.88, cheek: 0.98, faceL: 0.012, chin: 0.2, eyeS: [0.82, 0.8], browTilt: -0.02 },
   jason: { w: 0.206, h: 0.218, d: 0.2, nose: [0.036, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.3, jawW: 0.8, cheek: 1.1, faceL: 0.0, chin: 0.25, chinW: 0.55, smile: 1, mouthW: 1.32, eyeS: [1.08, 0.5], eyeY: 0.117, browTilt: -0.06 },
   mercer: { w: 0.208, h: 0.228, d: 0.206, nose: [0.036, 0.046, 0.034], jaw: 1.08, lids: 0.1, jawW: 1.04, cheek: 1.0, faceL: 0.012, chin: 0.5, eyeS: [0.9, 0.8], browTilt: 0.12 },
-  donut: { w: 0.22, h: 0.218, d: 0.208, nose: [0.036, 0.038, 0.032], jaw: 1.06, lids: 0.05, round: 0.32, jawW: 0.94, cheek: 1.06, faceL: -0.002, chin: 0.1, smile: 0.3, eyeS: [1.08, 1.08] },
+  donut: { w: 0.206, h: 0.22, d: 0.204, nose: [0.036, 0.038, 0.032], jaw: 1.0, lids: 0.05, round: 0.32, jawW: 0.88, cheek: 1.0, faceL: -0.002, chin: 0.1, smile: 0.3, eyeS: [1.08, 1.08] },
   fair: { w: 0.19, h: 0.226, d: 0.196, nose: [0.03, 0.036, 0.028], jaw: 0.94, lids: 0, round: 0.36, jawW: 0.8, cheek: 1.0, faceL: 0.01, eyeX: 0.05, eyeY: 0.12, eyeS: [1.45, 1.6], browTilt: -0.1 },
   hollis: { w: 0.206, h: 0.232, d: 0.206, nose: [0.036, 0.05, 0.036], jaw: 1.06, lids: 0.22, jawW: 1.0, cheek: 0.98, faceL: 0.014, chin: 0.5, eyeS: [0.9, 0.85], browTilt: 0.04 },
   pratt: { w: 0.19, h: 0.226, d: 0.196, nose: [0.028, 0.044, 0.03], jaw: 0.92, lids: 0, jawW: 0.74, cheek: 0.98, faceL: 0.012, chin: 0.3, chinW: 0.6, eyeS: [1.05, 1.0] },
@@ -80,7 +96,8 @@ const SHAPE = {
 };
 const FACE = { eye: [0.044, 0.115], brow: [0.044, 0.153], mouthY: 0.05 };
 
-export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
+// paint: the face is a painted portrait on the head (eyes, nose, mouth, brows), and only beards, hair and ears are blocks
+export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) {
   const sh = { ...SHAPE.default, ...(SHAPE[o.face] || {}) };
   const C = (c) => new THREE.Color(c);
   const skin = C(o.skin ?? 0xd29a72), skinD = skin.clone().multiplyScalar(0.86), skinL = skin.clone().multiplyScalar(1.04);
@@ -91,34 +108,44 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
   const B = blockBuilder();
   const at = (x, y, z) => [x * S, Y0 + y * S, z * S];
   const add = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => B.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz);
+  const HB = blockBuilder();   // hair and beard, on their own strand-textured mesh
+  const addH = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => HB.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz);
+  const addTH = (w, h, d, r, tb, td, x, y, z, col, col2 = null) => HB.add(tbox(w * S, h * S, d * S, r, tb, td), ...at(x, y, z), col, 0, 0, 0, 1, col2);
+  const FB = paint ? blockBuilder() : null;   // the skin pieces again, for the painted face to sit on
+  const addS = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => { add(w, h, d, r, x, y, z, col, rx, ry, rz); if (FB) FB.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz); };
   // tapered, optionally fading to col2 at the bottom
   const addT = (w, h, d, r, tb, td, x, y, z, col, col2 = null) => B.add(tbox(w * S, h * S, d * S, r, tb, td), ...at(x, y, z), col, 0, 0, 0, 1, col2);
   // ---- head, jaw, nose, ears
   // v2 faces (jawW set) are built from a cranium, cheeks, a jaw and a chin, so every face can have its own shape:
   // a V-taper, a wide square jaw, round full cheeks, a long face, a strong chin
   const v2 = sh.jawW != null, cheekW = sh.cheek ?? 1, jawW = v2 ? sh.jawW : 0.96 * sh.jaw, fl = sh.faceL || 0, r0 = sh.round || 0.16;
-  if (!v2) add(sh.w, sh.h, sh.d, r0, 0, 0.108, 0.005, skin);
+  if (!v2) addS(sh.w, sh.h, sh.d, r0, 0, 0.108, 0.005, skin);
   else {
-    add(sh.w, sh.h * 0.74, sh.d, r0, 0, 0.108 + sh.h * 0.13, 0.005, skin);                                  // cranium and brow
-    add(sh.w * cheekW, 0.075, sh.d * 0.96, Math.max(r0, 0.3), 0, 0.074, 0.008, skin);                         // cheeks
-    add(sh.w * (cheekW + jawW) / 2, 0.05, sh.d * 0.92, 0.35, 0, 0.044 - fl * 0.3, 0.01, skin);                // lower cheeks
-    add(sh.w * jawW, 0.05 + fl, sh.d * 0.84, 0.35, 0, 0.024 - fl / 2, 0.016, skin);                           // jaw
-    add(Math.max(0.04, sh.w * jawW * (sh.chinW ?? 0.5)), 0.03, 0.05, 0.4, 0, 0.006 - fl, sh.d / 2 - 0.02 + (sh.chin || 0) * 0.014, skin);   // chin
+    addS(sh.w, sh.h * 0.74, sh.d, r0, 0, 0.108 + sh.h * 0.13, 0.005, skin);                                  // cranium and brow
+    addS(sh.w * cheekW, 0.075, sh.d * 0.96, Math.max(r0, 0.3), 0, 0.074, 0.008, skin);                         // cheeks
+    addS(sh.w * (cheekW + jawW) / 2, 0.05, sh.d * 0.92, 0.35, 0, 0.044 - fl * 0.3, 0.01, skin);                // lower cheeks
+    addS(sh.w * jawW, 0.05 + fl, sh.d * 0.84, 0.35, 0, 0.024 - fl / 2, 0.016, skin);                           // jaw
+    if (!paint) add(Math.max(0.04, sh.w * jawW * (sh.chinW ?? 0.5)), 0.03, 0.05, 0.4, 0, 0.006 - fl, sh.d / 2 - 0.02 + (sh.chin || 0) * 0.014, skin);   // chin
   }
   {                                                      // one smooth back of the skull, tapering into the jaw and neck, so the
     const top = 0.108 + sh.h / 2, yb = 0.004 - fl, H = top - 0.012 - yb, Dd = sh.d * 0.62;   // layers don't show from behind
     addT(sh.w * 0.995, H, Dd, 0.42, Math.max(0.6, jawW * 0.92), 0.62, 0, yb + H / 2, 0.005 - sh.d / 2 + Dd / 2 - 0.001, skin);
   }
   if (sh.chub) {                                         // big cheeks and a double chin
-    for (const s2 of [1, -1]) add(0.075, 0.06, 0.05, 0.45, s2 * (sh.w / 2 - 0.045), 0.07, sh.d / 2 - 0.012, skinL);
-    add(sh.w * 0.62, 0.035, 0.08, 0.45, 0, -0.004, sh.d / 2 - 0.045, skin);
+    for (const s2 of [1, -1]) addS(0.075, 0.06, 0.05, 0.45, s2 * (sh.w / 2 - 0.045), 0.07, sh.d / 2 - 0.012, skin);
+    addS(sh.w * 0.62, 0.035, 0.08, 0.45, 0, -0.004, sh.d / 2 - 0.045, skin);
     add(sh.w * 0.5, 0.03, 0.07, 0.45, 0, -0.03, sh.d / 2 - 0.07, skinD);
   }
-  if (!v2) add(sh.w * 0.96 * sh.jaw, 0.07, sh.d * 0.92, 0.25, 0, 0.03, 0.012, skin);                 // jaw block, a touch wider on some
+  if (!v2) addS(sh.w * 0.96 * sh.jaw, 0.07, sh.d * 0.92, 0.25, 0, 0.03, 0.012, skin);                 // jaw block, a touch wider on some
   const [nw, nh, nd] = sh.nose;
+  if (!paint) {   // painted faces paint the nose
   add(nw, nh, nd, 0.25, 0, 0.086, fz + 0.008, skinD);
   add(nw * 0.7, 0.012, nd * 0.6, 0.3, 0, 0.068, fz + 0.012, skinD.clone().multiplyScalar(0.92));   // nostrils
+  }
   for (const s of [1, -1]) add(0.02, 0.045, 0.032, 0.3, s * (sh.w / 2 + 0.004), 0.108, 0, skinD);
+  for (const s of [1, -1]) add(0.006, 0.026, 0.016, 0.3, s * (sh.w / 2 + 0.015), 0.108, 0.002, skinD.clone().multiplyScalar(0.78));   // inner ear
+  const my = FACE.mouthY - fl * 0.4, mw = sh.mouthW ?? 1, smile = sh.smile || 0;
+  if (!paint) {
   // ---- sculpting: the planes that make a block face read as a person (all merged, so free to draw)
   const shade = skin.clone().lerp(skinD, 0.55);
   add(sh.w * 0.84, 0.02, 0.02, 0.45, 0, FACE.brow[1] - 0.014, fz - 0.007, skin);                 // brow ridge
@@ -128,32 +155,31 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
     add(0.012, 0.016, 0.018, 0.45, s * nw * 0.56, 0.071, fz + 0.01, skinD);                       // nostril wings
     if (!sh.chub) add(0.05, 0.026, 0.02, 0.45, s * 0.064, 0.083, fz - 0.007, skinL);              // cheekbones
     add(0.005, 0.022, 0.005, 0.3, s * 0.036, 0.064, fz - 0.0015, shade, 0, 0, s * 0.32);          // faint smile lines
-    add(0.006, 0.026, 0.016, 0.3, s * (sh.w / 2 + 0.015), 0.108, 0.002, skinD.clone().multiplyScalar(0.78));   // inner ear
     add(0.03, 0.05, 0.012, 0.4, s * (sh.w * (v2 ? Math.min(cheekW, jawW + 0.1) : 1) / 2 - 0.02), 0.062, fz - 0.014, skinD);   // jaw-side shadow plane
   }
   add(0.01, 0.012, 0.004, 0.3, 0, FACE.mouthY + 0.016, fz + 0.001, skinD);                       // philtrum
   if (!v2 && !(o.beardStyle === 'full' || o.beard >= 0.1)) add(0.048, 0.022, 0.012, 0.45, 0, 0.014, fz - 0.003, skinL);   // chin
   // ---- lips (the dark slot is separate so it can open)
-  const my = FACE.mouthY - fl * 0.4, mw = sh.mouthW ?? 1, smile = sh.smile || 0;
   add(0.04 * mw, 0.0105, 0.012, 0.25, 0, my + 0.0052, fz + 0.002, lip);
   add(0.036 * mw, 0.0105, 0.012, 0.25, 0, my - 0.0062 - smile * 0.006, fz + 0.002, lip.clone().multiplyScalar(0.86));
   if (smile) for (const s of [1, -1]) add(0.014, 0.009, 0.012, 0.3, s * 0.022 * mw, my + 0.006 + smile * 0.004, fz + 0.002, lip, 0, 0, s * 0.5);   // corners turned up
+  }
   // ---- beard
   const bc = (o.beardColor != null ? C(o.beardColor) : hair.clone()).multiplyScalar(0.92);
   const bs = o.beardStyle || (o.beard >= 0.1 ? 'full' : o.beard ? 'stubble' : null);
   if (bs === 'full') {
-    add(sh.w * (v2 ? Math.max(jawW, 0.8) : 1) * 1.02, 0.07 + fl, 0.085, 0.2, 0, 0.018 - fl / 2, 0.068, bc);                                  // jaw and chin
-    add(0.07, 0.04, 0.03, 0.3, 0, -0.012, fz - 0.01, bc);                                      // chin point
-    add(0.064, 0.016, 0.018, 0.3, 0, my + 0.018, fz + 0.005, bc);                              // moustache
-    for (const s of [1, -1]) add(0.026, 0.11, 0.1, 0.2, s * (sh.w / 2 - 0.003), 0.08, 0.035, bc);   // sideburns into cheeks
+    addH(sh.w * (v2 ? Math.max(jawW, 0.8) : 1) * 1.02, 0.07 + fl, 0.085, 0.2, 0, 0.018 - fl / 2, 0.068, bc);                                  // jaw and chin
+    addH(0.07, 0.04, 0.03, 0.3, 0, -0.012, fz - 0.01, bc);                                      // chin point
+    addH(0.064, 0.016, 0.018, 0.3, 0, my + 0.018, fz + 0.005, bc);                              // moustache
+    for (const s of [1, -1]) addH(0.026, 0.11, 0.1, 0.2, s * (sh.w / 2 - 0.003), 0.08, 0.035, bc);   // sideburns into cheeks
   } else if (bs === 'goatee') {
-    add(0.05, 0.036, 0.024, 0.3, 0, 0.012, fz - 0.002, bc);
-    add(0.056, 0.012, 0.014, 0.3, 0, my + 0.019, fz + 0.005, bc);
-    for (const s of [1, -1]) add(0.012, 0.03, 0.012, 0.3, s * 0.03, 0.035, fz - 0.002, bc);    // mouth sides
+    addH(0.05, 0.036, 0.024, 0.3, 0, 0.012, fz - 0.002, bc);
+    addH(0.056, 0.012, 0.014, 0.3, 0, my + 0.019, fz + 0.005, bc);
+    for (const s of [1, -1]) addH(0.012, 0.03, 0.012, 0.3, s * 0.03, 0.035, fz - 0.002, bc);    // mouth sides
   } else if (bs === 'mustache') {                                                               // a thin line of moustache, nothing else
-    add(0.05, 0.008, 0.01, 0.4, 0, my + 0.017, fz + 0.004, bc);
-    add(0.012, 0.012, 0.008, 0.4, 0, 0.004, fz - 0.002, skin.clone().lerp(bc, 0.5));               // a dot of chin hair
-  } else if (bs === 'stubble') {
+    addH(0.05, 0.008, 0.01, 0.4, 0, my + 0.017, fz + 0.004, bc);
+    addH(0.012, 0.012, 0.008, 0.4, 0, 0.004, fz - 0.002, skin.clone().lerp(bc, 0.5));               // a dot of chin hair
+  } else if (bs === 'stubble' && !paint) {   // (a painted face paints its stubble)
     const st = skin.clone().lerp(bc, 0.38);
     add(sh.w * (v2 ? Math.max(jawW, 0.8) : 1) * 0.98, 0.05 + fl, 0.08, 0.2, 0, 0.022 - fl / 2, 0.065, st);
     add(0.05, 0.034, 0.02, 0.3, 0, 0.012, fz - 0.004, skin.clone().lerp(bc, 0.6));
@@ -161,10 +187,21 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
   }
   if (o.earrings) for (const s of [1, -1]) add(0.01, 0.014, 0.01, 0.3, s * (sh.w / 2 + 0.005), 0.075, 0.004, 0xd8d8d8);
   // ---- hair
-  hairBlocks(add, o, sh, hair, dark, skin, addT);
+  hairBlocks(o.hair === 'bald' ? add : addH, o, sh, hair, dark, skin, o.hair === 'bald' ? addT : addTH);
   // ---- static merge
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 });
   const mesh = new THREE.Mesh(B.build(), mat); mesh.castShadow = true; mesh.receiveShadow = true; head.add(mesh);
+  const hg = HB.build();
+  if (hg) { const hm = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ vertexColors: true, map: strandTex(), roughness: 0.7, metalness: 0 })); hm.castShadow = true; hm.receiveShadow = true; head.add(hm); }
+  let faceTex = null;
+  if (paint) {
+    faceTex = paintFace({ face: o.face, w: sh.w * cheekW, EX: sh.eyeX ?? FACE.eye[0], EY: sh.eyeY ?? FACE.eye[1], my: FACE.mouthY - fl * 0.4, mw: sh.mouthW ?? 1, smile: sh.smile || 0,
+      nw: sh.nose[0], lids: sh.lids || 0, esx: (sh.eyeS || [1, 1])[0], esy: (sh.eyeS || [1, 1])[1], tilt: sh.browTilt ?? 0.08, browY: sh.browY || 0, thick: !!o.thickBrows,
+      thin: jawW < 0.85, stub: bs === 'stubble' ? bc.getHex(THREE.SRGBColorSpace) : null, skin: skin.getHex(THREE.SRGBColorSpace), brow: browC.getHex(THREE.SRGBColorSpace), iris: o.iris ?? 0x4a3424, seed: [...(o.face || 'x')].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 3) % 9973 });
+    setFaceFrame(faceTex, false, false);
+    const fm = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+    const shell = new THREE.Mesh(faceShell(FB.build(), S, Y0), fm); shell.receiveShadow = true; head.add(shell);
+  }
   // ---- eyes: white, iris, pupil, glint, on a group that squashes to blink
   const eyes = new THREE.Group(); head.add(eyes);
   const white = new THREE.MeshStandardMaterial({ color: 0xf2ede4, roughness: 0.4, emissive: 0x1a1a1a });
@@ -192,7 +229,8 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
   mouth.position.set(...at(0, my - 0.002, fz - 0.004)); mouth.scale.set(1, 0.3 + (smile > 0.8 ? 0.35 : 0), 1); head.add(mouth);
   if (smile > 0.8) { const teeth = new THREE.Mesh(rbox(0.036 * S * mw, 0.007 * S, 0.004 * S, 0.3), new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.4 })); teeth.position.set(0, 0.0045 * S, 0.0065 * S); mouth.add(teeth); }   // a big grin shows teeth
   mouth.userData.base = mouth.scale.clone();
-  return { mesh, eyes, mouth, brows, fz, S, Y0, eyeY: Y0 + EY * S, eyeX: EX * S, front: fz * S };
+  if (paint) { eyes.visible = false; mouth.visible = false; brows.forEach((b) => { b.visible = false; }); }
+  return { mesh, eyes, mouth, brows, fz, S, Y0, paint, faceTex, setFrame: (shut, open) => faceTex && setFaceFrame(faceTex, shut, open), eyeY: Y0 + EY * S, eyeX: EX * S, front: fz * S };
 }
 
 // Hair as blocks: a cap over the crown and back of the head, plus a piece for the style.

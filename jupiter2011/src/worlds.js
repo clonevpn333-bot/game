@@ -19,7 +19,7 @@ export function clearWorld() {
   if (G.level) { G.level.dispose(); G.level = null; }
   if (G.world) G.scene.remove(G.world);
   G.world = new THREE.Group(); G.scene.add(G.world);
-  G.scene.fog = null; G.scene.background = new THREE.Color(0); G.lowGrav = false; G.cradleNow = false; G.scene.environmentIntensity = 0.35;
+  G.scene.fog = null; G.scene.background = new THREE.Color(0); G.lowGrav = false; G.cradleNow = false; G.outside = false; G.scene.environmentIntensity = 0.35;
   G.player.setFlashlight(false); G.player.hasWeapon = false; G.player.owned = [false, false, false]; G.player.crouch = false; G.player.refreshVM();
   G.player.weapons.forEach((w) => { w.mag = w.magSize; w.reserve = w.id === 'rifle' ? 150 : w.id === 'gatling' ? 600 : 24; w.reloading = false; });
   G.boss = null; G.dropsOn = true;
@@ -106,6 +106,7 @@ export function setPower(ref, on) {
 }
 
 export function europaWorld() {
+  G.outside = true;   // off the ship: crew wear helmets and air
   const ref = buildEuropa();
   G.level = ref.level; G.world.add(ref.level.root);
   G.scene.background = new THREE.Color(0x020309);

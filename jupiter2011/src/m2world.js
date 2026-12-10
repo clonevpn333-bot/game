@@ -299,11 +299,36 @@ export function cradleWorld({ rot = 0 } = {}) {
 function dressCradle(ref, L, set) {
   const R = new THREE.Group(); set.add(R);
   const put = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; R.add(o); return o; };
-  const brass = std(0xb8904a, { roughness: 0.35, metalness: 0.8 }), pipeM = std(0x8a8070, { roughness: 0.45, metalness: 0.7 }), wd = std(0x7a5636, { roughness: 0.7 });
+  const brass = std(0xb8904a, { roughness: 0.35, metalness: 0.8 }), pipeM = std(0xa09684, { roughness: 0.5, metalness: 0.3 }), wd = std(0x7a5636, { roughness: 0.7 });
   // ---- the ring: pipes and a brass handrail the length of the walk, planters, benches, Kai's stream corner
   const pg = [];
   for (const z of [16.35, 19.65]) for (const [y, r] of [[3.38, 0.09], [3.22, 0.05]]) { const g = new THREE.CylinderGeometry(r, r, 60, 8); g.rotateZ(PI / 2); g.translate(34, y, z + (y > 3.3 ? 0 : (z < 18 ? 0.12 : -0.12))); pg.push(g); }
+  // the pipes hang from the ceiling on rods, joined with flanged couplings every few metres, a valve wheel here and there
+  for (const z of [16.35, 19.65]) for (const [y, r] of [[3.38, 0.09], [3.22, 0.05]]) {
+    const zz = z + (y > 3.3 ? 0 : (z < 18 ? 0.12 : -0.12));
+    for (let x = 5; x < 64; x += 3) {
+      pg.push(new THREE.CylinderGeometry(r * 1.35, r * 1.35, 0.07, 8).rotateZ(PI / 2).translate(x, y, zz));                  // clamp
+      if (y > 3.3) pg.push(new THREE.CylinderGeometry(0.012, 0.012, L.H - y, 4).translate(x, y + (L.H - y) / 2, zz));            // hanger rod to the ceiling
+      else pg.push(new THREE.BoxGeometry(0.02, 0.16, 0.02).translate(x, y + 0.08, zz));                                       // strapped to the big pipe
+    }
+    for (let x = 6.5; x < 64; x += 6) for (const dx of [-0.05, 0.05]) pg.push(new THREE.CylinderGeometry(r * 1.6, r * 1.6, 0.03, 10).rotateZ(PI / 2).translate(x + dx, y, zz));   // flanges
+  }
   set.add(new THREE.Mesh(mergeGeometries(pg), pipeM));
+  grime(pipeM, 'bb_wall', { scale: 1 / 1.6, amt: 0.9 });
+  { // colour bands (yellow: water, green: air) and valve wheels, so the pipes say what they carry
+    const bands = [], wheels = [], yel = std(0xc8a030, { roughness: 0.6 }), grn = std(0x3e7a4a, { roughness: 0.6 }), red = std(0x9a2a22, { roughness: 0.5, metalness: 0.3 });
+    for (const z of [16.35, 19.65]) for (let x = 8; x < 64; x += 9) bands.push(new THREE.CylinderGeometry(0.094, 0.094, 0.12, 10).rotateZ(PI / 2).translate(x, 3.38, z));
+    set.add(new THREE.Mesh(mergeGeometries(bands), yel));
+    const gb = [];
+    for (const z of [16.35, 19.65]) for (let x = 11; x < 64; x += 9) gb.push(new THREE.CylinderGeometry(0.054, 0.054, 0.1, 8).rotateZ(PI / 2).translate(x, 3.22, z + (z < 18 ? 0.12 : -0.12)));
+    set.add(new THREE.Mesh(mergeGeometries(gb), grn));
+    for (const z of [16.35, 19.65]) for (let x = 14; x < 64; x += 18) {
+      wheels.push(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6).translate(x, 3.38 - 0.17, z));                                  // stem
+      wheels.push(new THREE.TorusGeometry(0.1, 0.014, 5, 14).rotateX(PI / 2).translate(x, 3.38 - 0.26, z));                         // the wheel
+      wheels.push(new THREE.BoxGeometry(0.2, 0.012, 0.012).translate(x, 3.38 - 0.26, z), new THREE.BoxGeometry(0.012, 0.012, 0.2).translate(x, 3.38 - 0.26, z));
+    }
+    set.add(new THREE.Mesh(mergeGeometries(wheels.map((g) => g.index ? g.toNonIndexed() : g)), red));
+  }
   const rg = [];
   for (const z of [16.12, 19.88]) { const g = new THREE.CylinderGeometry(0.03, 0.03, 60, 8); g.rotateZ(PI / 2); g.translate(34, 1.0, z); rg.push(g); for (let x = 5; x < 64; x += 3) { const b = new THREE.CylinderGeometry(0.015, 0.015, 0.1, 6); b.rotateX(PI / 2); b.translate(x, 1.0, z + (z < 18 ? -0.05 : 0.05)); rg.push(b); } }
   set.add(new THREE.Mesh(mergeGeometries(rg), brass));
@@ -362,6 +387,7 @@ const LS_ROWS = (() => {
 })();
 export const LS = { lander: V(40, 0, 88), dig: V(56, 0, 64), pod: V(76, 0, 30), hole: V(66, 0, 46) };
 export function planetWorld() {
+  G.outside = true;
   const ref = { veins: 0 };
   G.scene.background = new THREE.Color(0x020205); G.scene.fog = new THREE.FogExp2(0x05040a, 0.014);
   const L = new Level({ rows: LS_ROWS, style: 'void', S: 4, H: 30 }); G.level = L; G.world.add(L.root);
@@ -443,6 +469,7 @@ const CV_ROWS = [
 ];
 export const CV = { start: V(36, 0, 50), exit: V(66, 0, 10), mother: V(30, 0, -14), winch: V(10, 0, 46), shaft: V(66, 0, 10) };
 export function cavernWorld() {
+  G.outside = true;
   const ref = {};
   G.scene.background = new THREE.Color(0x030203); G.scene.fog = new THREE.FogExp2(0x0a0604, 0.015);
   const L = new Level({ rows: CV_ROWS, style: 'void', S: 4, H: 22 }); G.level = L; G.world.add(L.root);
