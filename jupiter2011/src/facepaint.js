@@ -25,6 +25,7 @@ export const LOOK = {
   kai: { noseW: 1.4, noseL: 0.95, tip: 1.3, lipU: 1.25, lipL: 1.4, grin: 1, round: 0.1, tilt: 0.15, arch: 0.6, bthick: 1.35, bgap: 0.9, bags: 0.9, mous: 0.7, dimples: 0.5 },
   darren: { noseW: 1.3, noseL: 1.0, tip: 1.2, lipU: 1.1, lipL: 1.3, grin: 1, round: -0.1, tilt: 0.05, arch: 0.9, bthick: 1.0, bags: 0.5, dimples: 0.3 },
   rakai: { noseW: 1.35, tip: 1.25, lipU: 1.2, lipL: 1.35, grin: 0.75, round: 0.3, arch: 0.8, bthick: 1.0, bags: 0.5 },
+  dax: { noseW: 1.3, noseL: 1.0, tip: 1.2, lipU: 1.15, lipL: 1.3, hood: 0.3, tilt: 0.05, arch: 0.5, bthick: 1.05, bags: 0.8, mous: 0.8 },
   myron: { noseW: 1.3, noseL: 1.1, tip: 1.2, lipU: 1.0, lipL: 1.35, round: 0.2, tilt: 0.05, arch: 0.45, bthick: 1.5, bgap: 0.85, bags: 0.9, lines: 0.2 },
   case: { noseW: 1.15, tip: 1.35, lipU: 0.85, lipL: 1.0, round: -0.1, hood: 0.3, arch: 0.6, bags: 1.2, chub: 1, freckles: 0.15, rosy: 1.9 },
   algo: { noseW: 1.25, tip: 1.4, lipU: 1.0, lipL: 1.15, hood: 0.25, arch: 0.6, bags: 1.5, chub: 1, lines: 0.3 },

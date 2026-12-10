@@ -83,6 +83,7 @@ const SHAPE = {
   lacy: { w: 0.2, h: 0.226, d: 0.2, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, jawW: 0.88, cheek: 0.97, faceL: 0.006, browTilt: 0.0, eyeS: [0.95, 0.82], eyeY: 0.112 },
   pollos: { w: 0.206, h: 0.226, d: 0.202, nose: [0.036, 0.046, 0.034], jaw: 1.0, lids: 0.15, round: 0.3, jawW: 0.92, cheek: 1.0, faceL: 0.006, chin: 0.2, eyeS: [0.95, 0.82], browTilt: 0.02 },
   nickeh: { w: 0.196, h: 0.232, d: 0.2, nose: [0.036, 0.048, 0.032], jaw: 1.0, lids: 0.1, round: 0.18, jawW: 0.86, cheek: 1.0, faceL: 0.014, chin: 0.4, smile: 1, mouthW: 1.28, eyeS: [1.0, 0.82], browTilt: -0.02, ears: 1.15 },   // longer face, a big open smile
+  dax: { w: 0.194, h: 0.228, d: 0.2, nose: [0.042, 0.042, 0.032], jaw: 1.0, lids: 0.16, jawW: 0.84, cheek: 1.0, faceL: 0.012, chin: 0.4, smile: -0.1, eyeS: [1.0, 0.78], browTilt: 0.04 },   // slim, high cheekbones, a level stare
   myron: { w: 0.198, h: 0.244, d: 0.204, nose: [0.044, 0.042, 0.034], jaw: 1.04, lids: 0.06, jawW: 0.96, cheek: 0.98, faceL: 0.022, chin: 0.4, mouthW: 1.06, browTilt: 0.02 },
   ron: { w: 0.2, h: 0.222, d: 0.2, nose: [0.032, 0.04, 0.03], jaw: 0.96, lids: 0.28, round: 0.3, jawW: 0.84, cheek: 1.02, faceL: 0.004, chin: 0.2, smile: 0.35, eyeS: [1, 0.85] },
   ohne: { smile: -0.35, w: 0.206, h: 0.226, d: 0.204, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, round: 0.28, jawW: 0.88, cheek: 0.98, faceL: 0.012, chin: 0.2, eyeS: [0.82, 0.8], browTilt: -0.02 },
@@ -274,7 +275,7 @@ function hairBlocks(add, o, sh, hc, dark, skin, addT) {
     const long = style === 'locs', sc = hc.clone().lerp(skin, 0.4);
     addT(W - 0.006, 0.15, D - 0.006, 0.42, 0.86, 0.8, 0, top - 0.07, -0.004, sc, skin);         // faded sides and back
     add(W - 0.02, 0.03, D - 0.03, 0.3, 0, top + 0.002, 0.0, hc);                                // scalp
-    const n = long ? 46 : 26, len = long ? 0.12 : 0.04, th = long ? 0.03 : 0.034;
+    const n = long ? 46 : 26, len = (long ? 0.12 : 0.04) * (o.hairH ?? 1), th = long ? 0.03 : 0.034;
     for (let i = 0; i < n; i++) {
       const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / n) * (sh.w * 0.5);                         // sunflower spread over the crown
       const x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.95 + 0.004, tilt = rr / (sh.w * 0.5);

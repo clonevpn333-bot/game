@@ -16,8 +16,8 @@ import { cradleWorld, CR, planetWorld, LS, cavernWorld, CV, basementWorld, facil
 
 const PI = Math.PI;
 const M2C = ['nickeh', 'kai', 'lacy', 'pollos', 'donut', 'fair', 'ron', 'ohne', 'jason'];
-const NM = { nickeh: 'NICK', kai: 'KAI', lacy: 'LACY', pollos: 'POLLOS', donut: 'DR DONUT', fair: 'FAIR', hollis: 'HOLLIS', pratt: 'DR. PRATT', vance: 'VANCE', case27: 'CASE', tech: 'LAB TECH', guard: 'GUARD', matteo: 'MATEO', myron: 'MYRON', ron: 'RON', ohne: 'OHNE', jason: 'JASON', mercer: 'MERCER' };
-Object.assign(PORTKEY, { MYRON: 'myron', RON: 'ron', OHNE: 'ohne', JASON: 'jason', MERCER: 'mercer', 'DR DONUT': 'donut', FAIR: 'fair', HOLLIS: 'hollis', 'DR. PRATT': 'pratt', VANCE: 'vance', 'LAB TECH': 'tech' });
+const NM = { nickeh: 'NICK', kai: 'KAI', lacy: 'LACY', pollos: 'POLLOS', donut: 'DR DONUT', fair: 'FAIR', hollis: 'HOLLIS', pratt: 'DR. PRATT', vance: 'VANCE', case27: 'CASE', tech: 'LAB TECH', guard: 'GUARD', matteo: 'MATEO', myron: 'MYRON', dax: 'DAX', ron: 'RON', ohne: 'OHNE', jason: 'JASON', mercer: 'MERCER' };
+Object.assign(PORTKEY, { MYRON: 'myron', DAX: 'dax', RON: 'ron', OHNE: 'ohne', JASON: 'jason', MERCER: 'mercer', 'DR DONUT': 'donut', FAIR: 'fair', HOLLIS: 'hollis', 'DR. PRATT': 'pratt', VANCE: 'vance', 'LAB TECH': 'tech' });
 
 // ---------------- helpers ----------------
 let PLAYER = 'NICK';
@@ -70,9 +70,18 @@ function nannyTalk(text, dur) { return say('NANNY', text, dur, { radio: false })
 function crewSetup(rec = 'N.E.30 · BODY CAM · THE CRADLE') { resetSpeakers(); PLAYER = 'NICK'; recShip(rec, ''); gloveTint(null); visor(false); }
 async function story(chapter, title, sub) { await hardCut(chapter, title, sub, 2.6); }
 // the faces of the Cradle's crew drawn into a TV feed
+function camcorderProp() {
+  const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.5, metalness: 0.3 });
+  const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.16), body); g.add(m1);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, 0.06, 12), body); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.005, 0.1); g.add(lens);
+  const rl = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), new THREE.MeshBasicMaterial({ color: 0xff2a20 })); rl.position.set(0.02, 0.05, 0.06); g.add(rl);   // the tally light
+  return g;
+}
+// key: one face, or a list for a desk two-shot
 function tvFace(x, w, h, key, cap, t, gold = false) {
   x.fillStyle = '#0a0c10'; x.fillRect(0, 0, w, h);
-  const pic = portrait(key); const ph = h * 0.86, pw = ph * pic.width / pic.height; x.globalAlpha = 0.92; x.drawImage(pic, (w - pw) / 2, 4, pw, ph); x.globalAlpha = 1;
+  const keys = [].concat(key);
+  keys.forEach((k, i) => { const pic = portrait(k), ph = h * (keys.length > 1 ? 0.74 : 0.86), pw = ph * pic.width / pic.height; x.globalAlpha = 0.92; x.drawImage(pic, w * (i + 0.5) / keys.length - pw / 2, keys.length > 1 ? 10 : 4, pw, ph); x.globalAlpha = 1; });
   if (gold) { x.fillStyle = `rgba(255,186,40,${0.16 + 0.1 * Math.sin(t * 7)})`; x.fillRect(0, 0, w, h); if (Math.sin(t * 13) > 0.8) { x.fillStyle = 'rgba(255,220,120,0.5)'; x.fillRect(0, (t * 60) % h, w, 3); } }
   x.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < h; y += 2) x.fillRect(0, y, w, 1);
   x.fillStyle = '#ff4030'; x.font = 'bold 10px monospace'; if ((t * 2 | 0) % 2) x.fillText('● REC', 6, 12);
@@ -937,7 +946,7 @@ async function m5a() {
   HUD.setLoc('CASE\'S BASEMENT · 23:40');
   G.player.reset(V(14, 0, 7.6), 0); lookAt(V(14, 1.1, 4.6));
   const [mL, mC, mR] = ref.mons;
-  mR.draw = (x, w, h, t) => tvFace(x, w, h, 'myron', 'WNX · THE MYRON REPORT · LIVE', t);
+  mR.draw = (x, w, h, t) => tvFace(x, w, h, ['myron', 'dax'], 'WNX · THE MYRON REPORT w/ DAX · LIVE', t);
   mL.draw = (x, w, h) => { x.fillStyle = '#111'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffb347'; x.font = 'bold 13px monospace'; x.fillText('CASE KNOWS', 8, 18); x.fillStyle = '#ccc'; x.font = '11px monospace'; ['4 came back', 'nick · kai · fair · ron', 'pod 2 (mateo)', 'quarantine: ???', 'NEVADA'].forEach((l, i) => x.fillText(l, 8, 38 + i * 13)); };
   mC.draw = (x, w, h) => { x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, w, h); x.fillStyle = '#5df08a'; x.font = '10px monospace'; x.fillText('SAT · 37.2N 115.8W', 6, 14); x.strokeStyle = '#5df08a'; x.strokeRect(w * 0.3, h * 0.3, w * 0.4, h * 0.4); };
   const chat = chatBox('CASE KNOWS · 81,204 watching', '#ffb347');
@@ -949,8 +958,12 @@ async function m5a() {
     // WNX's loudest reporter. Hot takes, not insults.
     await say('MYRON', '(on the TV) Welcome back to the Myron Report. Four out of thirteen came home. And I\'m gonna say what nobody else on this network will.', 5, { radio: true });
     await say('MYRON', '(on the TV) Streamers are not astronauts. You put a ring light on a spaceship, that\'s not a space program. That\'s a content house with a reactor.', 5, { radio: true });
+    await say('DAX', '(on the TV, next to him) Bro. Four people came back from another planet. Let \'em breathe.', 4, { radio: true });
     await say('MYRON', '(on the TV) Breakfast is a scam. Cardio is a scam. And this "quarantine"? Theatre. They\'re fine. Look at \'em.', 4.4, { radio: true });
+    await say('DAX', '(on the TV, laughing) Cardio is not the scam here, Myron.', 2.8, { radio: true });
     await say('MYRON', '(on the TV) Tomorrow morning I\'m going in there. Press pass. Live. I\'m asking the questions nobody else will.', 4.2, { radio: true });
+    await say('DAX', '(on the TV) And I\'m holding the camera. Somebody\'s gotta make sure he walks back out.', 3.8, { radio: true });
+    chat.add('dax_fan', 'dax is the only adult in that studio');
     chat.add('notabot', 'myron is NOT going in there 💀'); chat.add('xX_kie_Xx', 'bro said cardio is a scam on the NEWS');
     await say('CASE', 'Myron. Bro. Do NOT go in there.', 2.4, { radio: false });
     camTo(V(14, 1.25, 6.8), V(14, 1.1, 4.6), 1.2);
@@ -1047,22 +1060,30 @@ async function m5b() {
     // the reporter got in on his press pass
     const myron = cn('myron', V(63, 0, 18), PI / 2, 'idle', { collide: false });
     holdProp(myron, phoneProp(), 'L');
+    const dax = cn('dax', V(62, 0, 18.7), PI / 2, 'idle', { collide: false });   // his co-host, filming
+    holdProp(dax, camcorderProp(), 'R');
     camSet(V(70.2, 1.6, 13.4), V(68, 1.45, 18));
-    await walkTo(myron, V(68.6, 0, 18), 1.8); faceTo(myron, tech2.root.position); faceTo(tech2, myron.root.position);
+    walkTo(dax, V(67.2, 0, 18.9), 1.8);
+    await walkTo(myron, V(68.6, 0, 18), 1.8); faceTo(myron, tech2.root.position); faceTo(tech2, myron.root.position); faceTo(dax, myron.root.position);
     await say('MYRON', 'Excuse me. WNX News. Myron. Is that it? Is that the key everybody\'s so scared of?', 3.6);
     await say('LAB TECH', '...Cool souvenir, right? Wanna hold it?', 2.4);
+    await say('DAX', '(behind the camera) Don\'t touch nothing, Myron. We\'re here for questions, not souvenirs.', 3.4);
     tech2.hold('R', null); myron.hold('R', ref.plainKey); A.play('jingle', 0.3);
     await say('MYRON', '(to his phone) America, look at this. It\'s a key. A regular key. A whole year, a whole planet, thirteen people. For THIS. Overhyped.', 5);
     A.play('keys', 0.35, 0, 0.2); myron.setGlowEyes(true); myron.lookTarget = G.camera.position;
     HUD.caption('the key is warm in his hand · his eyes catch the light · gold');
     await say('CASE', '(whisper) Drop it. Drop it, Myron...', 2.2, { radio: false });
     await say('MYRON', '(flat, smiling) ...It feels good to be home.', 2.8);
+    await say('DAX', '(lowering the camera) ...Myron? Your eyes just did something, bro.', 3);
     myron.setGlowEyes(false);
     await say('LAB TECH', '...You good, man?', 1.6);
     await say('MYRON', 'Never better. Hot take: locks are overrated.', 2.6);
     HUD.caption('he walks off with the key · humming something · Case knows the tune');
-    walkTo(myron, V(62, 0, 18), 1.6); await walkTo(tech2, V(74, 0, 18), 1.6);
-    removeNpc(tech2); removeNpc(myron);
+    walkTo(myron, V(62, 0, 18), 1.6);
+    await say('DAX', '(quiet, still filming) ...That\'s not him. That\'s not how he talks. I\'m keeping every second of this.', 3.6);
+    HUD.caption('Dax backs out the other way · camera still rolling');
+    walkTo(dax, V(62, 0, 19.4), 1.5); await walkTo(tech2, V(74, 0, 18), 1.6);
+    removeNpc(tech2); removeNpc(myron); removeNpc(dax);
   });
   play();
   objective('The office · Kai\'s on the wall screen', QF.office, 'OFFICE');

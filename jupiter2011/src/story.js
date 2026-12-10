@@ -151,7 +151,7 @@ function kill(n, p, amt = 1.4, dir = null) {
 }
 // ---- last words: the mission's crew stacked down a black page, a portrait each,
 // and the dead one's last words printed beside their picture
-const CREWNAME = { myron: 'Myron Gaines', ron: 'Rani Netz', ohne: 'Mark Zimmerman', jason: 'Jason', mercer: 'Dana Mercer', nickeh: 'Nick Eh 30', donut: 'Dr Donut', fair: 'Fair', hollis: 'Hollis Reyes', pratt: 'Dr. Imogen Pratt', vance: 'Teo Vance', rakai: 'Rakai', joe: 'Joseph Bartolozzi', darren: 'Darren Watkins Jr.', matteo: 'Mateo O. Algo', forest: 'Forrest Waldron', case: 'Case D. Baker', nick: 'Nick Stewart', kai: 'Kai', lacy: 'Lacy', pollos: 'Los Pollos' };
+const CREWNAME = { myron: 'Myron Gaines', dax: 'Dax', ron: 'Rani Netz', ohne: 'Mark Zimmerman', jason: 'Jason', mercer: 'Dana Mercer', nickeh: 'Nick Eh 30', donut: 'Dr Donut', fair: 'Fair', hollis: 'Hollis Reyes', pratt: 'Dr. Imogen Pratt', vance: 'Teo Vance', rakai: 'Rakai', joe: 'Joseph Bartolozzi', darren: 'Darren Watkins Jr.', matteo: 'Mateo O. Algo', forest: 'Forrest Waldron', case: 'Case D. Baker', nick: 'Nick Stewart', kai: 'Kai', lacy: 'Lacy', pollos: 'Los Pollos' };
 const O9 = ['darren', 'matteo', 'forest', 'case', '$capcom'], O10 = ['nick', 'kai', 'lacy', 'pollos', 'case'];
 const portraits = {};
 let flagT = null;

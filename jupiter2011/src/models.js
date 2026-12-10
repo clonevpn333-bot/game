@@ -57,6 +57,26 @@ export const MAT = {
   seam: std(0x8d8a82, 0.9),
   redStripe: std(0xc0281e, 0.8),
 };
+// tattoo sleeves: the arm's own skin with ink worked into it (scripts, crowns, roses, numbers)
+const INK = new Map();
+function inkSkin(skin) {
+  if (INK.has(skin)) return INK.get(skin);
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const sc = new THREE.Color(skin), ink = sc.clone().multiplyScalar(0.32);
+  x.fillStyle = '#' + sc.getHexString(); x.fillRect(0, 0, 128, 128);
+  x.strokeStyle = x.fillStyle = '#' + ink.getHexString(); x.lineWidth = 2; x.globalAlpha = 0.85;
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 22; i++) {
+    const px = rnd() * 128, py = rnd() * 128, k = (rnd() * 5) | 0;
+    if (k === 0) { x.font = 'italic bold 11px serif'; x.fillText(['life', 'faith', 'EXIST', '1994', 'king'][i % 5], px - 14, py); }
+    else if (k === 1) { x.beginPath(); x.moveTo(px - 7, py); x.lineTo(px - 7, py - 7); x.lineTo(px - 3, py - 3); x.lineTo(px, py - 9); x.lineTo(px + 3, py - 3); x.lineTo(px + 7, py - 7); x.lineTo(px + 7, py); x.closePath(); x.stroke(); }   // crown
+    else if (k === 2) { for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(px + Math.cos(j * 1.6) * 3, py + Math.sin(j * 1.6) * 3, 5, 0, 6.3); x.stroke(); } }   // rose
+    else if (k === 3) { x.beginPath(); x.moveTo(px - 10, py); for (let j = 0; j < 6; j++) x.quadraticCurveTo(px - 8 + j * 4, py - 6 + (j % 2) * 12, px - 6 + j * 4, py); x.stroke(); }   // linework
+    else { x.globalAlpha = 0.35; x.fillRect(px - 8, py - 8, 16, 16); x.globalAlpha = 0.85; }   // shading
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 }); INK.set(skin, m); return m;
+}
 const O2M = std(0xb9b4a6, 0.5, 0.45), O2L = std(0x2a6a3a, 0.7);   // tank paint, green O2 label
 const VISOR = new THREE.MeshStandardMaterial({ color: 0x1c140e, roughness: 0.1, metalness: 0.75, transparent: true, opacity: 0.78, depthWrite: false });
 export const HAIR = { black: 0x15110f, brown: 0x4b2e1c, blonde: 0xd6b25e, ginger: 0xa9582a, grey: 0x5b5f66 };
@@ -245,9 +265,10 @@ export function makeAstronaut(o = {}) {
   function arm(side) {
     const sh = new THREE.Group(); sh.position.set(side * (0.29 * bulk + 0.02), 0.58, 0); torso.add(sh);
     const lw = puff * (bulk > 1.15 ? 1.15 : 1);
-    const UA = fit && fit.tank ? HAND : S;   // a tank top leaves the whole arm bare
+    const ARM = fit && o.tattoo ? inkSkin(o.skin ?? SKIN.light) : HAND;   // bare arms (sleeved in ink on some)
+    const UA = fit && fit.tank ? ARM : S;   // a tank top leaves the whole arm bare
     mk(Sph(0.088, 12, 8), !fit && !o.suitColor ? MAT.band : UA, 0, 0.005, 0, sh, { sx: lw, sy: 0.9, sz: lw });   // the deltoid, rounding the shoulder off (red on a crew suit)
-    mk(BODY.upper(), UA, 0, 0, 0, sh, { sx: lw * (UA === HAND ? 0.92 : 1), sz: lw * 0.94 });
+    mk(BODY.upper(), UA, 0, 0, 0, sh, { sx: lw * (UA === ARM ? 0.92 : 1), sz: lw * 0.94 });
     if (!fit && !o.suitColor && o.accent) {   // their colours on the suit: a band on each upper arm
       mk(Cyl(0.09, 0.09, 0.07, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[0], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
       mk(Cyl(0.091, 0.091, 0.016, 18, 1, true), new THREE.MeshStandardMaterial({ color: o.accent[1], roughness: 0.6 }), 0, -0.1, 0, sh, { shadow: false });
@@ -256,7 +277,7 @@ export function makeAstronaut(o = {}) {
     if (side < 0 && !fit) { const f = mk(new THREE.PlaneGeometry(0.1, 0.055), new THREE.MeshStandardMaterial({ map: TX.flagTex(), roughness: 0.8, side: THREE.DoubleSide }), side * 0.088, -0.08, 0, sh, { ry: -PI / 2, shadow: false }); f.rotation.y = side * PI / 2; }
     const el = new THREE.Group(); el.position.y = -0.35; sh.add(el);
     if (!fit) mk(Tor(0.074, 0.024), MAT.joint, 0, 0, 0, el, { rx: PI / 2 });
-    mk(BODY.fore(), fit && fit.short ? HAND : S, 0, 0, 0, el, { sx: (fit && fit.short ? 0.92 : lw), sz: (fit && fit.short ? 0.85 : lw * 0.9) });   // a tee shows the forearms
+    mk(BODY.fore(), fit && fit.short ? ARM : S, 0, 0, 0, el, { sx: (fit && fit.short ? 0.92 : lw), sz: (fit && fit.short ? 0.85 : lw * 0.9) });   // a tee shows the forearms
     if (!(fit && fit.short)) mk(Tor(0.07, 0.026), fit ? (TRIM || S) : MAT.joint, 0, -0.27, 0, el, { rx: PI / 2 });
     const hand = new THREE.Group(); hand.position.y = -0.33; el.add(hand);
     // a real hand: palm, four fingers (the middle one longest), a thumb across the front
@@ -534,6 +555,9 @@ export const CREW = {
   // Myron: WNX NEWS's loudest reporter. Short black fade, full black beard, the black hoodie, never not talking
   myron: { face: 'myron', name: 'Myron', hair: 'buzz', hairColor: 0x0c0a0a, beard: true, beardStyle: 'full', beardColor: 0x1e1814, browColor: 0x0c0a0a, thickBrows: true, iris: 0x24160e, skin: 0x74462e, bulk: 1.04, height: 1.02,
     fit: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a }, offDuty: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a } },
+  // Dax: Myron's co-host and camera, the calm one. High-top locs, a thin moustache and chin beard, a white tank, both arms sleeved in tattoos
+  dax: { face: 'dax', name: 'Dax', hair: 'twists', hairH: 1.9, hairColor: 0x100c0a, beard: true, beardStyle: 'goatee', beardColor: 0x14100c, browColor: 0x100c0a, iris: 0x1e120c, skin: 0x5e3826, tattoo: true, bulk: 0.98, height: 1.01,
+    fit: { top: 0xf2f0ea, short: true, tank: true, pants: 0x1a1a1e, shoes: 0xf0eee8 }, offDuty: { top: 0xf2f0ea, short: true, tank: true, pants: 0x1a1a1e, shoes: 0xf0eee8 } },
   // Pollos: a short black crew cut, a trimmed ginger-brown beard, heavy dark brows, a stud, a big frame
   pollos: { face: 'pollos', name: 'Pollos', hair: 'buzz', hairColor: 0x18120e, beard: true, beardStyle: 'full', beardColor: 0x8a5634, browColor: 0x18100c, thickBrows: true, earrings: true, iris: 0x4a3424, skin: 0xf0c6ae, bulk: 1.15, height: 0.99 },
 };
