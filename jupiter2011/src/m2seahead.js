@@ -60,9 +60,7 @@ export function makeSeaHead() {
   el(jaw, 'jaw', [0, -0.028, 0.4], [0.038, 0.022, 0.042], null, 0.02);
   rc(jaw, 'jaw', [0, -0.012, 0.06], [0, -0.01, 0.38], 0.03, 0.018, 0.02, 'gum');            // the tongue, black-red
   // ---------- the neck going down into the water, spined
-  rc(neck, 'neck', [0, 0, 0], [0, -0.3, -0.22], 0.085, 0.15, 0.06, 'skin');
-  for (let i = 0; i < 6; i++) { const f = i / 6; el(neck, 'neck', [0, 0.06 - f * 0.25, -0.06 - f * 0.2], [0.026, 0.03, 0.026], null, 0.02); }
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) carve(neck, 'neck', [s * 0.088, -0.05 - i * 0.04, -0.02 - i * 0.035], [0.008, 0.03, 0.006], [0.6, 0, 0], 0.004);   // gill slits
+  // (no neck: only the head comes up. Whatever it's attached to stays down there.)
   root.updateMatrixWorld(true);
   if (!GEO) GEO = sculpt(prims, { skull: { h: 0.0045, amp: 0.0018, freq: 120 }, jaw: { h: 0.0045, amp: 0.0016, freq: 120 }, neck: { h: 0.009, amp: 0.004, freq: 60 } }, bones, shade);
   const mat = glowMaterial({ roughness: 0.42, metalness: 0.04 }); mat.userData.glow.value = 0.06;
