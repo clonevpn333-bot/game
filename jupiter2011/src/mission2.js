@@ -339,79 +339,151 @@ async function m1() {
 }
 
 // =====================================================================
-// M2 · DAY 212. The months, in hard cuts. The strike, the rations, Vance, Pratt, the freezer, Hollis.
+// M2 · DAY 212. One thread through five hard cuts: THE FOOD.
+// A rock (or something) opens the stores and half the food goes into space. Nick has to make what's left last.
+// Every cut opens on the math: how much food, how far home. Then the math stops adding up.
 // =====================================================================
-async function m2a() {   // DAY 98: the strike
+const MATH = (food, home) => `FOOD: ${food} DAYS LEFT · HOME: ${home} DAYS AWAY`;
+// a set of jobs to do in any order (an E prompt on each). Resolves when they're all done, or when stop() is called.
+function jobs(items, onEach) {
+  let n = 0, busy = false, stopped = false;
+  const its = items.map((x) => {
+    const it = { pos: x.pos, label: x.label, r: x.r || 2.4, hold: x.hold, enabled: true, use: () => {
+      if (busy || x.done) return; busy = true; x.done = true; const k = G.interactables.indexOf(it); if (k >= 0) G.interactables.splice(k, 1);
+      Promise.resolve(x.run && x.run()).then(() => { busy = false; n++; onEach && onEach(n); }, () => { busy = false; });
+    } };
+    return it;
+  });
+  G.interactables.push(...its);
+  const stop = () => { stopped = true; its.forEach((it) => { const k = G.interactables.indexOf(it); if (k >= 0) G.interactables.splice(k, 1); }); };
+  return { done: waitFor(() => stopped || n >= items.length).then(() => { stop(); return n; }), stop, count: () => n };
+}
+
+async function m2a() {   // DAY 98: the strike. Save what food you can, then seal the stores.
   crewSetup();
   const ref = cradleWorld({ rot: 0.3 }); A.loop('cradle', true); strip();
   G.clockDate = 'APR 09 2027'; G.clockBase = 14 * 3600 + 12 * 60;
   HUD.setLoc('THE CRADLE · GALLEY · DAY 98');
-  const c = cradleCrew(ref, { kai: false, lacy: false, donutAt: V(26, 0, 10.4) });
+  const c = cradleCrew(ref, { kai: false, lacy: false, donutAt: V(26, 0, 10.4), pollosAt: V(57, 0, 25) });
   sitOn(c.donut, ref.chairs[3]);
   G.player.reset(V(26, 0, 11), 0);
-  await cut(async () => { HUD.fade(1); await hardCut('APRIL 9, 2027 · DAY 98', 'IMPACT', '', 2.2); await fadeTo(0, 0.6); }, { letterbox: false });
+  await cut(async () => {
+    HUD.fade(1); await hardCut('APRIL 9, 2027 · DAY 98', 'THE STORES', MATH(320, 319), 3);
+    await fadeTo(0, 0.6);
+    await say('POLLOS', '(radio, from the stores) Inventory\'s done, Nick. Three hundred twenty days of food. Three-nineteen days to home. One day spare, baby.', 5, { radio: true });
+    await me('One day spare. I\'ll take it, eh.', 2.2);
+  }, { letterbox: false });
   play();
-  await wait(1.2);
-  A.play('boom', 1); A.play('crit', 1); G.shake = 1.2; A.loop('alarm', true); G.glitchT = 0.6; HUD.caption('the whole ring shudders · a deep metal BANG');
+  await wait(1.4);
+  // the strike
+  A.play('boom', 1); A.play('crit', 1); G.shake = 1.4; A.loop('alarm', true); G.glitchT = 0.6; HUD.caption('the whole ring shudders · a deep metal BANG from the stores');
   ref.lamps.forEach((l) => { l.color.set(0xff3020); });
-  await nannyTalk('Hull strike. Stores and greenhouse. Everything is going to be okay. Please seal the stores door, Nick!', 4);
-  objective('Seal the stores before the air goes', V(58, 0, 21), 'STORES');
-  c.pollos.state = 'run'; walkTo(c.pollos, CR.ring(54), 4.2, 'run');
   A.loop('wind', true);
-  await reach(V(58, 0, 20.5), 2.6);
+  await nannyTalk('Hull breach in Food Stores! The food is being pulled out into space. Nick, Pollos needs you in the stores NOW!', 4.2);
+  objective('Get to Food Stores · the food is going out into space', V(58, 0, 21), 'STORES');
+  await reach(V(58, 0, 22.5), 2.6);
+  // inside: crates sliding toward a hole in the back wall. Grab what you can.
+  const hole = V(58, 1.2, 31.6), crateM = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.85 }), lbl = new THREE.MeshStandardMaterial({ color: 0xe8d8a0, roughness: 0.8 });
+  const spots = [V(54.6, 0, 25.6), V(61.4, 0, 25.4), V(55, 0, 29.6), V(61, 0, 29.8), V(58, 0, 27.4)];
+  const crates = spots.map((p) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.55), crateM); b.position.y = 0.28; g.add(b); const t = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.18), lbl); t.position.set(0, 0.32, 0.28); g.add(t); g.position.copy(p); G.world.add(g); return g; });
+  c.pollos.state = 'fix'; c.pollos.lookTarget = hole;
+  await say('POLLOS', 'NICK! The crates! Grab the crates, get \'em out the door! I can\'t hold the hatch AND do this!', 3.4);
+  let left = 22, saved = 0;
+  const label = () => objective(`Save the food crates before they're sucked out (${saved}/${spots.length}) · ${Math.max(0, Math.ceil(left))}s`, null, '');
+  label();
+  const J = jobs(crates.map((g, i) => ({ pos: V(spots[i].x, 0, spots[i].z), label: 'Drag the crate out', hold: 0.7, r: 2.2,
+    run: () => { saved++; A.play('door', 0.4); g.visible = false; HUD.caption(`crate ${saved} · dragged out to the ring`); label(); } })));
+  const pull = track((dt) => {
+    left -= dt; label();
+    // the hole pulls on everything: the crates creep toward it, and so do you
+    crates.forEach((g) => { if (!g.visible) return; g.position.lerp(V(hole.x, 0, hole.z), dt * 0.018); g.rotation.y += dt * 0.2; });
+    const P = G.player.pos, dx = hole.x - P.x, dz = hole.z - P.z, d = Math.hypot(dx, dz) || 1;
+    if (P.z > 23) { G.player.vel.x += dx / d * dt * 3.2; G.player.vel.z += dz / d * dt * 3.2; G.shake = Math.max(G.shake, 0.15); }
+    if (left <= 0) J.stop();
+  });
+  await J.done; pull();
+  // what's left goes out the hole
+  for (const g of crates) if (g.visible) { const from = g.position.clone(); tween(0.7, (k) => { g.position.lerpVectors(from, hole, k); g.rotation.x += 0.2; }).then(() => { g.visible = false; }); }
+  A.play('whoosh', 0.8); HUD.caption(saved >= spots.length ? 'you got every crate out' : `${spots.length - saved} crate${spots.length - saved > 1 ? 's' : ''} tumble out the hole into the dark`);
+  await wait(0.8);
+  // seal it
+  walkTo(c.pollos, V(58, 0, 21.4), 3.6, 'run');
+  await say('POLLOS', 'OUT! Get out, I\'m sealing it!', 1.8);
+  objective('Get out of the stores and drag the hatch shut', V(58, 0, 20.5), 'HATCH');
+  await reach(V(58, 0, 20.5), 2.2);
   objective('');
   const r = await qteHold('HOLD to drag the stores hatch shut', 4, (slip) => { if (slip) A.play('crit', 0.4); });
   A.play('door', 1); A.loop('wind', false); A.loop('alarm', false); HUD.caption('the hatch slams · the wind stops');
   ref.lamps.forEach((l) => { l.color.set(0xffe2b8); });
-  await wait(0.6);
-  await say('POLLOS', r > 0.5 ? 'You got it. You got it. ...Nick.' : 'It\'s shut. It\'s shut. ...Nick.', 2.2);
-  await say('POLLOS', 'That was half the food. Half of it. Gone. Out the side of the ship.', 3.4);
-  await me('Okay. Okay. We ration. We\'re gonna be okay, eh. We\'re gonna be okay.', 3.4);
-  await say('OHNE', '(radio) Nick. The stores hatch. The metal\'s bent OUT. Outward. A rock doesn\'t hit you from the inside.', 4.2, { radio: true });
-  await say('MERCER', '(radio) Security has it, Ohne. Micrometeorite. It\'s in the report.', 3, { radio: true });
-  await say('OHNE', '(radio) ...There\'s already a report?', 2.2, { radio: true });
-  await G.evidence('m2_hatch_out');
-  await nannyTalk('Everything is going to be okay!', 2);
-  await fadeTo(1, 1);
+  crates.forEach((g) => g.removeFromParent());
+  G.m2Saved = saved;
+  await cut(async () => {
+    camSet(V(56.6, 1.6, 18.6), V(58, 1.3, 20.8));
+    await say('POLLOS', r > 0.5 ? '...You got it. You got it, Nick.' : '...It\'s shut. It\'s shut.', 2.2);
+    await say('POLLOS', saved >= 4 ? 'We still lost the back shelves. Half the food, Nick. Half of it went out the side of the ship.' : 'Half the food, Nick. More than half. It went out the side of the ship.', 4);
+    await say('POLLOS', 'One day spare. Now we\'re short by a hundred and fifty days.', 3.2);
+    await me('Then we eat half. Starting tonight. Half rations, everybody, all the way home. That\'s the math.', 4);
+    await say('OHNE', '(radio) Nick. Look at the hatch frame. The metal\'s bent OUT. Outward. A rock doesn\'t hit you from the inside.', 4.4, { radio: true });
+    await say('MERCER', '(radio) Security has it, Ohne. Micrometeorite. It\'s in the report.', 3, { radio: true });
+    await say('OHNE', '(radio) ...There\'s already a report?', 2.4, { radio: true });
+    await G.evidence('m2_hatch_out');
+    await me('(quiet) ...Bent outward.', 2);
+    await fadeTo(1, 1);
+  }, { shots: true });
 }
-async function m2b() {   // DAY 140: half rations. Vance isn't sleeping.
+
+async function m2b() {   // DAY 140: half rations. Hand them out. Vance didn't come.
   crewSetup();
   const ref = cradleWorld({ rot: 0.5 }); A.loop('cradle', true); strip();
   G.clockDate = 'MAY 21 2027'; G.clockBase = 19 * 3600;
-  HUD.setLoc('THE CRADLE · GALLEY · DAY 140');
-  const c = cradleCrew(ref, { lacy: false, kaiAt: V(25, 0, 10.4), donutAt: V(26.8, 0, 10.4), fairAt: V(28.2, 0, 8.6), pollosAt: V(26, 0, 6.9), vance: true });
-  sitOn(c.kai, ref.chairs[1]); sitOn(c.donut, ref.chairs[5]); c.pollos.state = 'fix'; c.pollos.root.rotation.y = 0;
+  HUD.setLoc('THE CRADLE · GALLEY · DAY 140 · DINNER');
+  const c = cradleCrew(ref, { lacy: false, kaiAt: V(25, 0, 10.4), donutAt: V(26.8, 0, 10.4), fairAt: V(28.2, 0, 8.6), pollosAt: V(26, 0, 6.9), vance: true, ron: true, jason: true });
+  sitOn(c.kai, ref.chairs[1]); sitOn(c.donut, ref.chairs[5]); sitOn(c.ron, ref.chairs[2]); sitOn(c.jason, ref.chairs[6]); sitOn(c.fair, ref.chairs[3]);
+  c.pollos.state = 'fix'; c.pollos.root.rotation.y = 0;
+  c.vance.root.position.set(41, 0, 6.6); c.vance.root.rotation.y = PI; c.vance.state = 'huddle';
   ref.screens.forEach((s) => { s.material.color.setRGB(0.85, 0.75, 0.7); });
-  G.player.reset(V(26, 0, 12.6), 0);
+  G.player.reset(V(26, 0, 12.6), PI);
   await cut(async () => {
-    HUD.fade(1); await hardCut('MAY 21, 2027 · DAY 140', 'HALF', 'one scoop each', 2.2);
+    HUD.fade(1); await hardCut('MAY 21, 2027 · DAY 140', 'HALF RATIONS', MATH('138 at half rations', 277), 3.2);
     camSet(V(28.5, 1.6, 11.5), V(26, 0.9, 8.4)); await fadeTo(0, 0.8);
-    await say('POLLOS', 'One scoop. One scoop each. I\'m sorry, guys. That\'s the spreadsheet.', 3.4);
-    await say('DR DONUT', 'Bro\'s on thin ice with that scoop. 💀', 2.4);
-    await say('POLLOS', 'Bro\'s on thin ice with his whole LIFE, Donut, eat your scoop.', 3);
-    await say('KAI', 'Chat\'s asleep, by the way. Viewer count\'s going down every day.', 3);
-    await say('KAI', 'It\'s the sunset, chat. Nanny plays the same sunset on the walls. It\'s been the same sunset for forty days.', 4.4);
-    await nannyTalk('Here\'s a lovely sunset!', 2);
-    HUD.caption('Fair looks at the wall screen for a long time');
-    await wait(1.6);
-    await say('POLLOS', 'Nick. Go check on Vance. He hasn\'t been eating his scoop.', 3);
+    await say('POLLOS', 'Half a scoop each. If everybody eats half, every night, we get home with nothing left. Nothing. No room for mistakes.', 4.6);
+    await say('POLLOS', 'Hand \'em out, Commander. They take it better from you.', 2.8);
   }, { shots: true });
   play();
-  objective('Check on Vance in the cryo bay', CR.cryo, 'CRYO');
-  await reach(V(42, 0, 9), 3);
-  c.vance.lookTarget = null; c.vance.root.rotation.y = PI; c.vance.state = 'huddle'; c.vance.root.position.set(41, 0, 6.6);
+  objective('Take the ration tray from Pollos', V(26, 0, 7.6), 'POLLOS');
+  await use(V(26, 0, 7.6), 'Take the ration tray', { r: 2.4 });
+  A.play('click', 0.6); HUD.caption('a tray of half scoops · grey, warm');
+  const eaters = [
+    { a: c.kai, line: ['KAI', 'Half a scoop. Chat, this is content. ...It\'s not content. Thanks, Nick.'] },
+    { a: c.donut, line: ['DR DONUT', '(quiet) Thanks, Nick. ...You eating yours?'] },
+    { a: c.ron, line: ['RON', 'I\'d trade both controllers for a second scoop. Both.'] },
+    { a: c.jason, line: ['JASON', 'Chat says eat it slow so it lasts longer. ...Chat\'s been gone for a month, Nick.'] },
+    { a: c.fair, fair: true },
+  ];
+  const need = eaters.length;
+  objective(`Hand out tonight's rations (0/${need})`, null, '');
+  await jobs(eaters.map((e) => ({ pos: e.a.root.position.clone().setY(0), label: `Give ${NM[e.a.key]} a ration`, r: 2,
+    run: async () => { e.a.lookTarget = G.camera.position; A.play('click', 0.4); if (e.fair) await fairSign(e.a, 2.2, '(takes it · does the fair sign, small) 👌'); else await say(e.line[0], e.line[1], 3.2); } })),
+  (n) => objective(`Hand out tonight's rations (${n}/${need})`, null, '')).done;
+  // one scoop left on the tray
+  await say('POLLOS', 'One left. Vance. That\'s four nights he hasn\'t come. He\'s in the cryo bay again. Take it to him.', 3.8);
+  objective('Take Vance his ration · the cryo bay', CR.cryo, 'CRYO');
+  await reach(V(42, 0, 9.4), 2.6);
+  objective('');
   await cut(async () => {
     camSet(V(42.5, 1.5, 10), V(41, 0.6, 6.6));
-    A.play('keys', 0.15, -0.6); HUD.caption('very faint · jingling inside the hull');
-    await say('VANCE', '(not looking at you) They\'re in the hull, Commander. Little ones. You can hear them if you put your ear on the wall.', 4.4);
+    A.play('keys', 0.15, -0.6); HUD.caption('very faint · something jingling inside the hull');
+    await say('VANCE', '(not looking at you) Hear that? They\'re in the hull, Commander. Little ones. Since the bang.', 3.8);
     await say('VANCE', 'At night they say my name. In my mom\'s voice. She\'s been dead six years.', 4);
-    await me('Vance. Buddy. When did you last sleep?', 2.4);
+    await me('Vance. I brought your scoop. When did you last sleep?', 2.6);
     await say('VANCE', '...What day is it?', 2);
-    await me('One-forty. Come eat something, eh. Come sit with us.', 2.6);
-    await say('VANCE', 'In a minute. They\'re talking.', 2.4);
+    await me('One-forty. Eat something, eh. Please.', 2.4);
+    await say('VANCE', 'Give it to someone else. You need it more than I do. ...They\'re talking again.', 3.6);
+    HUD.caption('you leave the scoop on the floor next to him');
     await fadeTo(1, 1.2);
   }, { shots: true });
 }
+
 async function m2c() {   // DAY 171: Vance is gone. Never shown.
   crewSetup();
   const ref = cradleWorld({ rot: 0.62 }); strip();
@@ -420,7 +492,7 @@ async function m2c() {   // DAY 171: Vance is gone. Never shown.
   const c = cradleCrew(ref, { lacy: false, donut: false, kai: false, fair: false, pratt: true, prattAt: V(42, 0, 15.2), pollos: false });
   G.player.reset(V(34, 0, 18), PI / 2);
   await cut(async () => {
-    HUD.fade(1); await hardCut('JUNE 21, 2027 · DAY 171', 'VANCE', '', 2.2);
+    HUD.fade(1); await hardCut('JUNE 21, 2027 · DAY 171', 'VANCE', MATH(106, 246), 2.8);
     camSet(V(37, 1.6, 18.2), V(42, 1.3, 15)); await fadeTo(0, 0.8);
     c.pratt.root.rotation.y = PI / 2 + 0.3; c.pratt.lookTarget = G.camera.position;
     await say('DR. PRATT', 'Don\'t go in there, Nick.', 2.2);
@@ -433,20 +505,23 @@ async function m2c() {   // DAY 171: Vance is gone. Never shown.
   });
   await lastWords({ name: 'Teo Vance', key: 'vance', crew: ['hollis', 'pratt', 'vance'], quote: 'They were saying my name.' });
   await cut(async () => {
-    // the crew stand in the ring
     removeNpc(c.pratt);
-    const row = [['pollos', 36], ['donut', 37.4], ['kai', 38.8], ['lacy', 40.2], ['fair', 41.6], ['pratt', 43], ['hollis', 44.4]].map(([k, x]) => { const a = cn(k, V(x, 0, 16.9), 0, 'idle', { collide: false }); return a; });
+    const row = [['pollos', 36], ['donut', 37.4], ['kai', 38.8], ['lacy', 40.2], ['fair', 41.6], ['pratt', 43], ['hollis', 44.4]].map(([k, x]) => cn(k, V(x, 0, 16.9), 0, 'idle', { collide: false }));
     camSet(V(40, 1.65, 19.5), V(40, 1.3, 16.8));
     await me('Teo Vance. He fixed my bunk light on day three and he never told anybody it was him.', 3.8);
-    await say('KAI', 'I\'m not streaming tonight. Chat can wait.', 2.4);
     const f = row[4]; f.state = 'fair'; f.lookTarget = G.camera.position; HUD.caption('Fair does the fair sign, very slowly, at nobody');
-    await wait(2.4);
-    await nannyTalk('Two hundred and forty-seven days until home! Everything is going to be okay.', 3.6);
+    await wait(2.2);
+    const h = row[6]; h.lookTarget = G.camera.position;
+    await say('HOLLIS', '(quietly, to Pollos) ...One less mouth.', 2.4);
+    await say('POLLOS', '...What did you just say?', 2);
+    await say('HOLLIS', 'Nothing. I\'m sorry. I\'m tired. We\'re all tired.', 2.8);
+    await nannyTalk('Two hundred and forty-six days until home! Everything is going to be okay.', 3.6);
     await say('LACY', 'Nanny. Not now.', 1.8);
     await fadeTo(1, 1.4);
   });
 }
-async function m2d() {   // DAY 188: Pratt is missing. The freezer.
+
+async function m2d() {   // DAY 188: Pratt is missing. Find her. Count the freezer.
   crewSetup();
   const ref = cradleWorld({ rot: 0.75 }); A.loop('cradle', true); strip();
   G.clockDate = 'JUL 08 2027'; G.clockBase = 2 * 3600 + 14 * 60;
@@ -456,79 +531,102 @@ async function m2d() {   // DAY 188: Pratt is missing. The freezer.
   c.hollis.root.visible = false;
   G.player.reset(V(42, 0, 27), 0); G.player.setFlashlight(true);
   await cut(async () => {
-    HUD.fade(1); await hardCut('JULY 8, 2027 · DAY 188', 'DR. PRATT', '', 2.2); await fadeTo(0, 0.6);
-    await nannyTalk('Nick. Doctor Pratt hasn\'t checked in for thirty-one hours. I\'m sure it\'s nothing!', 3.4);
+    HUD.fade(1); await hardCut('JULY 8, 2027 · DAY 188', 'DR. PRATT', MATH(89, 229), 2.8); await fadeTo(0, 0.6);
+    await nannyTalk('Nick, wake up. Doctor Pratt hasn\'t checked in for thirty-one hours. Her tracker is off. I\'m sure it\'s nothing!', 4);
+    await me('(groggy) ...Pratt never misses a check-in.', 2.2);
   }, { letterbox: false });
   play(); HUD.caption('F toggles your light', 0, 'hint');
   const spots = [
-    { p: V(58, 0, 8), at: 'MED', cap: 'her coffee, stone cold · her chair pushed back', line: 'Her coffee\'s cold. She never leaves her coffee.' },
-    { p: V(42, 0, 9.5), at: 'CRYO', cap: 'the cryo bay · Vance\'s pod, sealed · nobody else', line: 'Not in cryo. ...Hi, Vance.' },
-    { p: V(60, 0, 26.5), at: 'STORES', cap: 'her med bag, on the floor by the freezer', line: '...That\'s her bag.' },
+    { p: V(58, 0, 8), at: 'MED BAY', cap: 'her coffee, stone cold · her chair pushed back', line: 'Her coffee\'s cold. She never leaves her coffee.' },
+    { p: V(42, 0, 9.5), at: 'CRYO', cap: 'the cryo bay · Vance\'s pod, frosted over · nobody else', line: 'Not in cryo. ...Hi, Vance.' },
+    { p: V(60, 0, 26.5), at: 'STORES', cap: 'her red med bag, on the floor by the freezer', line: '...That\'s her bag. Why is her bag in the stores?' },
   ];
   for (let i = 0; i < spots.length; i++) {
     const s = spots[i];
-    objective(`Find Dr. Pratt (${i}/3)`, s.p, s.at);
+    objective(`Find Dr. Pratt · check the ${s.at.toLowerCase()} (${i}/3)`, s.p, s.at);
+    if (i === 2) { const bag = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.25), new THREE.MeshStandardMaterial({ color: 0xc01818, roughness: 0.7 })); bag.position.set(61.2, 0.12, 26.6); G.world.add(bag); }
     await reach(s.p, 3);
     HUD.caption(s.cap); await me(s.line, 2.6);
   }
+  // you count it yourself
+  objective('Check the freezer', CR.freezer, 'FREEZER');
+  await use(V(62.4, 0, 28), 'Open the freezer and count the packs', { r: 2.4, hold: 1.2 });
   objective('');
-  const bag = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.25), new THREE.MeshStandardMaterial({ color: 0xc01818, roughness: 0.7 })); bag.position.set(62.4, 0.12, 26.8); G.world.add(bag);
-  const pol = cn('pollos', V(62.6, 0, 28.2), -PI / 2, 'idle');
+  A.play('door', 0.5); HUD.caption('cold air · white frost · rows of grey ration packs');
+  await me('One, two, three... forty-four, forty-five... forty-six.', 3.2);
+  const pol = cn('pollos', V(59.4, 0, 29.6), -PI / 2, 'idle'); pol.lookTarget = G.camera.position;
   await cut(async () => {
-    camSet(V(59.4, 1.6, 26), V(62.6, 1.3, 28));
-    await say('POLLOS', '(very quiet) Nick. I count this freezer every night. Every single night since day ninety-eight.', 4);
-    await say('POLLOS', 'Forty-one packs. Forty-one. It goes down by six a week. I know it does. I do the spreadsheet.', 4.4);
-    await me('Okay...', 1.4);
-    await say('POLLOS', 'There\'s forty-six, Nick.', 2.6);
-    HUD.caption('the freezer compressor hums');
-    await wait(2);
-    await say('POLLOS', '...Who\'s putting food IN the freezer?', 3);
+    camSet(V(60.6, 1.6, 26.2), V(59.4, 1.4, 29.6));
+    await say('POLLOS', '(behind you, very quiet) Forty-six. You got forty-six too.', 2.8);
+    await say('POLLOS', 'I count this freezer every night since the bang. It goes DOWN by six a week. Should be forty-one.', 4.2);
+    await me('So there\'s five extra packs.', 2);
+    await say('POLLOS', 'Nobody\'s been out to the drop. Nobody\'s had a delivery. We\'re in space, Nick.', 3.6);
+    await say('POLLOS', '...So who\'s putting food IN the freezer?', 3);
+    HUD.caption('her bag · the five new packs · thirty-one hours');
     await G.evidence('m2_freezer');
     c.hollis.root.visible = true; c.hollis.root.position.set(57.6, 0, 24.6); c.hollis.state = 'idle'; c.hollis.lookTarget = G.camera.position;
-    A.play('step', 0.6); camTo(V(59.6, 1.6, 27), V(57.6, 1.6, 24.6), 1.2);
-    await say('HOLLIS', 'Everything alright in here, Commander?', 2.6);
+    A.play('step', 0.6); camTo(V(60, 1.6, 27), V(57.6, 1.6, 24.6), 1.2);
+    await say('HOLLIS', 'Everything alright in here, Commander? It\'s two in the morning.', 2.8);
     await wait(1);
     await me('...Yeah, Hollis. Everything\'s alright.', 2.4);
     await fadeTo(1, 1.4);
   }, { shots: true });
 }
-async function m2e() {   // DAY 212: Hollis on the big TV. A choice that isn't one.
+
+async function m2e() {   // DAY 212: Hollis on the big TV. Get him out of the freezer. Walk him to cryo.
   crewSetup();
   const ref = cradleWorld({ rot: 0.85 }); strip();
   G.clockDate = 'AUG 01 2027'; G.clockBase = 21 * 3600;
   HUD.setLoc('THE CRADLE · THE DEN · DAY 212');
-  const c = cradleCrew(ref, { hollis: true, hollisAt: V(60, 0, 26) });
+  const c = cradleCrew(ref, { hollis: true, hollisAt: V(62, 0, 28) });
   const seat = (a, p, ry, st = 'sit') => { a.root.position.set(p.x, 0, p.z); a.root.rotation.y = p.ry ?? ry; a.state = st; a.lookTarget = null; if (a.col) a.col.on = false; if (a.hold) a.hold('R', null); };
   seat(c.kai, ref.seats[0]); seat(c.donut, ref.seats[1]); seat(c.pollos, ref.seats[3]); seat(c.lacy, ref.seats[4]); seat(c.fair, V(14, 0, 10.5), PI, 'idle');
   c.hollis.root.visible = false;
   ref.tv.draw = (x, w, h, t) => tvFace(x, w, h, 'hollis', 'NANNY · RECORDED 20:51 · STORES', t);
   G.player.reset(V(12, 0, 11.6), 0);
   await cut(async () => {
-    HUD.fade(1); await hardCut('AUGUST 1, 2027 · DAY 212', 'THE BIG TV', '', 2.2);
+    HUD.fade(1); await hardCut('AUGUST 1, 2027 · DAY 212', 'THE BIG TV', 'FOOD: ENOUGH · HOME: 205 DAYS AWAY · NOBODY KNOWS WHY', 3);
     camSet(V(12.4, 1.6, 12), V(10, 1.75, 4.2)); await fadeTo(0, 1);
-    await say('HOLLIS', '(on the TV) If you\'re watching this, I\'m in the walk-in freezer with the door locked from the inside. Nanny\'s recording.', 5, { radio: true });
+    await say('HOLLIS', '(on the TV) If you\'re watching this, I\'m in the walk-in freezer with the door locked from the inside.', 4.4, { radio: true });
     await say('HOLLIS', '(on the TV) We were going to starve. Day three hundred, maybe three-ten. All of us. I did the math eleven times.', 4.6, { radio: true });
-    await say('HOLLIS', '(on the TV) Vance went first. I didn\'t do that. I want you to know I didn\'t do that. I just... didn\'t waste him.', 5, { radio: true });
-    await say('HOLLIS', '(on the TV) And then Pratt figured it out. And then the math worked.', 3.8, { radio: true });
-    await say('HOLLIS', '(on the TV) I\'m not sorry. I\'m the reason you get home.', 3.2, { radio: true });
+    await say('HOLLIS', '(on the TV) Vance went first. I didn\'t do that. I just... didn\'t waste him. And then Pratt figured it out.', 5, { radio: true });
+    await say('HOLLIS', '(on the TV) That\'s where the five packs came from. Now the math works. I\'m not sorry. I\'m the reason you get home.', 4.6, { radio: true });
     ref.tv.draw = (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); };
     HUD.caption('the TV goes black · nobody speaks');
     camTo(V(12, 1.6, 11.8), V(9.6, 0.9, 9.6), 2.4);
-    await wait(2.6);
-    await say('POLLOS', '(barely) Forty-six.', 2);
+    await wait(2.2);
     await say('LACY', 'Nick. Nick, what do we do.', 2.4);
-  });
+    await me('He\'s still in the freezer. Nobody else goes in there. Just me.', 3);
+  }, { shots: true });
+  play();
+  objective('Get Hollis out of the freezer · Food Stores', CR.freezer, 'FREEZER');
+  await reach(V(61, 0, 27.4), 2.4);
+  objective('');
+  HUD.caption('the freezer door · locked from the inside · something knocks, once');
+  await qteMash('MASH to force the freezer door', 3.4, 14, () => A.play('hit', 0.3));
+  A.play('door', 1); G.shake = 0.4;
+  c.hollis.root.visible = true; c.hollis.root.position.set(62.2, 0, 28.6); c.hollis.state = 'idle'; c.hollis.lookTarget = G.camera.position; faceTo(c.hollis, G.player.pos);
+  await cut(async () => {
+    camSet(V(60.4, 1.6, 26.4), V(62.2, 1.5, 28.6));
+    HUD.caption('frost on his eyebrows · he was waiting for you');
+    await say('HOLLIS', 'Commander. You watched it, then.', 2.4);
+    await say('HOLLIS', 'You can do what you want with me. The math still works. That\'s all I care about.', 3.6);
+  }, { shots: true });
   // Mouthwashing: you get to pick. You don't get to choose.
   await choice('WHAT DO WE DO WITH HOLLIS?', [{ text: 'Put him in cryo.' }, { text: 'Space him.', struck: true, onTry: () => HUD.caption('Nick would never') }, { text: 'Put him in cryo. Till we get home.' }]);
+  await me('Cryo. Till we get home. Then it\'s not our call anymore. Walk, Hollis.', 3.4);
+  play();
+  objective('Walk Hollis to the cryo bay', CR.cryo, 'CRYO');
+  // he walks a step behind you the whole way, hands where you can see them
+  const follow = track(() => { const P = G.player.pos, h = c.hollis.root.position, d = Math.hypot(P.x - h.x, P.z - h.z); if (d > 1.8) { const s = Math.min(0.06, (d - 1.8) * 0.05); h.x += (P.x - h.x) / d * s * 1.6; h.z += (P.z - h.z) / d * s * 1.6; c.hollis.state = 'walk'; faceTo(c.hollis, P); } else c.hollis.state = 'idle'; });
+  await reach(V(42, 0, 9.4), 2.6);
+  follow(); c.hollis.state = 'idle';
+  c.hollis.root.position.set(41.4, 0, 5.6); c.hollis.root.rotation.y = 0;
+  objective('Seal Hollis in the cryo pod', V(41.4, 0, 6.2), 'POD');
+  await use(V(41.4, 0, 6.6), 'Seal the pod', { r: 2.6, hold: 1.6 });
+  objective('');
   await cut(async () => {
-    await me('...We put him in cryo. Till we get home. Then it\'s not our call anymore.', 3.6);
-    await say('KAI', 'Chat\'s off, by the way. I turned it off. Nobody needs to see this. Nobody.', 3.4);
-    await fadeTo(1, 0.8);
-    // the cryo bay
-    removeNpc(c.kai); removeNpc(c.donut); removeNpc(c.lacy); removeNpc(c.fair);
-    c.hollis.root.visible = true; c.hollis.root.position.set(41.4, 0, 5.6); c.hollis.root.rotation.y = 0; c.hollis.state = 'idle';
-    c.pollos.root.position.set(43.6, 0, 8.4); c.pollos.state = 'idle'; c.pollos.lookTarget = c.hollis.head.getWorldPosition(V());
-    camSet(V(42.4, 1.6, 9.6), V(41.4, 1.4, 5.2)); await fadeTo(0, 0.8);
+    camSet(V(42.4, 1.6, 9.6), V(41.4, 1.4, 5.2));
     c.hollis.lookTarget = G.camera.position;
     await say('HOLLIS', 'Wake me up when we\'re home, Commander.', 2.6);
     await me('...Goodnight, Hollis.', 2);
@@ -536,6 +634,7 @@ async function m2e() {   // DAY 212: Hollis on the big TV. A choice that isn't o
     A.play('door', 0.6); A.play('whoosh', 0.5); HUD.caption('the pod seals · frost spreads up the glass');
     await tween(2, (k) => { pod.gl.material.opacity = 0.35 + k * 0.5; pod.gl.material.color.setRGB(0.62 + k * 0.3, 0.85 + k * 0.1, 1); });
     pod.led.material.color.set(0x40a0ff);
+    await say('KAI', '(radio) Chat\'s off, by the way. I turned it off for good. Nobody needs to see this. Nobody.', 3.4, { radio: true });
     await nannyTalk('Three days to LOCKSMITH! You\'re all doing great!', 3);
     await fadeTo(1, 1.4);
   });
@@ -1148,7 +1247,7 @@ async function m5c() {
 export const M2_CHAPTERS = [
   { title: 'THE BEACON', label: 'M2 · 00', sub: 'Oct 2026 · Case\'s basement · "come see, Case"', run: m0 },
   { title: 'THE CRADLE', label: 'M2 · 01', sub: 'Jan 2027 · day one · say good morning · movie night', run: m1 },
-  { title: 'DAY 212', label: 'M2 · 02', sub: 'the strike · half rations · the freezer · the big TV', run: parts(m2a, m2b, m2c, m2d, m2e) },
+  { title: 'DAY 212', label: 'M2 · 02', sub: 'the food · the strike · half rations · the freezer · Hollis', run: parts(m2a, m2b, m2c, m2d, m2e) },
   { title: 'LOCKSMITH', label: 'M2 · 03', sub: 'Aug 2027 · the dig · pod two · Mateo', run: parts(m3a, m3b) },
   { title: 'THE MOTHER', label: 'M2 · 04', sub: 'under the glass · don\'t look at the big one', run: parts(m4a, m4b, m4c, m4d) },
   { title: 'HOME', label: 'M2 · 05', sub: 'Dec 2027 · play as Case · quarantine · 08:41', run: parts(m5a, m5b, m5c) },

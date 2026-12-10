@@ -366,6 +366,7 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
   <label class="set">Sound captions <input type="checkbox" id="sCap"></label>
   <label class="set">Floor guide arrows <input type="checkbox" id="sGuide"></label>
   <label class="set">Auto-advance dialogue <input type="checkbox" id="sAuto"></label>
+  <button class="btn" id="bBlankS">▶ OPEN IN BLOB: TAB</button><div class="small" id="bBlankSSub" style="margin:-4px 0 8px"></div>
   <button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mHelp" class="menu hide"><div class="panel"><div class="tag">CONTROLS</div><div class="keys">
   <b>W A S D</b><span>Move</span><b>MOUSE</b><span>Look</span><b>LEFT CLICK</b><span>Fire</span><b>RIGHT CLICK</b><span>Aim on / off (tap once)</span>
@@ -374,7 +375,7 @@ label.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--amb)}
   <div class="small">On touch screens: left stick moves, drag the right side to look, buttons fire, aim, reload, jump and interact.</div>
   <button class="btn" data-back>◀ BACK</button></div></div>
 <div id="mPause" class="menu hide"><div class="panel"><div class="tag">PLAYBACK PAUSED</div><div class="title" style="font-size:52px">PAUSED</div>
-  <button class="btn" id="bResume">▶ RESUME</button><button class="btn" id="bRestart">↺ RESTART CHAPTER</button><button class="btn" id="bPSet">▶ SETTINGS</button><button class="btn" id="bQuit">◀ MAIN MENU</button></div></div>
+  <button class="btn" id="bResume">▶ RESUME</button><button class="btn" id="bRestart">↺ RESTART CHAPTER</button><button class="btn" id="bPSet">▶ SETTINGS</button><button class="btn" id="bBlankP">▶ OPEN IN BLOB: TAB</button><div class="small" id="bBlankPSub"></div><button class="btn" id="bQuit">◀ MAIN MENU</button></div></div>
 <div id="mDead" class="menu hide"><div class="panel"><div class="tag" style="color:var(--red)">SIGNAL LOST</div><div class="title" style="font-size:56px" id="deadtitle">COMMANDER DOWN</div><div class="sub" id="deadsub">The keys got you.</div>
   <button class="btn" id="bRetry">↺ RETRY FROM CHAPTER START</button><button class="btn" id="bQuit2">◀ MAIN MENU</button></div></div>
 <div id="loading"><div>DECRYPTING FLIGHT RECORDER…</div><div class="bar"><i id="loadi" style="width:10%"></i></div><div id="loadmsg" style="font-size:18px;color:var(--dim)">loading the Black Box</div></div>

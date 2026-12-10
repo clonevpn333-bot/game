@@ -357,9 +357,10 @@ $('bSet').onclick = $('bPSet').onclick = () => { A.play('ui'); showMenu('mSet');
 $('bHelp').onclick = () => { A.play('ui'); showMenu('mHelp'); };
 // open the game in a new blob: tab. The whole page is copied into a blob URL,
 // so it works wherever this file is opened from (a website, a downloaded file, a preview).
-{
-  const b = $('bBlank'), sub = $('bBlankSub');
-  if (window.__INBLANK || location.protocol === 'blob:') b.style.display = 'none';   // already running in one
+// the same button lives on the main menu, in Settings and in the pause menu
+for (const [bid, sid] of [['bBlank', 'bBlankSub'], ['bBlankS', 'bBlankSSub'], ['bBlankP', 'bBlankPSub']]) {
+  const b = $(bid), sub = $(sid);
+  if (window.__INBLANK || location.protocol === 'blob:') { b.style.display = 'none'; sub.style.display = 'none'; }   // already running in one
   b.onclick = () => {
     A.play('ui');
     const html = window.__SRC.replace('<head>', '<head><script>window.__INBLANK=1<\/script>');
