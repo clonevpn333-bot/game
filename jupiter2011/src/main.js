@@ -561,14 +561,13 @@ function frame() {
 // ---------- boot ----------
 async function boot() {
   loadBar(25, 'loading the Black Box');
-  await new Promise((r) => setTimeout(r, 30));
+  await loadPhotos();   // painted textures first: materials built after this pick them up
   G.fx = new FX(scene);
   initGuide(scene);
   G.player = new Player();
   G.enemyMgr = new EnemyManager();
   applyQuality();
   loadBar(60, 'calibrating kies');
-  await loadPhotos();
   await new Promise((r) => setTimeout(r, 30));
   if (isTouch) buildTouch();
   toMenu();

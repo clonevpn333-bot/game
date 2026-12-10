@@ -13,7 +13,9 @@ float rn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
 // grime that gathers low and in streaks, rust blooms, all from world position: no textures, no UVs
 export function grime(m) {
   if (m.userData.grimed) return m; m.userData.grimed = true;
-  m.onBeforeCompile = (s) => {
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey();   // stack on top of a painted-grime hook, if there is one
+  m.onBeforeCompile = (s, r) => {
+    prev.call(m, s, r);
     s.uniforms.uRot = ROT;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;').replace('#include <project_vertex>', '#include <project_vertex>\nvRP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP;\nuniform float uRot;' + NOISE).replace('#include <map_fragment>', `#include <map_fragment>
@@ -28,6 +30,7 @@ export function grime(m) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.095, 0.04) * (0.6 + rn(vRP * 23.0) * 0.6), clamp(r, 0.0, 0.85)); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + uRot * 0.3);');
   };
+  m.customProgramCacheKey = () => 'rot|' + prevKey;
   m.needsUpdate = true;
   return m;
 }

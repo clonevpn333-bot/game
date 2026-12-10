@@ -3,6 +3,7 @@ import { THREE, G, rand, damp, clamp } from './core.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { blockHead, blockBuilder, rbox } from './blockhead.js';
+import { photoOn } from './phototex.js';
 
 const PI = Math.PI;
 const V3 = THREE.Vector3;
@@ -104,6 +105,8 @@ export function makeAstronaut(o = {}) {
   const TRIM = fit && fit.trim != null ? new THREE.MeshStandardMaterial({ color: fit.trim, roughness: 0.7 }) : null;
   const HAND = fit ? new THREE.MeshStandardMaterial({ color: o.skin ?? SKIN.light, roughness: 0.75 }) : MAT.glove;
   const SHOE = fit ? new THREE.MeshStandardMaterial({ color: fit.shoes ?? 0xe8e6e0, roughness: 0.7 }) : MAT.boot;
+  // cloth you can feel: the coverall wears its painted canvas; everything else gets the weave as bumps only
+  if (fit) for (const m of new Set([S, PANTS])) photoOn(m, fit.tex || 'coverall', 3, 3, { normal: 0.9, map: !!fit.tex });
 
   const puff = fit ? 1 : 1.13, tz = 0.8 * (belly ? 1.18 : 1);   // a pressure suit is puffier than a jacket
   mk(BODY.pelvis(), PANTS, 0, 0.02, 0, hips, { sx: bulk * 1.12 * puff, sz: 0.82 * puff });

@@ -28,7 +28,9 @@ export function photoTex(k, { srgb = true, nearest = true } = {}) {
 // is sampled in world space, two wall modules side by side never show the same stain.
 export function grime(mat, k, { scale = 0.38, amt = 0.85 } = {}) {
   const t = photoTex(k, { srgb: false }); if (!t) return mat;
-  mat.onBeforeCompile = (sh) => {
+  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey();   // stack on top of any other shader hook
+  mat.onBeforeCompile = (sh, r) => {
+    prev.call(mat, sh, r);
     sh.uniforms.grimeMap = { value: t }; sh.uniforms.grimeScale = { value: scale }; sh.uniforms.grimeAmt = { value: amt };
     sh.vertexShader = 'varying vec3 vGW; varying vec3 vGN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vec4 gp = vec4(transformed, 1.0); vec3 gq = objectNormal;
@@ -50,7 +52,20 @@ export function grime(mat, k, { scale = 0.38, amt = 0.85 } = {}) {
         diffuseColor.rgb *= mix(vec3(1.0), gc, grimeAmt * (0.45 + 0.55 * gm));
       }`);
   };
-  mat.customProgramCacheKey = () => 'grime';
+  mat.customProgramCacheKey = () => 'grime|' + prevKey;
   mat.needsUpdate = true;
   return mat;
+}
+
+// Put a photo texture (and its normal map, for real bumps that catch the light) on a material.
+// rx, ry = repeats across the surface's own UVs. Returns false (and changes nothing) if there's no file.
+export function photoOn(mat, k, rx = 1, ry = rx, { normal = 1, keepColor = false, map = true } = {}) {
+  const t = photoTex(k); if (!t) return false;
+  if (map) { const m = t.clone(); m.repeat.set(rx, ry); m.needsUpdate = true; mat.map = m; }
+  const n = normal ? photoTex(k + '_n', { srgb: false, nearest: false }) : null;
+  if (n) { const nn = n.clone(); nn.repeat.set(rx, ry); nn.needsUpdate = true; mat.normalMap = nn; mat.normalScale = new THREE.Vector2(normal, normal); }
+  mat.bumpMap = null; mat.roughnessMap = null;
+  if (!keepColor && map) mat.color.setHex(0xffffff);
+  mat.needsUpdate = true;
+  return true;
 }

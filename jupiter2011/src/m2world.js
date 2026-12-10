@@ -10,6 +10,7 @@ import { makeMother } from './m2mother.js';
 import { shipRot } from './shiprot.js';
 import * as F from './furniture.js';
 export { makeMother };
+import { grime, photoOn } from './phototex.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -116,6 +117,9 @@ export function cradleWorld({ rot = 0 } = {}) {
   { const wm = L.mats.wallMat.clone(); wm.color.setHex(0xf4e4c8); wm.metalness = 0.25; wm.envMapIntensity = 0.35;
     const cm = L.mats.ceilMat.clone(); cm.color.setHex(0xf2e8d6); cm.metalness = 0.2;
     const fm = L.mats.floorMat.clone(); fm.color.setHex(0xc8b49a); fm.metalness = 0.45;
+    grime(wm, 'cr_wall', { scale: 1 / 2.2, amt: 0.8 });   // yellowed enamel, rust drips, chipped paint
+    if (photoOn(cm, 'cr_ceiling', 2, 2, { normal: 1.4 })) cm.metalness = 0;   // quilted vinyl
+    if (photoOn(fm, 'cr_floor', 1.5, 1.5, { normal: 1 })) { fm.metalness = 0; fm.roughness = 0.62; }   // wood-look vinyl planks
     RM.push(wm, cm, fm);
     L.root.traverse((o) => { if (!o.material) return; if (o.material === L.mats.wallMat) o.material = wm; else if (o.material === L.mats.ceilMat) o.material = cm; else if (o.material === L.mats.floorMat) o.material = fm; });
     L.stripMat.emissive.setHex(0xffc27a); L.stripMat.emissiveIntensity = 1.6; if (L.guideMat) L.guideMat.emissive.setHex(0xffa040); }
@@ -134,6 +138,7 @@ export function cradleWorld({ rot = 0 } = {}) {
     std(0xffffff, { map: rep(tile, 2, 2), roughness: 0.4 }),       // 4 clinical tile
     std(0xb8c0c8, { roughness: 0.5, metalness: 0.3 }),             // 5 bridge deck
   ];
+  photoOn(mats[0], 'cr_floor', 2, 1); photoOn(mats[2], 'cr_ceiling', 2, 2, { normal: 1.4 }); photoOn(mats[3], 'cr_carpet', 2, 2, { normal: 1.2 }); photoOn(mats[4], 'med_tile', 2, 2, { normal: 1.2 });
   ref.mats = mats; RM.push(...mats);
   // floors laid over the deck plates: carpet where people live, tile where it's clinical, bare deck in the ring, bridge and stores
   shell(L, mats, (cx, cz) => {
@@ -145,7 +150,7 @@ export function cradleWorld({ rot = 0 } = {}) {
   }, { ceil: false, walls: false, lift: 0.004 });
   // ---- the ring keeps going: past the glass at each end the floor curves up and over
   const R = 34, z0 = 16, z1 = 20, H = L.H;
-  const ringFloor = std(0xffffff, { map: rep(wood.clone(), 1, 1), side: THREE.DoubleSide }); ringFloor.map.repeat.set(1, 1);
+  const ringFloor = std(0xffffff, { map: rep(wood.clone(), 1, 1), side: THREE.DoubleSide }); ringFloor.map.repeat.set(1, 1); photoOn(ringFloor, 'cr_floor', 1, 1);
   for (const [xe, th0, th1] of [[4, PI * 1.5, PI * 0.95], [64, PI * 1.5, PI * 2.05]]) {
     set.add(arcStrip(xe, R, R, th0, th1, z0, z1, 40, ringFloor, xe > 30));
     set.add(arcStrip(xe, R, R - H, th0, th1, z0, z1, 40, ref.arcCeil || (ref.arcCeil = Object.assign(mats[2].clone(), { side: THREE.DoubleSide })), xe < 30));
@@ -352,6 +357,7 @@ export function planetWorld() {
   for (let i = 0; i < 14; i++) crack(rand(0, 512), rand(0, 512), rand(0, 6.3), 40, rand(1.5, 3.2));
   const veinT = new THREE.CanvasTexture(veinC); veinT.wrapS = veinT.wrapT = THREE.RepeatWrapping; veinT.repeat.set(5, 5); veinT.colorSpace = THREE.SRGBColorSpace;
   const groundM = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.12, metalness: 0.55, emissive: 0xffb030, emissiveMap: veinT, emissiveIntensity: 0.25 });
+  if (photoOn(groundM, 'ls_ground', 50, 50, { normal: 1.6 })) { groundM.color.setHex(0x8a8580); groundM.roughness = 0.3; groundM.metalness = 0.35; }   // black glass, dust, gold in the cracks
   ref.groundM = groundM;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 1, 1), groundM); ground.rotation.x = -PI / 2; ground.position.set(52, 0, 52); ground.receiveShadow = true; set.add(ground);
   // glass shards: black, sharp, everywhere
@@ -469,7 +475,8 @@ export function basementWorld() {
   const set = new THREE.Group(); G.world.add(set); ref.set = set;
   const brick = ctex(256, 128, (x, w, h) => { x.fillStyle = '#4a4440'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let i = 0; i < 5; i++) { x.fillStyle = `rgb(${86 + (r * i * 7) % 20},${70 + (i * 5) % 14},${62})`; x.fillRect(i * 52 + (r % 2) * 26, r * 16 + 1, 50, 14); } });
   const conc = ctex(128, 128, (x, w, h) => { x.fillStyle = '#3e3c3a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { x.fillStyle = `rgba(0,0,0,${rand(0.05, 0.2)})`; x.fillRect(rand(0, w), rand(0, h), 3, 3); } });
-  shell(L, [std(0xffffff, { map: rep(conc, 3, 3) }), std(0xffffff, { map: rep(brick, 1, 1), side: THREE.DoubleSide }), std(0x2a2826)], () => ({ floor: 0, wall: 1, ceil: 2 }));
+  { const bw = std(0xffffff, { map: rep(brick, 1, 1), side: THREE.DoubleSide }); photoOn(bw, 'basement_wall', 1.6, 1, { normal: 1.3 });
+    shell(L, [std(0xffffff, { map: rep(conc, 3, 3) }), bw, std(0x2a2826)], () => ({ floor: 0, wall: 1, ceil: 2 })); }
   // the desk and the rig
   const dk = std(0x1a1a1c, { roughness: 0.5 });
   box(set, 2.6, 0.06, 0.9, dk, 14, 0.76, 5); for (const dx of [-1.2, 1.2]) box(set, 0.06, 0.74, 0.8, dk, 14 + dx, 0.37, 5);

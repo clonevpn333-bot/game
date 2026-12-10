@@ -1,5 +1,7 @@
 # Surface textures: image prompts (Mouthwashing-style)
 
+✅ **All 4 sheets are in the game** (`src/assets/textures/`). Each square was cropped, made seamless, shrunk to 256×256, and given a normal map (`*_n.webp`) so it catches the light like a real bumpy surface. The Black Box floor keeps its original look.
+
 **4 images, each one a 2×2 grid of 4 textures = 16 textures.** I crop each square out, fix the seams so it repeats, shrink it to 256×256 for the crunchy look, and wire it into the game.
 
 How to make them:

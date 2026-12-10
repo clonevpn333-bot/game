@@ -2,6 +2,7 @@
 // turned wooden legs, wood-grain tops. Each piece is merged per material, so a couch is three draw calls.
 import { THREE, rand } from './core.js';
 import { grime } from './shiprot.js';
+import { photoOn } from './phototex.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -24,6 +25,7 @@ export function fabricMat(hex, rot = 0) {
   const t = new THREE.CanvasTexture(map); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 4;
   const b = new THREE.CanvasTexture(bump); b.wrapS = b.wrapT = THREE.RepeatWrapping; b.repeat.set(6, 6);
   const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: b, bumpScale: 0.6, roughness: 0.92, metalness: 0, color: 0xffffff });
+  if (photoOn(m, 'cr_couch', 2, 2, { normal: 1.2 })) m.color.copy(col).lerp(new THREE.Color(0xffffff), 0.6);   // the tweed, tinted to the couch's colour
   grime(m); FAB.set(k, m); return m;
 }
 let WOOD = null, STEEL = null;
@@ -35,7 +37,8 @@ export function woodMat() {
     for (let i = 0; i < 3; i++) { const px = rand(20, w - 20), py = rand(20, h - 20); x.strokeStyle = 'rgba(50,30,14,0.4)'; for (let r = 3; r < 14; r += 2.5) { x.beginPath(); x.ellipse(px, py, r * 2.2, r, 0, 0, 6.3); x.stroke(); } }   // knots
   });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return (WOOD = grime(new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0 })));
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0 }); photoOn(m, 'wood', 1, 1, { normal: 0.8 });   // scratched walnut, mug rings
+  return (WOOD = grime(m));
 }
 export function steelMat() { return STEEL || (STEEL = new THREE.MeshStandardMaterial({ color: 0x9ea4aa, roughness: 0.35, metalness: 0.75 })); }
 
