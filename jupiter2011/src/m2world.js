@@ -378,24 +378,99 @@ function dressCradle(ref, L, set) {
 
 
 // giant alien trees (merged: two meshes for the whole forest) and ferns. clear(x,z) skips a spot, collide(x,z) gives it a collider.
+// forest textures, drawn once: bark, a needle branch spray and a fern frond (both cut out with alpha)
+let FT = null;
+function forestTex() {
+  if (FT) return FT;
+  const mk = (w, h, draw, wrap) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const bark = mk(128, 256, (x, w, h) => {
+    x.fillStyle = '#2b2118'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) {   // deep vertical furrows and raised plates
+      const cx = rand(0, w), d = rand(0, 1); x.strokeStyle = d < 0.55 ? `rgba(10,7,5,${rand(0.5, 0.9)})` : `rgba(${80 + rand(0, 30) | 0},${62 + rand(0, 22) | 0},${46 + rand(0, 16) | 0},${rand(0.3, 0.6)})`;
+      x.lineWidth = d < 0.55 ? rand(1.5, 4) : rand(2, 6); x.beginPath(); let px = cx, py = rand(-40, h); x.moveTo(px, py);
+      const len = rand(40, 180); for (let k = 0; k < len; k += 8) { px += rand(-1.6, 1.6); py += 8; x.lineTo(px, py); } x.stroke();
+    }
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(${50 + rand(0, 30) | 0},${80 + rand(0, 40) | 0},${30 + rand(0, 20) | 0},${rand(0.15, 0.45)})`; x.beginPath(); x.ellipse(rand(0, w), rand(h * 0.55, h), rand(3, 12), rand(6, 22), 0, 0, 6.3); x.fill(); }   // moss low on the trunk
+  }, true);
+  const needles = mk(256, 128, (x, w, h) => {   // one drooping branch: a stem left to right, needle sprays, thinner at the tip
+    x.clearRect(0, 0, w, h); x.lineCap = 'round';
+    const stem = (y0, x0, x1, sc) => {
+      x.strokeStyle = '#2a2016'; x.lineWidth = 3 * sc; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo((x0 + x1) / 2, y0 - 4 * sc, x1, y0 + 6 * sc); x.stroke();
+      for (let t = 0; t < 1; t += 0.012) {
+        const px = x0 + (x1 - x0) * t, py = y0 - 4 * sc * 4 * t * (1 - t) + 6 * sc * t * t, reach = (1 - t * 0.75) * 34 * sc;
+        for (const sd of [-1, 1]) {
+          const g = rand(0, 1); x.strokeStyle = g < 0.25 ? '#0e241a' : g < 0.7 ? '#1d4430' : g < 0.93 ? '#2e6040' : '#4c7d4e';
+          x.lineWidth = rand(1, 2.2); x.beginPath(); x.moveTo(px, py); x.lineTo(px + rand(4, 14), py + sd * reach * rand(0.5, 1)); x.stroke();
+        }
+      }
+    };
+    stem(64, 4, 250, 1); for (let i = 0; i < 4; i++) { const sx = rand(40, 170); stem(64 + rand(-14, 14), sx, sx + rand(40, 80), 0.5); }
+  });
+  const fern = mk(256, 128, (x, w, h) => {   // one frond: stem left to right, leaflets widest in the middle
+    x.clearRect(0, 0, w, h); x.lineCap = 'round';
+    x.strokeStyle = '#2a4a22'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 64); x.quadraticCurveTo(130, 58, 250, 70); x.stroke();
+    for (let t = 0.04; t < 0.97; t += 0.03) { const px = t * 248, py = 64 + Math.sin(t * 3) * 3, r = Math.sin(t * PI) * 54 + 5;
+      for (const sd of [-1, 1]) { x.fillStyle = Math.random() < 0.5 ? '#2c5a2a' : '#3e7034'; x.beginPath(); x.ellipse(px + r * 0.12, py + sd * r / 2, 3.2, r / 2, sd * 0.25, 0, 6.3); x.fill(); }
+    }
+  });
+  FT = { bark, needles, fern };
+  return FT;
+}
+// a card: a plane lying along +x from the origin, bent down along its length, with a shade fading toward the stem
+function card(len, wid, roll, shade, segs = 3, sag = 0) {
+  const g = new THREE.PlaneGeometry(len, wid, segs, 1); g.translate(len / 2, 0, 0);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) { const u = pos.getX(i) / len, k = shade * (0.45 + 0.55 * u); col[i * 3] = k; col[i * 3 + 1] = k; col[i * 3 + 2] = k; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.rotateX(PI / 2 - roll);   // roll about the stem: near PI/2 lies flat, near 0 stands up
+  if (sag) { const p = g.attributes.position; for (let v = 0; v < p.count; v++) { const u = p.getX(v) / len; p.setY(v, p.getY(v) - u * u * len * sag); } }
+  return g;
+}
+const solidCol = (g, k) => { const n = g.attributes.position.count, c = new Float32Array(n * 3).fill(k); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+// a forest: tall spruces (bark trunks, drooping needle branches cut from alpha cards), fallen-light ferns under them.
+// One draw call each for trunks, needles and ferns. `path(x,z)` keeps a lane clear; `collide` gives a tree a collider.
 export function forest(set, L, { x0, x1, z0, z1, n, clear = () => false, collide = () => false, path = null }) {
-  const trunks = [], crowns = [], ferns = [];
+  const tx = forestTex(), lo = G.quality === 'low';
+  const trunks = [], leaves = [], ferns = [], nv = V(0, 0, 0);
   for (let i = 0; i < n; i++) {
     let x, z, k = 0; do { x = rand(x0, x1); z = rand(z0, z1); k++; } while (k < 20 && (clear(x, z) || (path && path(x, z))));
     if (k >= 20) continue;
-    const h = rand(14, 30), r = rand(0.5, 1.2);
-    const t = new THREE.CylinderGeometry(r * 0.55, r, h, 7); t.translate(x, h / 2, z); trunks.push(t);
-    for (let j = 0; j < 3; j++) { const c = new THREE.IcosahedronGeometry(rand(3, 6), 0); c.scale(1, rand(0.5, 0.8), 1); c.translate(x + rand(-2.5, 2.5), h - j * 3 + rand(-1, 1), z + rand(-2.5, 2.5)); crowns.push(c); }
-    for (let j = 0; j < 2; j++) { const root = new THREE.CylinderGeometry(0.12, r * 0.4, 3.4, 5); root.rotateZ(rand(0.9, 1.2) * (j ? 1 : -1)); root.rotateY(rand(0, 6)); root.translate(x, 0.6, z); trunks.push(root); }
+    const h = rand(18, 34), r = rand(0.45, 0.95), lean = V(rand(-0.4, 0.4), 0, rand(-0.4, 0.4));
+    // trunk: tapered, a little crooked, bark repeats every 4m
+    const t = new THREE.CylinderGeometry(r * 0.12, r, h, 9, 6, true); t.translate(0, h / 2, 0);
+    { const p = t.attributes.position, uv = t.attributes.uv; for (let j = 0; j < p.count; j++) { const y = p.getY(j), f = y / h; p.setX(j, p.getX(j) + lean.x * f * f * 3 + Math.sin(y * 0.4 + i) * 0.12); p.setZ(j, p.getZ(j) + lean.z * f * f * 3); uv.setXY(j, uv.getX(j) * 2, uv.getY(j) * h / 4); } }
+    t.translate(x, 0, z); trunks.push(solidCol(t, 1));
+    for (let j = 0; j < 4; j++) { const a = j * PI / 2 + rand(-0.4, 0.4), root = new THREE.CylinderGeometry(0.08, r * 0.55, 2.6, 6, 1, true); root.rotateZ(1.2); root.translate(1.0, 0.45, 0); root.rotateY(a); root.translate(x, 0, z); trunks.push(solidCol(root, 0.8)); }
+    // branches: whorls from a third of the way up to the top, longer at the bottom
+    const base = h * rand(0.22, 0.35), tiers = lo ? 8 : 12;
+    for (let tI = 0; tI < tiers; tI++) {
+      const f = tI / (tiers - 1), y = base + (h - base) * f, len = (1 - f) * rand(5.5, 7.5) * (0.6 + r * 0.5) + 1.2, per = lo ? 5 : 7;
+      const cx = x + lean.x * f * f * 3, cz = z + lean.z * f * f * 3, shade = 0.55 + f * 0.5;
+      for (let b = 0; b < per; b++) {
+        const az = (b / per) * PI * 2 + tI * 1.3 + rand(-0.3, 0.3), droop = rand(0.25, 0.55);
+        for (let c = 0; c < (lo ? 1 : 2); c++) {
+          // one card lies nearly flat, its twin is rolled up across it; both sag toward the tip
+          const g = card(len, len * 0.5, c ? 1.2 : rand(0.2, 0.45), shade * rand(0.85, 1.1), 3, 0.28);
+          g.rotateZ(-droop); g.rotateY(az); g.translate(cx, y, cz);
+          // soft foliage light: normals mostly up, a little outward
+          const nn = g.attributes.normal; nv.set(Math.cos(az) * 0.6, 1, -Math.sin(az) * 0.6).normalize(); for (let v = 0; v < nn.count; v++) nn.setXYZ(v, nv.x, nv.y, nv.z);
+          leaves.push(g);
+        }
+      }
+    }
+    { const tip = card(3.2, 1.4, PI / 2, 1.05, 1); tip.rotateZ(PI / 2); tip.translate(x + lean.x * 3, h - 1.2, z + lean.z * 3); leaves.push(tip); const t2 = tip.clone(); t2.translate(-(x + lean.x * 3), 0, -(z + lean.z * 3)); t2.rotateY(PI / 2); t2.translate(x + lean.x * 3, 0, z + lean.z * 3); leaves.push(t2); }
     if (L && collide(x, z)) L.addCollider(x - r, x + r, z - r, z + r, h);
   }
-  for (let i = 0; i < n * 3; i++) { let x, z; x = rand(x0, x1); z = rand(z0, z1); if (path && path(x, z)) continue; const f = new THREE.ConeGeometry(rand(0.5, 1.1), rand(0.6, 1.4), 5); f.translate(x, 0.4, z); ferns.push(f); }
-  const bark = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.95 });
-  const leaf = new THREE.MeshStandardMaterial({ color: 0x1e4a3c, roughness: 0.9, emissive: 0x0a2a20, emissiveIntensity: 0.4, flatShading: true });
-  const fern = new THREE.MeshStandardMaterial({ color: 0x2a5a2a, roughness: 0.9, flatShading: true });
-  const tm = new THREE.Mesh(mergeGeometries(trunks), bark); tm.castShadow = true; set.add(tm);
-  const cm = new THREE.Mesh(mergeGeometries(crowns), leaf); set.add(cm);
-  if (ferns.length) set.add(new THREE.Mesh(mergeGeometries(ferns), fern));
+  // ferns: a few crossed fronds in a rosette
+  for (let i = 0; i < n * (lo ? 1.5 : 3); i++) {
+    const x = rand(x0, x1), z = rand(z0, z1); if (path && path(x, z)) continue; const sc = rand(0.7, 1.6), az0 = rand(0, 6.3);
+    for (let j = 0; j < 5; j++) { const g = card(1.6 * sc, 0.8 * sc, rand(0.9, 1.4), rand(0.7, 1.1), 2, 0.2); g.rotateZ(rand(0.5, 0.95)); g.rotateY(az0 + j * 1.26); g.translate(x, 0.05, z); ferns.push(g); }
+  }
+  const leafM = (map) => new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9, emissive: 0x081a12, emissiveIntensity: 0.6 });
+  const bark = new THREE.MeshStandardMaterial({ map: tx.bark, vertexColors: true, roughness: 0.95 });
+  const tm = new THREE.Mesh(mergeGeometries(trunks), bark); set.add(tm);
+  const cm = new THREE.Mesh(mergeGeometries(leaves), leafM(tx.needles)); set.add(cm);
+  if (ferns.length) set.add(new THREE.Mesh(mergeGeometries(ferns), leafM(tx.fern)));
   return { tm, cm };
 }
 // a big slow sea: a plane with a scrolling wave texture
