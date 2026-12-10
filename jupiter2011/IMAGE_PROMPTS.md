@@ -2,7 +2,7 @@
 
 The game has an **EVIDENCE** system. At 12 moments in the story a photo or document comes up full screen, like a print held up to the camera. Each one is then saved to the **EVIDENCE** gallery on the main menu. Each photo is proof of something the characters can't prove any other way.
 
-Mission 1's four photos are in (marked ✅). Every other slot shows a grainy "PHOTO DAMAGED" stand-in. To use real pictures:
+Nine photos are in (marked ✅). Every other slot shows a grainy "PHOTO DAMAGED" stand-in. To use real pictures:
 
 1. Generate them with the prompts below, in any image generator.
 2. Save each one with the file name shown, for example `m2_mother.jpg`. JPG, PNG and WebP all work. About 1024×768 is plenty, and a Chromebook loads smaller files faster.
@@ -48,27 +48,27 @@ Paste this style line at the end of every prompt:
 
 ## Mission 2 · 2026–2027
 
-### `m2_beacon_printout`: Case's printout, Oct 7 2026
+### ✅ `m2_beacon_printout`: Case's printout, Oct 7 2026
 **Where:** THE BEACON, Case's basement, "Fifteen years I been telling y'all."
 **Why:** the signal from pod two, printed out and circled until the paper tore.
 > A printed spectrogram of a radio signal taped to a basement wall covered in conspiracy-board string and sticky notes. One repeating shape in the waveform is circled in red marker over and over, eleven times. A desk fan and a monitor glow at the edge. Dim, warm basement light, taken with a phone.
 
-### `m2_crates`: Crates 39–41, drill bay
+### ✅ `m2_crates`: Crates 39–41, drill bay
 **Where:** THE CRADLE, day one, when Ohne mentions the crates with no contents.
 **Why:** the first sign the Keyholders planned this from the start.
 > Three identical sealed grey cargo crates in a clean spaceship storage bay, each with a stencilled stripe and a blank white manifest card in its plastic sleeve. Ratchet straps, soft ceiling strip lights, a small handheld scanner lying on top of one crate. Slightly tilted handheld photo.
 
-### `m2_hatch_out`: Stores hatch, day 98
+### ✅ `m2_hatch_out`: Stores hatch, day 98
 **Where:** DAY 212 (IMPACT), right after Ohne asks "There's already a report?"
 **Why:** a rock doesn't hit you from the inside. The metal is bent OUT.
 > Close-up of a thick spaceship bulkhead hatch with a ragged hole torn through it. The metal petals of the hole are curled outward, toward the camera, as if blown from inside. Scorch marks, frost on the edges, emergency red lighting, a gloved finger pointing at the curled metal. Harsh flash.
 
-### `m2_freezer`: Freezer door, day 188
+### ✅ `m2_freezer`: Freezer door, day 188
 **Where:** DAY 212 (DR. PRATT), when Pollos asks who's putting food IN the freezer.
 **Why:** handprints in the frost, on the inside.
 > The inside of a walk-in freezer door aboard a spaceship, photographed from inside with a flash. Thick frost on the door, and in the frost several smeared handprints and finger tracks reaching for the handle. Stacked ration packs on wire shelves at the edges, blue cold light. Unsettling, quiet.
 
-### `m2_locksmith`: Locksmith landing site
+### ✅ `m2_locksmith`: Locksmith landing site
 **Where:** LOCKSMITH, on touchdown, "Gold in the cracks."
 **Why:** the planet the kies come from. No sun, just glass, and the gold is warm.
 > A vast flat plain of black volcanic glass under a starless black sky, lit only by thin glowing gold veins running through the cracks in the ground like a circuit. A small boxy landing craft with its lights on in the middle distance. Astronaut boot prints in fine dust in the foreground. Helmet-camera photo, slight visor reflection.
