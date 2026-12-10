@@ -206,60 +206,33 @@ async function m1() {
   }, { letterbox: false });
   play(); HUD.caption('WASD to move · E to use · go and find everyone', 0, 'hint');
   // say good morning: walk up to each of them
+  // one quick beat each: who they are, and one thing that comes back later
   const visits = [
     { a: c.kai, at: () => c.kai.root.position, run: async () => {
-      await say('KAI', 'CHAT! Look! Look at the floor, it goes UP! We\'re in a hamster wheel, chat! Forty million people watching a hamster wheel!', 4.4);
-      await me('Morning, Kai! Morning, chat!', 2);
-      await say('KAI', 'Nick, say something for chat.', 2);
-      await me('Be kind to each other in there, eh! Drink some water!', 2.6);
-      await say('KAI', 'He\'s so wholesome it\'s scary, chat. It\'s day one and he\'s already like this.', 3.4);
+      await say('KAI', 'Chat, say good morning to the Commander! Forty million people watching us eat cereal in space.', 3.6);
     } },
     { a: c.pollos, at: () => c.pollos.root.position, run: async () => {
-      await say('POLLOS', 'Pollos\'s kitchen is OPEN, Commander. Fourteen months of food back there. I got a spreadsheet. I got TWO spreadsheets.', 4.4);
-      await me('What\'s for dinner?', 1.6);
-      await say('POLLOS', 'Day one? Pollos. Obviously.', 2.2);
-      await me('So... chicken.', 1.6);
-      await say('POLLOS', 'Not chicken, Nick. POLLOS.', 2.2);
+      await say('POLLOS', 'Kitchen\'s stocked, Commander. Four hundred and twenty days of food. I count it every night. Every night.', 4);
     } },
     { a: c.donut, at: () => c.donut.root.position, run: async () => {
-      await say('DR DONUT', 'Nick. Look at her. Forty-metre core drill. The second we land I\'m going DOWN.', 3.6);
-      await me('How far down?', 1.4);
-      await say('DR DONUT', 'All the way down, Nick.', 2);
-      await say('KAI', '(over the ring speakers) Bro is such a digger.', 2.4, { radio: true });
-      await say('DR DONUT', 'Bro IS such a digger. And bro... is me.', 3);
+      await say('DR DONUT', 'Forty-metre core drill. The second we land, I\'m going all the way down, Nick.', 3.2);
     } },
     { a: c.lacy, at: () => c.lacy.root.position, run: async () => {
-      await me('How\'s she flying, Lacy?', 1.8);
-      await say('LACY', 'It\'s a bus, Nick. A really expensive, really slow bus. We\'re on a bus for two hundred days.', 4);
-      await me('A bus to the stars, eh!', 1.8);
-      await say('LACY', '...I\'m gonna mute you.', 2);
+      await say('LACY', 'Two hundred and fifteen days to LOCKSMITH. Steady as a bus. Go away, Nick.', 3);
     } },
-    { a: c.fair, at: () => c.fair.root.position, run: async () => {
-      await me('Fair! Morning, bud! Sleep okay?', 2);
-      await fairSign(c.fair);
-      await me('Ha! Fair enough.', 1.6);
-      await say('KAI', '(over the ring speakers) Fair don\'t talk, Nick. Never has. Not once. Not on stream, not off. That\'s just Fair.', 4.2, { radio: true });
-    } },
+    { a: c.fair, at: () => c.fair.root.position, run: async () => { await fairSign(c.fair); } },
     { a: c.ron, at: () => c.ron.root.position, run: async () => {
-      await say('RON', 'Nick! Den\'s set up. Two controllers. Zero ping, bro. We are the closest any human has EVER been to the servers.', 4.2);
-      await me('The servers are on Earth, Ron. We\'re going the other way.', 2.6);
-      await say('RON', '...Don\'t say that to me. Don\'t say that to me on day one.', 3);
+      await say('RON', 'Den\'s set up. Two controllers. You\'re on, Commander. Tonight.', 2.8);
     } },
     { a: c.ohne, at: () => c.ohne.root.position, run: async () => {
-      await say('OHNE', 'Commander. Rate my cargo. Crate forty-one? Factory new. Crate forty-two? Battle-scarred. Somebody dropped it.', 4.2);
-      await me('They\'re food crates, Ohne.', 1.8);
-      await say('OHNE', 'Everything has a float, Nick. Everything.', 2.4);
-      await say('OHNE', '(quieter) Weird thing though. Three crates in here are stamped for the drill bay. No contents on the manifest. None. In any market, that\'s a red flag.', 4.8);
+      await say('OHNE', '(quiet) Three crates in here stamped for the drill bay. Nothing on the manifest. Who loaded these?', 3.8);
       await G.evidence('m2_crates');
-      await me('Ask Hollis, eh? He loaded the stores.', 2.2);
-      await say('OHNE', 'Yeah. ...Yeah, I\'ll ask Hollis.', 2.2);
+      await me('Hollis did the stores. Ask him, eh.', 2);
     } },
     { a: c.jason, at: () => c.jason.root.position, run: async () => {
-      await say('JASON', 'NICK. Chat said I can\'t do a backflip in point-nine g. Watch. WATCH—', 3);
+      await say('JASON', 'Chat said I can\'t backflip in point-nine g. WATCH—', 2.4);
       A.play('hurt', 0.4); HUD.caption('a thud · a bunk ladder rattles');
-      await say('JASON', 'I\'m good! I\'m good. Chat, I\'m good. That counted.', 2.6);
-      await me('Jason, Pratt is gonna kill you.', 2);
-      await say('JASON', 'Pratt\'s gonna CLIP me, Nick. That\'s content.', 2.6);
+      await say('JASON', 'I\'m good! That counted.', 1.8);
     } },
   ];
   const barks = [
@@ -305,15 +278,9 @@ async function m1() {
     ref.tv.draw = (x, w, h, t) => { x.fillStyle = '#04040c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { x.fillStyle = '#fff'; x.fillRect((i * 53 + t * 30 * (1 + i % 3)) % w, (i * 37) % h, 1, 1); } const sx = (t * 25) % (w + 60) - 40; x.fillStyle = '#c8c0b0'; x.fillRect(sx, h * 0.45, 40, 10); x.fillRect(sx + 10, h * 0.42, 14, 4); x.fillStyle = '#ffb347'; x.fillRect(sx - 6, h * 0.47, 6, 5); x.fillStyle = '#fff'; x.font = 'bold 12px monospace'; x.fillText('SPACE BUS III: THE RETURN', 8, 16); };
     camSet(V(12.5, 1.6, 11.6), V(9.5, 0.9, 8));
     A.loop('cradle', false); A.play('ui', 0.5);
-    await say('KAI', 'Chat, movie night on the Cradle. We watching... Nanny, what we watching?', 3);
+    await say('KAI', 'Chat, movie night on the Cradle. Nanny picked it.', 2.6);
     await nannyTalk('Space Bus Three! It\'s calming!', 2);
-    await say('LACY', 'It\'s a movie about a bus. In space. On a bus. In space.', 3);
-    await say('POLLOS', 'Popcorn\'s real, by the way. Day one only. Enjoy it.', 2.6);
-    await say('DR DONUT', 'Lacy picked last time. Lacy\'s on thin ice, bro. 💀', 2.8);
-    await say('LACY', 'It was a good movie.', 1.8);
-    await say('JASON', 'Chat\'s voting. Chat says it\'s mid. Chat is RIGHT.', 2.6);
-    await say('RON', 'Ohne\'s gonna price the popcorn. Watch.', 2.2);
-    await say('OHNE', 'Minimal wear. Point-oh-seven. I\'d hold.', 2.4);
+    await say('LACY', 'It\'s a movie about a bus. In space.', 2.2);
     camTo(V(10, 1.5, 11), V(10, 1.75, 4.2), 3);
     await wait(2.5);
     // the TV changes channel by itself
