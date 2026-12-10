@@ -311,8 +311,8 @@ function back() { menuStack.pop(); showMenu(menuStack[menuStack.length - 1] || n
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { A.play('ui'); back(); }));
 document.querySelectorAll('.btn').forEach((b) => b.addEventListener('mouseenter', () => A.play('ui', 0.4)));
 $('bNew').onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = 'main'; startChapter(0); };
-// Mission 2 is part of the main story: it opens right after the first mission's credits
-const m2Open = () => !!save.m2Open || (save.m2Unlocked || 0) > 0;
+// Mission 2 carries on after the first mission's credits, but you can skip straight to it from the menu any time
+const m2Open = () => true;
 $('bCont').onclick = () => {
   A.init(); A.play('ui'); G.lock();
   if (save.last === 'm2' && m2Open()) { G.campaign = 'm2'; startChapter(save.m2Unlocked || 0); } else { G.campaign = 'main'; startChapter(save.unlocked || 0); }
