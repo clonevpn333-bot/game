@@ -109,7 +109,8 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
   const at = (x, y, z) => [x * S, Y0 + y * S, z * S];
   const add = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => B.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz);
   const HB = blockBuilder();   // hair and beard, on their own strand-textured mesh
-  const addH = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => HB.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz);
+  const hatTop = o.bucket || o.cap ? 0.108 + sh.h / 2 + 0.008 : 9;   // under a hat, nothing of the hair sticks up through it
+  const addH = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => y > hatTop ? null : HB.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz);
   const addTH = (w, h, d, r, tb, td, x, y, z, col, col2 = null) => HB.add(tbox(w * S, h * S, d * S, r, tb, td), ...at(x, y, z), col, 0, 0, 0, 1, col2);
   const FB = paint ? blockBuilder() : null;   // the skin pieces again, for the painted face to sit on
   const addS = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => { add(w, h, d, r, x, y, z, col, rx, ry, rz); if (FB) FB.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz); };
@@ -173,10 +174,24 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
     addH(0.064, 0.016, 0.018, 0.3, 0, my + 0.018, fz + 0.005, bc);                              // moustache
     for (const s of [1, -1]) addH(0.026, paint ? 0.09 : 0.11, 0.1, 0.3, s * (sh.w / 2 - 0.003), paint ? 0.066 : 0.08, 0.035, bc);   // sideburns into cheeks
     if (paint) for (const s of [1, -1]) addH(0.016, 0.034, 0.016, 0.35, s * 0.031 * mw, my - 0.004, fz - 0.001, bc);   // round the corners of the mouth
+  } else if (bs === 'bushy') {                                                                 // a big beard: full cheeks, long under the chin, a heavy moustache
+    const lo = bc.clone().multiplyScalar(0.85);
+    const bt = my - 0.006, bh = 0.11 + fl;                                                          // up to just under the lip
+    addH(sh.w * Math.max(jawW, 0.85) * 1.08, bh, 0.1, 0.4, 0, bt - bh / 2, 0.06, bc);
+    for (const s of [1, -1]) {
+      addH(0.055, 0.07, 0.06, 0.45, s * (sh.w / 2 - 0.028), my + 0.004, sh.d / 2 - 0.022, bc);   // full cheeks
+      const x0 = 0.026 * mw, x1 = sh.w * 0.5; addH(x1 - x0, 0.034, 0.03, 0.45, s * (x0 + x1) / 2, my + 0.002, fz - 0.006, bc);   // beard right up to the corners of the mouth
+    }
+    addH(sh.w * 0.82, 0.08, 0.095, 0.45, 0, -0.05 - fl, 0.058, bc);                               // long under the chin
+    addH(sh.w * 0.55, 0.05, 0.075, 0.5, 0, -0.095 - fl, 0.062, lo);                               // the end of it
+    addH(0.078, 0.024, 0.026, 0.4, 0, my + 0.016, fz + 0.006, bc);                                // moustache over the lip
+    for (const s of [1, -1]) addH(0.03, 0.1, 0.11, 0.35, s * (sh.w / 2 - 0.002), 0.07, 0.03, bc);
+  } else if (bs === 'chin') {                                                                    // just a little beard on the chin
+    addTH(0.03, 0.026, 0.014, 0.45, 0.6, 1, 0, 0.02 - fl * 0.5, fz - 0.004, bc);
   } else if (bs === 'goatee') {
-    addH(0.05, 0.036, 0.024, 0.3, 0, 0.012, fz - 0.002, bc);
-    addH(0.056, 0.012, 0.014, 0.3, 0, my + 0.019, fz + 0.005, bc);
-    for (const s of [1, -1]) addH(0.012, 0.03, 0.012, 0.3, s * 0.03, 0.035, fz - 0.002, bc);    // mouth sides
+    addTH(0.052, 0.045, 0.026, 0.4, 0.55, 1, 0, 0.006 - fl * 0.5, fz - 0.004, bc);               // chin beard, tapering to a point
+    addH(0.05, 0.008, 0.012, 0.4, 0, my + 0.017, fz + 0.005, bc);                                 // thin moustache
+    for (const s of [1, -1]) addH(0.008, 0.03, 0.01, 0.4, s * 0.029 * mw, my - 0.006, fz - 0.001, bc);   // down the sides of the mouth
   } else if (bs === 'mustache') {                                                               // a thin line of moustache, nothing else
     addH(0.05, 0.008, 0.01, 0.4, 0, my + 0.017, fz + 0.004, bc);
     addH(0.012, 0.012, 0.008, 0.4, 0, 0.004, fz - 0.002, skin.clone().lerp(bc, 0.5));               // a dot of chin hair
@@ -198,7 +213,7 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
   if (paint) {
     faceTex = paintFace({ face: o.face, w: sh.w * cheekW, EX: sh.eyeX ?? FACE.eye[0], EY: sh.eyeY ?? FACE.eye[1], my: FACE.mouthY - fl * 0.4, mw: sh.mouthW ?? 1, smile: sh.smile || 0,
       nw: sh.nose[0], lids: sh.lids || 0, esx: (sh.eyeS || [1, 1])[0], esy: (sh.eyeS || [1, 1])[1], tilt: sh.browTilt ?? 0.08, browY: sh.browY || 0, thick: !!o.thickBrows,
-      thin: jawW < 0.85, stub: bs === 'stubble' ? bc.getHex(THREE.SRGBColorSpace) : null, skin: skin.getHex(THREE.SRGBColorSpace), brow: browC.getHex(THREE.SRGBColorSpace), iris: o.iris ?? 0x4a3424, seed: [...(o.face || 'x')].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 3) % 9973 });
+      thin: jawW < 0.85, stub: bs === 'stubble' || bs === 'chin' ? bc.getHex(THREE.SRGBColorSpace) : null, skin: skin.getHex(THREE.SRGBColorSpace), brow: browC.getHex(THREE.SRGBColorSpace), iris: o.iris ?? 0x4a3424, seed: [...(o.face || 'x')].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 3) % 9973 });
     setFaceFrame(faceTex, false, false);
     const fm = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
     const shell = new THREE.Mesh(faceShell(FB.build(), S, Y0), fm); shell.receiveShadow = true; head.add(shell);

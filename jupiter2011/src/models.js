@@ -208,6 +208,18 @@ export function makeAstronaut(o = {}) {
     for (const sd of [-1, 1]) mk(Box(0.006, 0.012, 0.12), mm, sd * 0.104, VH.eyeY - 0.035, fz - 0.07, head, { rx: 0.35, shadow: false });   // ear loops
     mouth.visible = false;
   }
+  if (o.bucket) { // a bucket hat, sunglasses pushed up on the brim
+    const bm = new THREE.MeshStandardMaterial({ color: o.bucket, roughness: 0.95 });
+    mk(Cyl(0.15, 0.172, 0.1, 18), bm, 0, 0.285, -0.004, head, { sz: 1.06 });
+    mk(Cyl(0.152, 0.152, 0.01, 18), bm, 0, 0.336, -0.004, head, { sz: 1.06 });
+    mk(Cyl(0.176, 0.176, 0.03, 18, 1, true), new THREE.MeshStandardMaterial({ color: new THREE.Color(o.bucket).multiplyScalar(0.7), roughness: 0.9 }), 0, 0.245, -0.004, head, { sz: 1.06 });   // band
+    mk(Cyl(0.172, 0.228, 0.05, 20), new THREE.MeshStandardMaterial({ color: o.bucket, roughness: 0.95 }), 0, 0.218, -0.004, head, { sz: 1.06 });   // the floppy brim
+    if (o.shades) {
+      const sm = new THREE.MeshStandardMaterial({ color: 0xc86a1a, roughness: 0.15, metalness: 0.6 });
+      mk(Box(0.21, 0.04, 0.02), sm, 0, 0.27, 0.168, head, { rx: -0.25, shadow: false });
+      mk(Box(0.22, 0.008, 0.024), MAT.black, 0, 0.292, 0.166, head, { rx: -0.25, shadow: false });
+    }
+  }
   if (o.cap) { // a cap, brim forward
     const cm = new THREE.MeshStandardMaterial({ color: o.cap, roughness: 0.85 });
     mk(Sph(0.14, 16, 10, 0, PI * 2, 0, PI / 2), cm, 0, 0.225, -0.008, head, { sx: 1.25, sy: 0.85, sz: 1.3 });
@@ -465,7 +477,7 @@ function addWounds(a) {
 
 export const CREW = {
   // Odyssey 9
-  case: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: HAIR.ginger, beard: 0.16, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
+  case: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: 0xa4502a, browColor: 0x9a5a34, beard: 0.16, beardStyle: 'bushy', beardColor: 0xa4502a, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
   // Speed: twists, a thin moustache, studs, the red jacket with white stripes
   darren: { face: 'darren', name: 'Darren', hair: 'locs', hairColor: HAIR.black, beardStyle: 'mustache', earrings: true, skin: 0x7a4a30, iris: 0x2a1a10, bulk: 1.0, height: 0.99, accent: [0xc8201c, 0xf2f0ea],
     offDuty: { top: 0xc8201c, trim: 0xf2f0ea, stripes: true, zip: true, shine: true, pants: 0x1c1d22, shoes: 0xf0eee8 } },
@@ -481,7 +493,8 @@ export const CREW = {
   // Kai: short twists on top, goatee and moustache, a stud, the light-blue hoodie
   kai: { face: 'kai', name: 'Kai', hair: 'twists', hairColor: HAIR.black, beard: true, beardStyle: 'goatee', earrings: true, skin: 0x5e3a26, iris: 0x2a1a10, bulk: 1.0, height: 1.0, accent: [0x9cc4ea, 0xf2f0ea],
     offDuty: { top: 0x9cc4ea, hood: true, pants: 0x30343c, shoes: 0xf0eee8 } },
-  lacy: { face: 'lacy', name: 'Lacy', hair: 'buzz', hairColor: 0x2e2018, beard: 0.16, beardStyle: 'full', beardColor: 0x5a3622, browColor: 0x2a1a12, thickBrows: true, earrings: true, iris: 0x5a4632, skin: SKIN.light, bulk: 1.1, height: 1.01 },
+  // Lacy: a short textured crop, heavy straight brows, a little chin beard, a stud
+  lacy: { face: 'lacy', name: 'Lacy', hair: 'fade', hairColor: 0x3a2618, beard: true, beardStyle: 'chin', beardColor: 0x5a3a26, browColor: 0x24160e, thickBrows: true, earrings: true, iris: 0x6a7448, skin: 0xf0c8a8, bulk: 1.0, height: 1.01 },
   // Mission 2 · the Cradle (2027). Looks are stylized: hair, colours, one thing each you'd know them by.
   nickeh: { face: 'nickeh', name: 'Nick', hair: 'short', hairColor: 0x3a2416, browColor: 0x2e1c12, iris: 0x5a3e28, skin: SKIN.light, bulk: 1.0, height: 1.0, headset: true, accent: [0xd8261e, 0xffffff],
     offDuty: { top: 0x2a2a30, hood: true, pants: 0x30343c, shoes: 0xf0eee8 } },
@@ -491,7 +504,7 @@ export const CREW = {
   // Fair: spiky black hair, a black mask he never takes off, and the 👌 (the fair sign). Never says a word.
   fair: { face: 'fair', name: 'Fair', hair: 'spiky', hairColor: 0x121214, mask: 0x202024, iris: 0x2a1a10, skin: 0xf0c4a8, bulk: 0.9, height: 0.92, accent: [0x7ad05a, 0x1a1a1e],
     offDuty: { top: 0x1c1c20, hood: true, pants: 0x1c1c20, shoes: 0xf0eee8 } },
-  case27: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: HAIR.ginger, beard: 0.2, beardStyle: 'full', beardColor: 0x8a4a24, skin: SKIN.fair, bulk: 1.42, belly: true, height: 1.04, cap: 0x1a1a1e,
+  case27: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: 0xa4502a, browColor: 0x9a5a34, beard: 0.2, beardStyle: 'bushy', beardColor: 0xa4502a, skin: SKIN.fair, bulk: 1.42, belly: true, height: 1.04, bucket: 0xb4a684, shades: true,
     offDuty: { top: 0x3a3e2a, hood: true, pants: 0x23262c, shoes: 0x2a2a2a } },
   hollis: { face: 'hollis', name: 'Hollis', hair: 'short', hairColor: HAIR.grey, beard: true, beardStyle: 'stubble', iris: 0x5a6a7a, skin: SKIN.light, bulk: 1.05, height: 1.03 },
   pratt: { face: 'pratt', name: 'Dr. Pratt', hair: 'curly', hairColor: 0x6a4a2a, iris: 0x4a6a5a, glasses: true, skin: SKIN.fair, bulk: 0.9, height: 0.96 },

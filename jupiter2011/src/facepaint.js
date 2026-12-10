@@ -22,18 +22,18 @@ function segD(px, py, ax, ay, bx, by) {
 // arch/bthick/bgap: brow arch, thickness, how far apart · bags: eye bags · lines: smile lines and crow's feet ·
 // freckles, dimples, chub (soft, full cheeks), mous (a thin painted moustache), sheen (shine on dark skin)
 export const LOOK = {
-  kai: { noseW: 1.4, noseL: 0.95, tip: 1.3, lipU: 1.35, lipL: 1.5, grin: 0.6, round: 0.1, tilt: 0.15, arch: 0.6, bthick: 1.35, bgap: 0.9, bags: 0.9, mous: 0.7, dimples: 0.5 },
+  kai: { noseW: 1.4, noseL: 0.95, tip: 1.3, lipU: 1.25, lipL: 1.4, grin: 1, round: 0.1, tilt: 0.15, arch: 0.6, bthick: 1.35, bgap: 0.9, bags: 0.9, mous: 0.7, dimples: 0.5 },
   darren: { noseW: 1.35, noseL: 1.05, tip: 1.25, lipU: 1.3, lipL: 1.45, grin: 0.4, round: 0.45, tilt: 0.05, arch: 1.7, bthick: 1.15, bags: 0.7, mous: 0.8 },
-  rakai: { noseW: 1.3, tip: 1.2, lipU: 1.25, lipL: 1.35, round: 0.35, arch: 0.9, bthick: 1.1, bags: 0.5 },
+  rakai: { noseW: 1.35, tip: 1.25, lipU: 1.2, lipL: 1.35, grin: 0.75, round: 0.3, arch: 0.8, bthick: 1.0, bags: 0.5 },
   myron: { noseW: 1.3, noseL: 1.1, tip: 1.2, lipU: 1.0, lipL: 1.35, round: 0.2, tilt: 0.05, arch: 0.45, bthick: 1.5, bgap: 0.85, bags: 0.9, lines: 0.2 },
-  case: { noseW: 1.15, tip: 1.35, lipU: 0.85, lipL: 1.0, grin: 0.15, round: 0.1, hood: 0.15, arch: 0.8, bags: 1.2, chub: 1, freckles: 0.35 },
+  case: { noseW: 1.15, tip: 1.35, lipU: 0.85, lipL: 1.0, round: -0.1, hood: 0.3, arch: 0.6, bags: 1.2, chub: 1, freckles: 0.15, rosy: 1.9 },
   algo: { noseW: 1.25, tip: 1.4, lipU: 1.0, lipL: 1.15, hood: 0.25, arch: 0.6, bags: 1.5, chub: 1, lines: 0.3 },
   nickeh: { noseW: 0.95, noseL: 0.95, lipU: 0.9, lipL: 1.05, grin: 0.2, round: 0.3, arch: 1.0, bags: 0.6, dimples: 0.3 },
   nick: { noseW: 0.95, lipU: 0.85, round: 0.2, arch: 0.8, bags: 0.8 },
   ohne: { noseW: 0.95, noseL: 1.2, tip: 1.0, lipU: 0.7, lipL: 0.85, round: -0.05, hood: 0.15, tilt: -0.12, arch: 0.5, bthick: 0.85, bags: 1.1, lines: 0.3, stubK: 1.1 },
   ron: { noseW: 0.9, noseL: 1.1, tip: 0.9, lipU: 0.85, lipL: 1.05, round: -0.1, hood: 0.45, tilt: -0.05, arch: 0.45, bthick: 1.35, bags: 0.8, smirk: 0.6 },
   jason: { noseW: 1.15, noseL: 0.85, tip: 1.1, lipU: 0.85, lipL: 1.15, grin: 1, round: -0.35, mono: 1, tilt: 0.08, arch: 0.5, bthick: 0.85, bags: 0.5, dimples: 0.2, lines: 0.6, chub: 0.35 },
-  lacy: { noseW: 1.2, noseL: 1.0, tip: 1.2, lipU: 1.0, lipL: 1.15, hood: 0.35, arch: 0.5, bthick: 1.4, bgap: 0.85, bags: 1.1, lines: 0.3 },
+  lacy: { noseW: 1.05, noseL: 1.15, tip: 1.05, lipU: 0.9, lipL: 1.1, hood: 0.15, arch: 0.25, bthick: 1.65, bgap: 0.8, bags: 0.8, stubK: 0.45 },
   donut: { noseW: 0.95, noseL: 0.85, tip: 1.0, lipU: 1.0, lipL: 1.1, round: 0.4, arch: 1.2, bthick: 0.9, bags: 0.5, chub: 0.5, freckles: 0.6 },
   fair: { noseW: 0.85, noseL: 0.8, round: 0.6, tilt: 0.1, arch: 1.1, bthick: 0.8, bags: 0.4 },
   pollos: { noseW: 1.05, noseL: 1.25, tip: 1.1, lipU: 0.9, lipL: 1.0, hood: 0.2, tilt: -0.15, arch: 0.6, bthick: 1.1, bags: 1.6, lines: 0.6 },
@@ -47,7 +47,7 @@ export const LOOK = {
 
 // F: { face, w, EX, EY, my, mw, smile, nw, lids, esx, esy, tilt, browY, thick, thin, stub, skin, brow, iris, seed }
 function cell(ctx, ox, oy, F, shut, open) {
-  const P = { noseW: 1, noseL: 1, tip: 1, lipU: 1, lipL: 1, grin: 0, round: 0, tilt: 0, hood: 0, mono: 0, smirk: 0, stubK: 1, arch: 1, bthick: 1, bgap: 1, bags: 1, lines: 0, freckles: 0, dimples: 0, chub: 0, mous: 0, ...(LOOK[F.face] || {}) };
+  const P = { noseW: 1, noseL: 1, tip: 1, lipU: 1, lipL: 1, grin: 0, round: 0, tilt: 0, hood: 0, mono: 0, smirk: 0, stubK: 1, rosy: 1, arch: 1, bthick: 1, bgap: 1, bags: 1, lines: 0, freckles: 0, dimples: 0, chub: 0, mous: 0, ...(LOOK[F.face] || {}) };
   const im = ctx.createImageData(N, N), d = im.data;
   const skin = rgb(F.skin), lum = skin[0] * 0.3 + skin[1] * 0.59 + skin[2] * 0.11, dark = lum < 0.42;
   const lip = dark ? mix(skin, rgb(0x3a1a1e), 0.45) : mix(skin, rgb(0xa8524c), 0.38), brow = rgb(F.brow), iris = rgb(F.iris);
@@ -95,7 +95,7 @@ function cell(ctx, ox, oy, F, shut, open) {
     m *= 1 - 0.12 * gs(xu, yu - my + 0.017 * P.lipL, L * 0.9, 0.005);                        // shadow under the lower lip
     m *= 1 + 0.05 * gs(xu, yu - 0.012, 0.02, 0.01);                                          // chin
     m *= 1 + (hash(px, py, F.seed) - 0.5) * 0.06;                                            // painted skin, not plastic
-    c = mix(c, blush, Math.min(0.5, red * (dark ? 0.15 : 0.35)));
+    c = mix(c, blush, Math.min(0.6, red * (dark ? 0.15 : 0.35) * P.rosy));
     if (F.stub != null) {   // stubble: a grain of dark hair over the jaw, chin and top lip
       const jaw = sm(0.075, 0.05, yu) * sm(hw * 1.02, hw * 0.7, ax) * (1 - 0.8 * gs(xu, yu - 0.075, nw * 0.9, 0.012));
       const k = jaw * (0.22 + 0.3 * hash(px, py, F.seed + 11)) * P.stubK;
@@ -184,7 +184,7 @@ export function faceShell(geo, S, Y0) {
   for (let i = 0; i < P.count; i += 3) {
     a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2);
     n.subVectors(b, a).cross(c.clone().sub(a)).normalize();
-    if (n.z < 0.3 && !(n.y > 0.5 && a.z + b.z + c.z > 0)) continue;   // the front, and the ledges of the layers below it
+    if (n.z < -0.1 || a.z + b.z + c.z < 0) continue;   // everything of the skin that faces forward at all: no unpainted slivers
     // lit like one painted surface: normals keep their turn to the sides but lose the up/down of the layers,
     // so the steps between cranium, cheeks and jaw don't stripe the face (the paint has its own shading)
     for (let j = 0; j < 3; j++) {
