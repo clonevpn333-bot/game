@@ -21,14 +21,32 @@ export function rbox(w, h, d, r = 0.2) {
   g.computeVertexNormals();
   BOXES.set(key, g); return g;
 }
+// a rounded box that narrows toward the bottom (tb: bottom width, td: bottom depth, as fractions):
+// smooth backs of skulls and hair shells, so a head reads as one shape and not a stack of slabs
+const TBOX = new Map();
+export function tbox(w, h, d, r, tb = 1, td = 1) {
+  const key = [w, h, d, r, tb, td].map((v) => v.toFixed(4)).join();
+  if (TBOX.has(key)) return TBOX.get(key);
+  const g = rbox(w, h, d, r).clone(), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const t = (P.getY(i) + h / 2) / h;
+    P.setX(i, P.getX(i) * (tb + (1 - tb) * t)); P.setZ(i, P.getZ(i) * (td + (1 - td) * t));
+  }
+  g.computeVertexNormals(); TBOX.set(key, g); return g;
+}
 // collects coloured, placed boxes and merges them
 export function blockBuilder() {
   const parts = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   return {
-    add(geo, x, y, z, color, rx = 0, ry = 0, rz = 0, s = 1) {
-      const g = geo.clone(); q.setFromEuler(e.set(rx, ry, rz)); m4.compose(V(x, y, z), q, V(s, s, s)); g.applyMatrix4(m4);
-      const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+    add(geo, x, y, z, color, rx = 0, ry = 0, rz = 0, s = 1, color2 = null) {   // color2: the colour at the bottom (a fade)
+      const g = geo.clone();
+      const c = new THREE.Color(color), c2 = color2 != null ? new THREE.Color(color2) : null, n = g.attributes.position.count, a = new Float32Array(n * 3);
+      g.computeBoundingBox(); const y0 = g.boundingBox.min.y, yh = g.boundingBox.max.y - y0 || 1, k = new THREE.Color();
+      for (let i = 0; i < n; i++) {
+        k.copy(c); if (c2) k.lerp(c2, Math.pow(1 - (g.attributes.position.getY(i) - y0) / yh, 1.5));
+        a[i * 3] = k.r; a[i * 3 + 1] = k.g; a[i * 3 + 2] = k.b;
+      }
+      q.setFromEuler(e.set(rx, ry, rz)); m4.compose(V(x, y, z), q, V(s, s, s)); g.applyMatrix4(m4);
       g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g);
     },
     build() { return mergeGeometries(parts); },
@@ -73,6 +91,8 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
   const B = blockBuilder();
   const at = (x, y, z) => [x * S, Y0 + y * S, z * S];
   const add = (w, h, d, r, x, y, z, col, rx = 0, ry = 0, rz = 0) => B.add(rbox(w * S, h * S, d * S, r), ...at(x, y, z), col, rx, ry, rz);
+  // tapered, optionally fading to col2 at the bottom
+  const addT = (w, h, d, r, tb, td, x, y, z, col, col2 = null) => B.add(tbox(w * S, h * S, d * S, r, tb, td), ...at(x, y, z), col, 0, 0, 0, 1, col2);
   // ---- head, jaw, nose, ears
   // v2 faces (jawW set) are built from a cranium, cheeks, a jaw and a chin, so every face can have its own shape:
   // a V-taper, a wide square jaw, round full cheeks, a long face, a strong chin
@@ -84,6 +104,10 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
     add(sh.w * (cheekW + jawW) / 2, 0.05, sh.d * 0.92, 0.35, 0, 0.044 - fl * 0.3, 0.01, skin);                // lower cheeks
     add(sh.w * jawW, 0.05 + fl, sh.d * 0.84, 0.35, 0, 0.024 - fl / 2, 0.016, skin);                           // jaw
     add(Math.max(0.04, sh.w * jawW * (sh.chinW ?? 0.5)), 0.03, 0.05, 0.4, 0, 0.006 - fl, sh.d / 2 - 0.02 + (sh.chin || 0) * 0.014, skin);   // chin
+  }
+  {                                                      // one smooth back of the skull, tapering into the jaw and neck, so the
+    const top = 0.108 + sh.h / 2, yb = 0.004 - fl, H = top - 0.012 - yb, Dd = sh.d * 0.62;   // layers don't show from behind
+    addT(sh.w * 0.995, H, Dd, 0.42, Math.max(0.6, jawW * 0.92), 0.62, 0, yb + H / 2, 0.005 - sh.d / 2 + Dd / 2 - 0.001, skin);
   }
   if (sh.chub) {                                         // big cheeks and a double chin
     for (const s2 of [1, -1]) add(0.075, 0.06, 0.05, 0.45, s2 * (sh.w / 2 - 0.045), 0.07, sh.d / 2 - 0.012, skinL);
@@ -137,7 +161,7 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
   }
   if (o.earrings) for (const s of [1, -1]) add(0.01, 0.014, 0.01, 0.3, s * (sh.w / 2 + 0.005), 0.075, 0.004, 0xd8d8d8);
   // ---- hair
-  hairBlocks(add, o, sh, hair, dark, skin);
+  hairBlocks(add, o, sh, hair, dark, skin, addT);
   // ---- static merge
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 });
   const mesh = new THREE.Mesh(B.build(), mat); mesh.castShadow = true; mesh.receiveShadow = true; head.add(mesh);
@@ -172,7 +196,7 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012) {
 }
 
 // Hair as blocks: a cap over the crown and back of the head, plus a piece for the style.
-function hairBlocks(add, o, sh, hc, dark, skin) {
+function hairBlocks(add, o, sh, hc, dark, skin, addT) {
   const style = o.hair || 'short';
   if (style === 'bald') { add(sh.w * 0.9, 0.06, sh.d * 0.5, 0.3, 0, 0.2, -0.02, skin.clone().multiplyScalar(1.03)); return; }
   const W = sh.w + 0.016, D = sh.d + 0.018, top = 0.108 + sh.h / 2;
@@ -191,7 +215,7 @@ function hairBlocks(add, o, sh, hc, dark, skin) {
   }
   if (style === 'locs' || style === 'twists') {   // short sides, twists springing out of the top (locs are longer and wilder)
     const long = style === 'locs', sc = hc.clone().lerp(skin, 0.4);
-    add(W - 0.008, 0.11, D - 0.008, 0.3, 0, top - 0.05, 0.002, sc);                             // faded sides and back
+    addT(W - 0.006, 0.15, D - 0.006, 0.42, 0.86, 0.8, 0, top - 0.07, -0.004, sc, skin);         // faded sides and back
     add(W - 0.02, 0.03, D - 0.03, 0.3, 0, top + 0.002, 0.0, hc);                                // scalp
     const n = long ? 46 : 26, len = long ? 0.12 : 0.04, th = long ? 0.03 : 0.034;
     for (let i = 0; i < n; i++) {
@@ -215,7 +239,7 @@ function hairBlocks(add, o, sh, hc, dark, skin) {
   }
   if (style === 'fringe') {                  // fluffy, a heavy fringe down over the forehead, over the ears
     add(W + 0.01, 0.055, D + 0.006, 0.4, 0, top + 0.008, -0.004, hc);
-    add(W + 0.006, 0.17, 0.05, 0.3, 0, top - 0.07, -sh.d / 2 - 0.006, dark);
+    addT(W + 0.006, 0.18, D * 0.62, 0.45, 0.82, 0.7, 0, top - 0.075, -D * 0.19 - 0.006, dark);
     for (const s2 of [1, -1]) add(0.032, 0.12, sh.d * 0.8, 0.35, s2 * (sh.w / 2 + 0.008), top - 0.05, -0.01, hc);
     add(W - 0.01, 0.06, 0.05, 0.4, 0.01, top - 0.035, sh.d / 2 + 0.002, hc, 0.2, 0, -0.06);       // the fringe, swept a touch to one side
     add(0.08, 0.05, 0.05, 0.4, -0.05, top - 0.02, sh.d / 2 + 0.008, dark, 0.25, 0, 0.1);
@@ -224,7 +248,7 @@ function hairBlocks(add, o, sh, hc, dark, skin) {
   }
   if (style === 'textured') {               // a messy textured crop: faded sides, choppy tufts on top, pieces falling over the forehead
     const sc = hc.clone().lerp(skin, 0.5), root = hc.clone().multiplyScalar(0.62);
-    add(W - 0.008, 0.1, D - 0.008, 0.3, 0, top - 0.045, 0.004, sc);                              // faded sides and back
+    addT(W - 0.006, 0.15, D - 0.006, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, hc.clone().lerp(sc, 0.4), skin);   // faded sides and back, skin showing low down
     add(W - 0.012, 0.04, D - 0.016, 0.35, 0, top + 0.004, 0.0, root);                             // darker roots
     for (let i = 0; i < 34; i++) {
       const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 34) * sh.w * 0.52, x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.92 + 0.008;
@@ -237,7 +261,7 @@ function hairBlocks(add, o, sh, hc, dark, skin) {
   if (style === 'fluffy') {                 // big soft fluffy hair, a messy fringe down to the brows, over the ears
     const lo = hc.clone().multiplyScalar(0.8);
     add(W + 0.012, 0.07, D + 0.008, 0.45, 0, top + 0.014, -0.004, hc);
-    add(W + 0.008, 0.14, 0.05, 0.4, 0, top - 0.06, -sh.d / 2 - 0.008, lo);
+    addT(W + 0.008, 0.17, D * 0.62, 0.45, 0.82, 0.7, 0, top - 0.07, -D * 0.19 - 0.006, lo);   // the back, rounded over the skull
     for (const s2 of [1, -1]) add(0.034, 0.11, sh.d * 0.78, 0.45, s2 * (sh.w / 2 + 0.01), top - 0.045, -0.006, hc);
     for (let i = 0; i < 22; i++) { const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 22) * sh.w * 0.5; add(0.06, 0.045, 0.06, 0.5, Math.cos(a) * rr, top + 0.04 + (i % 3) * 0.008, Math.sin(a) * rr * 0.9, i % 4 ? hc : lo, 0, i, 0); }
     for (let j = 0; j < 4; j++) add(0.05, 0.055, 0.03, 0.5, -0.055 + j * 0.037, top - 0.03 - (j % 2) * 0.01, sh.d / 2 + 0.008, j % 2 ? lo : hc, 0.35, 0, (j - 1.5) * 0.2);   // fringe
@@ -253,14 +277,14 @@ function hairBlocks(add, o, sh, hc, dark, skin) {
   }
   if (style === 'fade') {                    // short sides, a block of tight curls on top
     const sc = hc.clone().lerp(skin, 0.45);
-    add(W - 0.008, 0.1, D - 0.008, 0.3, 0, top - 0.045, 0.005, sc);
+    addT(W - 0.006, 0.15, D - 0.006, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, sc, skin);
     for (let i = 0; i < 16; i++) { const a = (i * 2.4) % (Math.PI * 2), rr = 0.02 + (i % 4) * 0.022; add(0.05, 0.045, 0.05, 0.38, Math.cos(a) * rr, top + 0.022 + (i % 3) * 0.004, Math.sin(a) * rr * 0.9 + 0.012, i % 3 ? hc : dark); }
     add(W - 0.03, 0.04, 0.03, 0.35, 0, top + 0.005, sh.d / 2 - 0.006, hc);           // squared-off front
     return;
   }
   const capH = style === 'curly' ? 0.05 : style === 'short' ? 0.035 : 0.045;
   add(W, capH, D, 0.25, 0, top + capH / 2 - 0.012, 0.002, hc);
-  add(W, 0.15, 0.04, 0.25, 0, top - 0.06, -sh.d / 2 - 0.002, dark);               // back
+  addT(W, 0.16, D * 0.6, 0.42, 0.84, 0.72, 0, top - 0.064, -D * 0.2, dark);       // back, rounded over the skull
   for (const s of [1, -1]) add(0.02, 0.07, sh.d * 0.75, 0.25, s * (sh.w / 2 + 0.004), top - 0.045, -0.02, dark); // sides
   add(W - 0.006, 0.03, 0.03, 0.3, 0, top - 0.008, sh.d / 2 - 0.005, hc);         // fringe line
   if (style === 'short') add(0.12, 0.03, 0.08, 0.3, 0, top + 0.022, 0.04, hc);

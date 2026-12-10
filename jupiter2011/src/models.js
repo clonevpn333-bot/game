@@ -146,7 +146,7 @@ export function makeAstronaut(o = {}) {
   // head
   const head = new THREE.Group(); head.position.y = 0.78; head.scale.setScalar(1.44); torso.add(head);
   const neckM = new THREE.MeshStandardMaterial({ color: new THREE.Color(o.skin || SKIN.light).multiplyScalar(0.85), roughness: 0.8 });
-  mk(Cyl(0.05, 0.06, 0.15, 10), neckM, 0, 0.025, -0.005, head);
+  mk(Cyl(0.064, 0.074, 0.15, 12), neckM, 0, 0.025, -0.012, head);
   // block head in the MARCHLIGHT style (see blockhead.js)
   const VH = blockHead(o, head, pupilM);
   const eyes = VH.eyes, mouth = VH.mouth;
