@@ -499,18 +499,18 @@ export const CREW = {
   tech: { face: 'tech', name: 'Lab Tech', hair: 'short', hairColor: HAIR.brown, glasses: true, mask: 0xd8e4ea, iris: 0x4a3424, skin: SKIN.tan, bulk: 1.0, height: 0.98, suitColor: 0xe8ecef },
   guard: { face: 'guard', name: 'Guard', hair: 'buzz', hairColor: HAIR.black, iris: 0x3a2a1a, skin: SKIN.brown, bulk: 1.15, height: 1.03, suitColor: 0x2a3038 },
   // Ron: fluffy brown hair, young, the yellow hoodie
-  ron: { face: 'ron', name: 'Ron', hair: 'fluffy', hairColor: 0x4a2e1c, browColor: 0x3a2214, iris: 0x3a2a1e, skin: 0xe8bf9c, headset: true, bulk: 0.94, height: 1.0, accent: [0xf2c230, 0x1a1a1e],
+  ron: { face: 'ron', name: 'Ron', hair: 'fluffy', hairColor: 0x4a2c1a, browColor: 0x2a1810, iris: 0x3a2618, skin: 0xe4bc98, headset: true, bulk: 0.94, height: 1.0, accent: [0xf2c230, 0x1a1a1e],
     offDuty: { top: 0x1c1c20, short: true, pants: 0x2a2e36, shoes: 0xf0eee8 } },
   // Ohne: the beard, the headset, appraising everything
-  ohne: { face: 'ohne', name: 'Ohne', hair: 'short', hairColor: 0x5a3e28, browColor: 0x6a4a30, beard: true, beardStyle: 'stubble', beardColor: 0x9a6a40, glasses: 'round', iris: 0x5a6a6a, skin: 0xf2cdb4, bulk: 1.06, height: 1.02, headset: true, accent: [0xe8a020, 0x1a1a1e],
+  ohne: { face: 'ohne', name: 'Ohne', hair: 'swept', hairColor: 0x6a4830, browColor: 0x7a5236, beard: true, beardStyle: 'stubble', beardColor: 0xa8683a, glasses: 'round', iris: 0x6a7468, skin: 0xf0c8b4, bulk: 1.06, height: 1.02, headset: true, accent: [0xe8a020, 0x1a1a1e],
     offDuty: { top: 0x1e1e22, short: true, pants: 0x2a2e36, shoes: 0x1a1a1e } },
-  // Jason: black hair down over his eyes, all energy
-  jason: { face: 'jason', name: 'Jason', hair: 'textured', hairColor: 0xd8c29e, browColor: 0x5a4430, iris: 0x24160e, skin: 0xf0c8a2, bulk: 0.92, height: 0.97, accent: [0x6ad0ff, 0x1a1a1e],
+  // Jason: a bleached, fluffy mop, dark brows, a grin that shuts his eyes
+  jason: { face: 'jason', name: 'Jason', hair: 'textured', hairColor: 0xd9c39a, browColor: 0x4a3626, iris: 0x24160e, skin: 0xeec39c, bulk: 0.92, height: 0.97, accent: [0x6ad0ff, 0x1a1a1e],
     offDuty: { top: 0x1a1a1e, short: true, pants: 0x1c1c20, shoes: 0xf0eee8 } },
   // Lt. Dana Mercer: ship security. Nobody remembers voting for ship security.
   mercer: { face: 'mercer', name: 'Mercer', hair: 'buzz', hairColor: HAIR.brown, iris: 0x3a4a5a, skin: SKIN.tan, bulk: 1.12, height: 1.04, suitColor: 0x2a3038 },
   // Myron: WNX NEWS's loudest reporter. Short black fade, full black beard, the black hoodie, never not talking
-  myron: { face: 'myron', name: 'Myron', hair: 'buzz', hairColor: 0x0c0a0a, beard: true, beardStyle: 'full', beardColor: 0x0e0a0a, browColor: 0x0c0a0a, thickBrows: true, iris: 0x24160e, skin: 0x6a4028, bulk: 1.04, height: 1.02,
+  myron: { face: 'myron', name: 'Myron', hair: 'buzz', hairColor: 0x0c0a0a, beard: true, beardStyle: 'full', beardColor: 0x1e1814, browColor: 0x0c0a0a, thickBrows: true, iris: 0x24160e, skin: 0x74462e, bulk: 1.04, height: 1.02,
     fit: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a }, offDuty: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a } },
   pollos: { face: 'pollos', name: 'Pollos', hair: 'short', hairColor: 0x2a1c14, beard: true, beardStyle: 'stubble', beardColor: 0x2a1c14, iris: 0x4a3424, skin: SKIN.light, bulk: 1.0, height: 0.99 },
 };

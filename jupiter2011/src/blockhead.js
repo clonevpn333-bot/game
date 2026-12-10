@@ -40,10 +40,10 @@ let STRANDS = null;
 function strandTex() {
   if (STRANDS) return STRANDS;
   const n = 64, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data;
-  const col = Array.from({ length: n }, () => 0.72 + Math.random() * 0.42), ph = Array.from({ length: n }, () => Math.random() * 6.28);
+  const col = Array.from({ length: n }, () => 0.86 + Math.random() * 0.2), ph = Array.from({ length: n }, () => Math.random() * 6.28);
   for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) {
-    const clump = 0.88 + 0.12 * Math.sin(i * 0.55 + Math.sin(y * 0.09) * 2), wave = 0.94 + 0.06 * Math.sin(y * 0.4 + ph[i]);
-    const v = Math.min(1.15, col[i] * clump * wave * (0.92 + Math.random() * 0.1)) * 222;
+    const clump = 0.94 + 0.06 * Math.sin(i * 0.55 + Math.sin(y * 0.09) * 2), wave = 0.97 + 0.03 * Math.sin(y * 0.4 + ph[i]);
+    const v = Math.min(1, col[i] * clump * wave * (0.95 + Math.random() * 0.06)) * 255;
     const k = (y * n + i) * 4; d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255;
   }
   x.putImageData(im, 0, 0);
@@ -85,8 +85,8 @@ const SHAPE = {
   nickeh: { w: 0.2, h: 0.224, d: 0.2, nose: [0.032, 0.042, 0.03], jaw: 0.98, lids: 0, round: 0.24, jawW: 0.86, cheek: 1.0, faceL: 0.006, chin: 0.3, smile: 0.4, eyeS: [1.05, 1.05] },
   myron: { w: 0.198, h: 0.244, d: 0.204, nose: [0.044, 0.042, 0.034], jaw: 1.04, lids: 0.06, jawW: 0.96, cheek: 0.98, faceL: 0.022, chin: 0.4, mouthW: 1.06, browTilt: 0.02 },
   ron: { w: 0.2, h: 0.222, d: 0.2, nose: [0.032, 0.04, 0.03], jaw: 0.96, lids: 0.28, round: 0.3, jawW: 0.84, cheek: 1.02, faceL: 0.004, chin: 0.2, smile: 0.35, eyeS: [1, 0.85] },
-  ohne: { w: 0.206, h: 0.226, d: 0.204, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, round: 0.28, jawW: 0.88, cheek: 0.98, faceL: 0.012, chin: 0.2, eyeS: [0.82, 0.8], browTilt: -0.02 },
-  jason: { w: 0.206, h: 0.218, d: 0.2, nose: [0.036, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.3, jawW: 0.8, cheek: 1.1, faceL: 0.0, chin: 0.25, chinW: 0.55, smile: 1, mouthW: 1.32, eyeS: [1.08, 0.5], eyeY: 0.117, browTilt: -0.06 },
+  ohne: { smile: -0.35, w: 0.206, h: 0.226, d: 0.204, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, round: 0.28, jawW: 0.88, cheek: 0.98, faceL: 0.012, chin: 0.2, eyeS: [0.82, 0.8], browTilt: -0.02 },
+  jason: { w: 0.206, h: 0.218, d: 0.2, nose: [0.036, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.3, jawW: 0.8, cheek: 1.1, faceL: 0.0, chin: 0.25, chinW: 0.55, smile: 1, mouthW: 1.32, eyeS: [1.12, 0.66], eyeY: 0.117, browTilt: -0.04 },
   mercer: { w: 0.208, h: 0.228, d: 0.206, nose: [0.036, 0.046, 0.034], jaw: 1.08, lids: 0.1, jawW: 1.04, cheek: 1.0, faceL: 0.012, chin: 0.5, eyeS: [0.9, 0.8], browTilt: 0.12 },
   donut: { w: 0.206, h: 0.22, d: 0.204, nose: [0.036, 0.038, 0.032], jaw: 1.0, lids: 0.05, round: 0.32, jawW: 0.88, cheek: 1.0, faceL: -0.002, chin: 0.1, smile: 0.3, eyeS: [1.08, 1.08] },
   fair: { w: 0.19, h: 0.226, d: 0.196, nose: [0.03, 0.036, 0.028], jaw: 0.94, lids: 0, round: 0.36, jawW: 0.8, cheek: 1.0, faceL: 0.01, eyeX: 0.05, eyeY: 0.12, eyeS: [1.45, 1.6], browTilt: -0.1 },
@@ -168,10 +168,11 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
   const bc = (o.beardColor != null ? C(o.beardColor) : hair.clone()).multiplyScalar(0.92);
   const bs = o.beardStyle || (o.beard >= 0.1 ? 'full' : o.beard ? 'stubble' : null);
   if (bs === 'full') {
-    addH(sh.w * (v2 ? Math.max(jawW, 0.8) : 1) * 1.02, 0.07 + fl, 0.085, 0.2, 0, 0.018 - fl / 2, 0.068, bc);                                  // jaw and chin
+    addH(sh.w * (v2 ? Math.max(jawW, 0.8) : 1) * 1.02, 0.07 + fl, 0.085, 0.3, 0, 0.018 - fl / 2 - (paint ? 0.016 : 0), 0.068, bc);              // jaw and chin (below the lips on a painted face)
     addH(0.07, 0.04, 0.03, 0.3, 0, -0.012, fz - 0.01, bc);                                      // chin point
     addH(0.064, 0.016, 0.018, 0.3, 0, my + 0.018, fz + 0.005, bc);                              // moustache
-    for (const s of [1, -1]) addH(0.026, 0.11, 0.1, 0.2, s * (sh.w / 2 - 0.003), 0.08, 0.035, bc);   // sideburns into cheeks
+    for (const s of [1, -1]) addH(0.026, paint ? 0.09 : 0.11, 0.1, 0.3, s * (sh.w / 2 - 0.003), paint ? 0.066 : 0.08, 0.035, bc);   // sideburns into cheeks
+    if (paint) for (const s of [1, -1]) addH(0.016, 0.034, 0.016, 0.35, s * 0.031 * mw, my - 0.004, fz - 0.001, bc);   // round the corners of the mouth
   } else if (bs === 'goatee') {
     addH(0.05, 0.036, 0.024, 0.3, 0, 0.012, fz - 0.002, bc);
     addH(0.056, 0.012, 0.014, 0.3, 0, my + 0.019, fz + 0.005, bc);
@@ -288,12 +289,15 @@ function hairBlocks(add, o, sh, hc, dark, skin, addT) {
     const sc = hc.clone().lerp(skin, 0.5), root = hc.clone().multiplyScalar(0.62);
     addT(W - 0.006, 0.15, D - 0.006, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, hc.clone().lerp(sc, 0.4), skin);   // faded sides and back, skin showing low down
     add(W - 0.012, 0.04, D - 0.016, 0.35, 0, top + 0.004, 0.0, root);                             // darker roots
-    for (let i = 0; i < 34; i++) {
-      const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 34) * sh.w * 0.52, x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.92 + 0.008;
-      const l = 0.045 + ((i * 5) % 4) * 0.01, fwd = z > 0.03 ? 1 : 0;
-      add(0.034, l, 0.03, 0.4, x, top + 0.024 + (fwd ? 0 : 0.008), z + fwd * 0.012, i % 3 ? hc : hc.clone().lerp(root, 0.5), 0.5 + fwd * 0.5 + Math.sin(i) * 0.3, 0, -Math.cos(a) * 0.5 + Math.sin(i * 3) * 0.25);
+    // a big soft mop on top: overlapping rounded clumps, swept forward, lighter at the tips
+    add(W + 0.012, 0.06, D - 0.004, 0.5, 0, top + 0.02, 0.004, hc);
+    const tip = hc.clone().lerp(new THREE.Color(0xf4ead0), 0.25);
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 26) * sh.w * 0.55, x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.9;
+      add(0.07, 0.05, 0.07, 0.5, x, top + 0.04 + ((i * 7) % 3) * 0.008, z + 0.01, i % 4 === 0 ? root.clone().lerp(hc, 0.5) : i % 3 ? hc : tip, 0.35 + Math.sin(i) * 0.2, i, Math.sin(i * 3) * 0.25);
     }
-    for (let j = 0; j < 5; j++) add(0.03, 0.05, 0.022, 0.45, -0.06 + j * 0.03, top - 0.028 - (j % 2) * 0.008, sh.d / 2 + 0.012, hc, 0.5, 0, (j - 2) * 0.18);   // fringe pieces
+    for (let j = 0; j < 6; j++) add(0.042, 0.075, 0.03, 0.5, -0.075 + j * 0.03, top - 0.035 - (j % 2) * 0.012, sh.d / 2 + 0.014, j % 2 ? tip : hc, 0.45, 0, (j - 2.5) * 0.14);   // fringe falling onto the forehead
+    for (const s2 of [1, -1]) add(0.03, 0.08, 0.06, 0.5, s2 * (sh.w / 2 + 0.006), top - 0.01, sh.d / 2 - 0.05, hc, 0.3, 0, s2 * 0.3);   // tufts over the temples
     return;
   }
   if (style === 'fluffy') {                 // big soft fluffy hair, a messy fringe down to the brows, over the ears
@@ -302,7 +306,16 @@ function hairBlocks(add, o, sh, hc, dark, skin, addT) {
     addT(W + 0.008, 0.17, D * 0.62, 0.45, 0.82, 0.7, 0, top - 0.07, -D * 0.19 - 0.006, lo);   // the back, rounded over the skull
     for (const s2 of [1, -1]) add(0.034, 0.11, sh.d * 0.78, 0.45, s2 * (sh.w / 2 + 0.01), top - 0.045, -0.006, hc);
     for (let i = 0; i < 22; i++) { const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 22) * sh.w * 0.5; add(0.06, 0.045, 0.06, 0.5, Math.cos(a) * rr, top + 0.04 + (i % 3) * 0.008, Math.sin(a) * rr * 0.9, i % 4 ? hc : lo, 0, i, 0); }
-    for (let j = 0; j < 4; j++) add(0.05, 0.055, 0.03, 0.5, -0.055 + j * 0.037, top - 0.03 - (j % 2) * 0.01, sh.d / 2 + 0.008, j % 2 ? lo : hc, 0.35, 0, (j - 1.5) * 0.2);   // fringe
+    for (let j = 0; j < 5; j++) add(0.055, 0.06, 0.03, 0.5, -0.07 + j * 0.034, top - 0.024 - j * 0.009, sh.d / 2 + 0.008, j % 2 ? lo : hc, 0.4, 0, 0.42);   // fringe, swept across to one side
+    add(0.07, 0.07, 0.04, 0.5, 0.06, top - 0.06, sh.d / 2 + 0.004, hc, 0.3, 0, 0.5);   // and falling past the brow
+    return;
+  }
+  if (style === 'swept') {                  // short at the sides, the top pushed up and back, a bit messy
+    const sc = hc.clone().lerp(skin, 0.25), hi = hc.clone().lerp(new THREE.Color(0xc89a6a), 0.3);
+    addT(W - 0.004, 0.15, D - 0.004, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, hc, sc);
+    add(W - 0.01, 0.05, D - 0.02, 0.45, 0, top + 0.012, -0.004, hc);
+    add(W - 0.03, 0.06, 0.07, 0.5, 0.005, top + 0.03, sh.d / 2 - 0.035, hi, -0.55, 0, 0.06);   // the front, swept up
+    for (let i = 0; i < 9; i++) add(0.05, 0.035, 0.06, 0.5, -0.06 + (i % 5) * 0.03, top + 0.035 + (i % 2) * 0.006, 0.03 - Math.floor(i / 5) * 0.06, i % 2 ? hi : hc, -0.5, 0, (i - 4) * 0.08);
     return;
   }
   if (style === 'buzz') {
