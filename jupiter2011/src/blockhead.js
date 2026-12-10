@@ -82,7 +82,7 @@ const SHAPE = {
   kai: { w: 0.19, h: 0.238, d: 0.2, nose: [0.044, 0.04, 0.032], jaw: 1, lids: 0, jawW: 0.82, cheek: 0.98, faceL: 0.016, chin: 0.5, mouthW: 1.14, eyeS: [1, 0.92] },
   lacy: { w: 0.2, h: 0.226, d: 0.2, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, jawW: 0.88, cheek: 0.97, faceL: 0.006, browTilt: 0.0, eyeS: [0.95, 0.82], eyeY: 0.112 },
   pollos: { w: 0.206, h: 0.226, d: 0.202, nose: [0.036, 0.046, 0.034], jaw: 1.0, lids: 0.15, round: 0.3, jawW: 0.92, cheek: 1.0, faceL: 0.006, chin: 0.2, eyeS: [0.95, 0.82], browTilt: 0.02 },
-  nickeh: { w: 0.2, h: 0.224, d: 0.2, nose: [0.032, 0.042, 0.03], jaw: 0.98, lids: 0, round: 0.24, jawW: 0.86, cheek: 1.0, faceL: 0.006, chin: 0.3, smile: 0.4, eyeS: [1.05, 1.05] },
+  nickeh: { w: 0.196, h: 0.232, d: 0.2, nose: [0.036, 0.048, 0.032], jaw: 1.0, lids: 0.1, round: 0.18, jawW: 0.86, cheek: 1.0, faceL: 0.014, chin: 0.4, smile: 1, mouthW: 1.28, eyeS: [1.0, 0.82], browTilt: -0.02, ears: 1.15 },   // longer face, a big open smile
   myron: { w: 0.198, h: 0.244, d: 0.204, nose: [0.044, 0.042, 0.034], jaw: 1.04, lids: 0.06, jawW: 0.96, cheek: 0.98, faceL: 0.022, chin: 0.4, mouthW: 1.06, browTilt: 0.02 },
   ron: { w: 0.2, h: 0.222, d: 0.2, nose: [0.032, 0.04, 0.03], jaw: 0.96, lids: 0.28, round: 0.3, jawW: 0.84, cheek: 1.02, faceL: 0.004, chin: 0.2, smile: 0.35, eyeS: [1, 0.85] },
   ohne: { smile: -0.35, w: 0.206, h: 0.226, d: 0.204, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, round: 0.28, jawW: 0.88, cheek: 0.98, faceL: 0.012, chin: 0.2, eyeS: [0.82, 0.8], browTilt: -0.02 },
@@ -349,7 +349,7 @@ function hairBlocks(add, o, sh, hc, dark, skin, addT) {
     return;
   }
   if (style === 'swept') {                  // short at the sides, the top pushed up and back, a bit messy
-    const sc = hc.clone().lerp(skin, 0.25), hi = hc.clone().lerp(new THREE.Color(0xc89a6a), 0.3);
+    const sc = hc.clone().lerp(skin, 0.25), hi = hc.clone().lerp(new THREE.Color(0xc89a6a), hc.r + hc.g + hc.b < 0.3 ? 0.06 : 0.3);   // dark hair barely catches the light
     addT(W - 0.004, 0.15, D - 0.004, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, hc, sc);
     add(W - 0.01, 0.05, D - 0.02, 0.45, 0, top + 0.012, -0.004, hc);
     add(W - 0.03, 0.06, 0.07, 0.5, 0.005, top + 0.03, sh.d / 2 - 0.035, hi, -0.55, 0, 0.06);   // the front, swept up
@@ -357,7 +357,7 @@ function hairBlocks(add, o, sh, hc, dark, skin, addT) {
     return;
   }
   if (style === 'waves') {                  // short sides, a tall messy mop of waves pushed up, a few curls falling at the front
-    const sc = hc.clone().lerp(skin, 0.3), hi = hc.clone().lerp(new THREE.Color(0xd0a878), 0.22), lo = hc.clone().multiplyScalar(0.72);
+    const sc = hc.clone().lerp(skin, 0.3), hi = hc.clone().lerp(new THREE.Color(0xd0a878), hc.r + hc.g + hc.b < 0.3 ? 0.06 : 0.22), lo = hc.clone().multiplyScalar(0.72);
     addT(W - 0.004, 0.15, D - 0.004, 0.42, 0.86, 0.8, 0, top - 0.068, -0.004, hc, sc);
     add(W - 0.016, 0.07, D - 0.03, 0.5, 0, top + 0.022, -0.008, lo);                              // the volume underneath
     for (let i = 0; i < 14; i++) {                                                                // clumps of waves, taller at the front

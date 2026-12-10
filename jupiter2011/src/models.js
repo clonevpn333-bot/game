@@ -192,11 +192,11 @@ export function makeAstronaut(o = {}) {
     }
     mk(Box(0.026, 0.004, 0.004), gm, 0, ey + 0.008, gz, head, { shadow: false });
   } else if (o.glasses) { // block frames
-    const gm = MAT.black, gz = VH.front + 0.016, ey = VH.eyeY, ex = VH.eyeX;
+    const gm = MAT.black, gz = VH.front + 0.016, ey = VH.eyeY, ex = VH.eyeX, am = o.glassArms != null ? std(o.glassArms, 0.5) : gm;   // arms can be a colour
     for (const sd of [1, -1]) {
       mk(Box(0.05, 0.008, 0.008), gm, sd * ex, ey + 0.026, gz, head, { shadow: false }); mk(Box(0.05, 0.008, 0.008), gm, sd * ex, ey - 0.024, gz, head, { shadow: false });
       for (const t of [-1, 1]) mk(Box(0.008, 0.05, 0.008), gm, sd * ex + t * 0.025, ey, gz, head, { shadow: false });
-      mk(Box(0.008, 0.008, 0.13), gm, sd * 0.122, ey + 0.012, gz - 0.065, head, { shadow: false });
+      mk(Box(0.008, 0.008, 0.13), am, sd * 0.122, ey + 0.012, gz - 0.065, head, { shadow: false });
     }
     mk(Box(0.022, 0.008, 0.008), gm, 0, ey + 0.016, gz, head, { shadow: false });
   }
@@ -504,7 +504,8 @@ export const CREW = {
   // Lacy: a short textured crop, heavy straight brows, a little chin beard, a stud
   lacy: { face: 'lacy', name: 'Lacy', hair: 'fade', hairColor: 0x3a2618, beard: true, beardStyle: 'chin', beardColor: 0x5a3a26, browColor: 0x24160e, thickBrows: true, earrings: true, iris: 0x6a7448, skin: 0xf0c8a8, bulk: 1.0, height: 1.01 },
   // Mission 2 · the Cradle (2027). Looks are stylized: hair, colours, one thing each you'd know them by.
-  nickeh: { face: 'nickeh', name: 'Nick', hair: 'fringe', hairColor: 0x4a2e1c, browColor: 0x2e1c12, iris: 0x5a5a3a, skin: 0xf2cdb2, bulk: 1.0, height: 1.0, headset: true, accent: [0xd8261e, 0xffffff],
+  // Nickeh30: short dark hair spiked up on top with faded sides, thin black glasses with green arms, a wide happy smile
+  nickeh: { face: 'nickeh', name: 'Nick', hair: 'waves', hairColor: 0x1e1612, browColor: 0x1a120e, glasses: true, glassArms: 0x3ac040, iris: 0x3a2618, skin: 0xeec0a0, bulk: 1.0, height: 1.0, accent: [0xd8261e, 0xffffff],
     offDuty: { top: 0x9ac0dc, short: true, pants: 0x30343c, shoes: 0xf0eee8 } },
   // Dr Donut: young, thick brown hair with the fringe swept down, black over-ear headphones, clean-shaven, a pale blue tee
   donut: { face: 'donut', name: 'Dr Donut', hair: 'fringe', hairColor: 0x4e3220, browColor: 0x3e281a, iris: 0x4a3a2a, headset: true, skin: 0xf2cab4, bulk: 0.98, height: 1.0, accent: [0xf07aa8, 0x8a5a30],
