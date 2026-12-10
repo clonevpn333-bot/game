@@ -73,7 +73,7 @@ export function blockBuilder() {
 const SHAPE = {
   default: { w: 0.2, h: 0.22, d: 0.2, nose: [0.032, 0.042, 0.03], jaw: 1, lids: 0 },
   case: { w: 0.212, h: 0.22, d: 0.205, nose: [0.036, 0.04, 0.032], jaw: 1.06, lids: 0 },
-  darren: { w: 0.194, h: 0.226, d: 0.2, nose: [0.04, 0.036, 0.03], jaw: 0.97, lids: 0.12 },   // narrower, a little sleepy-lidded
+  darren: { w: 0.194, h: 0.228, d: 0.2, nose: [0.04, 0.036, 0.03], jaw: 0.97, lids: 0.05, jawW: 0.82, cheek: 0.98, faceL: 0.012, chin: 0.4, smile: 0.6, mouthW: 1.2 },   // slim, long, all grin
   forest: { w: 0.19, h: 0.226, d: 0.198, nose: [0.03, 0.046, 0.032], jaw: 0.96, lids: 0 },
   algo: { w: 0.272, h: 0.206, d: 0.222, nose: [0.052, 0.04, 0.038], jaw: 1.16, lids: 0.4, round: 0.34, chub: 1 },   // wide oval face, chubby
   joe: { w: 0.198, h: 0.224, d: 0.2, nose: [0.032, 0.044, 0.03], jaw: 1, lids: 0 },
@@ -81,7 +81,7 @@ const SHAPE = {
   rakai: { w: 0.196, h: 0.218, d: 0.198, nose: [0.042, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.22 },   // young, rounder
   kai: { w: 0.19, h: 0.238, d: 0.2, nose: [0.044, 0.04, 0.032], jaw: 1, lids: 0, jawW: 0.82, cheek: 0.98, faceL: 0.016, chin: 0.5, mouthW: 1.14, eyeS: [1, 0.92] },
   lacy: { w: 0.2, h: 0.226, d: 0.2, nose: [0.036, 0.044, 0.034], jaw: 1.0, lids: 0.12, jawW: 0.88, cheek: 0.97, faceL: 0.006, browTilt: 0.0, eyeS: [0.95, 0.82], eyeY: 0.112 },
-  pollos: { w: 0.18, h: 0.238, d: 0.196, nose: [0.034, 0.052, 0.036], jaw: 0.95, lids: 0.1, jawW: 0.8, cheek: 0.9, faceL: 0.018, chin: 0.7, chinW: 0.42, eyeS: [1, 0.86], browTilt: -0.03 },
+  pollos: { w: 0.206, h: 0.226, d: 0.202, nose: [0.036, 0.046, 0.034], jaw: 1.0, lids: 0.15, round: 0.3, jawW: 0.92, cheek: 1.0, faceL: 0.006, chin: 0.2, eyeS: [0.95, 0.82], browTilt: 0.02 },
   nickeh: { w: 0.2, h: 0.224, d: 0.2, nose: [0.032, 0.042, 0.03], jaw: 0.98, lids: 0, round: 0.24, jawW: 0.86, cheek: 1.0, faceL: 0.006, chin: 0.3, smile: 0.4, eyeS: [1.05, 1.05] },
   myron: { w: 0.198, h: 0.244, d: 0.204, nose: [0.044, 0.042, 0.034], jaw: 1.04, lids: 0.06, jawW: 0.96, cheek: 0.98, faceL: 0.022, chin: 0.4, mouthW: 1.06, browTilt: 0.02 },
   ron: { w: 0.2, h: 0.222, d: 0.2, nose: [0.032, 0.04, 0.03], jaw: 0.96, lids: 0.28, round: 0.3, jawW: 0.84, cheek: 1.02, faceL: 0.004, chin: 0.2, smile: 0.35, eyeS: [1, 0.85] },
@@ -89,7 +89,7 @@ const SHAPE = {
   jason: { w: 0.206, h: 0.218, d: 0.2, nose: [0.036, 0.036, 0.03], jaw: 0.95, lids: 0, round: 0.3, jawW: 0.8, cheek: 1.1, faceL: 0.0, chin: 0.25, chinW: 0.55, smile: 1, mouthW: 1.32, eyeS: [1.12, 0.66], eyeY: 0.117, browTilt: -0.04 },
   mercer: { w: 0.208, h: 0.228, d: 0.206, nose: [0.036, 0.046, 0.034], jaw: 1.08, lids: 0.1, jawW: 1.04, cheek: 1.0, faceL: 0.012, chin: 0.5, eyeS: [0.9, 0.8], browTilt: 0.12 },
   donut: { w: 0.206, h: 0.22, d: 0.204, nose: [0.036, 0.038, 0.032], jaw: 1.0, lids: 0.05, round: 0.32, jawW: 0.88, cheek: 1.0, faceL: -0.002, chin: 0.1, smile: 0.3, eyeS: [1.08, 1.08] },
-  fair: { w: 0.19, h: 0.226, d: 0.196, nose: [0.03, 0.036, 0.028], jaw: 0.94, lids: 0, round: 0.36, jawW: 0.8, cheek: 1.0, faceL: 0.01, eyeX: 0.05, eyeY: 0.12, eyeS: [1.45, 1.6], browTilt: -0.1 },
+  fair: { w: 0.19, h: 0.226, d: 0.196, nose: [0.03, 0.036, 0.028], jaw: 0.94, lids: 0, round: 0.36, jawW: 0.8, cheek: 1.0, faceL: 0.01, eyeX: 0.038, eyeY: 0.122, eyeS: [1.5, 1.75], browTilt: -0.1 },
   hollis: { w: 0.206, h: 0.232, d: 0.206, nose: [0.036, 0.05, 0.036], jaw: 1.06, lids: 0.22, jawW: 1.0, cheek: 0.98, faceL: 0.014, chin: 0.5, eyeS: [0.9, 0.85], browTilt: 0.04 },
   pratt: { w: 0.19, h: 0.226, d: 0.196, nose: [0.028, 0.044, 0.03], jaw: 0.92, lids: 0, jawW: 0.74, cheek: 0.98, faceL: 0.012, chin: 0.3, chinW: 0.6, eyeS: [1.05, 1.0] },
   vance: { w: 0.188, h: 0.234, d: 0.196, nose: [0.032, 0.048, 0.032], jaw: 0.96, lids: 0.3, jawW: 0.78, cheek: 0.92, faceL: 0.02, chin: 0.4, eyeS: [0.95, 0.9] },
@@ -215,7 +215,7 @@ export function blockHead(o, head, pupilM, S = 1.15, Y0 = 0.012, paint = false) 
       nw: sh.nose[0], lids: sh.lids || 0, esx: (sh.eyeS || [1, 1])[0], esy: (sh.eyeS || [1, 1])[1], tilt: sh.browTilt ?? 0.08, browY: sh.browY || 0, thick: !!o.thickBrows,
       thin: jawW < 0.85, stub: bs === 'stubble' || bs === 'chin' ? bc.getHex(THREE.SRGBColorSpace) : null, skin: skin.getHex(THREE.SRGBColorSpace), brow: browC.getHex(THREE.SRGBColorSpace), iris: o.iris ?? 0x4a3424, seed: [...(o.face || 'x')].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 3) % 9973 });
     setFaceFrame(faceTex, false, false);
-    const fm = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+    const fm = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -3 });
     const shell = new THREE.Mesh(faceShell(FB.build(), S, Y0), fm); shell.receiveShadow = true; head.add(shell);
   }
   // ---- eyes: white, iris, pupil, glint, on a group that squashes to blink
@@ -323,6 +323,28 @@ function hairBlocks(add, o, sh, hc, dark, skin, addT) {
     for (let i = 0; i < 22; i++) { const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 22) * sh.w * 0.5; add(0.06, 0.045, 0.06, 0.5, Math.cos(a) * rr, top + 0.04 + (i % 3) * 0.008, Math.sin(a) * rr * 0.9, i % 4 ? hc : lo, 0, i, 0); }
     for (let j = 0; j < 5; j++) add(0.055, 0.06, 0.03, 0.5, -0.07 + j * 0.034, top - 0.024 - j * 0.009, sh.d / 2 + 0.008, j % 2 ? lo : hc, 0.4, 0, 0.42);   // fringe, swept across to one side
     add(0.07, 0.07, 0.04, 0.5, 0.06, top - 0.06, sh.d / 2 + 0.004, hc, 0.3, 0, 0.5);   // and falling past the brow
+    return;
+  }
+  if (style === 'afro') {                    // a rounded crown of tight curls, short at the sides, one dyed streak
+    const lo = hc.clone().multiplyScalar(0.8), dye = new THREE.Color(0xc8803a);
+    addT(W - 0.004, 0.14, D - 0.004, 0.42, 0.88, 0.8, 0, top - 0.06, -0.004, hc);
+    add(W + 0.03, 0.1, D + 0.02, 0.5, 0, top + 0.03, -0.006, hc);
+    for (let i = 0; i < 40; i++) {
+      const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / 40) * (sh.w * 0.62), x = Math.cos(a) * rr, z = Math.sin(a) * rr * 0.95 - 0.004;
+      const streak = x > 0.03 && x < 0.08 && z > -0.02;
+      add(0.04, 0.038, 0.04, 0.5, x, top + 0.07 - (rr / (sh.w * 0.62)) ** 2 * 0.05, z, streak ? dye : i % 3 ? hc : lo, 0, i, 0);
+    }
+    for (let j = 0; j < 5; j++) add(0.04, 0.04, 0.03, 0.5, -0.07 + j * 0.035, top - 0.012, sh.d / 2 + 0.004 - (j % 2) * 0.006, j === 4 ? dye : hc, 0, j, 0);   // curls at the hairline
+    return;
+  }
+  if (style === 'sweep') {                   // a long fringe swept across, right over one eye
+    const lo = hc.clone().multiplyScalar(0.82), hi = hc.clone().lerp(new THREE.Color(0xf0c070), 0.3);
+    addT(W + 0.004, 0.17, D + 0.004, 0.45, 0.86, 0.78, 0, top - 0.07, -0.006, lo);
+    add(W + 0.016, 0.06, D + 0.01, 0.5, 0, top + 0.014, -0.004, hc);
+    add(W * 0.82, 0.1, 0.045, 0.5, -0.022, top - 0.055, sh.d / 2 + 0.018, hc, 0.2, 0, 0.32);      // the fringe, down across the eye
+    add(W * 0.5, 0.07, 0.04, 0.5, -0.05, top - 0.1, sh.d / 2 + 0.02, hi, 0.15, 0, 0.5);           // its tip, over the eye
+    add(W * 0.6, 0.05, 0.06, 0.5, 0.03, top + 0.02, sh.d / 2 - 0.02, hi, -0.3, 0, 0.2);            // volume where it parts
+    for (const s2 of [1, -1]) add(0.03, 0.12, sh.d * 0.7, 0.45, s2 * (sh.w / 2 + 0.01), top - 0.06, -0.01, hc);
     return;
   }
   if (style === 'swept') {                  // short at the sides, the top pushed up and back, a bit messy

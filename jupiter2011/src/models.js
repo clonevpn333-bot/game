@@ -479,9 +479,11 @@ export const CREW = {
   // Odyssey 9
   case: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: 0xa4502a, browColor: 0x9a5a34, beard: 0.16, beardStyle: 'bushy', beardColor: 0xa4502a, skin: SKIN.fair, bulk: 1.38, belly: true, height: 1.04 },
   // Speed: twists, a thin moustache, studs, the red jacket with white stripes
-  darren: { face: 'darren', name: 'Darren', hair: 'locs', hairColor: HAIR.black, beardStyle: 'mustache', earrings: true, skin: 0x7a4a30, iris: 0x2a1a10, bulk: 1.0, height: 0.99, accent: [0xc8201c, 0xf2f0ea],
+  darren: { face: 'darren', name: 'Darren', hair: 'afro', hairColor: 0x16100c, earrings: true, skin: 0x6e4430, iris: 0x2a1a10, bulk: 1.0, height: 0.99, accent: [0xc8201c, 0xf2f0ea],
     offDuty: { top: 0xc8201c, trim: 0xf2f0ea, stripes: true, zip: true, shine: true, pants: 0x1c1d22, shoes: 0xf0eee8 } },
-  forest: { face: 'forest', name: 'Forrest', iris: 0x4f7a5a, hair: 'shaggy', hairColor: HAIR.blonde, browColor: 0x8a6a3a, glasses: true, skin: SKIN.light, bulk: 0.94, height: 1.02 },
+  // Forrest: a long ginger-blonde fringe swept over one eye, black frames, headphones, the red hoodie
+  forest: { face: 'forest', name: 'Forrest', iris: 0x5a8ab0, hair: 'sweep', hairColor: 0xd0883a, browColor: 0x9a6a3a, glasses: true, headset: true, skin: 0xf2cdb4, bulk: 0.94, height: 1.02,
+    offDuty: { top: 0xc0302a, hood: true, pants: 0x2a2e36, shoes: 0x1a1a1e } },
   matteo: { face: 'algo', name: 'Mateo', hair: 'bald', skin: SKIN.tan, bulk: 1.55, belly: true, height: 0.95 },
   // Rakai: the tall black durag, young, clean-shaven, studs, a plain white tee
   rakai: { face: 'rakai', name: 'Rakai', hair: 'durag', hairColor: 0x0e0e12, skin: 0x4e3020, iris: 0x24160e, earrings: true, bulk: 0.96, height: 0.97, accent: [0xf4f2ee, 0x1a1a1e],
@@ -496,14 +498,14 @@ export const CREW = {
   // Lacy: a short textured crop, heavy straight brows, a little chin beard, a stud
   lacy: { face: 'lacy', name: 'Lacy', hair: 'fade', hairColor: 0x3a2618, beard: true, beardStyle: 'chin', beardColor: 0x5a3a26, browColor: 0x24160e, thickBrows: true, earrings: true, iris: 0x6a7448, skin: 0xf0c8a8, bulk: 1.0, height: 1.01 },
   // Mission 2 · the Cradle (2027). Looks are stylized: hair, colours, one thing each you'd know them by.
-  nickeh: { face: 'nickeh', name: 'Nick', hair: 'short', hairColor: 0x3a2416, browColor: 0x2e1c12, iris: 0x5a3e28, skin: SKIN.light, bulk: 1.0, height: 1.0, headset: true, accent: [0xd8261e, 0xffffff],
-    offDuty: { top: 0x2a2a30, hood: true, pants: 0x30343c, shoes: 0xf0eee8 } },
+  nickeh: { face: 'nickeh', name: 'Nick', hair: 'fringe', hairColor: 0x4a2e1c, browColor: 0x2e1c12, iris: 0x5a5a3a, skin: 0xf2cdb2, bulk: 1.0, height: 1.0, headset: true, accent: [0xd8261e, 0xffffff],
+    offDuty: { top: 0x9ac0dc, short: true, pants: 0x30343c, shoes: 0xf0eee8 } },
   // Dr Donut: young, fluffy brown hair with the fringe down, black over-ear headphones, clean-shaven
   donut: { face: 'donut', name: 'Dr Donut', hair: 'fringe', hairColor: 0x5a3a24, browColor: 0x4a2e1c, iris: 0x5a4a3a, headset: true, skin: 0xf0c6ae, bulk: 1.0, height: 1.0, accent: [0xf07aa8, 0x8a5a30],
     offDuty: { top: 0xf07aa8, pants: 0x3a2a1e, shoes: 0x2a1a12 } },
   // Fair: spiky black hair, a black mask he never takes off, and the 👌 (the fair sign). Never says a word.
-  fair: { face: 'fair', name: 'Fair', hair: 'spiky', hairColor: 0x121214, mask: 0x202024, iris: 0x2a1a10, skin: 0xf0c4a8, bulk: 0.9, height: 0.92, accent: [0x7ad05a, 0x1a1a1e],
-    offDuty: { top: 0x1c1c20, hood: true, pants: 0x1c1c20, shoes: 0xf0eee8 } },
+  fair: { face: 'fair', name: 'Fair', hair: 'spiky', hairColor: 0x121214, mask: 0x202024, iris: 0x1a1210, skin: 0xf0c4a8, bulk: 0.9, height: 0.92, accent: [0x7ad05a, 0x1a1a1e],
+    offDuty: { top: 0x3e6a44, trim: 0xf0ece0, tex: 'coverall', pants: 0x5a5448, shoes: 0x3a2a20 } },   // a green knit vest over a white shirt
   case27: { face: 'case', name: 'Case', stripes: true, iris: 0x3b6b8a, hair: 'wavy', hairColor: 0xa4502a, browColor: 0x9a5a34, beard: 0.2, beardStyle: 'bushy', beardColor: 0xa4502a, skin: SKIN.fair, bulk: 1.42, belly: true, height: 1.04, bucket: 0xb4a684, shades: true,
     offDuty: { top: 0x3a3e2a, hood: true, pants: 0x23262c, shoes: 0x2a2a2a } },
   hollis: { face: 'hollis', name: 'Hollis', hair: 'short', hairColor: HAIR.grey, beard: true, beardStyle: 'stubble', iris: 0x5a6a7a, skin: SKIN.light, bulk: 1.05, height: 1.03 },
@@ -525,7 +527,8 @@ export const CREW = {
   // Myron: WNX NEWS's loudest reporter. Short black fade, full black beard, the black hoodie, never not talking
   myron: { face: 'myron', name: 'Myron', hair: 'buzz', hairColor: 0x0c0a0a, beard: true, beardStyle: 'full', beardColor: 0x1e1814, browColor: 0x0c0a0a, thickBrows: true, iris: 0x24160e, skin: 0x74462e, bulk: 1.04, height: 1.02,
     fit: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a }, offDuty: { top: 0x161618, hood: true, pants: 0x1c1c20, shoes: 0x16161a } },
-  pollos: { face: 'pollos', name: 'Pollos', hair: 'short', hairColor: 0x2a1c14, beard: true, beardStyle: 'stubble', beardColor: 0x2a1c14, iris: 0x4a3424, skin: SKIN.light, bulk: 1.0, height: 0.99 },
+  // Pollos: a short black crew cut, a trimmed ginger-brown beard, heavy dark brows, a stud, a big frame
+  pollos: { face: 'pollos', name: 'Pollos', hair: 'buzz', hairColor: 0x18120e, beard: true, beardStyle: 'full', beardColor: 0x8a5634, browColor: 0x18100c, thickBrows: true, earrings: true, iris: 0x4a3424, skin: 0xf0c6ae, bulk: 1.15, height: 0.99 },
 };
 
 // =====================================================================
