@@ -5,7 +5,7 @@
 import { THREE, G, rand, clamp, wait, waitFor } from './core.js';
 import { HUD } from './hud.js';
 import { A } from './audio.js';
-import { forest, sea, terrain, fbm, sstep, forestGround } from './m2world.js';
+import { forest, sea, terrain, fbm, sstep, forestGround, litter } from './m2world.js';
 import { photoOn, photoTex } from './phototex.js';
 import { makeMother } from './m2mother.js';
 import * as TX from './textures.js';
@@ -127,6 +127,7 @@ export async function roverRun({ line = () => {} } = {}) {
   const hgt = (x, z) => { let bd = 1e9, by = 0; for (const p of RS) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; by = p.y; } }
     const d = Math.sqrt(bd), wall = sstep(9, 70, d); return by - 0.4 + wall * (fbm(x * 0.016, z * 0.016) * 30 + 8) + Math.max(0, d - 9) * 0.12 + fbm(x * 0.25, z * 0.25, 2) * 0.3 * sstep(8, 14, d); };
   forest(set, null, { x0: minX - 90, x1: maxX + 90, z0: zIce + 10, z1: 40, n: 300, path: (x, z) => far(x, z, 12), hgt });
+  litter(set, { x0: minX - 70, x1: maxX + 70, z0: zIce + 10, z1: 40, n: 420, hgt, keep: (x, z) => !far(x, z, 8.5), big: (x, z) => !far(x, z, 11) });
   const gl = 200 - zIce;   // the forest floor, from behind the start to the riverbank
   const mossC = document.createElement('canvas'); mossC.width = mossC.height = 256; { const m = mossC.getContext('2d'); m.fillStyle = '#1c2a16'; m.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 2600; i++) { const g = rand(0, 1); m.fillStyle = g < 0.5 ? `rgba(${40 + rand(0, 30) | 0},${70 + rand(0, 50) | 0},${30 + rand(0, 20) | 0},0.5)` : `rgba(${20 + rand(0, 20) | 0},${22 + rand(0, 16) | 0},${14 + rand(0, 10) | 0},0.6)`; m.fillRect(rand(0, 256), rand(0, 256), rand(1, 4), rand(1, 4)); } }

@@ -405,32 +405,90 @@ export function forestGround(mat, { roots = 1, beachZ = -1e9 } = {}) {
   if (!T[0]) return false;
   for (let i = 1; i < 7; i++) T[i] = T[i] || T[0];
   mat.map = T[0]; mat.color.setHex(0xffffff);
-  const n = photoTex('fo_floor_n', { srgb: false, nearest: false }); if (n) { mat.normalMap = n; mat.normalScale = new THREE.Vector2(1.4, 1.4); }
+  // relief: every ground photo carries its height in alpha (twigs, stones and clumps high, mud and gaps low).
+  // Parallax occlusion marches the view ray into that height so things stand up out of the ground when you look
+  // across it; bumps come from the same blended height, and the low parts are shaded dark like real crevices.
+  mat.normalMap = null; mat.bumpMap = T[0]; mat.bumpScale = 1;
+  const lo = G.quality === 'low';
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.fT1 = { value: T[1] }; sh.uniforms.fT2 = { value: T[2] }; sh.uniforms.fT3 = { value: T[3] }; sh.uniforms.fT4 = { value: T[4] }; sh.uniforms.fRoots = { value: roots }; sh.uniforms.fT5 = { value: T[5] }; sh.uniforms.fT6 = { value: T[6] }; sh.uniforms.fBeachZ = { value: beachZ };
+    Object.assign(sh.uniforms, { fT1: { value: T[1] }, fT2: { value: T[2] }, fT3: { value: T[3] }, fT4: { value: T[4] }, fT5: { value: T[5] }, fT6: { value: T[6] },
+      fRoots: { value: roots }, fBeachZ: { value: beachZ }, fPom: { value: 0.07 }, fSteps: { value: lo ? 7 : 14 }, fBump: { value: 2.6 } });
     sh.vertexShader = 'varying vec3 vFW; varying vec3 vFN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vFW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFN = normalize(mat3(modelMatrix) * objectNormal);`);
-    sh.fragmentShader = `varying vec3 vFW; varying vec3 vFN; uniform sampler2D fT1, fT2, fT3, fT4, fT5, fT6; uniform float fRoots, fBeachZ;
+    sh.fragmentShader = `varying vec3 vFW; varying vec3 vFN; uniform sampler2D fT1, fT2, fT3, fT4, fT5, fT6; uniform float fRoots, fBeachZ, fPom, fBump; uniform int fSteps;
+      float fhh = 0.5;
       float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(fH(i), fH(i + vec2(1.0, 0.0)), f.x), mix(fH(i + vec2(0.0, 1.0)), fH(i + vec2(1.0, 1.0)), f.x), f.y); }
       float fB(vec2 p) { return fN(p) * 0.65 + fN(p * 2.7 + 3.1) * 0.35; }
-      ` + sh.fragmentShader.replace('#include <map_fragment>', `
-      vec3 fc = texture2D(map, vMapUv).rgb;
-      fc = mix(fc, texture2D(fT1, vMapUv * 0.93 + 0.37).rgb, smoothstep(0.48, 0.7, fB(vFW.xz * 0.045)));
-      fc = mix(fc, texture2D(fT2, vMapUv * 1.07 + 0.61).rgb, smoothstep(0.56, 0.76, fB(vFW.xz * 0.055 + 13.1)));
-      fc = mix(fc, texture2D(fT3, vMapUv * 0.88 + 0.19).rgb, smoothstep(0.6, 0.78, fB(vFW.xz * 0.03 + 41.0)) * fRoots);
-      fc = mix(fc, texture2D(fT4, vec2(vFW.x + vFW.z, vFW.y) / 5.0).rgb, smoothstep(0.22, 0.42, 1.0 - vFN.y));
+      ` + sh.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
+      // height blending: where layers meet, the taller one wins (stones poke through sand, needles lie on moss)
+      vec4 fHB(vec4 a, vec4 b, float w) { float ha = a.a * (1.0 - w), hb = b.a * w + w * 0.6 - 0.3 * (1.0 - w); float k = smoothstep(-0.12, 0.12, hb - ha); return mix(a, b, k * step(0.001, w)); }
+      vec2 fGx, fGy;   // UV gradients, taken once outside the parallax loop
+      vec4 fGround(vec2 u, vec3 w) {
+        vec4 c = textureGrad(map, u, fGx, fGy);
+        c = fHB(c, textureGrad(fT1, u * 0.93 + 0.37, fGx * 0.93, fGy * 0.93), w.x);
+        c = fHB(c, textureGrad(fT2, u * 1.07 + 0.61, fGx * 1.07, fGy * 1.07), w.y);
+        c = fHB(c, textureGrad(fT3, u * 0.88 + 0.19, fGx * 0.88, fGy * 0.88), w.z);
+        return c;
+      }`).replace('#include <map_fragment>', `
+      vec3 fw = vec3(smoothstep(0.48, 0.7, fB(vFW.xz * 0.045)), smoothstep(0.56, 0.76, fB(vFW.xz * 0.055 + 13.1)), smoothstep(0.6, 0.78, fB(vFW.xz * 0.03 + 41.0)) * fRoots);
+      float slope = smoothstep(0.22, 0.42, 1.0 - vFN.y);
+      vec2 fUV = vMapUv; fGx = dFdx(vMapUv); fGy = dFdy(vMapUv);
+      float pk = fPom * (1.0 - smoothstep(9.0, 26.0, distance(cameraPosition, vFW))) * (1.0 - slope);
+      if (pk > 0.002) {
+        vec3 Vw = normalize(cameraPosition - vFW); vec3 Vt = vec3(Vw.x, -Vw.z, max(Vw.y, 0.18));
+        float n = float(fSteps), st = 1.0 / n; vec2 dUV = Vt.xy / Vt.z * pk * st;
+        float ld = 0.0, cd = 1.0 - fGround(fUV, fw).a;
+        for (int i = 0; i < 16; i++) { if (i >= fSteps || ld >= cd) break; fUV -= dUV; cd = 1.0 - fGround(fUV, fw).a; ld += st; }
+        vec2 pUV = fUV + dUV; float af = cd - ld, bf = (1.0 - fGround(pUV, fw).a) - ld + st; fUV = mix(fUV, pUV, clamp(af / (af - bf + 1e-4), 0.0, 1.0));
+      }
+      vec4 g = fGround(fUV, fw);
+      vec3 fc = g.rgb; fhh = g.a;
+      vec4 rk = texture2D(fT4, vec2(vFW.x + vFW.z, vFW.y) / 5.0);
+      fc = mix(fc, rk.rgb, slope); fhh = mix(fhh, rk.a, slope);
       fc *= vec3(1.35, 1.75, 1.15);   // the photos are dark and muted: lift them, push the green
       // the black beach down by the sea: sand, and wet stones at the waterline
       float bch = (1.0 - smoothstep(-0.8, 1.6, vFW.y)) * (1.0 - smoothstep(fBeachZ - 6.0, fBeachZ + 6.0, vFW.z));
-      vec3 sd = mix(texture2D(fT5, vMapUv * 0.8).rgb, texture2D(fT6, vMapUv * 0.7 + 0.3).rgb, smoothstep(0.45, 0.65, fB(vFW.xz * 0.08 + 7.0)) * (1.0 - smoothstep(-1.2, 0.4, vFW.y)) + 0.0);
-      fc = mix(fc, sd * 1.5, bch);
-      diffuseColor.rgb *= fc;`);
+      if (bch > 0.001) { vec4 sa = fHB(texture2D(fT5, fUV * 0.8), texture2D(fT6, fUV * 0.7 + 0.3), smoothstep(0.45, 0.65, fB(vFW.xz * 0.08 + 7.0)) * (1.0 - smoothstep(-1.2, 0.4, vFW.y)));
+        fc = mix(fc, sa.rgb * 1.5, bch); fhh = mix(fhh, sa.a, bch); }
+      fc *= mix(0.38, 1.22, smoothstep(0.0, 0.85, fhh));   // crevices dark, tops lit
+      diffuseColor.rgb *= fc;`).replace('perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection )', 'perturbNormalArb( - vViewPosition, normal, vec2(dFdx(fhh), dFdy(fhh)) * fBump, faceDirection )');
   };
   mat.customProgramCacheKey = () => 'fground';
   mat.needsUpdate = true;
   return true;
+}
+// forest litter in real 3D, instanced: rocks (lumpy, two kinds), fallen logs, sticks, pine cones, stumps.
+// keep(x, z) -> false to leave a spot bare (paths, the clearing's busy spots). big: allow logs and stumps.
+export function litter(set, { x0, x1, z0, z1, n = 200, hgt = () => 0, keep = () => true, big = () => true }) {
+  const lo = G.quality === 'low', k = lo ? 0.6 : 1, d = new THREE.Object3D();
+  const mat = (key, col, fb) => { const m = new THREE.MeshStandardMaterial({ color: fb, roughness: 0.95 }); if (photoOn(m, key, 1, 1, { normal: 2.2 })) m.color.setHex(col); return m; };
+  const rockG = (() => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = V(p.getX(i), p.getY(i), p.getZ(i)), f = 0.72 + fbm(v.x * 1.7 + 3, v.z * 1.7 + v.y * 1.3, 3) * 0.55; p.setXYZ(i, v.x * f, v.y * f * 0.7, v.z * f); } g.computeVertexNormals(); return g; })();
+  const logG = new THREE.CylinderGeometry(0.34, 0.4, 1, 10, 1); logG.rotateZ(PI / 2);
+  const stickG = new THREE.CylinderGeometry(0.025, 0.045, 1, 5, 1); stickG.rotateZ(PI / 2);
+  const coneG = (() => { const g = new THREE.ConeGeometry(0.05, 0.12, 7, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * (1 + Math.sin(y * 90) * 0.35)); p.setZ(i, p.getZ(i) * (1 + Math.cos(y * 90) * 0.35)); } g.rotateZ(PI / 2); g.computeVertexNormals(); return g; })();
+  const stumpG = new THREE.CylinderGeometry(0.5, 0.75, 1, 10, 1, false); stumpG.translate(0, 0.5, 0);
+  const kinds = [
+    { g: rockG, m: mat('fo_rock', 0x9a9a92, 0x4a4a48), n: n * 0.8, s: () => rand(0.12, 1) ** 2 * 2.2 + 0.1, sink: 0.35, big: false, ry: true },
+    { g: rockG, m: mat('fo_rock2', 0x9a9a92, 0x3a3a38), n: n * 0.35, s: () => rand(0.2, 1.4), sink: 0.4, big: false, ry: true },
+    { g: logG, m: mat('fo_bark', 0xa09080, 0x3a2a1a), n: n * 0.08, s: () => 1, len: () => rand(4, 10), sink: 0.15, big: true },
+    { g: stickG, m: mat('fo_bark', 0x9a8a78, 0x3a2a1a), n: n * 2.2, s: () => 1, len: () => rand(0.4, 2.2), sink: -0.03, big: false },
+    { g: coneG, m: mat('fo_bark', 0xb09070, 0x4a3020), n: n * 1.6, s: () => rand(0.8, 1.6), sink: -0.04, big: false },
+    { g: stumpG, m: mat('fo_bark', 0xa09080, 0x3a2a1a), n: n * 0.06, s: () => rand(0.6, 1.3), sink: 0.1, big: true, up: true },
+  ];
+  for (const t of kinds) {
+    const cnt = Math.round(t.n * k), im = new THREE.InstancedMesh(t.g, t.m, cnt); let c = 0;
+    for (let i = 0; i < cnt * 3 && c < cnt; i++) {
+      const x = rand(x0, x1), z = rand(z0, z1); if (!keep(x, z) || (t.big && !big(x, z))) continue;
+      const sc = t.s(), y = hgt(x, z) - t.sink * sc;
+      d.position.set(x, t.up ? hgt(x, z) - 0.15 : y + (t.len ? 0.35 * (t.g === logG ? 1 : 0.1) : 0), z);
+      d.rotation.set(t.up ? 0 : rand(-0.15, 0.15), rand(0, PI * 2), t.ry ? rand(-0.3, 0.3) : rand(-0.06, 0.06));
+      if (t.len) d.scale.set(t.len(), sc, sc); else if (t.up) d.scale.set(sc, rand(0.5, 1.3), sc); else d.scale.set(sc * rand(0.8, 1.3), sc, sc * rand(0.8, 1.3));
+      d.updateMatrix(); im.setMatrixAt(c++, d.matrix);
+    }
+    im.count = c; im.instanceMatrix.needsUpdate = true; set.add(im);
+  }
 }
 // forest textures, drawn once: bark, a needle branch spray and a fern frond (both cut out with alpha)
 let FT = null;
@@ -596,6 +654,9 @@ export function planetWorld() {
   const ground = terrain(set, groundM, { cx: 52, cz: 52, w: 420, d: 420, seg: G.quality === 'low' ? 90 : 140, h: hgt });
   // the forest: huge dark trees with blue-green crowns, ferns underneath. The clearing is where the pod came down.
   forest(set, L, { x0: -80, x1: 185, z0: -60, z1: 185, n: 150, hgt, clear: (x, z) => x > 6 && x < 98 && z > 6 && z < 98 && Math.random() < 0.82, collide: (x, z) => x > 4 && x < 100 && z > 4 && z < 100 });
+  { const busy = (x, z) => [LS.lander, LS.dig, LS.pod, LS.hole].some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 100);
+    const inside = (x, z) => x > 2 && x < 102 && z > 2 && z < 102;
+    litter(set, { x0: -60, x1: 170, z0: -45, z1: 170, n: 260, hgt, keep: (x, z) => !busy(x, z), big: (x, z) => !inside(x, z) }); }
   // the sea, past the trees to the north: black water, slow swell
   ref.sea = sea(set, V(52, -0.4, -150), 400, 160);
   // the sky: no sun. One far star brighter than the rest, and the Cradle, a slow light crossing over.
