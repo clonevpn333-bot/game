@@ -2,6 +2,7 @@
 import { THREE, rand } from './core.js';
 import * as M from './models.js';
 import { Level } from './level.js';
+import { photoImg } from './phototex.js';
 
 const PI = Math.PI;
 
@@ -267,8 +268,9 @@ export function buildEuropa() {
 }
 function stencilCrate() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
-  x.fillStyle = '#7a6440'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#4e3f27'; x.lineWidth = 6; x.strokeRect(3, 3, 122, 122);
-  x.fillStyle = '#1c1c1c'; x.font = 'bold 18px monospace'; x.fillText('RATIONS', 26, 56); x.font = '11px monospace'; x.fillText('BLACK BOX · LOT 9', 14, 78); x.fillText('PUDDING / 400 CT', 14, 94);
+  const ph = photoImg('bb_crate');   // painted crate side, if there is one; the stencil goes on top
+  if (ph) { x.drawImage(ph, 0, 0, 128, 128); x.globalAlpha = 0.6; } else { x.fillStyle = '#7a6440'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#4e3f27'; x.lineWidth = 6; x.strokeRect(3, 3, 122, 122); }
+  x.fillStyle = ph ? '#e2d8ba' : '#1c1c1c'; x.font = 'bold 18px monospace'; x.fillText('RATIONS', 26, 56); x.font = '11px monospace'; x.fillText('BLACK BOX · LOT 9', 14, 78); x.fillText('PUDDING / 400 CT', 14, 94);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function pickLabel() { const l = ['BLACK BOX', 'RATIONS', 'O2', 'SAMPLES', 'HANDLE W/ CARE']; return l[Math.floor(Math.random() * l.length)]; }

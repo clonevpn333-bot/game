@@ -3,6 +3,7 @@
 // Every surface gets albedo + normal (derived from a painted height map) + roughness.
 import { THREE, G } from './core.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { grime } from './phototex.js';
 
 const R = Math.random;
 function cv(n) { const c = document.createElement('canvas'); c.width = c.height = n; return [c, c.getContext('2d', { willReadFrequently: true })]; }
@@ -106,6 +107,7 @@ export function wallSet(S, H) {
 
   const map = tex(ac, true), normalMap = normalFrom(hc, 6), roughnessMap = tex(rc, false);
   const mat = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 1, metalness: 0.45, normalScale: new THREE.Vector2(1.4, 1.4) });
+  grime(mat, 'bb_wall', { scale: 1 / 2.4, amt: 1 });   // painted rust, peel and handprints over the modelled panels
 
   // ---- geometry, with UVs projected from (x, y) so the paint lines up with the relief
   const parts = [];
@@ -185,5 +187,6 @@ export function ceilSet() {
   for (let i = 0; i < 20; i++) blob(a, R() * N, R() * N, 10 + R() * 40, 'rgba(20,18,15,0.2)');
   noise(h, N, 8); noise(a, N, 14);
   const mat = new THREE.MeshStandardMaterial({ map: tex(ac, true), normalMap: normalFrom(hc, 4), roughness: 0.75, metalness: 0.35 });
+  grime(mat, 'bb_ceiling', { scale: 1 / 3, amt: 0.7 });
   return (CEIL = { mat });
 }

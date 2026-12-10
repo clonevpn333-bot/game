@@ -88,11 +88,23 @@ async function card(c1, c2, c3, dur = 3.2) { HUD.card(c1, c2, c3); await wait(du
 function objective(text, pos, label) { HUD.setObjective(text, pos || null, label || ''); if (text) A.play('beep', 0.5); }
 const near = (p, r) => Math.hypot(G.player.pos.x - p.x, G.player.pos.z - p.z) < r;
 const reach = (p, r = 3) => waitFor(() => near(p, r));
+// a soft dark smudge on the floor under someone's feet: cheap, and it stops people looking like they float
+let CS = null;
+function contactShadow() {
+  if (!CS) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.5, 'rgba(0,0,0,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    CS = { geo: new THREE.PlaneGeometry(0.95, 0.75).rotateX(-Math.PI / 2), mat: new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }) };
+  }
+  const m = new THREE.Mesh(CS.geo, CS.mat); m.position.y = 0.012; m.renderOrder = 1; m.name = 'contactShadow'; return m;
+}
 function npc(key, pos, ry = 0, state = 'idle', extra = {}) {
   const a = M.makeAstronaut({ ...M.CREW[key], ...extra });
   a.root.position.copy(pos); a.root.rotation.y = ry; a.state = state;
   G.world.add(a.root); G.npcs.push(a);
   speakers[key.toUpperCase()] = a;
+  a.root.add(contactShadow());
   if (extra.collide !== false && G.level) a.col = G.level.addCollider(pos.x - 0.4, pos.x + 0.4, pos.z - 0.4, pos.z + 0.4, 2);
   return a;
 }

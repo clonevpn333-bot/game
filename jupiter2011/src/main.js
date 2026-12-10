@@ -20,6 +20,7 @@ import { M2_CHAPTERS } from './mission2.js';
 import { EVIDENCE, evidence, viewEvidence, evidenceSrc } from './evidence.js';
 const LIST = () => (G.campaign === 'joe' ? JOE_CHAPTERS : G.campaign === 'm2' ? M2_CHAPTERS : CHAPTERS);
 import { clearWorld, spaceWorld } from './worlds.js';
+import { loadPhotos } from './phototex.js';
 
 const $ = (id) => document.getElementById(id);
 const loadBar = (p, msg) => { $('loadi').style.width = p + '%'; if (msg) $('loadmsg').textContent = msg; };
@@ -567,6 +568,7 @@ async function boot() {
   G.enemyMgr = new EnemyManager();
   applyQuality();
   loadBar(60, 'calibrating kies');
+  await loadPhotos();
   await new Promise((r) => setTimeout(r, 30));
   if (isTouch) buildTouch();
   toMenu();

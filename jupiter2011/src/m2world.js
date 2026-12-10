@@ -108,11 +108,12 @@ export const CR = {
 };
 export function cradleWorld({ rot = 0 } = {}) {
   rot = G.forceRot ?? rot;   // test hook
+  G.cradleNow = true;   // on board, the crew wear their own clothes, not pressure suits
   const ref = { screens: [], lamps: [], rot }; const RM = [];
-  G.scene.background = new THREE.Color(0x05060a); G.scene.fog = new THREE.Fog(0x1a1612, 30, 120);
+  G.scene.background = new THREE.Color(0x05060a); G.scene.fog = new THREE.Fog(0x0e0b08, 16, 70);
   const L = new Level({ rows: CR_ROWS, style: 'ship', S: 4, H: 7.5 }); G.level = L; G.world.add(L.root);   // tall: a long-haul ship built to feel roomy
   // the same modelled panels, rails and strip lights as the Odyssey, but warm: cream enamel, brass, amber light
-  { const wm = L.mats.wallMat.clone(); wm.color.setHex(0xf4e4c8); wm.metalness = 0.25;
+  { const wm = L.mats.wallMat.clone(); wm.color.setHex(0xf4e4c8); wm.metalness = 0.25; wm.envMapIntensity = 0.35;
     const cm = L.mats.ceilMat.clone(); cm.color.setHex(0xf2e8d6); cm.metalness = 0.2;
     const fm = L.mats.floorMat.clone(); fm.color.setHex(0xc8b49a); fm.metalness = 0.45;
     RM.push(wm, cm, fm);
@@ -171,9 +172,23 @@ export function cradleWorld({ rot = 0 } = {}) {
     }
   }
   // ---- ring lights: a soft warm strip, a few real lights
-  for (let x = 8; x <= 60; x += 13) { const p = new THREE.PointLight(0xffe2b8, 34, 24, 1.3); p.position.set(x, L.H - 1.2, 18); set.add(p); ref.lamps.push(p); }
-  for (const c of [CR.den, CR.galley, CR.cryo, CR.med, CR.bridge, CR.drill, CR.bunks, CR.stores]) { const p = new THREE.PointLight(c === CR.cryo || c === CR.med || c === CR.stores ? 0xdff0ff : 0xffd6a0, 26, 20, 1.3); p.position.set(c.x, L.H - 1.4, c.z); set.add(p); ref.lamps.push(p); }
-  set.add(new THREE.HemisphereLight(0xfff0dc, 0x2a2018, 0.55));
+  // ---- lamps hang low on long cables: warm pools on the floor, and the tall walls and ceiling fall away into the dark
+  const cableM = std(0x1a1816, { roughness: 0.6 }), shadeM = std(0x2a2620, { roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide });
+  const pendant = (x, z, col, I, y = 3.3) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); set.add(g);
+    const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, L.H - y, 4), cableM); cab.position.y = (L.H - y) / 2; g.add(cab);
+    const sh = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.34, 16, 1, true), shadeM); sh.position.y = 0.12; g.add(sh);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: col })); bulb.position.y = -0.02; g.add(bulb);
+    const p = new THREE.PointLight(col, I, 16, 2); p.position.y = -0.12; g.add(p); ref.lamps.push(p);
+    return g;
+  };
+  for (let x = 8; x <= 60; x += 13) pendant(x, 18, 0xffd9a8, 26, 3.5);
+  for (const c of [CR.den, CR.galley, CR.cryo, CR.med, CR.bridge, CR.drill, CR.bunks, CR.stores]) {
+    const cold = c === CR.cryo || c === CR.med || c === CR.stores;
+    pendant(c.x, c.z, cold ? 0xd8ecff : 0xffcf94, cold ? 24 : 30, 3.2);
+  }
+  set.add(new THREE.HemisphereLight(0xffe8cc, 0x1a140e, 0.16));
+  G.scene.environmentIntensity = 0.14;
   // ---- the DEN: two couches, a rug, a TV the size of a wall
   const fab = F.fabricMat(0x8a6450, rot), fab2 = F.fabricMat(0x56687a, rot);
   const couch = (x, z, ry, m) => { const g = F.couch(m, { rot, pillow: F.fabricMat(0xc89a48, rot) }); g.position.set(x, 0, z); g.rotation.y = ry + PI; set.add(g); L.colliderFor(g, 2.8, 1.1, 0.9); return g; };
