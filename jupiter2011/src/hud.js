@@ -3,6 +3,14 @@ import { THREE, G, clamp } from './core.js';
 
 const $ = (id) => document.getElementById(id);
 const pv = new THREE.Vector3();
+// lines type themselves out, a couple of letters a frame, like the text in Mouthwashing
+let typer = 0;
+function typeOut(s, text) {
+  clearInterval(typer);
+  const tn = document.createTextNode(''); s.insertBefore(tn, s.firstChild);
+  let i = 0;
+  typer = setInterval(() => { i = Math.min(text.length, i + 2); tn.data = text.slice(0, i); if (i >= text.length) clearInterval(typer); }, 26);
+}
 
 export const SPEAKERS = {
   CASE: '#ffb347', DARREN: '#4fd1ff', FORREST: '#9be564', MATEO: '#ff8fe0', JOE: '#ffe14d', NICK: '#c9a0ff', RAKAI: '#7dffb0', 'MISSION CONTROL': '#c9a0ff',
@@ -46,7 +54,7 @@ export const HUD = {
   // comms panel: portrait, channel tag, live waveform, name, line
   sub(who, text, wait = false, kind = '') {
     const el = $('subs');
-    if (!text) { el.innerHTML = ''; el.className = ''; return; }
+    if (!text) { clearInterval(typer); el.innerHTML = ''; el.className = ''; return; }
     el.innerHTML = '';
     const box = document.createElement('div'); box.className = 'cm';
     if (who) {
@@ -63,12 +71,12 @@ export const HUD = {
       const wv = document.createElement('i'); wv.className = 'wv'; for (let n = 0; n < 9; n++) { const b = document.createElement('u'); b.style.animationDelay = (-Math.random()).toFixed(2) + 's'; wv.appendChild(b); } top.appendChild(wv);
       body.appendChild(top);
       const b = document.createElement('b'); b.style.color = SPEAKERS[who] || (mim ? '#b8b890' : '#fff'); b.appendChild(document.createTextNode(FULLNAME[who] || who)); const h = HANDLE[who]; if (h) b.appendChild(smallTag(' @' + h.replace(/ /g, ''))); body.appendChild(b);
-      const s = document.createElement('span'); s.textContent = text; body.appendChild(s);
+      const s = document.createElement('span'); typeOut(s, text); body.appendChild(s);
       if (wait) { const n = document.createElement('i'); n.className = 'nx'; n.textContent = G.touch ? ' ▸ tap' : ' ▸ SPACE'; s.appendChild(n); }
       box.appendChild(body);
     } else {
       el.className = 'k-none';
-      const s = document.createElement('span'); s.textContent = text; box.appendChild(s);
+      const s = document.createElement('span'); typeOut(s, text); box.appendChild(s);
       if (wait) { const n = document.createElement('i'); n.className = 'nx'; n.textContent = G.touch ? ' ▸ tap' : ' ▸ SPACE'; s.appendChild(n); }
     }
     el.appendChild(box);

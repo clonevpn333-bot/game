@@ -56,7 +56,7 @@ export function shipRot(L, set, rot, ref, mats, track) {
   if (L.stripMat) { L.stripMat.emissive.lerp(new THREE.Color(0xa8b860), rot * 0.8); L.stripMat.emissiveIntensity *= 1 - rot * 0.55; }
   set.parent && set.parent.traverse((o) => { if (o.isHemisphereLight) { o.intensity *= 1 - rot * 0.55; o.color.lerp(sick, rot * 0.6); } });
   if (G.scene.fog) { G.scene.fog.color.lerp(new THREE.Color(0x12140c), rot); G.scene.fog.near = 30 - rot * 22; G.scene.fog.far = 120 - rot * 82; }
-  const flick = (ref.lamps || []).filter(() => Math.random() < rot * 0.45).map((l) => ({ l, base: l.intensity, t: rand(0, 5), next: rand(0.5, 4) }));
+  const flick = (ref.lamps || []).filter((l) => !l.userData.dying && Math.random() < rot * 0.45).map((l) => ({ l, base: l.intensity, t: rand(0, 5), next: rand(0.5, 4) }));
   if (flick.length && track) track((dt) => { for (const f of flick) { f.t += dt; if (f.t > f.next) { f.t = 0; f.next = rand(0.05, Math.random() < 0.3 ? 0.25 : 3.5); f.on = Math.random() < 0.7; } f.l.intensity = f.on === false ? f.base * 0.06 : f.base * (0.85 + Math.random() * 0.15); } });
   if (rot < 0.05) return;
   // ---- foam insulation bursting out where the walls meet the ceiling, and through cracks

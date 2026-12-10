@@ -90,10 +90,10 @@ class SmearPass extends Pass {
 }
 const smear = new SmearPass(); composer.addPass(smear);
 const vhs = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 0.55 }, dmg: { value: 0 }, res: { value: new THREE.Vector2(1, 1) },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 0.55 }, dmg: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, dith: { value: 1 },
     blood: { value: Lens.tex }, bloodAmt: { value: 0 }, pulse: { value: 0 }, glitch: { value: 0 }, distort: { value: 1 }, focus: { value: 0 }, nv: { value: 0 }, expo: { value: 1 }, trip: { value: 0 }, tripHue: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse, blood; uniform float time, amount, dmg, bloodAmt, pulse, glitch, distort, focus, nv, expo, trip, tripHue; uniform vec2 res; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, blood; uniform float dith, time, amount, dmg, bloodAmt, pulse, glitch, distort, focus, nv, expo, trip, tripHue; uniform vec2 res; varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -192,25 +192,34 @@ const vhs = new ShaderPass({
       float vig = smoothstep(0.92, 0.12, d * (1.7 + pulse * 0.9));
       col *= mix(1.0, vig, 0.72 + nv * 0.2);
       col = mix(col, vec3(0.5, 0.02, 0.0), dmg * smoothstep(0.06, 0.55, d * 2.2) * 0.8);
+      // a small palette, ordered-dithered on the pixel grid: the crunchy banding in the dark
+      if (dith > 0.5) col = floor(clamp(col, 0.0, 1.0) * 26.0 + bayer4(gl_FragCoord.xy)) / 26.0;
       gl_FragColor = vec4(col, 1.0);
     }`,
 });
 composer.addPass(vhs);
 
+// Mouthwashing-style chunky pixels: the 3D is drawn at a few hundred lines and blown up with hard edges
+// (the HUD stays sharp). It is also far cheaper, which a Chromebook needs.
+function pixRatio() {
+  const low = G.quality === 'low', base = low ? Math.min(1, devicePixelRatio) * 0.75 : Math.min(devicePixelRatio, 1.5);
+  if (G.settings.chunky === false) return base;
+  return Math.min(base, (low ? 340 : 420) / Math.max(1, innerHeight));
+}
 function applyQuality() {
   const low = G.quality === 'low';
-  const pr = low ? Math.min(1, devicePixelRatio) * 0.75 : Math.min(devicePixelRatio, 1.5);
-  renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
   bloom.enabled = !low;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.needsUpdate = true;
   if (G.player) { G.player.flash.castShadow = !low; }
   resize();
 }
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const w = innerWidth, h = innerHeight, pr = pixRatio(), chunky = G.settings.chunky !== false;
+  renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
   renderer.setSize(w, h, false); composer.setSize(w, h);
+  canvas.classList.toggle('px', chunky); vhs.uniforms.dith.value = chunky ? 1 : 0;
   camera.aspect = w / h; camera.updateProjectionMatrix(); vmCam.aspect = w / h; vmCam.updateProjectionMatrix();
-  vhs.uniforms.res.value.set(w, h);
+  vhs.uniforms.res.value.set(w * pr, h * pr);
   if (G.fx) G.fx.setScale(h * renderer.getPixelRatio(), camera.fov);
 }
 addEventListener('resize', resize);
@@ -400,6 +409,10 @@ $('sInv').checked = G.settings.invert; $('sInv').onchange = () => { G.settings.i
   const lab = document.createElement('label'); lab.className = 'set';
   lab.innerHTML = 'Graphics <select id="sQ" style="font:18px VT323,monospace;background:#111;color:#f3efe6;border:1px solid #666;padding:4px"><option value="low">Low (Chromebook)</option><option value="high">High</option></select>';
   $('mSet').querySelector('.panel').insertBefore(lab, $('mSet').querySelector('[data-back]'));
+  const lab2 = document.createElement('label'); lab2.className = 'set';
+  lab2.innerHTML = '<input type="checkbox" id="sPx"> Chunky pixels (retro look, faster)';
+  $('mSet').querySelector('.panel').insertBefore(lab2, $('mSet').querySelector('[data-back]'));
+  $('sPx').checked = G.settings.chunky !== false; $('sPx').onchange = () => { G.settings.chunky = $('sPx').checked; persist(); resize(); };
   const sel = lab.querySelector('select'); sel.value = G.quality;
   sel.onchange = () => { G.quality = sel.value; G.settings.quality = sel.value; persist(); applyQuality(); };
 }

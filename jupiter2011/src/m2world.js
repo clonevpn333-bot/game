@@ -197,6 +197,18 @@ export function cradleWorld({ rot = 0 } = {}) {
     const cold = c === CR.cryo || c === CR.med || c === CR.stores;
     pendant(c.x, c.z, cold ? 0xd8ecff : 0xffcf94, cold ? 24 : 30, 3.2);
   }
+  // two lamps on their way out: they buzz, stutter, drop out and catch again. The factor is applied on top of
+  // whatever the story has set (red alert, dimming), so it never fights it
+  const dying = [ref.lamps[2], ref.lamps[ref.lamps.length - 1]].map((l) => (l.userData.dying = true, { l, bulb: l.parent.children[2], k: 1, t: 0, next: rand(2, 6), burst: 0 }));
+  track((dt) => {
+    for (const f of dying) {
+      f.t += dt;
+      if (f.t > f.next) { f.t = 0; f.burst = Math.random() < 0.5 ? rand(0.15, 0.7) : 0; f.next = f.burst ? f.burst : rand(3, 9); }
+      const k = f.burst && f.t < f.burst ? (Math.random() < 0.45 ? 0.05 : 0.7 + Math.random() * 0.3) : 0.94 + Math.sin(f.t * 120) * 0.03;
+      f.l.intensity = (f.l.intensity / f.k) * k; f.k = k;
+      if (f.bulb && f.bulb.material) f.bulb.visible = k > 0.2;
+    }
+  });
   set.add(new THREE.HemisphereLight(0xffe8cc, 0x1a140e, 0.16));
   G.scene.environmentIntensity = 0.14;
   // ---- the DEN: two couches, a rug, a TV the size of a wall
