@@ -243,7 +243,7 @@ addEventListener('keyup', (e) => input.down.delete(e.code));
 addEventListener('blur', () => { input.down.clear(); input.mouseL = input.mouseR = false; });
 canvas.addEventListener('mousedown', (e) => {
   A.init();
-  if (G.mode === 'play' && !G.paused && !document.pointerLockElement && !isTouch) lock();
+  if (G.mode === 'play' && !G.paused && !document.pointerLockElement && !isTouch && !G.freeCursor) lock();
   if (e.button === 0) input.mouseL = true; if (e.button === 2) input.aim = !input.aim;   // right-click / two-finger tap toggles aim, no holding
   if (G.mode === 'cut') G.advance = true;
 });
@@ -260,7 +260,7 @@ function lock() {
 }
 document.addEventListener('pointerlockchange', () => {
   const locked = !!document.pointerLockElement;
-  if (wasLocked && !locked && (G.mode === 'play' || G.mode === 'cut') && !G.paused) pause(true);
+  if (wasLocked && !locked && (G.mode === 'play' || G.mode === 'cut') && !G.paused && !G.freeCursor) pause(true);   // a choice frees the cursor on purpose: not a pause
   wasLocked = locked;
 });
 document.addEventListener('pointerlockerror', () => { G.noLock = true; });

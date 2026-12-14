@@ -161,9 +161,10 @@ async function line(who, text, o = {}) {
 function hear(name, cap, pos, vol = 1) { if (pos) A.at(name, pos, vol); else A.play(name, vol); if (cap) HUD.caption(cap, 0, name + cap.length); }
 // a choice. The prompt says what's going on; each option says what you'll say or do.
 async function decide(prompt, opts) {
-  const ctl = G.player.controls; G.player.controls = false; if (document.pointerLockElement) document.exitPointerLock();
+  const ctl = G.player.controls; G.player.controls = false;
+  G.freeCursor = true; if (document.pointerLockElement) document.exitPointerLock();   // show the mouse to pick; this must not open the pause menu
   const i = await choice(prompt, opts.map((o) => ({ text: o })));
-  G.player.controls = ctl; G.lock && G.lock(); return i;
+  G.player.controls = ctl; G.lock && G.lock(); setTimeout(() => { G.freeCursor = false; }, 400); return i;
 }
 // do something with your hands: walk up, look at it, press E (or hold)
 async function act(pos, label, o = {}) {
