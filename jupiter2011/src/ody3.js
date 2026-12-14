@@ -262,9 +262,18 @@ async function ch7a() {
   // every light in the commons on. He hasn't slept. Names written on the table in marker.
   setup(V(37.5, 0, 25.5), PI / 2); A.loop('hum', true); A.musicIntensity(0.15);
   await fadeIn(1.4);
+  if (F.sprout) await line('CASE', '(whispering) The sunflower opened tonight. I didn\'t look at it. I didn\'t look at it.', { auto: true });
+  await beat(1.5);
+  hear('clank', 'pans clattering in the commons. At four in the morning.', V(20, 1, 17), 0.5);
+  await line('"JOE"', '(from the commons) Pancakes! Powdered eggs, powdered milk, real syrup. I smuggled the syrup. Don\'t tell Houston.', { kind: 'near', look: false, auto: true });
+  await line('"DARREN"', '(from the commons) Joe, this is the best thing that\'s happened to me in a hundred and twelve days.', { kind: 'near', look: false, auto: true });
+  await line('"FORREST"', '(from the commons) Case. The coffee machine\'s doing the thing again.', { kind: 'near', look: false, auto: true });
   objective('Joe is in the commons', SEATS.s2.p, 'Joe');
   await reach(V(22.5, 0, 34), 2.5); objective('');
   hold(true); look(headOf(joe), { dur: 1.5 });
+  await line('JOE', 'You heard it. Breakfast. Day one-twelve. Word for word.');
+  await line('JOE', 'It plays every night at four now. I sit here so I can see it\'s not us.');
+  await beat(1.0);
   await line('JOE', 'Hey, big man. Sit down. Don\'t sit down. Stand there. Where I can see you.');
   await line('CASE', 'You haven\'t slept.');
   await line('JOE', 'Six days. I\'m doing checks. Everybody gets checked. You\'re easy, you\'re a wall. Question.');
@@ -641,6 +650,17 @@ async function credits() {
   await beat(1.5);
   HUD.sub('DARREN', 'Case?', false, 'radio'); await beat(2.4);
   HUD.sub('DARREN', 'Case? It\'s been fifteen years.', false, 'radio'); await beat(4);
+  // the tapes he kept: every choice you made, read back to you
+  const rec = ['I kept the tapes, Case. All of them. Even the boring ones.'];
+  if (F.knock === 1) rec.push('Tape one-twelve. You said hello to it.');
+  if (F.joeCall === 1) rec.push('Tape four-twenty-four. You stood at Joe\'s door and heard "secondary." You didn\'t tell anybody.');
+  if (F.keptRolling === false) rec.push('Tape four-thirty-one. When Joe looked at my camera, I turned it off. I never told you that.');
+  rec.push(F.toldJoe ? 'Tape four-forty. You told Joe the truth. He went to medical anyway.' : 'Tape four-forty. You told Joe it was his blood pressure. Five minutes.');
+  rec.push(F.openedHatch ? 'Tape four-forty-one. You opened the hatch for me. That wasn\'t me at the window, Case.' : 'Tape four-forty-one. You pulled the lever.');
+  rec.push('I got every day. So nobody forgets.');
+  for (const r of rec) { if (G.skipping) break; HUD.sub('DARREN', r, false, 'radio'); await beat(Math.max(3, r.length * 0.06)); }
+  HUD.sub(null); await beat(1.5);
+  HUD.sub('DARREN', '...Can you let me in?', false, 'radio'); await beat(3.5);
   HUD.sub(null); el.remove();
 }
 

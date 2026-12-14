@@ -216,6 +216,10 @@ async function ch3() {
   await line('CASE', 'Day three-eighteen is in seventeen days.');
   hear('glitch', 'static', null, 0.5); await beat(1);
   await line('"CASE"', '(his own voice, out of breath) ...is this— is it recording? Case. It\'s me. It\'s you. Listen.');
+  if (F.knock === 0) await line('"CASE"', 'Pod two. When it knocks... don\'t knock back. It\'s counting.');
+  else if (F.knock === 1) await line('"CASE"', 'Pod two. You said hello to it. Don\'t ever do that again. It learns the words.');
+  else if (F.knock === 2) await line('"CASE"', 'You opened pod two. I know. I opened it too. You\'re going to keep opening it.');
+  if ((F.packed || []).includes('seeds')) await line('"CASE"', 'And the sunflower on your desk. It\'s going to bloom on day four-forty. Don\'t look at it that night.');
   await line('"CASE"', 'Whatever he tells you, don\'t leave them.');
   hear('glitch', 'the message ends', null, 0.4);
   await beat(2.5);
@@ -336,6 +340,17 @@ async function ch4() {
   if (c === 0) { await line('CASE', 'Ten minutes of rain. That\'s what that is. The biggest storm there is.'); await line('MATEO', 'You\'d like it. Down there. It never stops.'); }
   else if (c === 2) { await line('CASE', 'Darren. Get everybody in. Photo.'); await line('DARREN', 'Already rolling, big man. Everybody squeeze in!'); hear('click', 'a camera shutter'); }
   else await beat(4);
+  if (F.joeCall === 1) {
+    look(headOf(joe), { dur: 1.2 });
+    await line('JOE', '(quietly, next to you, smiling at the window) We\'re good. Right, big man?');
+    await beat(1.2);
+    await line('CASE', '...We\'re good.');
+    await line('JOE', 'Good. Secondary\'s a dumb word anyway.');
+  } else if (F.joeCall === 2) {
+    look(headOf(forrest), { dur: 1.2 });
+    await line('FORREST', '(quietly) The link\'s dead, Case. I checked it twice after you called. Nobody was on it.');
+    await line('FORREST', '...So who was he talking to?');
+  }
   hold(false); A.bgm(null); A.musicIntensity(0.1);
   await beat(2);
   // the Europa array has been listening the whole way in
