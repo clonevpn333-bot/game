@@ -135,7 +135,7 @@ async function ch3() {
   await line('CASE', 'Let me see.');
   hold(false); await use(V(12, 0, 49.8), 'Take the latch cover off', { r: 1.8, hold: 1.4 }); hear('clank', 'the latch cover coming off', S.cont.root.position, 0.5);
   hold(true);
-  await gauge('RESET THE LATCH SPRING', { band: [0.58, 0.76], need: 3 });
+  await beat(0.8);
   hear('click', 'the latch snapping shut', S.cont.root.position, 0.6);
   await line('CASE', 'Spring\'s fine. Latch is fine.');
   look(S.cont.root.position.clone().setY(1.5), { dur: 1.6, speed: 1.4 });
@@ -250,7 +250,7 @@ async function ch4() {
   let left = 3;
   const loop = (v, k) => ({ pos: v.at, label: 'Open coolant loop ' + k, r: 1.6, run: async () => {
     hold(true); look(v.w.getWorldPosition(new THREE.Vector3()), { dur: 1.0 });
-    await gauge('OPEN COOLANT LOOP ' + k + ' (slowly)', { band: [0.5, 0.7], need: 3, onTick: (x) => { v.w.rotation.z = -x * 6; } });
+    for (let i = 0; i < 20; i++) { v.w.rotation.z = -i * 0.25; await beat(0.04); }
     v.w.material.color.setHex(0x30a040); hear('pump', 'coolant rushing through the pipe', v.g.position, 0.6);
     left--;
     await line('CASE', 'Loop ' + k + ' open.');

@@ -336,74 +336,43 @@ async function ch1() {
   go(forrest, OS.pilot, { face: PI, end: 'pilot' });
   go(mateo, V(40.5, 0, 63.5), { face: PI });
   go(joe, V(18, 0, 63), { face: -PI / 2 });
-  await line('FORREST', '(radio) Case, I\'m in the cockpit. Engineering walkdown, five items, any order. Call each one back to me.', { kind: 'radio', auto: true });
-  for (const k of ['seal', 'clamp', 'scrub', 'reclaim', 'power']) S.st[k].set('warn');
+  await line('FORREST', '(radio) Case, I\'m in the cockpit. Quick walkdown, three items, any order. Call them back to me.', { kind: 'radio', auto: true });
+  for (const k of ['seal', 'clamp', 'scrub']) S.st[k].set('warn');
   const ok = (k) => { S.st[k].set(true); hear('beep', 'a panel light turning green', null, 0.4); };
+  let done = 0;
+  const after = async () => { done++; if (done === 3) await line('FORREST', '(radio) Three for three. Engineering is go. Briefing in the commons.', { kind: 'radio' }); };
   await tasks('Pre-launch walkdown', [
     { pos: S.st.seal.at, label: 'Check the airlock hatch seal', r: 1.6, run: async () => {
-      hold(true); look(headOf(joe), { dur: 1.2 });
+      hold(true); look(headOf(joe), { dur: 1.0 });
       await line('JOE', 'Don\'t mind me. I like to know where the doors are. Old habit.');
       await line('CASE', 'This one goes outside.');
       await line('JOE', 'Then that\'s the one I\'ll remember.');
-      look(S.st.seal.g.position.clone().setY(1.4), { dur: 1.0 });
-      await gauge('PRESSURIZE THE HATCH SEAL', { band: [0.55, 0.75], need: 2.5 });
       ok('seal');
-      await line('CASE', 'Forrest, hatch seal holding at fourteen-seven.');
-      await line('FORREST', '(radio) Hatch seal, fourteen-seven. Copy.', { kind: 'radio' });
-      hold(false);
+      await line('FORREST', '(radio) Hatch seal holding. Copy.', { kind: 'radio' });
+      hold(false); await after();
     } },
     { pos: S.st.clamp.at, label: 'Test the escape pod clamps', r: 1.6, run: async () => {
-      hold(true); look(headOf(mateo), { dur: 1.2 });
-      await line('MATEO', 'Two pods.');
-      await line('CASE', 'Two pods, three seats each. Plenty.');
-      await line('MATEO', 'Plenty.');
-      look(S.st.clamp.g.position.clone().setY(1.4), { dur: 1.0 });
-      await line('CASE', 'Clamp A.');
-      await gauge('CYCLE POD CLAMP A', { band: [0.5, 0.7], need: 2 });
+      hold(true); look(S.st.clamp.g.position.clone().setY(1.4), { dur: 0.8 });
       hear('clank', 'clamp A thunking open and shut', V(31.5, 1, 67.5), 0.6);
-      await line('CASE', 'Clamp B.');
-      await gauge('CYCLE POD CLAMP B', { band: [0.72, 0.84], need: 2.5, wobble: 0.22, hint: 'It\'s sticking. Keep it in the green.' });
-      hear('clank', 'clamp B grinding, then catching', V(49.5, 1, 67.5), 0.7);
+      await beat(0.6);
+      hear('clank', 'clamp B grinding... then barely catching', V(49.5, 1, 67.5), 0.7);
       ok('clamp');
-      await line('CASE', 'Forrest, clamps cycle. B is stiff. Pod two. I\'ll grease it on day one.');
-      await line('FORREST', '(radio) Pod two clamp stiff, engineering to service. Logged.', { kind: 'radio' });
-      look(headOf(mateo), { dur: 1.0 });
+      await line('CASE', 'Clamp B sticks. Pod two. I\'ll grease it on day one.');
+      look(headOf(mateo), { dur: 0.8 });
       await line('MATEO', 'You won\'t, though.');
       await line('CASE', 'Won\'t what?');
       await line('MATEO', '...Nothing. Sorry. Long night.');
-      hold(false);
+      hold(false); await after();
     } },
     { pos: S.st.scrub.at, label: 'Check the CO2 scrubber', r: 1.6, run: async () => {
-      hold(true); look(S.st.scrub.g.position.clone().setY(1.4), { dur: 1.2 });
-      await gauge('PRIME THE CO2 SCRUBBER', { band: [0.5, 0.72], need: 2.5 });
+      hold(true); look(S.st.scrub.g.position.clone().setY(1.4), { dur: 0.8 });
       ok('scrub');
-      await line('CASE', 'Forrest, scrubber primed. Rated for four.');
+      await line('CASE', 'Forrest, scrubber\'s good. Rated for four.');
       await line('FORREST', '(radio) ...Rated for four. Copy.', { kind: 'radio' });
-      hold(false);
-    } },
-    { pos: S.st.reclaim.at, label: 'Check the water reclaim', r: 1.6, run: async () => {
-      hold(true); look(S.st.reclaim.g.position.clone().setY(1.4), { dur: 1.2 });
-      await gauge('PRIME THE RECLAIM PUMP', { band: [0.6, 0.78], need: 2.5, wobble: 0.12 });
-      ok('reclaim');
-      await line('ELIAS', '(from the research module) Is that the pump? It\'s very loud. The samples don\'t like loud.', { look: false });
-      await line('CASE', 'The samples are ice.');
-      await line('ELIAS', 'They don\'t like it, is all I\'m saying.', { look: false });
-      await line('CASE', 'Forrest, reclaim\'s primed.');
-      await line('FORREST', '(radio) Copy.', { kind: 'radio' });
-      hold(false);
-    } },
-    { pos: S.st.power.at, label: 'Check comms power', r: 1.6, run: async () => {
-      hold(true); look(S.st.power.g.position.clone().setY(1.4), { dur: 1.2 });
-      await gauge('BRING THE COMMS BUS UP', { band: [0.62, 0.8], need: 2.5 });
-      ok('power');
-      hear('beep', 'the deep-space antenna chirping awake');
-      await line('DARREN', '(radio) Yo, every camera just flickered! Was that you? Do it again, I wasn\'t recording!', { kind: 'radio' });
-      await line('CASE', 'I\'m not doing it again.');
-      await line('CASE', 'Forrest, comms bus is up. That\'s five.');
-      await line('FORREST', '(radio) Five for five. Engineering is go. Thanks, Case. Briefing in the commons.', { kind: 'radio' });
-      hold(false);
+      hold(false); await after();
     } },
   ]);
+  for (const k of ['reclaim', 'power']) S.st[k].set(true);
 
   // the briefing
   objective('Briefing in the commons', OS.commons, 'commons');
@@ -523,8 +492,7 @@ async function ch2() {
   await line('CASE', 'Four what?');
   await line('MATEO', 'Nothing.', { look: false });
   hold(false);
-  const steps = [['Open the panel', 'the panel'], ['Reseat the pump line', 'the pump line'], ['Swap the fuse', 'the fuse']];
-  for (const [lab] of steps) { await use(V(16.5, 0, 16.9), lab, { r: 1.7, hold: 1.4 }); hear('click', 'a clunk inside the machine', null, 0.5); }
+  await use(V(16.5, 0, 16.9), 'Swap the fuse', { r: 1.7, hold: 1.2 }); hear('click', 'a clunk inside the machine', null, 0.5);
   S.coffeeLed.material.color.setHex(0x40ff60); hear('pump', 'the coffee machine gurgling back to life', S.coffee.position, 0.7);
   await line('DARREN', 'CASE! CASE CASE CASE!', { auto: true });
   await line('JOE', 'Man fixes a coffee machine in a spaceship and gets a standing ovation. I\'m in the wrong job.', { auto: true });
@@ -536,40 +504,24 @@ async function ch2() {
   const elias = person('mercer', V(8.5, 0, 46), PI / 2, 'type', { who: 'ELIAS', extra: { suitColor: 0x6a7480 } });
   await line('FORREST', 'Morning rounds when you\'re ready. Scrubber\'s yellow, the water tastes like pennies, and the nav bus faulted again at four.', { auto: true });
   go(forrest, OS.pilot, { face: PI, end: 'pilot' });
-  for (const k of ['scrub', 'reclaim', 'breaker']) S.st[k].set('warn');
+  for (const k of ['reclaim', 'breaker']) S.st[k].set('warn');
+  S.st.scrub.set(true);
   await tasks('Morning rounds', [
-    { pos: S.st.scrub.at, label: 'Service the CO2 scrubber', r: 1.6, run: async () => {
-      hold(true); look(S.st.scrub.g.position.clone().setY(1.4), { dur: 1.2 });
-      await line('CASE', 'Cartridge is saturated. Again.');
-      hold(false); await use(S.st.scrub.at, 'Pull the old cartridge', { r: 1.6, hold: 1.4 }); hear('clank', 'the old cartridge sliding out', S.st.scrub.g.position, 0.6);
-      await use(S.st.scrub.at, 'Slot in a fresh one', { r: 1.6, hold: 1.2 }); hear('click', 'the new cartridge locking in', null, 0.5);
-      hold(true);
-      await gauge('BLEED THE CO2 LINE', { band: [0.5, 0.72], need: 3 });
-      S.st.scrub.set(true);
-      await line('CASE', 'There. The manual says these last thirty days.');
-      await line('CASE', 'Manual was written for four people.');
-      hold(false);
-    } },
     { pos: S.st.reclaim.at, label: 'Check the water reclaim', r: 1.6, run: async () => {
-      hold(true); look(headOf(shaw), { dur: 1.2 });
+      hold(true); look(headOf(shaw), { dur: 1.0 });
       await line('SHAW', 'Mr. Baker. The water tastes like pennies.');
-      await line('CASE', 'That\'s the filter telling you it\'s working. Give me a minute.');
-      look(S.st.reclaim.g.position.clone().setY(1.4), { dur: 1.0 });
-      await gauge('BALANCE THE RECLAIM PUMP', { band: [0.6, 0.78], need: 3.5, wobble: 0.14 });
       S.st.reclaim.set(true); hear('pump', 'the reclaim pump settling into a hum', S.st.reclaim.g.position, 0.5);
-      look(headOf(shaw), { dur: 1.0 });
       await line('SHAW', 'Thank you. Elias keeps the module at four degrees. I\'m on my second sweater.');
       await line('ELIAS', '(from the research module) The samples like it cold!', { look: false });
       await line('CASE', 'What\'s in the samples?');
       await line('SHAW', 'Ice, Mr. Baker. Very old ice.');
+      await line('ELIAS', '(quietly) ...Something in it moved last night. I\'m sure it was the light.', { look: false });
       hold(false);
     } },
     { pos: S.st.breaker.at, label: 'Reset the nav bus', r: 1.6, run: async () => {
       hold(true); look(headOf(forrest), { dur: 1.2 });
-      await line('FORREST', 'Bus faulted at oh-four-twelve. I need you to hold the breaker closed while I cycle it. Don\'t let it creep. On my count.');
-      look(S.st.breaker.g.position.clone().setY(1.4), { dur: 1.0 });
-      await line('FORREST', 'Three. Two. One. Now.');
-      await gauge('HOLD THE NAV BUS BREAKER CLOSED', { band: [0.66, 0.82], need: 4, wobble: 0.1 });
+      look(S.st.breaker.g.position.clone().setY(1.4), { dur: 0.8 });
+      hear('clank', 'the breaker slamming shut', null, 0.6);
       S.st.breaker.set(true); hear('beep', 'the nav computer chiming back on');
       await line('FORREST', 'Bus is up. Thank you.');
       look(headOf(forrest), { dur: 1.0 });
@@ -589,19 +541,6 @@ async function ch2() {
 
   // the day: in any order
   await tasks('An ordinary day', [
-    { pos: SEATS.s2.p, label: 'Play cards', r: 1.4, run: async () => {
-      go(joe, SEATS.n1.p, { face: SEATS.n1.ry, end: 'sit' });
-      seat(SEATS.s2.p, SEATS.s2.me, true);
-      await line('JOE', 'Gin. Again. Sorry, Forrest.');
-      await line('FORREST', 'You can\'t have gin three times in a row. Statistically.');
-      await line('JOE', 'You look at your cards twice when you\'ve got nothing. Everybody does a thing. You do a thing.');
-      await line('JOE', 'Case doesn\'t do a thing. Case is a wall. Case, what\'s your thing?');
-      const c = await decide('Joe is watching your face.', ['"I don\'t have a thing."', '"I let you win so you\'ll keep making pancakes."', 'Say nothing. Lay your cards down.']);
-      await line('CASE', ['I don\'t have a thing.', 'I let you win so you\'ll keep making pancakes.', '...'][c]);
-      await line('JOE', ['Everybody\'s got a thing, big man. I\'ll find it.', 'Ha! THAT\'S his thing. He\'s nice. Ugh. Disgusting.', 'See? Wall.'][c]);
-      await line('JOE', 'You guys are all right. I mean it. Best crew I\'ve ever been stuck with.');
-      stand();
-    } },
     { pos: V(26, 0, 16.9), label: 'Put some music on', r: 1.5, run: async () => {
       hold(true); look(S.deck.position.clone(), { dur: 1.2 });
       await line('JOE', 'Not the Forrest tape. I am begging you. Not the Forrest tape.', { look: false });
@@ -639,18 +578,8 @@ async function ch2() {
       await line('CASE', 'Love you too.');
       hold(false);
     } },
-    { pos: S.q.case.center, label: 'Put something up in your room', run: async () => {
-      hold(true);
-      const p = F.packed || [];
-      const has = (id) => p.includes(id);
-      const what = has('seeds') ? 'seeds' : has('photo') ? 'photo' : has('calendar') ? 'calendar' : 'drawing';
-      if (what === 'seeds') { const cup = new THREE.Group(); box(cup, 0.1, 0.1, 0.1, stdM(0xe8e0d0), 0, 0.05, 0); const sp = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 5), stdM(0x4a8a2a)); sp.position.y = 0.16; cup.add(sp); cup.position.set(0.5, 0.77, 0); desk.add(cup); await line('CASE', 'Mom said plant them somewhere. A cup of hydroponics gel works, turns out. Look at that. A sunflower. In space.'); F.sprout = true; }
-      else if (what === 'photo') { const ph = photoFrame(0, 0.3); ph.position.set(-0.2, 1.45, -0.32); desk.add(ph); await line('CASE', 'Easter. Everybody squinting. There. Now they\'re here.'); }
-      else if (what === 'calendar') await line('CASE', 'Cross off another one. A hundred and twelve. Seventeen hundred and some to go.');
-      else { const t = canvasTex(128, 128, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#c08a10'; x.lineWidth = 4; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc(64 + Math.cos(i) * 30, 64 + Math.sin(i) * 30, 14, 0, 6.3); x.stroke(); } }); const dr = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshStandardMaterial({ map: t })); dr.position.set(-0.2, 1.45, -0.32); desk.add(dr); await line('CASE', 'Mateo drew me a sunflower. He didn\'t know I like sunflowers. I never told him.'); }
-      keep(); hold(false);
-    } },
   ]);
+  if ((F.packed || []).includes('seeds')) { F.sprout = true; keep(); }
 
   // ---- movie night: everybody on the couches, Darren's camera on the tripod
   await fadeOut(1.4);

@@ -348,7 +348,7 @@ async function ch7b() {
   await use(S.st.scrub.at, 'Open the breaker panel', { r: 1.6 }); objective('');
   hold(true);
   await line('DARREN', '(radio) There\'s one in the pod bay too. Down by the pods. Don\'t let it see you.', { kind: 'radio' });
-  await gauge('CLOSE THE EMERGENCY BREAKER', { band: [0.62, 0.8], need: 3, hint: 'Hold to close it. Don\'t let it creep.' });
+  hear('clank', 'the breaker slamming shut', null, 0.6);
   S.L.setDoor('k', { locked: false }); hear('beep', 'emergency power coming back. A few lights. The doors hum.');
   S.setMood('night');
   hold(false);
