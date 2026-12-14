@@ -7,7 +7,7 @@ import { clearWorld } from './worlds.js';
 import { V, objective, near, reach, use, canvasTex, recShip, card } from './story.js';
 import { houseWorld, HS, vanWorld, o9World, OS, SEATS } from './o9world.js';
 import {
-  person, gone, go, face, look, freeLook, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, box, stdM, F, keep, SPK, headOf, seen,
+  person, gone, go, face, look, freeLook, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, box, stdM, F, keep, SPK, headOf, seen, tapeMesh,
 } from './odyssey.js';
 
 const PI = Math.PI;
@@ -155,7 +155,7 @@ async function prologue() {
   // ---- the van
   clearWorld(); const VN = vanWorld();
   meta('HOME VIDEO // ', 'THE VAN · AUG 25 2011');
-  const darren = person('darren', VN.at.darren, PI, 'film', { civ: true });
+  const darren = person('darren', VN.at.darren, -PI / 2, 'film', { civ: true });
   const forrest = person('forest', VN.at.forest, 0, 'sit', { civ: true, who: 'FORREST' });
   const mateo = person('matteo', VN.at.mateo, 0, 'sit', { extra: { fit: { top: 0xe6e0cf, pants: 0x3a3a40, shoes: 0x2a2a2a } } });
   seat(VN.at.me, 0, true); A.loop('rumble', true); G.shake = 0;
@@ -243,7 +243,7 @@ async function ch1() {
   // stow your things
   objective('Stow your things in your quarters', OS.q.case, 'BAKER');
   go(forrest, OS.cockpit.clone().setZ(7.5)); go(darren, OS.cams); go(mateo, OS.research); go(joe, OS.q.joe);
-  await use(S.q.case.desk.position.clone().setY(0), 'Unpack', { r: 2, hold: 1.6 });
+  await use(S.q.case.desk.position.clone().setY(0).add(V(0, 0, 1.2)), 'Unpack', { r: 1.8, hold: 1.6 });
   objective('');
   const desk = S.q.case.desk;
   const lamp = makeLamp(); lamp.position.set(-0.35, 0.77, 0); desk.add(lamp); lamp.userData.on(false);
@@ -427,6 +427,11 @@ async function ch2() {
   await line('DARREN', 'Joe, this is the best thing that\'s happened to me in a hundred and twelve days.', { auto: true });
   await line('FORREST', 'Case. The coffee machine\'s doing the thing again.', { auto: true });
 
+  tapes([
+    { p: V(23.6, 0.79, 31.2), title: 'TAPE 019 · FORREST LEARNS TO JUGGLE', lines: [['DARREN', 'Day nineteen. Forrest says zero-g juggling is a "transferable skill."'], ['FORREST', 'It IS. Hand-eye. Watch. Watch— okay that one doesn\'t count.'], ['DARREN', 'He\'s been doing this for two hours, chat.']] },
+    { p: V(60, 0.02, 28.6), title: 'TAPE 058 · JOE\'S PANCAKES', lines: [['JOE', 'Secret is you don\'t tell Houston about the syrup.'], ['DARREN', 'Where did you even GET syrup?'], ['JOE', 'Behavioral health, baby. I know people.']] },
+    { p: V(28, 0.95, 15.4), title: 'TAPE 087 · MATEO AND THE CARD', lines: [['DARREN', 'Pick a card. Don\'t show me.'], ['MATEO', 'Seven of hearts. You\'re going to drop the deck in a second.'], ['DARREN', 'I\'m not gonna drop the— oh come ON.']] },
+  ]);
   // fix the coffee machine
   objective('Fix the coffee machine', OS.coffee, 'coffee');
   S.coffeeLed.material.color.setHex(0xff3020);
@@ -442,6 +447,8 @@ async function ch2() {
   S.coffeeLed.material.color.setHex(0x40ff60); hear('pump', 'the coffee machine gurgling back to life', S.coffee.position, 0.7);
   await line('DARREN', 'CASE! CASE CASE CASE!', { auto: true });
   await line('JOE', 'Man fixes a coffee machine in a spaceship and gets a standing ovation. I\'m in the wrong job.', { auto: true });
+  await line('DARREN', 'Okay, I\'m going to the camera room. Come see the tapes later, Case. I got something for you.', { auto: true });
+  go(darren, V(51.4, 0, 49.7), { face: PI, end: 'type' });
 
   // the day: in any order
   await tasks('An ordinary day', [
@@ -459,8 +466,8 @@ async function ch2() {
       stand();
     } },
     { pos: OS.cams, label: 'See what Darren\'s doing', run: async () => {
-      go(darren, V(51.4, 0, 49.7), { face: PI, end: 'type' });
-      hold(true); await waitFor(() => !darren.nav.path); look(S.camWall.position.clone().setY(1.5), { dur: 1.4 });
+      await waitFor(() => !darren.nav.path);
+      hold(true); look(S.camWall.position.clone().setY(1.5), { dur: 1.4 });
       await line('DARREN', 'Tape two-fourteen. Forrest snoring. Listen. Like a little motorboat.');
       await line('DARREN', 'I got every day, Case. Every single one. Even the boring ones. Especially the boring ones.');
       await line('CASE', 'Why the boring ones?');
@@ -578,4 +585,16 @@ function feeds(S, mode = 'grid') {
   S.feedState.mode = mode;
 }
 
-export { prologue, ch1, ch2, tasks, fadeIn, fadeOut, setup, meta, feeds };
+// Darren's tapes: little cassettes left around the ship. Optional. Each one plays a moment he recorded.
+function tapes(list) {
+  for (const t of list) {
+    const m = tapeMesh(); m.position.copy(t.p); m.rotation.y = rand(-0.6, 0.6); G.world.add(m);
+    use(V(t.p.x, 0, t.p.z), 'Play tape: ' + t.title, { r: 1.5 }).then(async () => {
+      m.visible = false; F.tapes = F.tapes || {}; F.tapes[t.title] = 1; keep();
+      HUD.caption(`DARREN'S TAPE · ${t.title} · ${Object.keys(F.tapes).length} found`, 0, 'tape' + t.title);
+      hear('click', 'a tape clicks into the camera', null, 0.4);
+      for (const [w, x] of t.lines) await line(w, x, { auto: true });
+    }, () => {});
+  }
+}
+export { prologue, ch1, ch2, tasks, fadeIn, fadeOut, setup, meta, feeds, tapes };

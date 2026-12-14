@@ -7,7 +7,7 @@ import { clearWorld } from './worlds.js';
 import { V, objective, near, reach, use, layDown, actPressed } from './story.js';
 import { o9World, OS, SEATS } from './o9world.js';
 import { person, gone, go, face, look, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, photoTex, stdM, box, F, keep, headOf, seen } from './odyssey.js';
-import { tasks, fadeIn, fadeOut, setup, meta, feeds } from './ody1.js';
+import { tasks, fadeIn, fadeOut, setup, meta, feeds, tapes } from './ody1.js';
 
 const PI = Math.PI;
 // Case's room as he left it: the lamp, the calendar, whatever he brought
@@ -26,7 +26,7 @@ async function ch3() {
   const room = caseRoom(S, 27, 'JUNE 2012');
   // the interview chair, by the window; Darren's camera on a tripod
   const chairP = V(12, 0, 27), triP = V(15, 0, 27);
-  const ch = M.makeSeat(); ch.position.copy(chairP); ch.rotation.y = -PI / 2 + PI; ch.scale.setScalar(0.85); G.world.add(ch);
+  const ch = M.makeSeat(); ch.position.copy(chairP); ch.rotation.y = -PI / 2; ch.scale.setScalar(0.85); G.world.add(ch);
   const tri = new THREE.Group(); box(tri, 0.05, 1.4, 0.05, stdM(0x222222), 0, 0.7, 0); box(tri, 0.16, 0.1, 0.22, stdM(0x111111), 0, 1.45, 0); tri.position.copy(triP); G.world.add(tri);
   const darren = person('darren', V(15.6, 0, 26), -PI / 2, 'film');
   const forrest = person('forest', OS.pilot.clone(), PI, 'pilot', { who: 'FORREST' });
@@ -34,6 +34,11 @@ async function ch3() {
   const joe = person('joe', V(61.5, 0, 35.5), PI, 'idle');
   const elias = person('mercer', V(9, 0, 49), PI / 2, 'type', { who: 'ELIAS' });
   setup(S.q.case.center, PI); A.loop('hum', true); A.musicIntensity(0.1);
+  tapes([
+    { p: V(73, 0.02, 28.8), title: 'TAPE 140 · HAPPY BIRTHDAY FORREST', lines: [['DARREN', 'Surprise! Happy birthday Forrest!'], ['FORREST', 'It\'s not my birthday. My birthday\'s in April.'], ['JOE', 'It\'s April somewhere. Blow out the flashlight.']] },
+    { p: V(14, 0.02, 50), title: 'TAPE 266 · ELIAS NAMES THE ICE', lines: [['ELIAS', 'Core sample nine. I\'m naming it Pickle. After my dog.'], ['SHAW', 'You can\'t name the samples, Elias.'], ['ELIAS', 'Pickle doesn\'t mind.']] },
+    { p: V(40.5, 0.02, 36), title: 'TAPE 299 · THE HALL AT NIGHT', lines: [['DARREN', '(whispering) Two A.M. Spine camera. Listen.'], ['DARREN', '...You hear that? Like keys. Like somebody\'s got their keys out.'], ['DARREN', 'Nobody has keys on a spaceship, bro.']] },
+  ]);
   await fadeIn(1.4);
   await line('DARREN', '(over the intercom) Case! Commons! Interview day! You\'re first, you\'re always first, you\'re the main character!', { kind: 'radio', auto: true });
   objective('Go to the commons', OS.commons, 'Darren');
@@ -171,6 +176,10 @@ async function ch4() {
   const shaw = person('pratt', V(18, 0, 28), -PI / 2, 'idle', { who: 'SHAW' });
   const elias = person('mercer', V(17, 0, 23.5), -PI / 2, 'idle', { who: 'ELIAS' });
   setup(V(19.5, 0, 27), PI / 2); A.loop('hum', true);
+  tapes([
+    { p: V(46, 0.02, 4), title: 'TAPE 400 · COUNTDOWN TO JUPITER', lines: [['DARREN', 'Twenty-four hours to Jupiter. Everybody say what you want to see.'], ['CASE', 'The storm.'], ['JOE', 'The way home.'], ['MATEO', 'I\'ve seen it.']] },
+    { p: V(66, 0.02, 29), title: 'TAPE 333 · JOE ON THE PHONE', lines: [['JOE', '(through a door) ...no. No, they\'re good people. Every one of them.'], ['JOE', '...I know what the instructions say. I can read.'], ['DARREN', '(whispering) Who\'s he talking to? The link\'s been down all night.']] },
+  ]);
   await fadeIn(1.4);
   await line('FORREST', 'Insertion burn complete. We\'re in orbit. We are in orbit around Jupiter.', { auto: true });
   await line('DARREN', 'Open it. Open it open it open it.', { auto: true });
@@ -247,13 +256,13 @@ async function ch4() {
 // you sit at the camera wall and flick through the feeds; the camera you're holding becomes the one you're watching
 const FEEDS = [
   ['CAM 1 · COCKPIT', V(37, 2.5, 10.5), V(40.5, 0.6, 3)],
-  ['CAM 2 · SPINE NORTH', V(39, 2.6, 16.5), V(39.6, 0.6, 30)],
+  ['CAM 2 · SPINE NORTH', V(40.5, 2.6, 16.5), V(40.5, 0.6, 30)],
   ['CAM 3 · COMMONS', V(34.5, 2.6, 17), V(20, 0.4, 30)],
   ['CAM 4 · QUARTERS HALL', V(43, 2.6, 28.5), V(80, 0.6, 27)],
-  ['CAM 5 · SPINE SOUTH', V(39, 2.6, 40), V(39.5, 0.6, 54)],
+  ['CAM 5 · SPINE SOUTH', V(40.5, 2.6, 40), V(40.5, 0.6, 54)],
   ['CAM 6 · MEDICAL', V(35, 2.6, 43.5), V(25, 0.4, 50)],
   ['CAM 7 · RESEARCH', V(17, 2.5, 43.5), V(8, 0.2, 50)],
-  ['CAM 8 · POD BAY', V(26, 3, 61), V(42, 0.6, 68)],
+  ['CAM 8 · POD BAY', V(26, 3, 61), V(32, 0.8, 67)],
 ];
 function feedView() {
   const el = document.createElement('div'); el.id = 'cctv';
@@ -356,9 +365,9 @@ async function ch5() {
   hear('heartbeat', 'Darren\'s heart pounding', null, 0.6);
   objective('Get to research', OS.research, 'research');
   A.musicIntensity(0.4);
-  await reach(V(22, 0, 46.5), 3);
-  // Joe is already there.
-  joeA.root.position.set(12, 0, 46); joeA.state = 'kneel'; joeA.root.rotation.y = -PI / 2; joeA.lookTarget = null;
+  await reach(V(40.5, 0, 46.5), 3);
+  // Joe is already there. (Placed while both doors between you and him are still shut.)
+  joeA.nav.path = null; joeA.root.position.set(12, 0, 46); joeA.state = 'kneel'; joeA.root.rotation.y = -PI / 2; joeA.lookTarget = null;
   await reach(V(17, 0, 46.5), 3); objective('');
   hold(true); look(body.root.position.clone().setY(0.3), { dur: 2 });
   await beat(1.4);

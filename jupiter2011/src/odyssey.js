@@ -85,6 +85,9 @@ function nav(a) {
     if (!blk && pp) { const fx = pp.x - p.x, fz = pp.z - p.z, dd = Math.hypot(fx, fz); if (dd < 1.0 && (fx * dx + fz * dz) / (d * (dd || 1)) > 0.35) blk = pp; }
     if (blk) {
       n.wait += dt; a.state = 'idle';
+      // you're standing where they were going (or won't move): they stop where they are, close enough
+      const last = n.path[n.path.length - 1];
+      if ((n.wait > 2.5 && Math.hypot(last.x - p.x, last.z - p.z) < 2) || n.wait > 6) { finish(); return; }
       if (n.wait < 0.7) return;
       const sx = -dz / d * n.side, sz = dx / d * n.side, nx = p.x + sx * dt * 0.9, nz = p.z + sz * dt * 0.9;
       if (L.passable(L.cellX(nx), L.cellX(nz))) { p.x = nx; p.z = nz; a.state = 'walk'; a.gaitK = 0.6; moveCol(); } else n.side = -n.side;
@@ -103,7 +106,10 @@ function go(a, to, { run = false, face = null, end = 'idle', speed = null } = {}
   const n = nav(a);
   if (n.res) { const r = n.res; n.res = null; r(); }
   return new Promise((res) => {
-    n.path = navPath(a.root.position, to); n.i = 0; n.run = run; n.speed = speed || (run ? 3.4 : 1.35); n.end = end; n.face = null;
+    // sitting at a table / a console: stand and step back from it first, so nobody walks through the furniture
+    const p0 = a.root.position, seated = ['sit', 'eat', 'pilot', 'type', 'fix'].includes(a.state);
+    const back = seated ? V(p0.x - Math.sin(a.root.rotation.y) * 0.75, 0, p0.z - Math.cos(a.root.rotation.y) * 0.75) : null;
+    n.path = back ? [back, ...navPath(back, to)] : navPath(p0, to); n.i = 0; n.run = run; n.speed = speed || (run ? 3.4 : 1.35); n.end = end; n.face = null;
     n.res = () => { if (face != null) n.face = face; res(); };
   });
 }
@@ -234,7 +240,7 @@ function doorPlate(text, sym, col = '#e8d8a8') {
 function photoTex(variant = 0) {
   return canvasTex(320, 220, (x, w, h) => {
     x.fillStyle = '#f2eee4'; x.fillRect(0, 0, w, h); x.fillStyle = '#1e2836'; x.fillRect(12, 12, w - 24, h - 48);
-    const keys = variant >= 3 ? ['case'] : ['case', 'darren', 'forest', 'matteo', 'joe'];
+    const keys = variant === 3 ? ['case'] : ['case', 'darren', 'forest', 'matteo', 'joe'];
     const n = keys.length + (variant === 1 || variant === 4 ? 1 : 0), cw = (w - 40) / Math.max(5, n);
     keys.forEach((k, i) => { const pc = portrait(k); x.drawImage(pc, 20 + i * cw, 30, cw - 4, (cw - 4) * 1.1); });
     if (variant === 1 || variant === 4) { x.fillStyle = 'rgba(20,20,24,0.92)'; x.fillRect(20 + keys.length * cw, 36, cw - 6, (cw - 6) * 1.05); x.fillStyle = '#c8b070'; x.beginPath(); x.arc(20 + keys.length * cw + cw * 0.45, 70, 6, 0, PI * 2); x.fill(); }
