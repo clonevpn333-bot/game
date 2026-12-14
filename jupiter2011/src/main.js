@@ -1,4 +1,5 @@
 // Engine bootstrap: renderer, post-processing, input, menus, chapter flow, main loop.
+import { paintTick } from './paint.js';
 import { THREE, G, CANCEL, updateWaiters, updateTweens, clamp } from './core.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -540,6 +541,7 @@ function frame() {
     if (G.mode !== 'menu') { G.player.update(dt); G.enemyMgr.update(dt); }
     for (const n of G.npcs) n.update(dt);
     for (let i = 0; i < G.updaters.length; i++) G.updaters[i](dt);
+    paintTick(dt);   // anything new in the world gets its painted surface
     G.fx.update(dt);
     G.shake = Math.max(0, G.shake - dt * 1.6);
     G.dmgFlash = Math.max(0, (G.dmgFlash || 0) - dt * 1.4);

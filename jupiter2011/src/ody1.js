@@ -6,6 +6,7 @@ import { HUD } from './hud.js';
 import { clearWorld } from './worlds.js';
 import { V, objective, near, reach, use, canvasTex, recShip, card } from './story.js';
 import { houseWorld, HS, vanWorld, o9World, OS, SEATS } from './o9world.js';
+import { P } from './clutter.js';
 import {
   gauge, person, gone, go, face, look, freeLook, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, box, stdM, F, keep, SPK, headOf, seen, tapeMesh,
 } from './odyssey.js';
@@ -36,7 +37,7 @@ async function prologue() {
   setup(HS.start, -PI / 2); A.loop('wind', true); A.musicIntensity(0.06);
   hear('beep', 'an alarm clock', null, 0.4); await beat(0.4); hear('beep', '', null, 0.4);
   await enter();
-  hold(true); look(V(6, 1.3, 3.4), { dur: 1.2 });
+  hold(true); look(V(5.5, 1.3, 4.0), { dur: 1.2 });
   await line('CASE', 'Okay. Is it on? Red light. It\'s on.');
   await line('CASE', 'Darren mailed everybody one of these and made us promise to film today. So. Hi. It\'s six-forty in the morning.');
   await line('CASE', 'Last day on Earth. Tomorrow I sit on top of a building full of fuel and they light it.');
@@ -45,17 +46,17 @@ async function prologue() {
 
   // coffee
   objective('Make coffee', HS.coffee, 'kitchen');
-  await use(V(13.6, 0, 1.9), 'Make coffee', { r: 1.6, hold: 2.2 });
+  await use(HS.coffee, 'Make coffee', { r: 1.6, hold: 2.2 });
   objective('');
-  hear('pump', 'the coffee maker gurgling', V(13.6, 1, 1.3), 0.5);
+  hear('pump', 'the coffee maker gurgling', HS.coffeeAt, 0.5);
   H.coffeeLed.material.color.setHex(0x30ff40);
   await line('CASE', 'Mom\'s machine. She gave it to me when she bought the fancy one. It takes nine minutes and it\'s perfect.', { auto: true });
   await wait(0.5);
 
   // the rest of the morning: in any order
   await tasks('This morning', [
-    { pos: V(9.2, 0, 1.9), label: 'Play the messages', run: async () => {
-      hold(true); look(V(9.2, 1, 1.25), { dur: 1 });
+    { pos: HS.phone, label: 'Play the messages', run: async () => {
+      hold(true); look(HS.machineAt, { dur: 1 });
       hear('click', 'the answering machine clicks'); await line('MACHINE', 'You have... two... new messages.', { kind: 'sys' });
       await line('MOM', 'Hey baby, it\'s Mom. I know you\'re up, you\'ve been up since five, I know you. I just wanted to hear the machine say your name.', { kind: 'radio' });
       await line('MOM', 'Your sister wants to know if you\'re taking the lamp. I told her of course he\'s taking the lamp. It\'s ugly and he loves it.', { kind: 'radio' });
@@ -68,7 +69,7 @@ async function prologue() {
       await line('CASE', 'An addition.');
       hold(false);
     } },
-    { pos: V(12.6, 0, 8.6), label: 'Watch the news', run: async () => {
+    { pos: HS.news, label: 'Watch the news', run: async () => {
       hold(true); look(V(15.4, 0.85, 8.6), { dur: 1.4 });
       await line('ANCHOR', 'Good morning. Tomorrow at six-twelve Eastern, four Americans leave for Jupiter, and they won\'t be back for five years.', { kind: 'radio' });
       await line('ANCHOR', 'Engineer Case Baker. Darren Watkins. Forrest Waldron. And Mateo Algo, at twenty-four the youngest person ever selected for deep space.', { kind: 'radio' });
@@ -99,8 +100,8 @@ async function prologue() {
 
   // pack: three things. The lamp doesn't count.
   objective('Pack your bag', HS.suitcase, 'bedroom');
-  await use(V(1.6, 0, 4.0), 'Pack', { r: 1.8 });
-  objective(''); hold(true); look(V(1.4, 0.9, 4.75), { dur: 1.2 });
+  await use(HS.pack, 'Pack', { r: 1.8 });
+  objective(''); hold(true); look(HS.dresser, { dur: 1.2 });
   await line('CASE', 'Personal items: three. Under two kilos. Forrest read the rule out loud on the phone. Twice.');
   F.packed = [];
   const left = H.items.slice();
@@ -117,8 +118,8 @@ async function prologue() {
   hold(false);
 
   // a message for home
-  objective('Call home', V(9.2, 0, 1.45), 'the phone');
-  await use(V(9.2, 0, 1.9), 'Call Mom', { r: 1.6 });
+  objective('Call home', HS.phone, 'the phone');
+  await use(HS.phone, 'Call Mom', { r: 1.6 });
   objective(''); hold(true);
   hear('ring', 'a phone ringing on the other end', null, 0.5); await beat(1.6); hear('click', 'her machine picks up');
   await line('MOM', '(machine) You\'ve reached the Bakers. Leave it at the beep!', { kind: 'radio' });
@@ -134,8 +135,8 @@ async function prologue() {
   hold(false);
 
   // outside
-  objective('Go outside', V(6.5, 0, 13.8), 'front door');
-  await reach(V(6.5, 0, 13.8), 1.2);
+  objective('Go outside', HS.outside, 'front door');
+  await reach(HS.outside, 1.2);
   objective('');
   A.loop('wind', false); hear('chirp', 'birds');
   hold(true); look(V(10, 1.5, 20), { dur: 1.6 });
@@ -155,7 +156,8 @@ async function prologue() {
   // ---- the van
   clearWorld(); const VN = vanWorld();
   meta('HOME VIDEO // ', 'THE VAN · AUG 25 2011');
-  const darren = person('darren', VN.at.darren, -PI / 2, 'film', { civ: true });
+  const darren = person('darren', VN.at.darren, -2.5, 'sitfilm', { civ: true }); darren.hold('R', P.camcorder());
+  const driver = person('driver', VN.at.driver, PI, 'pilot', { who: 'DRIVER', extra: { fit: { top: 0x4a5a3a, pants: 0x3a3a40, shoes: 0x2a2a2a } } }); void driver;
   const forrest = person('forest', VN.at.forest, 0, 'sit', { civ: true, who: 'FORREST' });
   const mateo = person('matteo', VN.at.mateo, 0, 'sit', { extra: { fit: { top: 0xe6e0cf, pants: 0x3a3a40, shoes: 0x2a2a2a } } });
   seat(VN.at.me, 0, true); A.loop('rumble', true); G.shake = 0;
@@ -190,7 +192,7 @@ async function prologue() {
   await line('CASE', ['Of the rocket? No. Of five years of your music? A little.', 'Yeah. A little. Anybody who says no is lying.', 'Ask me again when we\'re back.'][sc]);
   await line('DARREN', ['BRO. My music is a gift.', 'See, that\'s real. That\'s going in the documentary.', 'Bet. I\'m holding you to that. Five years. I\'m asking.'][sc]);
   await line('DARREN', 'Okay, everybody look at the camera. First tape. "Day Zero."');
-  look(headOf(darren), { dur: 2.5 }); darren.state = 'film';
+  look(headOf(darren), { dur: 2.5 });
   await line('DARREN', 'Nobody forgets this. Promise me.');
   await line('CASE', 'Nobody\'s forgetting anything, Darren.');
   G.updaters.splice(G.updaters.indexOf(bump), 1);

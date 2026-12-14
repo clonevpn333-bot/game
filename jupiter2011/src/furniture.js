@@ -57,6 +57,7 @@ const meshOf = (gs, m) => { const o = new THREE.Mesh(mergeGeometries(gs.map((g) 
 
 // a couch, seats facing +z. n seats; rot sags it and knocks a cushion askew
 export function couch(fabric, { n = 3, w = 2.5, d = 0.95, rot = 0, pillow = null } = {}) {
+  if (typeof fabric === "number") fabric = fabricMat(fabric);   // a colour was passed: make the fabric (a bare number drew nothing)
   const g = new THREE.Group(), soft = [], hard = [], sw = (w - 0.4) / n;
   soft.push(place(cushion(w, 0.24, d, 0.15, 0.06), 0, 0.22, 0));                                                       // base
   for (const s of [-1, 1]) soft.push(place(cushion(0.2, 0.42, d, 0.25, 0.09), s * (w / 2 - 0.1), 0.45, 0));             // arms

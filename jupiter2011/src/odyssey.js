@@ -66,7 +66,7 @@ function navPath(from, to) {
 // walking: real routes, through doors only once they're open, giving way to people instead of walking through them
 function nav(a) {
   if (a.nav) return a.nav;
-  const n = { path: null, i: 0, speed: 1.35, run: false, res: null, face: null, end: 'idle', wait: 0, side: 1 };
+  const n = { path: null, i: 0, speed: 1.9, run: false, res: null, face: null, end: 'idle', wait: 0, side: 1 };
   (G.walkers = G.walkers || []).push(a);
   const moveCol = () => { if (a.col) { const p = a.root.position; a.col.minX = p.x - 0.32; a.col.maxX = p.x + 0.32; a.col.minZ = p.z - 0.32; a.col.maxZ = p.z + 0.32; } };
   const finish = () => { n.path = null; a.state = n.end; a.gaitK = 1; moveCol(); const r = n.res; n.res = null; r && r(); };
@@ -97,7 +97,7 @@ function nav(a) {
     n.wait = 0;
     const yaw = Math.atan2(dx, dz); let dy = yaw - a.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.root.rotation.y += dy * Math.min(1, dt * 7);
     const sp = n.speed * (Math.abs(dy) > 1.2 ? 0.35 : 1) * (G.skipping ? 8 : 1), st = Math.min(d, sp * dt);
-    p.x += dx / d * st; p.z += dz / d * st; a.state = n.run ? 'run' : 'walk'; a.gaitK = n.speed / (n.run ? 3.4 : 1.35); moveCol();
+    p.x += dx / d * st; p.z += dz / d * st; a.state = n.run ? 'run' : 'walk'; a.gaitK = n.speed / (n.run ? 4.2 : 1.9); moveCol();
   });
   n.stop = () => { n.stop0(); const w = G.walkers, k = w.indexOf(a); if (k >= 0) w.splice(k, 1); };
   a.nav = n;
@@ -108,9 +108,9 @@ function go(a, to, { run = false, face = null, end = 'idle', speed = null } = {}
   if (n.res) { const r = n.res; n.res = null; r(); }
   return new Promise((res) => {
     // sitting at a table / a console: stand and step back from it first, so nobody walks through the furniture
-    const p0 = a.root.position, seated = ['sit', 'eat', 'pilot', 'type', 'fix'].includes(a.state);
+    const p0 = a.root.position, seated = ['sit', 'sitfilm', 'eat', 'pilot', 'type', 'fix'].includes(a.state);
     const back = seated ? V(p0.x - Math.sin(a.root.rotation.y) * 0.75, 0, p0.z - Math.cos(a.root.rotation.y) * 0.75) : null;
-    n.path = back ? [back, ...navPath(back, to)] : navPath(p0, to); n.i = 0; n.run = run; n.speed = speed || (run ? 3.4 : 1.35); n.end = end; n.face = null;
+    n.path = back ? [back, ...navPath(back, to)] : navPath(p0, to); n.i = 0; n.run = run; n.speed = speed || (run ? 4.2 : 1.9); n.end = end; n.face = null;
     n.res = () => { if (face != null) n.face = face; res(); };
   });
 }
@@ -225,8 +225,14 @@ async function pov(key) {
   A.play('ui', 0.4); await wait(3.4); HUD.card(); await wait(0.6);
   recShip(p[0], 'CAMERA // ');
 }
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const CH_TIME = [6 * 60 + 40, 3 * 60 + 40, 7 * 60 + 30, 21 * 60 + 50, 9 * 60, 23 * 60, 8 * 60 + 10, 14 * 60, 7 * 60 + 30, 7 * 60 + 41];
 async function chapter(n, title, sub) {
   HUD.fade(1);
+  // the camcorder's date stamp: the real calendar day (Day 1 is launch day, August 26 2011) and the hour the chapter opens
+  const dm = /Day (\d+)/.exec(sub || ''), d = new Date(Date.UTC(2011, 7, 25 + (n === 0 ? 0 : dm ? +dm[1] : 1)));
+  G.clockDate = `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, '0')} ${d.getUTCFullYear()}`;
+  G.clockBase = (CH_TIME[n] ?? 12 * 60) * 60 - G.gameTime;
   await card(n === 0 ? 'PROLOGUE' : `CHAPTER ${n} OF 9`, title, sub, 3.6);
 }
 

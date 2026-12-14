@@ -332,6 +332,7 @@ export function makeAstronaut(o = {}) {
     },
     update(dt) {
       a.t += dt; const t = a.t;
+      { const rp = root.position; if (a._lp && dt > 0) { const sp = Math.hypot(rp.x - a._lp.x, rp.z - a._lp.z) / dt; a.vel = (a.vel || 0) + (Math.min(sp, 8) - (a.vel || 0)) * Math.min(1, dt * 8); } else a._lp = new THREE.Vector3(); a._lp.copy(rp); }
       J.forEach((k) => { tg[k] = 0; }); tg.hipY = 0.98;
       const st = a.state;
       const breath = Math.sin(t * 1.7) * 0.025;
@@ -339,19 +340,28 @@ export function makeAstronaut(o = {}) {
       tg.lsX = Math.sin(t * 0.9) * 0.04; tg.rsX = -Math.sin(t * 0.9) * 0.04; tg.hX = Math.sin(t * 0.6) * 0.04;
       if (st === 'walk' || st === 'run') {
         const run = st === 'run';
-        a.phase += dt * (run ? 10.5 : 6.8) * clampG(a.gaitK || 1);   // stride in step with how fast they actually move (no moonwalking)
-        const p = a.phase, amp = run ? 0.72 : 0.5;
+        // stride locked to how fast the body really travels: each step covers the ground the feet cover, so nobody skates or hovers
+        const stepLen = run ? 1.19 : 0.73, v = a.vel || 0;
+        a.phase += dt * (v > 0.25 ? Math.min(v, run ? 6 : 3) / stepLen * Math.PI : (run ? 11 : 8.2) * clampG(a.gaitK || 1));
+        const p = a.phase, amp = run ? 0.72 : 0.42;
         tg.lhX = -Math.sin(p) * amp; tg.rhX = Math.sin(p) * amp;
         tg.lK = 0.12 + Math.max(0, Math.cos(p)) * (run ? 1.4 : 0.85);
         tg.rK = 0.12 + Math.max(0, -Math.cos(p)) * (run ? 1.4 : 0.85);
         tg.lsX = Math.sin(p) * (run ? 0.9 : 0.42); tg.rsX = -Math.sin(p) * (run ? 0.9 : 0.42);
         tg.lE = run ? -1.3 : -0.35; tg.rE = run ? -1.3 : -0.35;
-        tg.hipY = 0.97 + Math.abs(Math.sin(p)) * (run ? 0.07 : 0.035);
+        tg.hipY = (run ? 0.95 : 0.975) - Math.abs(Math.sin(p)) * (run ? 0.06 : 0.04);   // low when the legs are spread, high over the planted foot
         tg.tX = run ? 0.2 : 0.07; tg.tY = Math.sin(p) * 0.09; tg.hX = run ? -0.12 : -0.04;
         tg.tZ = Math.sin(p) * (run ? 0.025 : 0.04); tg.hZ = -tg.tZ * 0.8; tg.hY = -tg.tY * 0.7;   // weight over the planted foot, head steady
         if (!run) { tg.lE -= Math.max(0, -Math.sin(p)) * 0.3; tg.rE -= Math.max(0, Math.sin(p)) * 0.3; }   // the forward arm bends a little more
-      } else if (st === 'pilot' || st === 'sit') {
-        tg.hipY = 0.56; tg.lhX = -1.5; tg.rhX = -1.5; tg.lK = 1.45; tg.rK = 1.45; tg.tX = -0.08;
+      } else if (st === 'pilot' || st === 'sit' || st === 'sitfilm') {
+        tg.hipY = 0.56; tg.lhX = -1.5; tg.rhX = -1.5; tg.lK = 1.45; tg.rK = 1.45; tg.tX = -0.08 + breath;
+        if (st === 'sit') {   // hands resting on the thighs, and a person shifts now and then
+          tg.lsX = -0.62; tg.rsX = -0.62; tg.lE = -0.7; tg.rE = -0.7; tg.lsZ = 0.16; tg.rsZ = -0.16;
+          tg.tZ = Math.sin(t * 0.31) * 0.025; tg.hY += Math.sin(t * 0.21) * 0.15; tg.lK += Math.sin(t * 0.43) * 0.05;
+        }
+        if (st === 'sitfilm') {   // sitting, the camcorder held up in front, eye to the viewfinder
+          tg.rsX = -1.25 + Math.sin(t * 0.7) * 0.05; tg.rsZ = -0.2; tg.rE = -1.15; tg.lsX = -1.05; tg.lsZ = 0.3; tg.lE = -1.3; tg.hX = 0.06; tg.tX = 0.05;
+        }
         if (st === 'pilot') { tg.lsX = -0.75; tg.rsX = -0.75; tg.lE = -0.7; tg.rE = -0.7; tg.lsZ = 0.15; tg.rsZ = -0.15; tg.rsX += Math.sin(t * 2.1) * 0.05; }
       } else if (st === 'thumbs') {
         tg.rsX = -0.85; tg.rsZ = -0.25; tg.rE = -1.6; tg.rwZ = 0; tg.hY = 0.1;
@@ -447,6 +457,16 @@ export function makeAstronaut(o = {}) {
         else if (s === 'behind') { tg.lsX = 0.38; tg.lsZ = 0.1; tg.lE = -0.7; tg.rsX = 0.38; tg.rsZ = -0.1; tg.rE = -0.7; }
         else if (s === 'clasped') { tg.lsX = -0.3; tg.lsZ = -0.1; tg.lE = -0.9; tg.rsX = -0.3; tg.rsZ = 0.1; tg.rE = -0.92; }
         tg.tZ += Math.sin(t * 0.37) * 0.03; tg.hZ += Math.sin(t * 0.37 + 0.8) * 0.03; tg.hY += Math.sin(t * 0.23) * 0.12;
+      }
+      // people talk with their bodies: a nod on the beats, one hand working (seated or standing still)
+      if (a.talk > 0 && (st === 'idle' || st === 'sit' || st === 'pilot')) {
+        const g = Math.floor(t / 2.2 + (a.name.length || 1)) % 3, w = Math.sin(t * 2.4);
+        tg.hX += Math.max(0, Math.sin(t * 5.2)) * 0.07 - 0.02; tg.hZ += Math.sin(t * 1.4) * 0.04; tg.tY += Math.sin(t * 0.9) * 0.05;
+        if (st !== 'pilot') {
+          if (g === 0) { tg.rsX = -0.55 + w * 0.15; tg.rE = -1.25 + Math.sin(t * 2.0) * 0.3; tg.rsZ = -0.22; tg.rwZ = 0.3; }
+          else if (g === 1) { tg.lsX = -0.55 + w * 0.12; tg.lE = -1.2 + Math.sin(t * 1.8) * 0.3; tg.lsZ = 0.25; }
+          else { tg.lsX = -0.5; tg.rsX = -0.5; tg.lE = -1.15 + w * 0.12; tg.rE = -1.15 - w * 0.12; tg.lsZ = 0.3; tg.rsZ = -0.3; tg.rwZ = 0.35; }
+        }
       }
       ok.visible = st === 'fair';
       // head look
