@@ -6,17 +6,18 @@ import * as M from './models.js';
 import { A } from './audio.js';
 import { HUD, FULLNAME, SPEAKERS } from './hud.js';
 import { Level } from './level.js';
+import { photoOn } from './phototex.js';
 import { choice } from './trip.js';
 import {
-  V, npc, track, card, objective, portrait, PORTKEY, canvasTex, recShip, setSpeaker, actPressed, use, removeNpc,
+  V, npc, track, card, objective, portrait, PORTKEY, canvasTex, recShip, setSpeaker, actPressed, actHeld, use, removeNpc,
 } from './story.js';
 
 const PI = Math.PI;
 const hv = new THREE.Vector3();
 
 // ---------------------------------------------------------------- names
-Object.assign(FULLNAME, { CASE: 'CASE BAKER', DARREN: 'DARREN WATKINS', JOE: 'JOSEPH BARTOLOZZI', ELIAS: 'ELIAS MERCER', SHAW: 'DR. EVELYN SHAW', MOM: 'CASE\'S MOM', DRIVER: 'VAN DRIVER', CAPCOM: 'MISSION CONTROL' });
-Object.assign(SPEAKERS, { ELIAS: '#a8b8c8', SHAW: '#a8e0c8', MOM: '#f0c8a0', DRIVER: '#c8c8c8', CAPCOM: '#c9a0ff', ANCHOR: '#ffffff' });
+Object.assign(FULLNAME, { CASE: 'CASE BAKER', DARREN: 'DARREN WATKINS', JOE: 'JOSEPH BARTOLOZZI', ELIAS: 'ELIAS MERCER', SHAW: 'DR. EVELYN SHAW', MOM: 'CASE\'S MOM', DRIVER: 'VAN DRIVER', CAPCOM: 'MISSION CONTROL', MOVIE: 'THE MOVIE' });
+Object.assign(SPEAKERS, { ELIAS: '#a8b8c8', SHAW: '#a8e0c8', MOM: '#f0c8a0', DRIVER: '#c8c8c8', CAPCOM: '#c9a0ff', ANCHOR: '#ffffff', MOVIE: '#d8c8a0' });
 Object.assign(PORTKEY, { ELIAS: 'mercer', SHAW: 'pratt', CAPCOM: '$capcom' });
 // suits: each one's colour (LORE_ODYSSEY.md)
 const SUIT = { case: 0xc9a227, darren: 0xb0221c, forest: 0x2e5c9e, matteo: 0xe6e0cf, joe: 0x5c6236, mercer: 0x6a7480, pratt: 0xdfe6ea };
@@ -32,7 +33,7 @@ flags();
 // ---------------------------------------------------------------- people
 const SPK = {};
 function person(key, pos, ry = 0, state = 'idle', o = {}) {
-  const a = npc(key, pos, ry, state, { ...(o.civ ? { fit: M.CREW[key].offDuty } : { suitColor: SUIT[key] }), ...o.extra });
+  const a = npc(key, pos, ry, state, { ...(o.civ ? { fit: { ...M.CREW[key].offDuty, jeans: true } } : { suitColor: SUIT[key] }), ...o.extra });
   const who = o.who || SAYNAME[key] || key.toUpperCase();
   a.who = who; SPK[who] = a; setSpeaker(who, a);
   return a;
@@ -170,6 +171,40 @@ async function act(pos, label, o = {}) {
   if (o.hold) { await use(pos, label, { r: o.r || 1.8, hold: o.hold }); } else await use(pos, label, { r: o.r || 1.8 });
   if (o.obj) objective('');
 }
+// ---------------------------------------------------------------- hands-on work
+// A gauge: hold to push the needle up, let go and it sinks. Keep it in the green band until the bar fills.
+// It's the engineer's job: bleeding a line, holding a breaker, nursing a valve. Tells you what it does on screen.
+function gauge(title, { band = [0.55, 0.75], need = 3, up = 0.55, down = 0.42, wobble = 0.08, hint = null, onTick = null } = {}) {
+  return new Promise((res) => {
+    if (G.skipping) { res(true); return; }
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);width:min(520px,80vw);padding:12px 16px;background:rgba(8,10,12,.82);border:1px solid #6a7a70;font:14px monospace;color:#cfe8d8;z-index:40;pointer-events:none;text-align:center';
+    el.innerHTML = '<div style="letter-spacing:2px;margin-bottom:6px"></div><div style="position:relative;height:18px;background:#1a1e1c;border:1px solid #3a4a40"><i style="position:absolute;top:0;bottom:0;background:#2f7a3f"></i><b style="position:absolute;top:-4px;bottom:-4px;width:4px;background:#ffd040"></b></div><div style="height:5px;margin-top:6px;background:#1a1e1c"><u style="display:block;height:100%;width:0;background:#9fe8b0"></u></div><small style="display:block;margin-top:6px;color:#8a9a90"></small>';
+    el.children[0].textContent = title;
+    el.querySelector('small').textContent = hint || (G.touch ? 'HOLD the screen to push the needle up · keep it in the green' : 'HOLD E / SPACE / CLICK to push the needle up · keep it in the green');
+    const bandEl = el.querySelector('i'); bandEl.style.left = (band[0] * 100) + '%'; bandEl.style.width = ((band[1] - band[0]) * 100) + '%';
+    const nd = el.querySelector('b'), bar = el.querySelector('u');
+    document.body.appendChild(el);
+    let v = 0.15, prog = 0, t = 0, ph = Math.random() * 6;
+    const stop = track((dt) => {
+      t += dt;
+      v = clamp(v + (actHeld() ? up : -down) * dt + Math.sin(t * 2.3 + ph) * wobble * dt, 0, 1);
+      const inBand = v >= band[0] && v <= band[1];
+      prog = clamp(prog + (inBand ? dt : -dt * 0.35), 0, need);
+      nd.style.left = `calc(${(v * 100).toFixed(1)}% - 2px)`; bar.style.width = (prog / need * 100).toFixed(1) + '%';
+      nd.style.background = inBand ? '#9fffb0' : v > band[1] ? '#ff6040' : '#ffd040';
+      onTick && onTick(v, inBand, prog / need);
+      if (G.skipping || G.noSee) prog = need;
+      if (prog >= need) { stop(); el.remove(); A.play('click', 0.6); res(true); }
+    });
+  });
+}
+// a photo-textured material (falls back to a flat colour if the photo isn't there)
+function photoMat(k, rx, ry, fallback = 0xcccccc, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ color: fallback, roughness: o.roughness ?? 0.8, metalness: o.metalness ?? 0 });
+  photoOn(m, k, rx, ry, { normal: o.normal ?? 0.8 });
+  return m;
+}
 // a beat of quiet so things breathe
 const beat = (s = 1) => wait(s);
 
@@ -277,4 +312,4 @@ function blockLevel(rows, S, H, wallMat, winMat) {
   return { L, set };
 }
 
-export { person, gone, go, face, nav, seen, exitOffscreen, look, freeLook, hold, seat, stand, line, hear, decide, act, beat, pov, chapter, makeLamp, calTex, doorPlate, photoFrame, photoTex, tapeMesh, box, cyl, stdM, blockLevel, F, keep, SPK, headOf, symbolDraw, SYMBOL };
+export { photoMat, gauge, person, gone, go, face, nav, seen, exitOffscreen, look, freeLook, hold, seat, stand, line, hear, decide, act, beat, pov, chapter, makeLamp, calTex, doorPlate, photoFrame, photoTex, tapeMesh, box, cyl, stdM, blockLevel, F, keep, SPK, headOf, symbolDraw, SYMBOL };

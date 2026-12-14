@@ -11,7 +11,7 @@ export function initGuide(scene) {
   const s = new THREE.Shape();
   // a chunky chevron pointing along +z, lying flat
   s.moveTo(-0.42, -0.18); s.lineTo(0, 0.2); s.lineTo(0.42, -0.18); s.lineTo(0.42, 0.04); s.lineTo(0, 0.42); s.lineTo(-0.42, 0.04); s.closePath();
-  const geo = new THREE.ShapeGeometry(s); geo.rotateX(Math.PI / 2); geo.scale(1, 1, -1);
+  const geo = new THREE.ShapeGeometry(s); geo.rotateX(Math.PI / 2);   // tip ends up at +z (no mirror: that flipped them backwards)
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   mesh = new THREE.InstancedMesh(geo, mat, N);
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);

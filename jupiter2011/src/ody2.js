@@ -6,7 +6,7 @@ import { HUD } from './hud.js';
 import { clearWorld } from './worlds.js';
 import { V, objective, near, reach, use, layDown, actPressed } from './story.js';
 import { o9World, OS, SEATS } from './o9world.js';
-import { person, gone, go, face, look, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, photoTex, stdM, box, F, keep, headOf, seen } from './odyssey.js';
+import { tapeMesh, gauge, person, gone, go, face, look, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, photoTex, stdM, box, F, keep, headOf, seen } from './odyssey.js';
 import { tasks, fadeIn, fadeOut, setup, meta, feeds, tapes } from './ody1.js';
 
 const PI = Math.PI;
@@ -41,7 +41,7 @@ async function ch3() {
   ]);
   await fadeIn(1.4);
   await line('DARREN', '(over the intercom) Case! Commons! Interview day! You\'re first, you\'re always first, you\'re the main character!', { kind: 'radio', auto: true });
-  objective('Go to the commons', OS.commons, 'Darren');
+  objective('Go to the commons', V(16, 0, 27), 'Darren');
   await reach(V(16, 0, 27), 2.5); objective('');
   await line('DARREN', 'Sit, sit. Window behind you. Gorgeous.', { auto: true });
   objective('Sit in the chair', chairP, 'chair');
@@ -125,6 +125,28 @@ async function ch3() {
   hold(false);
   meta('CAM 1 // ', 'ODYSSEY-9 · DAY 301');
 
+  // the lab: Elias wants the lid looked at
+  await line('ELIAS', '(intercom) Case? Sorry. Could you look at the containment latch? When you have a second. It keeps... being open.', { kind: 'radio', auto: true });
+  objective('Look at the containment latch (research)', V(12, 0, 49.8), 'research');
+  await use(V(12, 0, 49.8), 'Look at the latch', { r: 1.8 }); objective('');
+  hold(true); go(elias, V(14.5, 0, 45), { face: PI / 2 });
+  look(S.cont.root.position.clone().setY(1.2), { dur: 1.4 });
+  await line('ELIAS', 'It latches from the outside. There\'s no handle on the inside. Why would there be? It\'s ice.');
+  await line('CASE', 'Let me see.');
+  hold(false); await use(V(12, 0, 49.8), 'Take the latch cover off', { r: 1.8, hold: 1.4 }); hear('clank', 'the latch cover coming off', S.cont.root.position, 0.5);
+  hold(true);
+  await gauge('RESET THE LATCH SPRING', { band: [0.58, 0.76], need: 3 });
+  hear('click', 'the latch snapping shut', S.cont.root.position, 0.6);
+  await line('CASE', 'Spring\'s fine. Latch is fine.');
+  look(S.cont.root.position.clone().setY(1.5), { dur: 1.6, speed: 1.4 });
+  await beat(1.2);
+  await line('CASE', 'There\'s scratches. On the inside of the lid.');
+  await line('ELIAS', 'From the drill. Probably. The coring drill.', { look: false });
+  await line('CASE', 'Probably.');
+  await line('ELIAS', 'Don\'t tell Shaw I let you in here. She\'ll make me fill out a form.');
+  F.latch = true; keep();
+  hold(false);
+
   // the evening: small things that are slightly wrong. Nobody points them out.
   objective('Get some coffee', OS.coffee, 'galley');
   const mug = new THREE.Group(); box(mug, 0.09, 0.1, 0.09, stdM(0xe8c030), 0, 0.05, 0); mug.position.set(17.1, 0.95, 15.6); G.world.add(mug);
@@ -136,7 +158,33 @@ async function ch3() {
   S.boardPhoto.material.map = photoTex(1); S.boardPhoto.material.needsUpdate = true;
   objective('Go to bed', S.q.case.center, 'BAKER');
   await reach(S.q.case.center, 1.8); objective('');
-  S.setMood('night');
+  // 02:40: keys, somewhere on a ship where nobody has keys
+  S.setMood('night'); hold(true); room.lamp.userData.on(false); await fadeOut(1.2);
+  meta('CAM 1 // ', 'ODYSSEY-9 · DAY 301 · 02:40');
+  for (const a of [forrest, joe, mateo, elias, darren]) { if (a.nav) a.nav.path = null; a.root.visible = false; }
+  setup(S.q.case.center, PI); await fadeIn(1.6);
+  await beat(1.5);
+  hear('jingle', 'keys. A bunch of keys, jingling, somewhere down the hall', V(40.5, 1.4, 40), 0.5);
+  await line('CASE', '(whispering) ...Who has keys?', { auto: true });
+  G.player.setFlashlight(true);
+  objective('Find the sound', V(40.5, 0, 44), 'the hall');
+  await reach(V(40.5, 0, 44), 3); objective('');
+  await beat(1);
+  hear('jingle', 'the keys again. Further down. Toward the pod bay.', V(40.5, 1.4, 62), 0.45);
+  objective('Follow it', V(40.5, 0, 63), 'pod bay');
+  await reach(V(40.5, 0, 63), 3); objective('');
+  S.st.clamp.set(false);
+  hold(true); look(S.st.clamp.g.position.clone().setY(1.6), { dur: 1.6 });
+  await line('CASE', '(whispering) Clamp B. Pod two. I never greased it.');
+  await beat(1.2);
+  hear('ping', 'a soft tap on the window under the pods', V(40.5, 0.5, 73), 0.5);
+  look(V(40.5, 0.3, 73.5), { dur: 2.2, speed: 1.4 });
+  await beat(3);
+  await line('CASE', '(whispering) ...Hull\'s cooling down. That\'s all that is.');
+  hold(false);
+  objective('Go back to bed', S.q.case.center, 'BAKER');
+  await reach(S.q.case.center, 1.8); objective('');
+  G.player.setFlashlight(false); room.lamp.userData.on(true); hear('click', 'the lamp clicks on', null, 0.5);
   hold(true); look(room.cal.getWorldPosition(new THREE.Vector3()), { dur: 1.8 });
   await beat(1.2);
   await line('CASE', 'I didn\'t cross that one off yet.');
@@ -180,8 +228,59 @@ async function ch4() {
     { p: V(46, 0.02, 4), title: 'TAPE 400 · COUNTDOWN TO JUPITER', lines: [['DARREN', 'Twenty-four hours to Jupiter. Everybody say what you want to see.'], ['CASE', 'The storm.'], ['JOE', 'The way home.'], ['MATEO', 'I\'ve seen it.']] },
     { p: V(66, 0.02, 29), title: 'TAPE 333 · JOE ON THE PHONE', lines: [['JOE', '(through a door) ...no. No, they\'re good people. Every one of them.'], ['JOE', '...I know what the instructions say. I can read.'], ['DARREN', '(whispering) Who\'s he talking to? The link\'s been down all night.']] },
   ]);
+  // ---- the insertion burn: if they miss it, they don't stop. They just keep going.
+  const home = [darren, forrest, mateo, joe, shaw, elias].map((a) => [a, a.root.position.clone(), a.root.rotation.y, a.state]);
+  const put = (a, p, ry, st) => { a.root.position.copy(p); a.root.rotation.y = ry; a.state = st; };
+  put(forrest, OS.pilot, PI, 'pilot'); put(darren, OS.copilot, PI, 'pilot'); put(mateo, S.seatR.position, PI, 'sit');
+  put(joe, SEATS.n1.p, SEATS.n1.ry, 'sit'); put(shaw, SEATS.s1.p, SEATS.s1.ry, 'sit'); put(elias, SEATS.s3.p, SEATS.s3.ry, 'sit');
+  const valve = (x, z, ry, tag) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.world.add(g);
+    box(g, 0.14, 2.8, 0.14, stdM(0x7a7e84, { metalness: 0.6 }), 0, 1.4, 0);
+    const w = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 16), stdM(0xb02020, { roughness: 0.5 })); w.position.set(0, 1.25, 0.14); g.add(w);
+    const t = M.makeSign(tag, '#c8a020'); t.scale.setScalar(0.4); t.position.set(0, 1.75, 0.09); g.add(t);
+    return { g, w, at: V(x + Math.sin(ry) * 1.3, 0, z + Math.cos(ry) * 1.3) };
+  };
+  const vA = valve(45, 60.25, 0, 'COOLANT A'), vB = valve(24, 53.75, PI, 'COOLANT B'), vC = valve(83.75, 28.5, -PI / 2, 'COOLANT C');
+  setup(V(40.5, 0, 10.5), 0);
+  meta('CAM 1 // ', 'ODYSSEY-9 · DAY 424 · BURN T-10:00');
   await fadeIn(1.4);
-  await line('FORREST', 'Insertion burn complete. We\'re in orbit. We are in orbit around Jupiter.', { auto: true });
+  await line('FORREST', 'Jupiter orbit insertion in ten minutes. This is the one, everybody. If we miss this burn, we don\'t stop. We just keep going.', { auto: true });
+  await line('DARREN', 'Why would you SAY that?', { auto: true });
+  await line('FORREST', 'Case, engine coolant shows three loops closed. I need all three open before ignition. A\'s in the pod bay, B\'s in medical, C\'s at the end of the quarters hall.', { auto: true });
+  let left = 3;
+  const loop = (v, k) => ({ pos: v.at, label: 'Open coolant loop ' + k, r: 1.6, run: async () => {
+    hold(true); look(v.w.getWorldPosition(new THREE.Vector3()), { dur: 1.0 });
+    await gauge('OPEN COOLANT LOOP ' + k + ' (slowly)', { band: [0.5, 0.7], need: 3, onTick: (x) => { v.w.rotation.z = -x * 6; } });
+    v.w.material.color.setHex(0x30a040); hear('pump', 'coolant rushing through the pipe', v.g.position, 0.6);
+    left--;
+    await line('CASE', 'Loop ' + k + ' open.');
+    await line('FORREST', ['(radio) That\'s all three. Get in a seat, Case. Two minutes.', '(radio) Copy ' + k + '. One more. Four minutes.', '(radio) Copy ' + k + '. Two to go. Seven minutes.'][left], { kind: 'radio' });
+    hold(false);
+  } });
+  await tasks('Open the coolant loops before the burn', [loop(vA, 'A'), loop(vB, 'B'), loop(vC, 'C')]);
+  objective('Get in your seat (cockpit)', S.seatL.position, 'seat');
+  await use(S.seatL.position, 'Strap in', { r: 1.4 }); objective('');
+  seat(S.seatL.position, 0, true); look(V(40.5, 1.6, 0), { dur: 1.2 });
+  meta('CAM 1 // ', 'ODYSSEY-9 · DAY 424 · BURN T-00:30');
+  await line('FORREST', 'Thirty seconds. Case, coolant is yours. Keep it in the green the whole burn, or the engine shuts itself off.');
+  await line('JOE', '(radio, from the commons) Love you guys. Just saying. In case.', { kind: 'radio' });
+  await line('DARREN', 'Don\'t say "in case"!');
+  await line('FORREST', 'Ignition in three. Two. One.');
+  hear('rumble', 'the main engine lighting, the whole ship groaning'); A.loop('rumble', true);
+  const shake = () => { G.shake = Math.max(G.shake, 0.3); }; G.updaters.push(shake);
+  await gauge('HOLD COOLANT PRESSURE DURING THE BURN', { band: [0.48, 0.72], need: 9, wobble: 0.3, hint: 'The engine is shaking the needle. Hold and release to keep it in the green.' });
+  G.updaters.splice(G.updaters.indexOf(shake), 1); A.loop('rumble', false); G.shake = 0.5;
+  hear('whoosh', 'the engine cutting out. The ship goes quiet.');
+  await beat(2);
+  await line('FORREST', 'Engine cutoff. Checking. ...Checking.');
+  await beat(2);
+  await line('FORREST', 'Insertion burn complete. We\'re in orbit. We are in orbit around Jupiter.');
+  await line('DARREN', 'WE\'RE AT JUPITER! Case! The coolant guy! Everybody to the commons! The window!');
+  stand(); await fadeOut(1.4);
+  for (const [a, p, ry, st] of home) put(a, p, ry, st);
+  setup(V(19.5, 0, 27), PI / 2);
+  meta('CAM 1 // ', 'ODYSSEY-9 · DAY 424');
+  await fadeIn(1.4);
   await line('DARREN', 'Open it. Open it open it open it.', { auto: true });
   objective('Open the shutter', V(12, 0, 34), 'switch');
   const sw = new THREE.Group(); box(sw, 0.2, 0.3, 0.06, stdM(0xc8a020), 0, 1.3, 0); sw.position.set(9.3, 0, 34.5); sw.rotation.y = PI / 2; G.world.add(sw);
@@ -213,7 +312,7 @@ async function ch4() {
   await line('ELIAS', 'Mateo. The array\'s got something. Europa\'s talking.', { auto: true });
   go(mateo, V(74, 0, 38)); go(elias, V(77, 0, 36)); await beat(1);
   go(forrest, V(72, 0, 34.5)); go(joe, V(79, 0, 34)); go(darren, V(75, 0, 34)); go(shaw, V(71.5, 0, 37));
-  objective('Go to the comms room', OS.comms, 'comms');
+  objective('Go to the comms room', V(73, 0, 35), 'comms');
   await reach(V(73, 0, 35), 3); await waitFor(() => !mateo.nav.path);
   objective('');
   hold(true); look(S.commsConsole.position.clone().setY(1.2), { dur: 1.5 });
@@ -308,7 +407,65 @@ async function ch5() {
   seat(V(52.5, 0, 49.6), 0, true);
   const v = feedView();
   await line('DARREN', 'Okay. Rounds. Every camera, every hour, say "clear" so future me knows I did it.');
-  v.show(true); v.i = 0;
+  // a whole round: every camera, one comment each
+  const round = async (lines) => { v.i = 0; v.static = 0.2; await line('DARREN', lines[0], { auto: true }); for (let i = 1; i < FEEDS.length; i++) { await flickTo(v, i); if (lines[i]) await line('DARREN', lines[i], { auto: true }); } };
+  const back = async (clock) => {
+    objective('Back to the camera desk', V(52.5, 0, 49.6), 'desk');
+    await use(V(52.5, 0, 49.6), 'Sit down', { r: 1.4 }); objective('');
+    seat(V(52.5, 0, 49.6), 0, true); v.clock = clock; v.show(true);
+  };
+  const shaw = person('pratt', V(24, 0, 47), PI / 2, 'idle', { who: 'SHAW' });
+  v.clock = '23:00:04'; v.show(true);
+  await round(['Eleven o\'clock. Cam one, cockpit. Clear. Forrest left his pen on the dash again.', 'Cam two, spine north. Clear.', 'Cam three, commons. Clear. Somebody left a mug. Case. It\'s always Case.', 'Cam four, quarters. All doors shut. Joe\'s light is on.', 'Cam five, spine south. Clear.', 'Cam six, medical. Dr. Shaw doing inventory at eleven at night. Nerd.', 'Cam seven, research. Elias. Talking to the ice. Love that guy.', 'Cam eight, pod bay. Clear. Eleven o\'clock: clear.']);
+  v.show(false); stand();
+  await line('DARREN', 'Snack run. Future me, I\'m going to the galley. Nothing happens while I\'m gone. Okay? Okay.', { auto: true });
+  go(shaw, V(19, 0, 17.4), { face: PI });
+  objective('Get a snack from the galley', V(21, 0, 17.4), 'galley');
+  await use(V(21, 0, 17.4), 'Grab a pudding cup', { r: 1.8 }); objective('');
+  hold(true); look(headOf(shaw), { dur: 1.2 });
+  await line('SHAW', 'Can\'t sleep, Mr. Watkins?');
+  await line('DARREN', 'Night watch. You?');
+  await line('SHAW', 'Tea. Don\'t tell Mr. Baker I\'m using the good kettle.');
+  await line('SHAW', 'You film all of us. All night.');
+  await line('DARREN', 'Every camera, every hour.');
+  await line('SHAW', 'Then you\'ll have seen Mr. Bartolozzi walking. At night. He doesn\'t sleep much, I think.');
+  await line('DARREN', '...No? I haven\'t seen that.');
+  await line('SHAW', 'Hm.');
+  await line('SHAW', 'Goodnight, Mr. Watkins.');
+  go(shaw, V(25, 0, 47.5), { face: PI / 2 });
+  hold(false);
+  await back('01:00:11');
+  S.st.clamp.set(false);
+  const blink = () => { S.st.clamp.set(Math.sin(G.gameTime * 6) > 0 ? false : 'warn'); }; G.updaters.push(blink);
+  await round(['One A.M. Cam one. Clear.', 'Cam two. Clear.', 'Cam three. Mug\'s still there.', 'Cam four. Joe\'s light is off now.', 'Cam five. Clear.', 'Cam six. Shaw went to bed. Clear.', 'Cam seven. Elias. Still talking to the ice.', null]);
+  await line('DARREN', 'Cam eight... pod two\'s clamp light is blinking. That\'s a Case problem. Writing it down for Case.', { auto: true });
+  hear('door', 'a door opening and shutting on its own, on the feed', null, 0.3);
+  v.i = 1; v.static = 0.3; await beat(0.8);
+  await line('DARREN', 'Cam two. That door just cycled. Nobody\'s there.', { auto: true });
+  await line('DARREN', 'Motion sensor. Probably. Ships do stuff.', { auto: true });
+  G.updaters.splice(G.updaters.indexOf(blink), 1); S.st.clamp.set('warn');
+  await beat(1.5);
+  v.clock = '02:00:02';
+  await round(['Two A.M. Cam one. Clear.', 'Cam two. Clear.', 'Cam three. Clear.', 'Cam four. Clear.', null, 'Cam six. Clear.', 'Cam seven. Elias. Bro, go to sleep.', 'Cam eight. Clear.']);
+  // one of his tapes, on the floor of the spine. He didn't put it there.
+  const tp = tapeMesh(); tp.position.set(40.5, 0.02, 52); G.world.add(tp);
+  v.i = 4; v.static = 0.2; await beat(0.8);
+  await line('DARREN', 'Wait. Cam five. Is that one of my tapes? On the floor?', { auto: true });
+  v.show(false); stand();
+  objective('Get the tape (spine, south end)', V(40.5, 0, 52), 'tape');
+  await use(V(40.5, 0, 52), 'Pick it up', { r: 1.5 }); objective('');
+  tp.visible = false; hold(true);
+  await line('DARREN', '"Tape four-three-one." That\'s tonight. I haven\'t labeled tonight yet.');
+  hear('click', 'the tape clicking into Darren\'s camera', null, 0.5); await beat(1);
+  await line('"DARREN"', '(on the tape, whispering) Nope. Nope. I\'m not here. I\'m a chair.', { kind: 'radio' });
+  hear('door', 'on the tape: a knock on a door', null, 0.5); await beat(0.5); hear('door', '', null, 0.5);
+  await beat(1.5);
+  await line('DARREN', 'I never said that.');
+  await line('DARREN', 'I never said that, future me. Write that down. I never said that.');
+  hold(false);
+  await back('03:12:40');
+  forrest.state = 'huddle';
+  v.i = 0;
   await line('DARREN', 'Cam one. Cockpit. Clear.');
   await flickTo(v, 2, async (i) => { if (i === 1) await line('DARREN', 'Spine. Clear. Boring. Beautiful.', { auto: true }); });
   await line('DARREN', 'Commons. Clear. Somebody left a mug out. Case. It\'s always Case.', { auto: true });
@@ -386,7 +543,7 @@ async function ch5() {
   // morning: the evaluation. Darren films it, because Darren films everything.
   v.kill(); S.setMood('normal'); meta('DARREN\'S CAMERA // ', 'DAY 432 · MEDICAL');
   gone(forrest);
-  const shaw = person('pratt', V(25, 0, 47.5), PI / 2, 'idle', { who: 'SHAW' });
+  if (shaw.nav) { shaw.nav.path = null; shaw.nav.res = null; } shaw.root.position.set(25, 0, 47.5); shaw.root.rotation.y = PI / 2; shaw.state = 'idle';
   joeA.root.position.set(28.5, 0, 48); joeA.root.rotation.y = -PI / 2; joeA.state = 'sit';
   body.root.visible = false; joeA.nav.path = null;
   setup(V(33.5, 0, 44.5), PI / 2 + 0.6); hold(true);

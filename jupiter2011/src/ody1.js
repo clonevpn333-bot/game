@@ -7,7 +7,7 @@ import { clearWorld } from './worlds.js';
 import { V, objective, near, reach, use, canvasTex, recShip, card } from './story.js';
 import { houseWorld, HS, vanWorld, o9World, OS, SEATS } from './o9world.js';
 import {
-  person, gone, go, face, look, freeLook, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, box, stdM, F, keep, SPK, headOf, seen, tapeMesh,
+  gauge, person, gone, go, face, look, freeLook, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, box, stdM, F, keep, SPK, headOf, seen, tapeMesh,
 } from './odyssey.js';
 
 const PI = Math.PI;
@@ -324,6 +324,79 @@ async function ch1() {
   go(shaw, V(9, 0, 45)); go(elias, V(7.5, 0, 50));
   await line('FORREST', 'I\'m writing that down.', { auto: true });
 
+  // ---- the walkdown: Case signs off the ship before launch. Forrest reads the checklist from the cockpit.
+  go(forrest, OS.pilot, { face: PI, end: 'pilot' });
+  go(mateo, V(40.5, 0, 63.5), { face: PI });
+  go(joe, V(18, 0, 63), { face: -PI / 2 });
+  await line('FORREST', '(radio) Case, I\'m in the cockpit. Engineering walkdown, five items, any order. Call each one back to me.', { kind: 'radio', auto: true });
+  for (const k of ['seal', 'clamp', 'scrub', 'reclaim', 'power']) S.st[k].set('warn');
+  const ok = (k) => { S.st[k].set(true); hear('beep', 'a panel light turning green', null, 0.4); };
+  await tasks('Pre-launch walkdown', [
+    { pos: S.st.seal.at, label: 'Check the airlock hatch seal', r: 1.6, run: async () => {
+      hold(true); look(headOf(joe), { dur: 1.2 });
+      await line('JOE', 'Don\'t mind me. I like to know where the doors are. Old habit.');
+      await line('CASE', 'This one goes outside.');
+      await line('JOE', 'Then that\'s the one I\'ll remember.');
+      look(S.st.seal.g.position.clone().setY(1.4), { dur: 1.0 });
+      await gauge('PRESSURIZE THE HATCH SEAL', { band: [0.55, 0.75], need: 2.5 });
+      ok('seal');
+      await line('CASE', 'Forrest, hatch seal holding at fourteen-seven.');
+      await line('FORREST', '(radio) Hatch seal, fourteen-seven. Copy.', { kind: 'radio' });
+      hold(false);
+    } },
+    { pos: S.st.clamp.at, label: 'Test the escape pod clamps', r: 1.6, run: async () => {
+      hold(true); look(headOf(mateo), { dur: 1.2 });
+      await line('MATEO', 'Two pods.');
+      await line('CASE', 'Two pods, three seats each. Plenty.');
+      await line('MATEO', 'Plenty.');
+      look(S.st.clamp.g.position.clone().setY(1.4), { dur: 1.0 });
+      await line('CASE', 'Clamp A.');
+      await gauge('CYCLE POD CLAMP A', { band: [0.5, 0.7], need: 2 });
+      hear('clank', 'clamp A thunking open and shut', V(31.5, 1, 67.5), 0.6);
+      await line('CASE', 'Clamp B.');
+      await gauge('CYCLE POD CLAMP B', { band: [0.72, 0.84], need: 2.5, wobble: 0.22, hint: 'It\'s sticking. Keep it in the green.' });
+      hear('clank', 'clamp B grinding, then catching', V(49.5, 1, 67.5), 0.7);
+      ok('clamp');
+      await line('CASE', 'Forrest, clamps cycle. B is stiff. Pod two. I\'ll grease it on day one.');
+      await line('FORREST', '(radio) Pod two clamp stiff, engineering to service. Logged.', { kind: 'radio' });
+      look(headOf(mateo), { dur: 1.0 });
+      await line('MATEO', 'You won\'t, though.');
+      await line('CASE', 'Won\'t what?');
+      await line('MATEO', '...Nothing. Sorry. Long night.');
+      hold(false);
+    } },
+    { pos: S.st.scrub.at, label: 'Check the CO2 scrubber', r: 1.6, run: async () => {
+      hold(true); look(S.st.scrub.g.position.clone().setY(1.4), { dur: 1.2 });
+      await gauge('PRIME THE CO2 SCRUBBER', { band: [0.5, 0.72], need: 2.5 });
+      ok('scrub');
+      await line('CASE', 'Forrest, scrubber primed. Rated for four.');
+      await line('FORREST', '(radio) ...Rated for four. Copy.', { kind: 'radio' });
+      hold(false);
+    } },
+    { pos: S.st.reclaim.at, label: 'Check the water reclaim', r: 1.6, run: async () => {
+      hold(true); look(S.st.reclaim.g.position.clone().setY(1.4), { dur: 1.2 });
+      await gauge('PRIME THE RECLAIM PUMP', { band: [0.6, 0.78], need: 2.5, wobble: 0.12 });
+      ok('reclaim');
+      await line('ELIAS', '(from the research module) Is that the pump? It\'s very loud. The samples don\'t like loud.', { look: false });
+      await line('CASE', 'The samples are ice.');
+      await line('ELIAS', 'They don\'t like it, is all I\'m saying.', { look: false });
+      await line('CASE', 'Forrest, reclaim\'s primed.');
+      await line('FORREST', '(radio) Copy.', { kind: 'radio' });
+      hold(false);
+    } },
+    { pos: S.st.power.at, label: 'Check comms power', r: 1.6, run: async () => {
+      hold(true); look(S.st.power.g.position.clone().setY(1.4), { dur: 1.2 });
+      await gauge('BRING THE COMMS BUS UP', { band: [0.62, 0.8], need: 2.5 });
+      ok('power');
+      hear('beep', 'the deep-space antenna chirping awake');
+      await line('DARREN', '(radio) Yo, every camera just flickered! Was that you? Do it again, I wasn\'t recording!', { kind: 'radio' });
+      await line('CASE', 'I\'m not doing it again.');
+      await line('CASE', 'Forrest, comms bus is up. That\'s five.');
+      await line('FORREST', '(radio) Five for five. Engineering is go. Thanks, Case. Briefing in the commons.', { kind: 'radio' });
+      hold(false);
+    } },
+  ]);
+
   // the briefing
   objective('Briefing in the commons', OS.commons, 'commons');
   go(forrest, SEATS.n3.p, { face: SEATS.n3.ry, end: 'sit' });
@@ -447,8 +520,64 @@ async function ch2() {
   S.coffeeLed.material.color.setHex(0x40ff60); hear('pump', 'the coffee machine gurgling back to life', S.coffee.position, 0.7);
   await line('DARREN', 'CASE! CASE CASE CASE!', { auto: true });
   await line('JOE', 'Man fixes a coffee machine in a spaceship and gets a standing ovation. I\'m in the wrong job.', { auto: true });
-  await line('DARREN', 'Okay, I\'m going to the camera room. Come see the tapes later, Case. I got something for you.', { auto: true });
+  await line('DARREN', 'Okay, I\'m going to log yesterday\'s tapes. Come by the camera room tomorrow, Case. Movie night\'s tonight. I\'m filming it.', { auto: true });
   go(darren, V(51.4, 0, 49.7), { face: PI, end: 'type' });
+
+  // ---- the job: Case's morning rounds. Three panels, three people.
+  const shaw = person('pratt', V(25, 0, 47.5), PI / 2, 'idle', { who: 'SHAW' });
+  const elias = person('mercer', V(8.5, 0, 46), PI / 2, 'type', { who: 'ELIAS', extra: { suitColor: 0x6a7480 } });
+  await line('FORREST', 'Morning rounds when you\'re ready. Scrubber\'s yellow, the water tastes like pennies, and the nav bus faulted again at four.', { auto: true });
+  go(forrest, OS.pilot, { face: PI, end: 'pilot' });
+  for (const k of ['scrub', 'reclaim', 'breaker']) S.st[k].set('warn');
+  await tasks('Morning rounds', [
+    { pos: S.st.scrub.at, label: 'Service the CO2 scrubber', r: 1.6, run: async () => {
+      hold(true); look(S.st.scrub.g.position.clone().setY(1.4), { dur: 1.2 });
+      await line('CASE', 'Cartridge is saturated. Again.');
+      hold(false); await use(S.st.scrub.at, 'Pull the old cartridge', { r: 1.6, hold: 1.4 }); hear('clank', 'the old cartridge sliding out', S.st.scrub.g.position, 0.6);
+      await use(S.st.scrub.at, 'Slot in a fresh one', { r: 1.6, hold: 1.2 }); hear('click', 'the new cartridge locking in', null, 0.5);
+      hold(true);
+      await gauge('BLEED THE CO2 LINE', { band: [0.5, 0.72], need: 3 });
+      S.st.scrub.set(true);
+      await line('CASE', 'There. The manual says these last thirty days.');
+      await line('CASE', 'Manual was written for four people.');
+      hold(false);
+    } },
+    { pos: S.st.reclaim.at, label: 'Check the water reclaim', r: 1.6, run: async () => {
+      hold(true); look(headOf(shaw), { dur: 1.2 });
+      await line('SHAW', 'Mr. Baker. The water tastes like pennies.');
+      await line('CASE', 'That\'s the filter telling you it\'s working. Give me a minute.');
+      look(S.st.reclaim.g.position.clone().setY(1.4), { dur: 1.0 });
+      await gauge('BALANCE THE RECLAIM PUMP', { band: [0.6, 0.78], need: 3.5, wobble: 0.14 });
+      S.st.reclaim.set(true); hear('pump', 'the reclaim pump settling into a hum', S.st.reclaim.g.position, 0.5);
+      look(headOf(shaw), { dur: 1.0 });
+      await line('SHAW', 'Thank you. Elias keeps the module at four degrees. I\'m on my second sweater.');
+      await line('ELIAS', '(from the research module) The samples like it cold!', { look: false });
+      await line('CASE', 'What\'s in the samples?');
+      await line('SHAW', 'Ice, Mr. Baker. Very old ice.');
+      hold(false);
+    } },
+    { pos: S.st.breaker.at, label: 'Reset the nav bus', r: 1.6, run: async () => {
+      hold(true); look(headOf(forrest), { dur: 1.2 });
+      await line('FORREST', 'Bus faulted at oh-four-twelve. I need you to hold the breaker closed while I cycle it. Don\'t let it creep. On my count.');
+      look(S.st.breaker.g.position.clone().setY(1.4), { dur: 1.0 });
+      await line('FORREST', 'Three. Two. One. Now.');
+      await gauge('HOLD THE NAV BUS BREAKER CLOSED', { band: [0.66, 0.82], need: 4, wobble: 0.1 });
+      S.st.breaker.set(true); hear('beep', 'the nav computer chiming back on');
+      await line('FORREST', 'Bus is up. Thank you.');
+      look(headOf(forrest), { dur: 1.0 });
+      await line('FORREST', '(writing) "Day one-twelve. Case fixed the coffee machine and the nav bus before lunch."');
+      await line('CASE', 'That for Ben?');
+      await line('FORREST', 'Everything\'s for Ben. I told him the stars don\'t twinkle out here. No air. They just sit there.');
+      await line('FORREST', 'He wrote back that that\'s sad. He\'s twelve. He\'s right. It\'s kind of sad.');
+      const b = await decide('Forrest is holding the pen over the page.', ['"Tell him it\'s not sad. It\'s quiet."', '"Tell Ben I said hi."', 'Say nothing. Let him write.']);
+      F.ben = b; keep();
+      if (b === 0) { await line('CASE', 'Tell him it\'s not sad. It\'s just quiet.'); await line('FORREST', '"Not sad. Quiet." He\'ll like that. He\'ll steal it.'); }
+      else if (b === 1) { await line('CASE', 'Tell Ben I said hi.'); await line('FORREST', '"Case says hi." He\'s going to ask if you\'re the coffee guy. Everybody knows you\'re the coffee guy.'); }
+      else await line('FORREST', '(writing) ...There.');
+      hold(false);
+    } },
+  ]);
+  go(forrest, SEATS.n3.p, { face: SEATS.n3.ry, end: 'sit' });
 
   // the day: in any order
   await tasks('An ordinary day', [
@@ -465,27 +594,33 @@ async function ch2() {
       await line('JOE', 'You guys are all right. I mean it. Best crew I\'ve ever been stuck with.');
       stand();
     } },
-    { pos: OS.cams, label: 'See what Darren\'s doing', run: async () => {
-      await waitFor(() => !darren.nav.path);
-      hold(true); look(S.camWall.position.clone().setY(1.5), { dur: 1.4 });
-      await line('DARREN', 'Tape two-fourteen. Forrest snoring. Listen. Like a little motorboat.');
-      await line('DARREN', 'I got every day, Case. Every single one. Even the boring ones. Especially the boring ones.');
-      await line('CASE', 'Why the boring ones?');
-      await line('DARREN', 'Because that\'s what you forget first. Nobody forgets the launch. You forget Tuesday.');
-      await line('DARREN', 'Look, last night. Movie night. Everybody on the couch.');
-      feeds(S, 'movie'); await beat(2.2);
-      S.feedState.six = true; await beat(0.18); S.feedState.six = false;
-      await beat(2);
-      const r = await decide('The tape is playing.', ['"Go back. Go back a second."', 'Keep watching.']);
-      if (r === 0) {
-        await line('CASE', 'Go back. Go back a second.');
-        S.feedState.rewind = true; await beat(1.8); S.feedState.rewind = false; await beat(2);
-        await line('DARREN', 'What? What\'d you see?');
-        await line('CASE', '...Nothing. The tape skipped.');
-        await line('DARREN', 'Don\'t say that about my tapes, bro.');
-        F.sawSix = true; keep();
-      } else await line('DARREN', 'Look at Joe. He fell asleep during the explosion part. Who sleeps during explosions?');
-      S.feedState.mode = 'grid';
+    { pos: V(26, 0, 16.9), label: 'Put some music on', r: 1.5, run: async () => {
+      hold(true); look(S.deck.position.clone(), { dur: 1.2 });
+      await line('JOE', 'Not the Forrest tape. I am begging you. Not the Forrest tape.', { look: false });
+      await line('FORREST', 'It\'s for concentration.', { look: false });
+      await line('JOE', 'It\'s for dying.', { look: false });
+      const m = await decide('Three tapes on the counter.', ['Joe\'s tape: "SOUL GOLD \'71"', 'Forrest\'s tape: "FOCUS (NO LYRICS)"', 'A tape with no label on it.']);
+      F.tape = m; keep();
+      hear('click', 'the tape deck clunks shut'); S.deckLed.material.color.setHex(0xff3020);
+      if (m === 0) {
+        HUD.caption('♪ an old soul record, crackly, with horns', 0, 'tape0');
+        await line('JOE', 'THERE it is. My old man played this in the garage every Saturday. Every Saturday.', { look: false });
+        await line('JOE', '(singing, badly) ...baby, baby, don\'t you—', { look: false });
+        await line('FORREST', 'He knows all the words. Why does he know all the words.', { look: false });
+      } else if (m === 1) {
+        HUD.caption('♪ soft piano, no words, very calm', 0, 'tape1');
+        await line('FORREST', 'Thank you. Finally. Someone on this ship with taste.', { look: false });
+        await line('JOE', '(lying face-down on the table) I can feel my soul leaving.', { look: false });
+      } else {
+        HUD.caption('♪ rain. Just rain, on a tin roof, and somewhere under it a slow guitar', 0, 'tape2');
+        await beat(2);
+        await line('CASE', 'That\'s... rain.');
+        await line('MATEO', 'Oh. You picked that one.', { look: false });
+        await line('CASE', 'Is this yours?');
+        await line('MATEO', 'I made it for you. Before. I thought you\'d miss it.', { look: false });
+        await line('CASE', 'I haven\'t said I miss rain.');
+        await line('MATEO', '...You will.', { look: false });
+      }
       hold(false);
     } },
     { pos: OS.comms, label: 'Check messages from home', run: async () => {
@@ -508,6 +643,75 @@ async function ch2() {
       keep(); hold(false);
     } },
   ]);
+
+  // ---- movie night: everybody on the couches, Darren's camera on the tripod
+  await fadeOut(1.4);
+  S.setMood('night'); meta('CAM 1 // ', 'ODYSSEY-9 · DAY 112 · 21:30');
+  const cs = S.couchSeats;
+  [[joe, 0], [forrest, 1], [darren, 3], [mateo, 4]].forEach(([a, i]) => { if (a.nav) { a.nav.path = null; a.nav.res = null; } a.root.position.copy(cs[i]); a.root.rotation.y = 0; a.state = 'sit'; });
+  gone(shaw); gone(elias);
+  const tri0 = new THREE.Group(); box(tri0, 0.05, 1.4, 0.05, stdM(0x222222), 0, 0.7, 0); box(tri0, 0.16, 0.1, 0.22, stdM(0x111111), 0, 1.45, 0); tri0.position.set(22.5, 0, 33.4); G.world.add(tri0);
+  const glow = new THREE.PointLight(0x9ab8ff, 0, 9, 1.6); glow.position.set(22.5, 1.6, 37.6); G.world.add(glow);
+  const mv = { t: 0, boom: -1, on: true };
+  const drawMovie = (dt) => {
+    if (!mv.on) return; mv.t += dt; const x = S.movieCanvas.getContext('2d'), w = 320, h = 180, t = mv.t;
+    x.fillStyle = '#050810'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { x.fillStyle = '#cfd8ff'; x.fillRect((i * 73 + t * 20 * (1 + (i % 3))) % w, (i * 37) % h, 1.5, 1.5); }
+    if (t < 6) { x.fillStyle = '#ffcc40'; x.font = 'bold 30px serif'; x.fillText('CRATER RAIDERS II', 22, 90); x.font = '12px serif'; x.fillText('a 1986 picture', 112, 112); }
+    else {
+      const sx = 60 + Math.sin(t * 0.4) * 40, sy = 80 + Math.sin(t * 0.7) * 14;
+      x.fillStyle = '#9aa4b0'; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 50, sy + 8); x.lineTo(sx, sy + 16); x.fill();
+      x.fillStyle = '#ff8a30'; x.fillRect(sx - 8 - Math.random() * 6, sy + 5, 8, 6);
+      const mx = 230 + Math.sin(t * 0.9) * 10; x.fillStyle = '#3a6a3a'; x.beginPath(); x.arc(mx, 110, 26 + Math.sin(t * 3) * 3, 0, 6.3); x.fill(); x.fillStyle = '#e8ff60'; x.fillRect(mx - 10, 102, 5, 5); x.fillRect(mx + 5, 102, 5, 5);
+    }
+    if (mv.boom >= 0 && t - mv.boom < 2.5) { const k = 1 - (t - mv.boom) / 2.5; x.fillStyle = `rgba(255,${(200 * k) | 0},80,${k})`; x.fillRect(0, 0, w, h); }
+    const lum = mv.boom >= 0 && t - mv.boom < 2.5 ? 3.5 * (1 - (t - mv.boom) / 2.5) : 0.9 + Math.sin(t * 7) * 0.15;
+    glow.intensity = lum; S.movieScreen.material.color.setScalar(1); S.movieTex.needsUpdate = true;
+  };
+  G.updaters.push(drawMovie);
+  seat(cs[2], PI, true);
+  await fadeIn(1.4);
+  await line('DARREN', 'Okay. Okay okay okay. Movie night, day one-twelve. The camera\'s rolling, so everybody act natural.');
+  await line('JOE', 'What are we watching?');
+  await line('DARREN', 'CRATER RAIDERS TWO. Nineteen eighty-six. Best movie ever made about space.');
+  await line('FORREST', 'It\'s the only movie on the drive that isn\'t a fire safety video.');
+  hear('beep', '♪ the movie\'s theme, tinny through the little speakers', null, 0.3);
+  look(S.movieScreen.getWorldPosition(new THREE.Vector3()), { dur: 2 });
+  await beat(4);
+  await line('JOE', 'This guy dies first. Look at him. He\'s got a picture of his girlfriend taped up. He\'s dead.');
+  await beat(1.5);
+  await line('MATEO', '"Captain, the readings are off the chart."');
+  await line('MOVIE', 'Captain, the readings are off the chart!', { look: false });
+  await line('DARREN', 'Bro. You\'ve seen this.');
+  await line('MATEO', '...Yeah. A lot, I think.');
+  await line('FORREST', 'Can we not talk through it.');
+  await beat(4);
+  await line('JOE', 'Why do they always split up? Rule one. You do not split up.');
+  await line('DARREN', 'Rule one is you don\'t go in the vents.');
+  await line('JOE', 'Rule one is you don\'t let the guy who\'s acting weird hold onto the gun.');
+  await line('FORREST', 'That\'s three rule ones.');
+  await beat(4);
+  await line('MOVIE', 'Something\'s in the airlock! It\'s knocking! It\'s KNOCKING!', { look: false });
+  await line('DARREN', 'Here it goes, here it goes—');
+  mv.boom = mv.t; hear('boom', 'a cheap movie explosion, loud through the little speakers', null, 0.5); G.shake = Math.max(G.shake, 0.08);
+  await beat(2.5);
+  await line('DARREN', 'YES! Every time!');
+  look(headOf(joe), { dur: 1.4 });
+  await line('CASE', '...Is Joe asleep?');
+  await line('DARREN', 'During the EXPLOSION part? Who sleeps during explosions?');
+  await line('FORREST', 'Behavioral health.');
+  await beat(3);
+  look(S.movieScreen.getWorldPosition(new THREE.Vector3()), { dur: 1.5 });
+  await line('MATEO', 'Same time next week?');
+  await line('DARREN', 'Every week. Every week until Jupiter. Every week until we\'re old.');
+  await beat(1.5);
+  // the end of the couch, past Mateo. Nobody's sitting there.
+  look(cs[5].clone().setY(0.8), { dur: 2.4, speed: 1.2 });
+  await beat(3);
+  mv.on = false; glow.intensity = 0;
+  stand(); await fadeOut(1.6);
+  G.updaters.splice(G.updaters.indexOf(drawMovie), 1); G.world.remove(glow);
+  for (const a of [joe, forrest, darren, mateo]) a.state = 'idle';
 
   // night: Mateo's nightmare
   await fadeOut(1.4);
@@ -533,6 +737,41 @@ async function ch2() {
   await beat(2.5);
   await fadeOut(1.6);
 
+  // the next morning: Darren's tape of movie night
+  S.setMood('normal'); meta('CAM 1 // ', 'ODYSSEY-9 · DAY 113 · 08:05');
+  for (const a of [forrest, joe]) a.root.visible = true;
+  darren.root.visible = true; darren.root.position.copy(V(51.4, 0, 49.7)); darren.root.rotation.y = PI; darren.state = 'type';
+  mateo.root.position.copy(SEATS.s1.p); mateo.root.rotation.y = SEATS.s1.ry; mateo.state = 'eat';
+  forrest.root.position.copy(SEATS.n3.p); forrest.root.rotation.y = SEATS.n3.ry; forrest.state = 'eat';
+  joe.root.position.copy(SEATS.n1.p); joe.root.rotation.y = SEATS.n1.ry; joe.state = 'eat';
+  setup(S.q.case.center, PI);
+  await fadeIn(1.2);
+  await line('DARREN', 'Case. Camera room. You gotta see last night. It\'s gold.', { kind: 'radio', auto: true });
+  objective('See Darren in the camera room', OS.cams, 'camera room');
+  await use(OS.cams, 'Watch the tape', { r: 2.4 }); objective('');
+
+      hold(true); look(S.camWall.position.clone().setY(1.5), { dur: 1.4 });
+      await line('DARREN', 'Tape two-fourteen. Forrest snoring. Listen. Like a little motorboat.');
+      await line('DARREN', 'I got every day, Case. Every single one. Even the boring ones. Especially the boring ones.');
+      await line('CASE', 'Why the boring ones?');
+      await line('DARREN', 'Because that\'s what you forget first. Nobody forgets the launch. You forget Tuesday.');
+      await line('DARREN', 'Look, last night. Movie night. Everybody on the couch.');
+      feeds(S, 'movie'); await beat(2.2);
+      S.feedState.six = true; await beat(0.18); S.feedState.six = false;
+      await beat(2);
+      const r = await decide('The tape is playing.', ['"Go back. Go back a second."', 'Keep watching.']);
+      if (r === 0) {
+        await line('CASE', 'Go back. Go back a second.');
+        S.feedState.rewind = true; await beat(1.8); S.feedState.rewind = false; await beat(2);
+        await line('DARREN', 'What? What\'d you see?');
+        await line('CASE', '...Nothing. The tape skipped.');
+        await line('DARREN', 'Don\'t say that about my tapes, bro.');
+        F.sawSix = true; keep();
+      } else await line('DARREN', 'Look at Joe. He fell asleep during the explosion part. Who sleeps during explosions?');
+      S.feedState.mode = 'grid';
+      hold(false);
+    
+  await fadeOut(1.2);
   // the group photo
   S.setMood('normal'); meta('CAM 1 // ', 'ODYSSEY-9 · DAY 113');
   for (const a of [forrest, darren, joe]) a.root.visible = true;
@@ -575,7 +814,7 @@ function feeds(S, mode = 'grid') {
         const n = st.six ? 6 : 5;
         for (let i = 0; i < n; i++) { const px = 90 + i * (360 / n), sh = i === 5 ? 0.92 : 1; x.fillStyle = i === 5 ? '#0a0e0c' : '#5a7a68'; x.beginPath(); x.arc(px, 92 * sh, 16, 0, 6.3); x.fill(); x.fillRect(px - 18, 100, 36, 50); }
         x.fillStyle = 'rgba(200,255,220,' + (0.1 + Math.random() * 0.06) + ')'; x.fillRect(0, 0, w, h);
-        x.fillStyle = '#9fffb0'; x.font = '12px monospace'; x.fillText('CAM 4 · COMMONS · DAY 111 · 21:4' + ((st.t | 0) % 10) + ':' + String((st.t * 30 | 0) % 60).padStart(2, '0'), 8, 16);
+        x.fillStyle = '#9fffb0'; x.font = '12px monospace'; x.fillText('CAM 4 · COMMONS · DAY 112 · 21:4' + ((st.t | 0) % 10) + ':' + String((st.t * 30 | 0) % 60).padStart(2, '0'), 8, 16);
         if (st.rewind) { x.fillStyle = '#fff'; x.fillText('◀◀ REW', 430, 16); }
       }
       for (let y = 0; y < h; y += 3) { x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, y, w, 1); }

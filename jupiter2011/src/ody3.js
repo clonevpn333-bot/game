@@ -6,10 +6,10 @@ import { A } from './audio.js';
 import { HUD } from './hud.js';
 import { clearWorld } from './worlds.js';
 import { camDrop } from './handheld.js';
-import { V, objective, near, reach, use, layDown, actPressed, card, parts } from './story.js';
+import { V, objective, near, reach, use, layDown, actPressed, card, parts, keepCool } from './story.js';
 import { o9World, OS, SEATS } from './o9world.js';
-import { person, gone, go, face, look, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, photoFrame, photoTex, stdM, box, F, keep, headOf, seen } from './odyssey.js';
-import { fadeIn, fadeOut, setup, meta, feeds, tapes } from './ody1.js';
+import { gauge, person, gone, go, face, look, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, photoFrame, photoTex, stdM, box, F, keep, headOf, seen } from './odyssey.js';
+import { fadeIn, fadeOut, setup, meta, feeds, tapes, tasks } from './ody1.js';
 import { caseRoom, FEEDS, feedView } from './ody2.js';
 
 const PI = Math.PI;
@@ -36,7 +36,7 @@ function stalker(path, { speed = 1.6, see = 6, catchT = 1.3 } = {}) {
     if (Math.random() < dt * 0.6) hear('jingle', 'keys jingling, close', p, 0.5);
     const P = G.player.pos, pd = Math.hypot(P.x - p.x, P.z - p.z);
     const sees = pd < (G.player.crouch ? 2.5 : see) && G.level.los(p, hv.set(P.x, 1.4, P.z));
-    watch = sees ? watch + dt * (pd < 2.5 ? 2.5 : 1) : Math.max(0, watch - dt);
+    watch = sees && !G.noSee ? watch + dt * (pd < 2.5 ? 2.5 : 1) : Math.max(0, watch - dt);
     G.fear = Math.min(1, watch / catchT);
     if (watch > catchT) { done = true; G.deadTitle = 'EVERYBODY IS STILL HERE'; G.deadMsg = 'It found you. Stay low (C) and out of its line.'; G.player.health = 0; G.player.alive = false; G.onDeath(); }
   };
@@ -69,10 +69,110 @@ async function ch6() {
   await line('FORREST', 'Elias is in a drawer in medical. Shaw says blunt trauma. Joe says he was following instructions.');
   await line('FORREST', 'I want to know whose.');
   hold(false);
-  objective('Get into the archive (comms room)', OS.comms, 'comms');
+  objective('Get into the archive (comms room)', V(76.5, 0, 39.5), 'comms');
   await use(V(76.5, 0, 39.5), 'Log in', { r: 1.6 }); objective('');
   hold(true); look(S.commsConsole.position.clone().setY(1.1), { dur: 1.4 });
   const T = terminal();
+  T.show('ODYSSEY-9 ARCHIVE\n\n  ACCESS DENIED\n  CLEARANCE REQUIRED: PAYLOAD OR LIAISON\n\n  > INSERT BADGE');
+  await line('FORREST', 'Payload or liaison. That\'s Shaw, Elias, or Joe.', { look: false });
+  await line('FORREST', 'Elias\'s things are in medical. And Joe\'s room is a storage closet with a door that doesn\'t lock.', { look: false });
+  T.hide(); hold(false);
+
+  // ---- medical: Shaw, and what's left of Elias. Joe's room: what Joe keeps.
+  const shawM = person('pratt', V(25, 0, 47.5), PI / 2, 'idle', { who: 'SHAW' });
+  const eb = person('mercer', V(28.5, 0, 49.8), 0, 'idle', { who: 'ELIAS ' }); layDown(eb, V(28.5, 0, 49.8), 0);
+  const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 1.9), stdM(0xe8ecee)); sheet.position.set(28.5, 0.92, 49.8); G.world.add(sheet);
+  const tray = new THREE.Group(); box(tray, 0.5, 0.03, 0.35, stdM(0xb8bcc0, { metalness: 0.6 }), 0, 0, 0); box(tray, 0.08, 0.01, 0.12, stdM(0xe8e8e8), 0.1, 0.02, 0); tray.position.set(33.5, 0.95, 44.2); G.world.add(tray);
+  const joeIn = person('joe', V(22.5, 0, 22), 0, 'idle');
+  let badge = false;
+  await tasks('Find a way into the archive', [
+    { pos: V(26.5, 0, 46.5), label: 'Talk to Dr. Shaw', r: 2.2, run: async () => {
+      hold(true); look(headOf(shawM), { dur: 1.2 });
+      await line('SHAW', 'Mr. Waldron. If you\'re here to look at him, don\'t. Remember him the other way.');
+      look(sheet.position, { dur: 1.6, speed: 1.2 }); await beat(1.4); look(headOf(shawM), { dur: 1.2 });
+      await line('FORREST', 'I need into the archive. It wants a payload badge.');
+      const c = await decide('Shaw is waiting.', ['Tell her the truth: "I want to know whose instructions Joe followed."', 'Lie: "Joe asked me to collect Elias\'s things."', 'Say it\'s nothing. Wait for her to step out, and take the badge.']);
+      if (c === 0) {
+        await line('FORREST', 'I want to know whose instructions Joe was following.');
+        await beat(1.2);
+        await line('SHAW', '...Tray. By the door. His badge.');
+        await line('SHAW', 'Find out whose. Then tell me first. Not him. Me.');
+        badge = true; F.shawAlly = true; tray.visible = false; keep();
+        hear('pickup', 'Forrest pockets Elias\'s badge', null, 0.5);
+      } else if (c === 1) {
+        await line('FORREST', 'Joe asked me to collect Elias\'s things.');
+        await line('SHAW', 'Did he.');
+        await beat(1.5);
+        await line('SHAW', 'Tray by the door. Tell Joe I said he can collect them himself next time.');
+        badge = true; F.liedShaw = true; tray.visible = false; keep();
+        hear('pickup', 'Forrest pockets Elias\'s badge', null, 0.5);
+      } else {
+        await line('FORREST', 'Nothing. Sorry. I\'ll come back.');
+        await line('SHAW', 'Mm.');
+        hold(false);
+        go(shawM, V(14.5, 0, 47), { face: -PI / 2 });
+        await beat(1.5);
+        objective('Take the badge from the tray', V(33.5, 0, 45.4), 'tray');
+        await use(V(33.5, 0, 45.4), 'Take Elias\'s badge', { r: 1.4, hold: 1.2 }); objective('');
+        tray.visible = false; badge = true; hear('pickup', 'the badge, off the tray. Quiet.', null, 0.3);
+        hold(true); await beat(0.5);
+        await line('SHAW', '(from research) ...Mr. Waldron? Is that you?', { look: false });
+        await line('FORREST', '(whispering) No.');
+        F.tookBadge = true; keep();
+      }
+      hold(false);
+    } },
+    { pos: V(61.5, 0, 34.5), label: 'Search Joe\'s room', r: 1.8, run: async () => {
+      hold(true); look(V(58.7, 0.9, 38.3), { dur: 1.2 });
+      await line('FORREST', '(whispering) Joe\'s in the commons. Quick.');
+      hold(false);
+      const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.4), stdM(0xf0ece0)); paper.rotation.x = -PI / 2; paper.position.set(58.7, 0.79, 38.3); G.world.add(paper);
+      objective('Search the desk', V(59, 0, 36.8), 'desk');
+      await use(V(59, 0, 36.8), 'Read the papers', { r: 1.5 }); objective('');
+      hold(true);
+      const Tp = terminal();
+      Tp.show('(a printed sheet, in a plastic sleeve)\n\nLIAISON GUIDANCE · VERIFICATION\n\n  IF A CREW MEMBER CANNOT ANSWER A PERSONAL\n  QUESTION THEY WOULD CERTAINLY KNOW,\n  TREAT THEM AS COMPROMISED.\n\n(on the back, in pen)\n  WALDRON - brother\'s name?\n  WATKINS - first tape #?\n  ALGO - street he grew up on?\n  BAKER - what does his mom say first on the phone?\n  MERCER - dog\'s name?   PICKLE  ✓\n           (he knew it)   (he knew it)   (he knew it)');
+      await beat(2.5);
+      await line('FORREST', '(whispering) He knew it. Elias knew it.', { look: false });
+      await beat(1);
+      Tp.kill();
+      hear('step', 'footsteps in the corridor. Coming this way.', V(61.5, 1, 30), 0.6);
+      await line('FORREST', '(whispering) No no no—', { look: false });
+      hold(false);
+      HUD.caption('Hide. Crouch (C) behind the crates and keep still.', 0, 'hidejoe');
+      objective('Hide behind the crates (crouch: C)', V(59.5, 0, 35.8), 'crates');
+      await waitFor(() => G.skipping || (near(V(59.5, 0, 35.8), 1.6) && G.player.crouch)); objective('');
+      hold(true);
+      joeIn.root.position.set(61.5, 0, 29); joeIn.root.rotation.y = 0; go(joeIn, V(61.5, 0, 36.5), { face: 0 });
+      await waitFor(() => !joeIn.nav.path);
+      const ok = await keepCool('DON\'T BREATHE', 10, { maxHR: 160 });
+      if (ok) {
+        await line('JOE', '(to himself, very quietly) ...I followed them. I followed them right.', { look: false });
+        await beat(1.2);
+        hear('pickup', 'Joe picking something up off the desk', joeIn.root.position, 0.4);
+        go(joeIn, V(61.5, 0, 26));
+        await waitFor(() => !joeIn.nav.path);
+        await line('FORREST', '(whispering, shaking) Okay. Okay okay.', { look: false });
+      } else {
+        face(joeIn, G.player.pos); look(headOf(joeIn), { dur: 1.2 });
+        await line('JOE', 'Forrest.');
+        await line('JOE', 'Get out of my room.');
+        await line('JOE', 'Brother\'s name. Quick. What\'s your brother\'s name?');
+        await line('FORREST', '...Ben.');
+        await beat(1.5);
+        await line('JOE', 'Good. Good man. Get out.');
+        F.caughtByJoe = true; keep();
+        go(joeIn, V(61.5, 0, 26));
+      }
+      gone(joeIn);
+      G.player.crouch = false; hold(false);
+    } },
+  ]);
+  objective('Back to the archive', V(76.5, 0, 39.5), 'comms');
+  await use(V(76.5, 0, 39.5), 'Use Elias\'s badge', { r: 1.6 }); objective('');
+  hold(true); look(S.commsConsole.position.clone().setY(1.1), { dur: 1.4 });
+  hear('beep', 'ACCESS GRANTED: MERCER, E.');
+  void badge;
   const files = [
     ['CREW ARCHIVE', 'ODYSSEY-9 · CREW ARCHIVE\n\n  BAKER, CASE ............ ENGINEERING\n  WATKINS, DARREN ........ COMMS / OBS\n  WALDRON, FORREST ....... NAVIGATION\n  ALGO, MATEO O. ......... SIGNALS\n\n> SEARCH: BARTOLOZZI\n  NO RECORD.',
       ['He\'s not in it.', 'He\'s not in our own crew file.']],
@@ -115,6 +215,7 @@ async function ch6() {
   await reach(V(22.5, 0, 27.5), 3); objective('');
   hold(true); look(headOf(joe), { dur: 1.5 });
   await line('JOE', 'You went through my file. I don\'t have a file, so I\'m guessing you went through everybody else\'s.');
+  if (F.caughtByJoe) await line('JOE', 'And you were in my room. Don\'t think I didn\'t notice the crates.');
   await line('FORREST', 'You\'re not on the crew list. There\'s a project called Janus, and you\'re it.');
   await line('FORREST', 'Mateo was picked in two thousand seven because of a voice from Europa. His voice. When he was nine.');
   look(headOf(mateo), { dur: 2 });
@@ -185,7 +286,7 @@ async function ch7a() {
   else { await line('CASE', 'Shaw wants to sedate you. I think you need it, Joe.'); await line('JOE', 'Honest. That\'s why you\'re easy. Okay. Okay. Let\'s go see Evelyn.'); }
   hold(false);
   joe.state = 'idle'; go(joe, V(29, 0, 48.5), { face: -PI / 2 });
-  objective('Go to medical', OS.medical, 'medical');
+  objective('Go to medical', V(32, 0, 45.5), 'medical');
   await reach(V(32, 0, 45.5), 2.5); await waitFor(() => !joe.nav.path); objective('');
   joe.state = 'sit';
   hold(true); look(headOf(shaw), { dur: 1.5 });
@@ -236,9 +337,25 @@ async function ch7b() {
   await line('DARREN', '(radio) Case? Case, it\'s Darren, I\'m in the camera room, there\'s something in the spine, it\'s— don\'t come through the spine!', { kind: 'radio', auto: true });
   // one Key drifting up and down the spine
   const k = stalker([V(39.5, 0, 33), V(39.5, 0, 52), V(39.5, 0, 33)], { speed: 1.2 });
-  objective('Get to the camera room (stay low: C)', OS.cams, 'camera room');
+  S.L.setDoor('k', { locked: true });
+  objective('Get to the camera room (stay low: C)', V(46, 0, 48), 'camera room');
+  await reach(V(46, 0, 48), 2.5); objective('');
+  hear('click', 'the camera room door. Dead.', V(43.5, 1, 49.5), 0.6);
+  await line('DARREN', '(radio, whispering) The door\'s dead, Case, the whole ring lost power when the lights went. I can\'t open it from in here.', { kind: 'radio' });
+  await line('DARREN', '(radio) Emergency breakers. Pod bay. Down the spine. Go slow. It\'s IN the spine, I can see it on cam five.', { kind: 'radio' });
+  const k2 = stalker([V(27, 0, 70), V(55, 0, 70), V(27, 0, 70)], { speed: 0.9 });
+  objective('Restore emergency power (pod bay breakers)', S.st.scrub.at, 'breakers');
+  await use(S.st.scrub.at, 'Open the breaker panel', { r: 1.6 }); objective('');
+  hold(true);
+  await line('DARREN', '(radio) There\'s one in the pod bay too. Down by the pods. Don\'t let it see you.', { kind: 'radio' });
+  await gauge('CLOSE THE EMERGENCY BREAKER', { band: [0.62, 0.8], need: 3, hint: 'Hold to close it. Don\'t let it creep.' });
+  S.L.setDoor('k', { locked: false }); hear('beep', 'emergency power coming back. A few lights. The doors hum.');
+  S.setMood('night');
+  hold(false);
+  await line('DARREN', '(radio) Door\'s got power! Come back, come back, come back!', { kind: 'radio', auto: true });
+  objective('Back to the camera room (stay low: C)', V(46, 0, 48), 'camera room');
   await reach(V(46, 0, 48), 2.5);
-  k.stop(); objective('');
+  k.stop(); k2.stop(); objective('');
   const darren = person('darren', V(52.5, 0, 49.6), PI, 'idle');
   hold(true); look(headOf(darren), { dur: 1.5 });
   await line('DARREN', 'Case! Oh thank God. Shut the door. Shut it.');
@@ -302,12 +419,19 @@ async function ch8b() {
   await line('MATEO', 'I know this part.', { auto: true });
   // sounds from when he was nine, coming from all over the ship
   const memories = [['the creak of a screen door', V(39.5, 1, 40)], ['thunder', V(28, 2, 46)], ['a woman calling "Mateo, come inside"', V(39.5, 1, 52)], ['a key scraping in a lock', V(20, 1, 46)]];
-  objective('Get to research', OS.research, 'research');
   let mi = 0;
-  const mem = setInterval(() => { if (G.mode !== 'play') return; const [cap, p] = memories[mi++ % memories.length]; hear(mi % 2 ? 'creak' : 'boom', cap, p, 0.6); }, 3200);
+  const mem = setInterval(() => { if (G.mode !== 'play') return; const [cap, p] = memories[mi % memories.length]; hear(mi % 2 ? 'boom' : 'creak', cap, p, 0.6); }, 3600);
   const k = keyThing(V(39.5, 1.6, 28), 0.7);
   G.updaters.push((dt) => { const P = G.player.pos, p = k.group.position; const dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz); if (d > 6) { p.x += dx / d * dt * 1.4; p.z += dz / d * dt * 1.4; } });
-  await line('MATEO', 'The screen door. Then the thunder. Then my mom. Then the key.', { auto: true });
+  await line('MATEO', 'The screen door. Then the thunder. Then my mom. Then the key. Same order. Every time.', { auto: true });
+  const said = ['The screen door. I always let it slam.', 'Thunder. I counted. One Mississippi, two...', '"Mateo, come inside." I didn\'t. I never do.', 'And the key.'];
+  for (let j = 0; j < memories.length; j++) {
+    mi = j;
+    objective(`Follow the sound (${j + 1}/4): ${memories[j][0]}`, V(memories[j][1].x, 0, memories[j][1].z), 'sound');
+    await reach(V(memories[j][1].x, 0, memories[j][1].z), 3);
+    await line('MATEO', said[j], { auto: true });
+  }
+  objective('Research', V(10, 0, 46.5), 'research');
   await reach(V(10, 0, 46.5), 3);
   clearInterval(mem); objective('');
   hold(true);
@@ -340,7 +464,16 @@ async function ch8c() {
   const callT = setInterval(() => { if (G.mode !== 'play') return; const p = calls[ci++ % calls.length]; A.at('radio', p, 0.5); HUD.sub('"DARREN"', ['Case? Over here!', 'CASE! This way!', 'Case, I\'m in here, hurry!', 'Don\'t go that way, Case!', 'Case? Case?'][ci % 5], false, 'mimic'); setTimeout(() => HUD.sub(null), 1800); }, 2600);
   await line('CASE', 'Darren?! Where are you?!', { auto: true });
   const k1 = stalker([V(39.5, 0, 24), V(39.5, 0, 40), V(39.5, 0, 24)], { speed: 1.0 });
-  objective('Find Darren (the camera room)', OS.cams, 'camera room');
+  const rooms = [['the comms room', V(73, 0, 36), 'Case! In here!', 'Nobody. The console\'s still on.'], ['the commons', V(22.5, 0, 27), 'Case, the commons, hurry!', 'Nobody. Six plates on the table.'], ['the quarters hall', V(70, 0, 28.5), 'Case, I\'m in my room!', 'His door\'s open. Nobody.']];
+  for (let j = 0; j < rooms.length; j++) {
+    const [nm, p, call, empty] = rooms[j];
+    HUD.sub('"DARREN"', call, false, 'mimic');
+    objective(`Darren's voice: ${nm} (${j + 1}/3)`, p, 'voice');
+    await reach(p, 3); objective('');
+    await line('CASE', empty, { auto: true });
+  }
+  await line('CASE', 'It\'s not him. It\'s not him. Camera room. He\'d be in the camera room.', { auto: true });
+  objective('Find Darren (the camera room)', V(48, 0, 48), 'camera room');
   await reach(V(48, 0, 48), 3);
   clearInterval(callT); k1.stop(); HUD.sub(null); objective('');
   hold(true);
@@ -367,7 +500,13 @@ async function ch8d() {
   hear('click', 'the release clicking, nothing happening', null, 0.6);
   await line('FORREST', 'Fire. FIRE.');
   hear('click', '', null, 0.6); await beat(0.6); hear('click', '', null, 0.6);
-  await line('FORREST', 'Clamp two\'s jammed. They jammed it. Somebody jammed it.');
+  await line('FORREST', 'Clamp two\'s jammed. Pod two. Case logged that. Day one. Case logged it.');
+  await line('FORREST', 'Manual release. Panel under the seat. Okay. Okay. Procedure.');
+  for (let j = 0; j < 3; j++) {
+    await gauge(['MANUAL RELEASE: CLAMP B', 'MANUAL RELEASE: CLAMP B (again)', 'MANUAL RELEASE: CLAMP B (all of it)'][j], { band: [0.82, 0.9], need: 2.2, wobble: 0.35 + j * 0.15, hint: 'It\'s seized. Try anyway.' });
+    hear('clank', 'the clamp grinding. It doesn\'t move.', null, 0.7);
+    await line('FORREST', ['Come on.', 'COME ON.', '...'][j]);
+  }
   for (const k of keys) look(k.group.position, { speed: 1.2, dur: 2 });
   hear('door', 'something tapping on the pod window', V(48, 1.6, 64), 0.8);
   await beat(1.5);
@@ -425,7 +564,7 @@ async function ch9() {
   setup(V(39.5, 0, 52), PI); A.loop('alarm', true); A.musicIntensity(0.6);
   const joe = person('joe', V(39.5, 0, 62.5), PI, 'idle');
   await fadeIn(1);
-  objective('Pod bay', OS.pods, 'pods');
+  objective('Pod bay', V(39.5, 0, 60), 'pods');
   await reach(V(39.5, 0, 60), 2.5); objective('');
   hold(true); look(headOf(joe), { dur: 1.5 });
   await line('JOE', 'Pod one. Get in.');
@@ -472,7 +611,7 @@ async function ch9() {
   // out: stars, the ship getting smaller in the porthole
   S.L.root.visible = false; darren.root.visible = false; joe.root.visible = false;
   G.scene.fog = null;
-  const ship = M.makeShipExterior ? M.makeShipExterior() : new THREE.Group(); ship.position.set(31, 1.5, 40); ship.scale.setScalar(0.4); G.world.add(ship);
+  const ship = M.makeShipExterior().root; ship.position.set(31, 1.5, 40); ship.scale.setScalar(0.4); G.world.add(ship);
   await fadeIn(1.2);
   look(ship.position, { speed: 1, dur: 4 });
   tween(20, (k) => { ship.position.z = 40 - k * 260; ship.position.y = 1.5 + k * 20; }, ease.linear);

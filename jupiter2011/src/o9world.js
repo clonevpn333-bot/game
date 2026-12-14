@@ -6,7 +6,7 @@ import { Level } from './level.js';
 import { couch, table as ftable, chair as fchair, mattress, woodMat, fabricMat } from './furniture.js';
 import { drywallTex, woodTex, linoTex } from './waldron.js';
 import { canvasTex, portrait } from './story.js';
-import { makeLamp, calTex, doorPlate, photoFrame, box, cyl, stdM, blockLevel, symbolDraw, SYMBOL } from './odyssey.js';
+import { makeLamp, calTex, doorPlate, photoFrame, box, cyl, stdM, blockLevel, symbolDraw, SYMBOL, photoMat } from './odyssey.js';
 
 const PI = Math.PI;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -45,22 +45,29 @@ export function houseWorld() {
   const ref = {};
   G.scene.background = new THREE.Color(0x9cc4e8);
   G.scene.fog = new THREE.Fog(0xb8d0e4, 18, 70);
-  const wall = new THREE.MeshStandardMaterial({ map: rep(drywallTex('#d8ccb4'), 1, 1), roughness: 0.9 });
+  let wall = photoMat('house_wallpaper', 1, 2.6, 0xd8ccb4, { roughness: 0.9, normal: 0.4 });
+  if (!wall.map) wall = new THREE.MeshStandardMaterial({ map: rep(drywallTex('#d8ccb4'), 1, 1), roughness: 0.9 });
   const win = new THREE.MeshBasicMaterial({ color: 0xdff0ff, transparent: true, opacity: 0.55 });
   const { L, set } = blockLevel(HOUSE, 1, 2.6, wall, win); ref.L = L; ref.set = set;
   // floors: wood in the house, lino in the kitchen, grass outside, the street
   const wood = new THREE.MeshStandardMaterial({ map: rep(woodTex([150, 108, 66], 11), 4, 4), roughness: 0.7 });
   const lino = new THREE.MeshStandardMaterial({ map: rep(linoTex(), 4, 2), roughness: 0.6 });
+  // the photographed floors, tiled in metres: oak in the bedroom and hall, checker lino in the kitchen, carpet in the living room
+  const pf = (k, w, d, tile, fb) => { const m = photoMat(k, w / tile, d / tile, 0xffffff, { roughness: 0.75, normal: 0.6 }); return m.map ? m : fb; };
   const fl = (w, d, x, z, m) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); f.rotation.x = -PI / 2; f.position.set(x, 0.005, z); f.receiveShadow = true; set.add(f); };
-  fl(5, 5, 3, 3.5, wood); fl(1, 12, 6.5, 6.5, wood); fl(8, 5, 12, 3.5, lino); fl(8, 4, 12, 9, wood); fl(1, 1, 7.5, 3.5, wood); fl(1, 1, 7.5, 8.5, wood);
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(160, 120), stdM(0x5f8a3a)); grass.rotation.x = -PI / 2; grass.position.set(8, -0.01, 20); grass.receiveShadow = true; set.add(grass);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(160, 6), stdM(0x3a3a3c)); road.rotation.x = -PI / 2; road.position.set(8, 0.002, 21); set.add(road);
+  fl(5, 5, 3, 3.5, pf('house_wood', 5, 5, 1.6, wood)); fl(1, 12, 6.5, 6.5, pf('house_wood', 1, 12, 1.6, wood)); fl(8, 5, 12, 3.5, pf('house_lino', 8, 5, 1.2, lino)); fl(8, 4, 12, 9, pf('house_carpet', 8, 4, 1.5, wood)); fl(1, 1, 7.5, 3.5, pf('house_wood', 1, 1, 1.6, wood)); fl(1, 1, 7.5, 8.5, pf('house_wood', 1, 1, 1.6, wood));
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(160, 120), photoMat('lawn', 50, 38, 0x5f8a3a, { roughness: 0.95, normal: 0.8 })); grass.rotation.x = -PI / 2; grass.position.set(8, -0.01, 20); grass.receiveShadow = true; set.add(grass);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(160, 6), photoMat('asphalt', 40, 1.5, 0x3a3a3c, { roughness: 0.95 })); road.rotation.x = -PI / 2; road.position.set(8, 0.002, 21); set.add(road);
   for (let x = -60; x < 80; x += 6) { const d = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.15), stdM(0xe8d070)); d.rotation.x = -PI / 2; d.position.set(x, 0.006, 21); set.add(d); }
   const path = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 5.5), stdM(0x9a968e)); path.rotation.x = -PI / 2; path.position.set(6.5, 0.004, 15.6); set.add(path);
   // ceiling and roof
   const ceil = stdM(0xeee8dc, { side: THREE.DoubleSide });
   const c1 = new THREE.Mesh(new THREE.PlaneGeometry(17, 13), ceil); c1.rotation.x = PI / 2; c1.position.set(8.5, 2.6, 6.5); set.add(c1);
-  const roof = stdM(0x4a3a34); box(set, 17.6, 0.3, 13.4, roof, 8.5, 2.78, 6.5);
+  const roof = photoMat('house_roof', 6, 5, 0x4a3a34, { roughness: 0.95, normal: 1 }); box(set, 17.6, 0.3, 13.4, roof, 8.5, 2.78, 6.5);
+  // vinyl siding on the outside (the wallpaper stays inside)
+  { const sid = (w) => photoMat('house_siding', w / 1.6, 2.6 / 1.6, 0xf0ece4, { roughness: 0.8, normal: 1 });
+    const face = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.6), sid(w)); m.position.set(x, 1.3, z); m.rotation.y = ry; set.add(m); };
+    face(5, 2.5, -0.02, PI); face(11, 11.5, -0.02, PI); face(2, -0.02, 1, -PI / 2); face(4, -0.02, 5, -PI / 2); face(5, 2.5, 7.02, 0); face(6, 4.98, 10, -PI / 2); face(2, 17.02, 1, PI / 2); face(5, 17.02, 5.5, PI / 2); face(3, 17.02, 10.5, PI / 2); face(9, 12.5, 12.02, 0); face(1, 5.5, 13.02, 0); face(1, 7.5, 13.02, 0); }
   // the porch: steps, posts, a light, a rocking chair (he wants to hear rain from here)
   box(set, 4, 0.12, 2, stdM(0x8a6a4a), 6.5, 0.06, 13.6);
   for (const x of [4.7, 8.3]) box(set, 0.12, 2.5, 0.12, stdM(0xeeeeee), x, 1.25, 14.5);
@@ -80,7 +87,7 @@ export function houseWorld() {
     cyl(set, 0.15 * s, 0.22 * s, 2.4 * s, trunk, x, 1.2 * s, z, 7);
     const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6 * s, 0), leaf); c.position.set(x, 3.2 * s, z); c.castShadow = true; set.add(c);
   }
-  for (const [x, z, col] of [[-14, 30, 0xc8b8a0], [8, 34, 0xa8b0c0], [30, 31, 0xd0c0a8]]) { box(set, 9, 4, 7, stdM(col), x, 2, z); box(set, 9.6, 0.3, 7.6, stdM(0x4a3a34), x, 4.1, z); }
+  for (const [x, z, col] of [[-14, 30, 0xc8b8a0], [8, 34, 0xa8b0c0], [30, 31, 0xd0c0a8]]) { box(set, 9, 4, 7, (() => { const m = photoMat('house_siding', 5, 2.5, col, { roughness: 0.8, normal: 1 }); if (m.map) m.color.setHex(col).multiplyScalar(1.15); return m; })(), x, 2, z); box(set, 9.6, 0.3, 7.6, stdM(0x4a3a34), x, 4.1, z); }
   // the sun, the sky
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(-20, 30, 30); sun.target.position.set(8, 0, 8); G.world.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x6a5a40, 1.1); G.world.add(hemi);
@@ -356,6 +363,64 @@ export function o9World(mood = 'space', opts = {}) {
   ref.board = add(new THREE.Group(), C(11, 7, 1.45, 0), -PI / 2);
   box(ref.board, 1.4, 0.9, 0.04, stdM(0x8a6a4a), 0, 1.6, 0);
   ref.boardPhoto = photoFrame(opts.photo ?? 0, 0.5); ref.boardPhoto.position.set(0, 1.62, 0.03); ref.boardPhoto.visible = opts.photo != null; ref.board.add(ref.boardPhoto);
+
+  // ---- engineering panels: Case's rounds (scrubber, water, breaker, pod clamps, hatch seal, comms power)
+  ref.st = {};
+  const metalM = photoMat('o9_metal', 1, 1, 0xb8bcc0, { roughness: 0.5, metalness: 0.4, normal: 0.6 });
+  const station = (k, title, x, z, ry, use) => {
+    const g = add(new THREE.Group(), V(x, 0, z), ry);
+    box(g, 0.95, 1.15, 0.22, metalM, 0, 1.35, 0);
+    const t = canvasTex(256, 300, (c, w, h) => {
+      c.fillStyle = '#d8dcd8'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.font = 'bold 22px monospace'; c.fillText(title, 14, 32);
+      c.strokeStyle = '#333'; c.lineWidth = 4; c.beginPath(); c.arc(128, 150, 70, PI * 0.8, PI * 2.2); c.stroke();
+      c.strokeStyle = '#2f9a4f'; c.lineWidth = 10; c.beginPath(); c.arc(128, 150, 62, PI * 1.55, PI * 1.85); c.stroke();
+      c.fillStyle = '#555'; for (let i = 0; i < 4; i++) c.fillRect(30 + i * 52, 250, 30, 22);
+    });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.0), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); face.position.set(0, 1.35, 0.115); g.add(face);
+    const led = box(g, 0.07, 0.07, 0.02, new THREE.MeshBasicMaterial({ color: 0x40ff60 }), 0.36, 1.82, 0.12);
+    const st = { g, at: use, led, set: (ok) => led.material.color.setHex(ok === true ? 0x40ff60 : ok === 'warn' ? 0xffb020 : 0xff3020) };
+    ref.st[k] = st; return st;
+  };
+  station('scrub', 'CO2 SCRUB', 33, 60.25, 0, V(33, 0, 61.6));
+  station('clamp', 'POD CLAMPS', 52.5, 60.25, 0, V(52.5, 0, 61.6));
+  station('seal', 'HATCH SEAL', 15, 60.25, 0, V(15, 0, 61.6));
+  station('reclaim', 'H2O RECLAIM', 30, 53.75, PI, V(30, 0, 52.3));
+  station('breaker', 'NAV BUS', 47.75, 7.5, -PI / 2, V(46.3, 0, 7.5));
+  station('power', 'COMMS PWR', 83.75, 36, -PI / 2, V(82.3, 0, 36));
+
+  // ---- the lounge end of the commons: two couches and the movie screen (movie night, Darren's tape)
+  ref.couchSeats = [];
+  for (const cx of [21.3, 23.7]) {
+    const c = couch(0x5a6a7a, { n: 3, w: 2.2 }); c.position.set(cx, 0, 35.4); R.add(c); L.addCollider(cx - 1.1, cx + 1.1, 34.85, 35.15, 0.9);
+    for (const dx of [-0.6, 0, 0.6]) ref.couchSeats.push(V(cx + dx, 0, 35.5));
+  }
+  ref.movieCanvas = document.createElement('canvas'); ref.movieCanvas.width = 320; ref.movieCanvas.height = 180;
+  ref.movieTex = new THREE.CanvasTexture(ref.movieCanvas); ref.movieTex.colorSpace = THREE.SRGBColorSpace;
+  { const fr = add(new THREE.Group(), V(22.5, 0, 38.75), PI); box(fr, 3.3, 1.95, 0.08, stdM(0x1a1a1c), 0, 1.65, 0);
+    ref.movieScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.75), new THREE.MeshBasicMaterial({ map: ref.movieTex, color: 0x303030 })); ref.movieScreen.position.set(0, 1.65, 0.05); fr.add(ref.movieScreen); }
+  // a tape deck on the galley counter (music)
+  ref.deck = add(new THREE.Group(), V(26, 0, 15.4), 0, 0.94);
+  box(ref.deck, 0.46, 0.14, 0.26, stdM(0x2a2a2c), 0, 0.07, 0); for (const dx of [-0.15, 0.15]) cyl(ref.deck, 0.055, 0.055, 0.02, stdM(0x555555), dx, 0.09, 0.131, 12).rotation.x = PI / 2;
+  ref.deckLed = box(ref.deck, 0.03, 0.02, 0.01, new THREE.MeshBasicMaterial({ color: 0x331111 }), 0, 0.12, 0.131);
+
+  // ---- the photographed surfaces: painted panels, grip matting, light-strip ceiling tiles
+  { const swap = new Map();
+    const wall = photoMat('o9_wall', 2, 2, 0xd8d2c4, { roughness: 0.7, normal: 1 }), floor = photoMat('o9_floor', 3, 3, 0x3a3a3c, { roughness: 0.9, normal: 1 }), ceil = photoMat('o9_ceiling', 1, 1, 0xdedad0, { roughness: 0.6, normal: 0.6 });
+    if (L.mats) { if (wall.map) swap.set(L.mats.wallMat, wall); if (floor.map) swap.set(L.mats.floorMat, floor); if (ceil.map) swap.set(L.mats.ceilMat, ceil); }
+    if (swap.size) L.root.traverse((o) => { if (o.material && swap.has(o.material)) o.material = swap.get(o.material); });
+    // cable runs on the spine walls
+    const cab = photoMat('o9_cables', 1, 3, 0x6a6a6a, { roughness: 0.7, normal: 1 });
+    if (cab.map) for (const z of [19.5, 37.5, 55.5]) for (const [x, ry] of [[39.04, PI / 2], [41.96, -PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 2.6), cab); m.position.set(x, 1.4, z); m.rotation.y = ry; R.add(m); }
+    // quilted padding over each bunk
+    const pad = photoMat('o9_pad', 2, 1, 0xd8ccb0, { roughness: 0.95, normal: 1 });
+    if (pad.map) for (const k in Q) { const [cx, , sd] = Q[k], m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), pad); m.position.set((cx + 1.5) * 3, 1.15, sd > 0 ? 18.04 : 38.96); m.rotation.y = sd > 0 ? 0 : PI; R.add(m); }
+    // the cockpit's switch console under the windows
+    const pan = photoMat('o9_panel', 10, 1, 0x6a6e72, { roughness: 0.6, metalness: 0.3, normal: 0.8 });
+    if (pan.map) { const cm = new THREE.Mesh(new THREE.BoxGeometry(13, 0.9, 0.5), [metalM, metalM, metalM, metalM, pan, metalM]); cm.position.set(40.5, 0.45, 3.4); R.add(cm); L.addCollider(34, 47, 3.15, 3.65, 0.9); }
+    // stowage bags hanging in the pod bay
+    const bag = photoMat('o9_cloth', 1, 1, 0xd8d2c4, { roughness: 0.95, normal: 1 });
+    if (bag.map) for (const x of [27, 28.2, 54, 55.2]) box(R, 1.0, 1.1, 0.35, bag, x, 1.5, 60.4);
+  }
 
   // emergency red
   ref.red = [C(13, 6), C(7, 8), C(13, 14), C(20, 9), C(13, 21), C(17, 16)].map((p) => { const l = new THREE.PointLight(0xff2a14, 0, 12, 1.5); l.position.set(p.x, 2.5, p.z); G.world.add(l); return l; });

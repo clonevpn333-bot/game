@@ -149,6 +149,10 @@ export function makeAstronaut(o = {}) {
   if (!MAT.suit.userData.weave) { MAT.suit.userData.weave = true; photoOn(MAT.suit, 'coverall', 5, 5, { normal: 0.7, map: false }); photoOn(MAT.glove, 'coverall', 3, 3, { normal: 0.5, map: false }); }   // the suit's canvas weave
   // cloth you can feel: the coverall wears its painted canvas; everything else gets the weave as bumps only
   if (fit) for (const m of new Set([S, PANTS])) photoOn(m, fit.tex || 'coverall', 3, 3, { normal: 0.9, map: !!fit.tex });
+  if (fit && fit.jeans) photoOn(PANTS, 'denim', 2, 3, { normal: 0.8 });   // real denim (Mission One, the last day on Earth)
+  if (fit && fit.flannel) photoOn(S, 'flannel', 2, 2, { normal: 0.6 });
+  // a flight suit: the photographed nylon twill, tinted to each one's colour (the photo is mid-grey, so lift the tint to match)
+  if (o.suitColor && !fit && photoOn(S, 'suit_fabric', 2.5, 2.5, { normal: 0.8, keepColor: true })) S.color.multiplyScalar(2.2);
 
   let pack = null;
   const puff = fit ? 1 : 1.13, tz = 0.8 * (belly ? 1.18 : 1);   // a pressure suit is puffier than a jacket
