@@ -129,6 +129,7 @@ function limb(p0, p1, r, mat, parent) {
 // =====================================================================
 // ASTRONAUT – fully rigged procedural crew member
 // =====================================================================
+const clampG = (k) => Math.max(0.45, Math.min(1.6, k));
 export function makeAstronaut(o = {}) {
   // clothes instead of the suit: pass `fit` (CREW keeps each one's own look as `offDuty`, e.g. fit: CREW.darren.offDuty)
   if (G.outside && o.helmet == null && !o.civ) o = { ...o, helmet: true, eva: true };   // nobody steps off the ship without a helmet and air
@@ -334,15 +335,15 @@ export function makeAstronaut(o = {}) {
       tg.lsX = Math.sin(t * 0.9) * 0.04; tg.rsX = -Math.sin(t * 0.9) * 0.04; tg.hX = Math.sin(t * 0.6) * 0.04;
       if (st === 'walk' || st === 'run') {
         const run = st === 'run';
-        a.phase += dt * (run ? 10.5 : 6.8);
-        const p = a.phase, amp = run ? 0.85 : 0.5;
+        a.phase += dt * (run ? 10.5 : 6.8) * clampG(a.gaitK || 1);   // stride in step with how fast they actually move (no moonwalking)
+        const p = a.phase, amp = run ? 0.72 : 0.5;
         tg.lhX = -Math.sin(p) * amp; tg.rhX = Math.sin(p) * amp;
         tg.lK = 0.12 + Math.max(0, Math.cos(p)) * (run ? 1.4 : 0.85);
         tg.rK = 0.12 + Math.max(0, -Math.cos(p)) * (run ? 1.4 : 0.85);
         tg.lsX = Math.sin(p) * (run ? 0.9 : 0.42); tg.rsX = -Math.sin(p) * (run ? 0.9 : 0.42);
         tg.lE = run ? -1.3 : -0.35; tg.rE = run ? -1.3 : -0.35;
         tg.hipY = 0.97 + Math.abs(Math.sin(p)) * (run ? 0.07 : 0.035);
-        tg.tX = run ? 0.28 : 0.07; tg.tY = Math.sin(p) * 0.09; tg.hX = run ? -0.2 : -0.04;
+        tg.tX = run ? 0.2 : 0.07; tg.tY = Math.sin(p) * 0.09; tg.hX = run ? -0.12 : -0.04;
         tg.tZ = Math.sin(p) * (run ? 0.025 : 0.04); tg.hZ = -tg.tZ * 0.8; tg.hY = -tg.tY * 0.7;   // weight over the planted foot, head steady
         if (!run) { tg.lE -= Math.max(0, -Math.sin(p)) * 0.3; tg.rE -= Math.max(0, Math.sin(p)) * 0.3; }   // the forward arm bends a little more
       } else if (st === 'pilot' || st === 'sit') {

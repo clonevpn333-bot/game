@@ -15,10 +15,11 @@ import { initGuide, updateGuide } from './guide.js';
 import { FX } from './fx.js';
 import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
-import { CHAPTERS, JOE_CHAPTERS, LOG_LIST, playLog, PORTKEY } from './story.js';
+import { JOE_CHAPTERS, LOG_LIST, playLog, PORTKEY } from './story.js';
 import { M2_CHAPTERS, motherTest } from './mission2.js';
+import { ODY_CHAPTERS } from './odychapters.js';
 import { EVIDENCE, evidence, viewEvidence, evidenceSrc } from './evidence.js';
-const LIST = () => (G.campaign === 'joe' ? JOE_CHAPTERS : G.campaign === 'm2' ? M2_CHAPTERS : CHAPTERS);
+const LIST = () => (G.campaign === 'joe' ? JOE_CHAPTERS : G.campaign === 'm2' ? M2_CHAPTERS : ODY_CHAPTERS);
 import { clearWorld, spaceWorld } from './worlds.js';
 import { loadPhotos } from './phototex.js';
 
@@ -315,7 +316,7 @@ $('bNew').onclick = () => { A.init(); A.play('ui'); G.lock(); G.campaign = 'main
 const m2Open = () => true;
 $('bCont').onclick = () => {
   A.init(); A.play('ui'); G.lock();
-  if (save.last === 'm2' && m2Open()) { G.campaign = 'm2'; startChapter(save.m2Unlocked || 0); } else { G.campaign = 'main'; startChapter(save.unlocked || 0); }
+  if (save.last === 'm2' && m2Open()) { G.campaign = 'm2'; startChapter(save.m2Unlocked || 0); } else { G.campaign = 'main'; startChapter(Math.min(save.unlocked || 0, ODY_CHAPTERS.length - 1)); }
 };
 // evidence: photos found in the story (see evidence.js / IMAGE_PROMPTS.md)
 G.evidence = (id) => evidence(id, { save, persist });
@@ -381,7 +382,7 @@ $('bRetry').onclick = () => { A.play('ui'); G.lock(); startChapter(G.chapter, { 
 function buildChapterList(kind = 'main') {
   const el = $('chlist'); el.innerHTML = '';
   const joe = kind === 'joe', m2 = kind === 'm2';
-  const list = joe ? JOE_CHAPTERS : m2 ? M2_CHAPTERS : CHAPTERS, open = joe ? (save.joeUnlocked || 0) : m2 ? (save.m2Unlocked || 0) : (save.unlocked || 0);
+  const list = joe ? JOE_CHAPTERS : m2 ? M2_CHAPTERS : ODY_CHAPTERS, open = joe ? (save.joeUnlocked || 0) : m2 ? (save.m2Unlocked || 0) : (save.unlocked || 0);
   $('chtag').textContent = joe ? 'JOE\'S TAPES · J.B. PERSONAL CAM' : m2 ? 'MISSION 2 · THE CRADLE · 2027' : 'SELECT RECORDING';
   const add = (c, i, lock, camp) => {
     const b = document.createElement('button'); b.className = 'chc';
@@ -435,7 +436,7 @@ function toMenu() {
   if (document.pointerLockElement) document.exitPointerLock();
   clearWorld(); spaceWorld();
   G.mode = 'menu'; HUD.show(false); HUD.fade(0); $('touch').classList.add('hide');
-  { const inM2 = save.last === 'm2' && m2Open(), c = inM2 ? M2_CHAPTERS[save.m2Unlocked || 0] : CHAPTERS[save.unlocked || 0];
+  { const inM2 = save.last === 'm2' && m2Open(), c = inM2 ? M2_CHAPTERS[save.m2Unlocked || 0] : ODY_CHAPTERS[Math.min(save.unlocked || 0, ODY_CHAPTERS.length - 1)];
     $('bCont').disabled = !(save.unlocked > 0 || inM2); $('bContSub').textContent = (save.unlocked > 0 || inM2) ? `Resume · ${c.label} · ${c.title}` : 'No recording in progress'; }
   menuStack = []; showMenu('mMain');
   A.music(true); A.musicIntensity(0.05); A.musicBpm(90); A.bgm('menu');
