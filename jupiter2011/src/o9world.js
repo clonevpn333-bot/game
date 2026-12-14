@@ -116,7 +116,7 @@ export function o9World(mood = 'space', opts = {}) {
   L.addCollider(tbl.position.x - 2.4, tbl.position.x + 2.4, tbl.position.z - 0.65, tbl.position.z + 0.65, 0.8);
   for (let dx = -3; dx <= 3; dx += 3) blockCell(V(tbl.position.x + dx * 0.6, 0, tbl.position.z));
   ref.chairs = [];
-  for (const k in SEATS) { const st = SEATS[k], ch = add(M.makeSeat(), st.p, st.ry + PI); ch.scale.setScalar(0.85); ref.chairs.push(ch); }
+  for (const k in SEATS) { const st = SEATS[k], ch = add(M.makeSeat(), st.p, st.ry); ch.scale.setScalar(0.85); ref.chairs.push(ch); }
   // the window ledge (you sit here to see Jupiter)
   box(R, 0.6, 0.45, 18, stdM(0x6a6a70), 9.35, 0.22, 27);
   // signs
@@ -156,7 +156,7 @@ export function o9World(mood = 'space', opts = {}) {
   ref.feedTex = new THREE.CanvasTexture(ref.feedCanvas); ref.feedTex.colorSpace = THREE.SRGBColorSpace;
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 1.4), new THREE.MeshBasicMaterial({ map: ref.feedTex })); m.position.set(0, 1.5, 0.21); ref.camWall.add(m); ref.feedScreen = m; }
   { const d = add(new THREE.Group(), C(17, 16, 0, -0.2)); box(d, 2.4, 0.05, 0.8, stdM(0x4a4a4e), 0, 0.76, 0); L.addCollider(d.position.x - 1.2, d.position.x + 1.2, d.position.z - 0.4, d.position.z + 0.4, 0.8); ref.camDesk = d; }
-  { const ch = add(M.makeSeat(), C(17, 16, 0, 0.75), 0); ch.scale.setScalar(0.85); }
+  { const ch = add(M.makeSeat(), C(17, 16, 0, 0.75), PI); ch.scale.setScalar(0.85); }
   { const c = add(M.makeConsole(['DSN LINK OK', 'EUROPA ARRAY', 'RX 1420.4 MHz'], '#59ff9c', 'COMMS'), C(25, 13, 0, 0.9), PI); L.colliderFor(c, 1.6, 0.9, 1.4); ref.commsConsole = c; }
 
   // ---- pods: two, side by side. One leaves.
