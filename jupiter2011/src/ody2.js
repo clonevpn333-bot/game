@@ -481,7 +481,7 @@ async function ch5() {
   // 02:00. Somebody is sitting on the floor of the pod bay, in front of pod two.
   v.clock = '02:00:02';
   const cam8 = FEEDS[7][2].clone(); FEEDS[7][2].set(44, 0.8, 67);
-  const twin = person('case', V(49.5, 0, 65.6), PI, 'huddle', { who: 'NOBODY' });
+  const twin = person('case', V(49.5, 0, 65.6), PI, 'huddle', { who: 'NOBODY' }); twin.uncanny = true;
   v.i = 7; v.static = 0.4; await beat(1.4);
   await line('DARREN', 'Two A.M. Cam eight. ...Who\'s that?', { auto: true });
   await line('DARREN', 'Case? Bro, it\'s two in the morning. Why are you sitting on the floor?', { auto: true });

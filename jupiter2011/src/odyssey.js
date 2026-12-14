@@ -5,6 +5,7 @@ import { THREE, G, wait, waitFor, clamp } from './core.js';
 import * as M from './models.js';
 import { A } from './audio.js';
 import { HUD, FULLNAME, SPEAKERS } from './hud.js';
+import { dreadChapter } from './dread.js';
 import { Level } from './level.js';
 import { photoOn } from './phototex.js';
 import { choice } from './trip.js';
@@ -142,7 +143,7 @@ function stand() { G.player.crouch = false; hold(false); }
 let lid = 0;
 async function line(who, text, o = {}) {
   if (G.skipping) return;
-  const id = ++lid, a = SPK[who];
+  const id = ++lid, a = SPK[who]; G.lastLineT = G.gameTime;
   if (a && o.look !== false && G.player && !G.player.controls) look(headOf(a), { speed: 2.2, dur: 1.0 });
   const far = a && G.camera && a.root.position.distanceTo(G.camera.position) > 7;
   const kind = o.kind || (a ? (far ? 'near' : 'room') : /CAPCOM|DRIVER|ANCHOR/.test(who || '') ? 'radio' : '');
@@ -248,7 +249,7 @@ async function pov(key) {
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const CH_TIME = [6 * 60 + 40, 3 * 60 + 40, 7 * 60 + 30, 21 * 60 + 50, 9 * 60, 23 * 60, 8 * 60 + 10, 14 * 60, 7 * 60 + 30, 7 * 60 + 41];
 async function chapter(n, title, sub) {
-  HUD.fade(1);
+  HUD.fade(1); dreadChapter(n);
   // the camcorder's date stamp: the real calendar day (Day 1 is launch day, August 26 2011) and the hour the chapter opens
   const dm = /Day (\d+)/.exec(sub || ''), d = new Date(Date.UTC(2011, 7, 25 + (n === 0 ? 0 : dm ? +dm[1] : 1)));
   G.clockDate = `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, '0')} ${d.getUTCFullYear()}`;

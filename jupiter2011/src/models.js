@@ -487,7 +487,7 @@ export function makeAstronaut(o = {}) {
       // the dead: eyes shut, and the damage shows
       if (st === 'limp' && !a.wounded) { a.wounded = true; a.eyesShut = true; addWounds(a); }
       // blink + talk
-      a.blink -= dt;
+      a.blink -= dt; if (a.uncanny) a.blink = 9;   // a copy: the upper face never moves (Tinwell 2010)
       eyes.children.forEach((e) => { e.scale.y = (e.userData.sy || 1) * (a.eyesShut ? 0.05 : a.blink < 0.12 ? 0.12 : 1); });
       if (VH.paint) VH.setFrame(a.eyesShut || a.blink < 0.12, a.talk > 0 && Math.sin(t * 17) > -0.2);
       if (a.blink < 0) a.blink = rand(2, 5);

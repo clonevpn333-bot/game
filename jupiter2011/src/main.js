@@ -14,6 +14,7 @@ import { Lens } from './lens.js';
 import { HUD, HANDLE, FULLNAME } from './hud.js';
 import { initGuide, updateGuide } from './guide.js';
 import { initBeacons, updateBeacons } from './beacons.js';
+import { updateDread } from './dread.js';
 import { FX } from './fx.js';
 import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
@@ -550,12 +551,12 @@ function frame() {
   updateCamcorder(dt);
   input.pressed.clear(); input.dx = 0; input.dy = 0; input.wheel = 0; input.useTap = false;
   if (G.stars) G.stars.position.copy(camera.position);
-  updateGuide(dt); updateBeacons(); HUD.update(dt); A.update();
+  updateGuide(dt); updateBeacons(); updateDread(dt); HUD.update(dt); A.update();
   if (G.mode === 'menu') { const t = G.time, f = (n) => String(Math.floor(n)).padStart(2, '0'); $('mmtc').textContent = `${f(t / 3600 + 4)}:${f(t / 60 % 60 + 12)}:${f(t % 60)}:${f(t * 30 % 30)}`; }
   Lens.update(dt);
   vhs.uniforms.bloodAmt.value = Lens.amount;
   { // heartbeat pulse when hurt or scared; signal glitch when Keys are close
-    const P = G.player, fear = Math.max(G.fear || 0, P && P.alive && G.mode === 'play' ? clamp((55 - P.health) / 45, 0, 1) : 0);
+    const P = G.player, fear = Math.max(G.fear || 0, G.dreadFear || 0, P && P.alive && G.mode === 'play' ? clamp((55 - P.health) / 45, 0, 1) : 0);
     G.heartRate = 1.1 + fear * 1.1;
     const ph = (G.time * G.heartRate) % 1; const beat = Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.max(0, ph - 0.18) * 11) * (ph > 0.18 ? 1 : 0);
     vhs.uniforms.pulse.value = beat * fear;

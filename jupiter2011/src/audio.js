@@ -534,6 +534,7 @@ export const A = {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   },
+  raw() { return ctx ? { ctx, amb, sfx, noiseBuf } : null; },
   setVolume(v) { if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
   setMusicVolume(v) { if (music) music.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
   play(name, vol = 1, pan = 0, delay = 0, arg) {

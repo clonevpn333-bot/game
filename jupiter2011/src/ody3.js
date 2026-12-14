@@ -584,7 +584,7 @@ async function ch9() {
   const port = new THREE.Mesh(new THREE.CircleGeometry(0.45, 24), new THREE.MeshBasicMaterial({ color: 0x9fb8c8, transparent: true, opacity: 0.12 })); port.position.set(0, 1.5, -1.25); pod.add(port);
   shell.material.side = THREE.BackSide;
   seat(V(31, 0, 68.9), 0, true); S.pods[0].root.visible = false;
-  const darren = person('darren', V(31, 0, 65.2), PI, 'beg');
+  const darren = person('darren', V(31, 0, 65.2), PI, 'beg'); darren.uncanny = true;
   await fadeIn(0.8);
   look(headOf(darren), { speed: 3, dur: 2 });
   hear('door', 'fists on the pod window', V(31, 1.5, 66), 1);
