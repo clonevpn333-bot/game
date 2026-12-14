@@ -499,86 +499,95 @@ async function ch2() {
   await line('DARREN', 'Okay, I\'m going to log yesterday\'s tapes. Come by the camera room tomorrow, Case. Movie night\'s tonight. I\'m filming it.', { auto: true });
   go(darren, V(51.4, 0, 49.7), { face: PI, end: 'type' });
 
-  // ---- the job: Case's morning rounds. Three panels, three people.
+  // ---- pod two: the clamp Case said he'd grease on day one
   const shaw = person('pratt', V(25, 0, 47.5), PI / 2, 'idle', { who: 'SHAW' });
   const elias = person('mercer', V(8.5, 0, 46), PI / 2, 'type', { who: 'ELIAS', extra: { suitColor: 0x6a7480 } });
-  await line('FORREST', 'Morning rounds when you\'re ready. Scrubber\'s yellow, the water tastes like pennies, and the nav bus faulted again at four.', { auto: true });
+  await line('FORREST', 'Case. Before you sit down. Pod two\'s clamp has been cycling by itself since three this morning. Open, shut. Open, shut.', { auto: true });
+  await line('FORREST', 'You said you\'d grease it on day one.', { auto: true });
+  await line('CASE', '...I didn\'t, did I.');
+  look(headOf(mateo), { dur: 1.0 });
+  await line('MATEO', '(not looking up) Told you.', { look: false });
   go(forrest, OS.pilot, { face: PI, end: 'pilot' });
-  for (const k of ['reclaim', 'breaker']) S.st[k].set('warn');
-  S.st.scrub.set(true);
-  await tasks('Morning rounds', [
-    { pos: S.st.reclaim.at, label: 'Check the water reclaim', r: 1.6, run: async () => {
-      hold(true); look(headOf(shaw), { dur: 1.0 });
-      await line('SHAW', 'Mr. Baker. The water tastes like pennies.');
-      S.st.reclaim.set(true); hear('pump', 'the reclaim pump settling into a hum', S.st.reclaim.g.position, 0.5);
-      await line('SHAW', 'Thank you. Elias keeps the module at four degrees. I\'m on my second sweater.');
-      await line('ELIAS', '(from the research module) The samples like it cold!', { look: false });
-      await line('CASE', 'What\'s in the samples?');
-      await line('SHAW', 'Ice, Mr. Baker. Very old ice.');
-      await line('ELIAS', '(quietly) ...Something in it moved last night. I\'m sure it was the light.', { look: false });
-      hold(false);
-    } },
-    { pos: S.st.breaker.at, label: 'Reset the nav bus', r: 1.6, run: async () => {
-      hold(true); look(headOf(forrest), { dur: 1.2 });
-      look(S.st.breaker.g.position.clone().setY(1.4), { dur: 0.8 });
-      hear('clank', 'the breaker slamming shut', null, 0.6);
-      S.st.breaker.set(true); hear('beep', 'the nav computer chiming back on');
-      await line('FORREST', 'Bus is up. Thank you.');
-      look(headOf(forrest), { dur: 1.0 });
-      await line('FORREST', '(writing) "Day one-twelve. Case fixed the coffee machine and the nav bus before lunch."');
-      await line('CASE', 'That for Ben?');
-      await line('FORREST', 'Everything\'s for Ben. I told him the stars don\'t twinkle out here. No air. They just sit there.');
-      await line('FORREST', 'He wrote back that that\'s sad. He\'s twelve. He\'s right. It\'s kind of sad.');
-      const b = await decide('Forrest is holding the pen over the page.', ['"Tell him it\'s not sad. It\'s quiet."', '"Tell Ben I said hi."', 'Say nothing. Let him write.']);
-      F.ben = b; keep();
-      if (b === 0) { await line('CASE', 'Tell him it\'s not sad. It\'s just quiet.'); await line('FORREST', '"Not sad. Quiet." He\'ll like that. He\'ll steal it.'); }
-      else if (b === 1) { await line('CASE', 'Tell Ben I said hi.'); await line('FORREST', '"Case says hi." He\'s going to ask if you\'re the coffee guy. Everybody knows you\'re the coffee guy.'); }
-      else await line('FORREST', '(writing) ...There.');
-      hold(false);
-    } },
-  ]);
-  go(forrest, SEATS.n3.p, { face: SEATS.n3.ry, end: 'sit' });
+  go(joe, V(40.5, 0, 52), { face: PI });
+  const pod2 = V(49.5, 0, 65.6), clampP = S.st.clamp.at;
+  S.st.clamp.set('warn');
+  let cyc = 0, cycOn = true;
+  const cycle = (dt) => { if (!cycOn) return; cyc += dt; if (cyc > 2.6) { cyc = 0; hear('clank', 'pod two\'s clamp: open... shut', V(49.5, 1, 67.5), 0.55); } };
+  G.updaters.push(cycle);
+  objective('Grease clamp B (pod bay)', clampP, 'pod clamps');
+  await use(clampP, 'Grease clamp B', { r: 1.7, hold: 1.6 }); objective('');
+  cycOn = false; G.updaters.splice(G.updaters.indexOf(cycle), 1);
+  S.st.clamp.set(true); hear('click', 'the clamp locking. It stays locked.', null, 0.5);
+  hold(true); look(S.st.clamp.g.position.clone().setY(1.4), { dur: 0.8 });
+  await line('CASE', 'There. Day one-twelve. Better late.');
+  await beat(2.2);
+  // three knocks. From inside the pod.
+  look(V(49.5, 1.9, 67.5), { dur: 1.6, speed: 1.3 });
+  hear('door', 'three knocks. From inside pod two.', V(49.5, 1.6, 67.5), 0.8);
+  await beat(0.5); hear('door', '', V(49.5, 1.6, 67.5), 0.8); await beat(0.5); hear('door', '', V(49.5, 1.6, 67.5), 0.8);
+  A.musicIntensity(0.3);
+  await beat(1.4);
+  const k = await decide('Nobody is in pod two. Somebody just knocked.', ['Knock back.', 'Say "Hello?"', 'Open the hatch.']);
+  F.knock = k; keep();
+  if (k === 0) {
+    await line('CASE', '(knocks twice on the hull)');
+    await beat(1.6);
+    hear('door', 'two knocks back. Exactly the same.', V(49.5, 1.6, 67.5), 0.8); await beat(0.5); hear('door', '', V(49.5, 1.6, 67.5), 0.8);
+    await beat(1.2);
+  } else if (k === 1) {
+    await line('CASE', '...Hello?');
+    await beat(1.8);
+    await line('CASE?', '(from inside the pod, muffled. In Case\'s own voice.) ...Hello?', { look: false });
+    await beat(1.2);
+  }
+  hold(false);
+  objective('Open pod two', pod2, 'pod two');
+  await use(pod2, 'Open the hatch', { r: 1.6, hold: 1.0 }); objective('');
+  hold(true); hear('whoosh', 'the pod hatch hissing open. Cold air.', V(49.5, 1.4, 67.5), 0.7);
+  look(V(49.5, 1.2, 69), { dur: 1.4 });
+  await beat(1.2);
+  await line('CASE', 'Empty.');
+  // a handprint on the inside of the glass, and the seat display
+  const hand = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(128, 128, (x) => {
+    x.fillStyle = 'rgba(230,240,255,0.55)';
+    x.beginPath(); x.ellipse(64, 84, 26, 30, 0, 0, 6.3); x.fill();
+    [[34, 52, -0.5], [48, 34, -0.15], [64, 28, 0], [80, 34, 0.15], [94, 60, 0.7]].forEach(([fx, fy, r]) => { x.save(); x.translate(fx, fy); x.rotate(r); x.beginPath(); x.ellipse(0, 0, 7, 20, 0, 0, 6.3); x.fill(); x.restore(); });
+  }) }));
+  hand.userData.noPaint = true; hand.position.set(49.6, 1.92, 67.46); hand.rotation.y = PI; hand.rotation.x = -0.26; G.world.add(hand);
+  look(V(49.6, 1.92, 67.5), { dur: 1.6, speed: 1.2 });
+  await line('CASE', 'There\'s a handprint. On the inside of the glass.');
+  await line('CASE', 'Big hand.');
+  await beat(1.0);
+  look(V(49.5, 1.0, 69.6), { dur: 1.4 });
+  hear('beep', 'the pod\'s seat display waking up', V(49.5, 1, 69.5), 0.5);
+  await line('CASE', '(reading) "Last power-on: day one thousand, four hundred and eighty-one. Occupants: one."');
+  await line('CASE', 'Day fourteen-eighty-one. That\'s four years from now. Clock\'s fried.');
+  await beat(1.2);
+  go(joe, V(42, 0, 61.5), { face: PI / 2 });
+  await beat(2.6);
+  hear('step', 'footsteps behind you', V(42, 0, 61.5), 0.6);
+  look(headOf(joe), { dur: 1.2, speed: 1.6 });
+  await line('JOE', 'Everything okay down here, big man?');
+  await line('CASE', 'Pod two\'s clock thinks it\'s day fourteen-eighty-one.');
+  await line('JOE', '...Huh.');
+  await beat(1.0);
+  await line('JOE', 'Only one in there, though. Right?');
+  await line('CASE', 'I didn\'t say how many.');
+  await beat(1.2);
+  await line('JOE', 'Sure you did. Come on. Pancakes are getting cold.');
+  go(joe, V(40.5, 0, 40), { face: PI });
+  await beat(1.4);
+  look(V(49.6, 1.92, 67.5), { dur: 1.4 });
+  await beat(1.2);
+  await line('CASE', '...Big hand.');
+  hold(false);
+  G.world.remove(hand);
+  if (k === 1) F.heardSelf = true;
+  keep();
 
-  // the day: in any order
-  await tasks('An ordinary day', [
-    { pos: V(26, 0, 16.9), label: 'Put some music on', r: 1.5, run: async () => {
-      hold(true); look(S.deck.position.clone(), { dur: 1.2 });
-      await line('JOE', 'Not the Forrest tape. I am begging you. Not the Forrest tape.', { look: false });
-      await line('FORREST', 'It\'s for concentration.', { look: false });
-      await line('JOE', 'It\'s for dying.', { look: false });
-      const m = await decide('Three tapes on the counter.', ['Joe\'s tape: "SOUL GOLD \'71"', 'Forrest\'s tape: "FOCUS (NO LYRICS)"', 'A tape with no label on it.']);
-      F.tape = m; keep();
-      hear('click', 'the tape deck clunks shut'); S.deckLed.material.color.setHex(0xff3020);
-      if (m === 0) {
-        HUD.caption('♪ an old soul record, crackly, with horns', 0, 'tape0');
-        await line('JOE', 'THERE it is. My old man played this in the garage every Saturday. Every Saturday.', { look: false });
-        await line('JOE', '(singing, badly) ...baby, baby, don\'t you—', { look: false });
-        await line('FORREST', 'He knows all the words. Why does he know all the words.', { look: false });
-      } else if (m === 1) {
-        HUD.caption('♪ soft piano, no words, very calm', 0, 'tape1');
-        await line('FORREST', 'Thank you. Finally. Someone on this ship with taste.', { look: false });
-        await line('JOE', '(lying face-down on the table) I can feel my soul leaving.', { look: false });
-      } else {
-        HUD.caption('♪ rain. Just rain, on a tin roof, and somewhere under it a slow guitar', 0, 'tape2');
-        await beat(2);
-        await line('CASE', 'That\'s... rain.');
-        await line('MATEO', 'Oh. You picked that one.', { look: false });
-        await line('CASE', 'Is this yours?');
-        await line('MATEO', 'I made it for you. Before. I thought you\'d miss it.', { look: false });
-        await line('CASE', 'I haven\'t said I miss rain.');
-        await line('MATEO', '...You will.', { look: false });
-      }
-      hold(false);
-    } },
-    { pos: OS.comms, label: 'Check messages from home', run: async () => {
-      hold(true); look(S.commsConsole.position.clone().setY(1.2), { dur: 1.4 });
-      hear('beep', 'a message downloading'); await beat(1);
-      await line('MOM', ['Baby, it rained today. Big one. I sat on the porch like you said. Your dad pretended he didn\'t want to. He stayed out the whole time.', 'You promised every week and you\'ve called every week. I\'m so proud I could scream. Your sister says hi. She\'s in your room. I\'m kidding.', 'Jess is NOT in your room. I check. I dust. It\'s exactly how you left it, it\'s a shrine, I\'m not embarrassed.'][F.msg ?? 0], { kind: 'radio' });
-      await line('MOM', 'Forty-one minutes for this to get to you, they said. So hi from forty-one minutes ago. Love you.', { kind: 'radio' });
-      await line('CASE', 'Love you too.');
-      hold(false);
-    } },
-  ]);
+  // the message from home plays on the walk back
+  await line('MOM', ['Baby, it rained today. Big one. I sat on the porch like you said. Your dad pretended he didn\'t want to. He stayed out the whole time.', 'You promised every week and you\'ve called every week. I\'m so proud I could scream. Your sister says hi.', 'Jess is NOT in your room. I check. I dust. It\'s exactly how you left it.'][F.msg ?? 0], { kind: 'radio', auto: true });
+  await line('MOM', 'Forty-one minutes for this to get to you, they said. So hi from forty-one minutes ago. Love you.', { kind: 'radio', auto: true });
   if ((F.packed || []).includes('seeds')) { F.sprout = true; keep(); }
 
   // ---- movie night: everybody on the couches, Darren's camera on the tripod
