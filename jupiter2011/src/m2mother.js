@@ -287,6 +287,7 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
     if (mo.act) { const o = mo.act; mo.act = null; if (o.end) o.end(); o.res(); }
     const a = { k, t: 0, dur, res };
     if (k === 'unfold') a.arm = (i, rx, rz, ex) => { const f = a.fold ? a.fold(i) : 1; return [rx + (0.5 - rx) * f, rz, ex + (-2.5 - ex) * f]; };
+    if (k === 'impale' || k === 'snatch') a.arm = (i, rx, rz, ex) => { const q = a.ap && a.ap[i]; if (!q) return [rx, rz, ex]; const w = a.aw ?? 1; return [rx + (q[0] - rx) * w, rz + (q[1] - rz) * w, ex + (q[2] - ex) * w]; };
     if (k === 'reach') a.arm = (i, rx, rz, ex, s) => { if (i !== 1) return [rx, rz, ex]; const k2 = a.reachK || 0; return [rx + (-1.6 - rx) * k2, rz + (s * 0.05 - rz) * k2, ex + (-0.12 - ex) * k2]; };
     mo.act = a;
   });
@@ -396,6 +397,33 @@ export function makeMother({ faces = ['rakai', 'darren', 'forest', 'joe'] } = {}
           f.head.rotation.z = Math.sin(T * 23 + i * 2) * 0.28 * env; f.head.rotation.y = Math.sin(T * 17 + i) * 0.32 * env; });
         chest.scale.x *= 1 + 0.07 * env; chest.scale.z *= 1 + 0.1 * env; chest.rotation.x -= 0.25 * env; head.rotation.x -= 0.3 * env;
         act.end = () => mo.faces.forEach((f) => { f.out = 1; f.holder.scale.setScalar(1); f.head.rotation.set(0, 0, 0); });
+      } else if (act.k === 'impale') {   // one motion: the left hand takes you by the chest and lifts; the right draws back and goes through;
+        // the skull comes down and the jaw closes; the left arm flings what's left away. Times are seconds into the move.
+        const sg = (a0, b0) => clamp((T - a0) / (b0 - a0), 0, 1), sm = (x) => x * x * (3 - 2 * x);
+        const grab = sm(sg(0, 0.4)), lift = sm(sg(0.55, 1.35)), cock = sm(sg(1.5, 1.95)), stab = sg(1.95, 2.07), pull = sm(sg(3.6, 4.0));
+        const bite = sm(sg(2.65, 3.0)), chomp = sg(3.05, 3.12), fling = sm(sg(4.0, 4.35)), done = sm(sg(4.5, 5.2));
+        const hold = (1 - fling);
+        waist.rotation.x += (-0.3 * lift + 0.3 * stab * (1 - pull)) * (1 - done); chest.rotation.x += (-0.25 * lift + 0.22 * stab * (1 - pull) + 0.3 * bite * hold) * (1 - done);
+        chest.rotation.y += (-0.35 * cock * (1 - stab) + 0.25 * stab * (1 - pull) + 0.6 * fling) * (1 - done);
+        if (T > 2.07 && T < 2.9) { chest.rotation.z += Math.sin(T * 63) * 0.035; hips.position.y += Math.sin(T * 41) * 0.01; }   // the shudder as it goes in
+        neck.forEach((n) => { n.rotation.x += 0.24 * bite * hold * (1 - done); });
+        head.rotation.x += (0.4 * bite * hold - 0.25 * lift * (1 - bite)) * (1 - done); head.rotation.z += 0.35 * bite * hold * (1 - done);
+        jaw.rotation.x += (1.05 * bite * (1 - chomp) + 0.12 * chomp * hold + Math.sin(T * 38) * 0.04 * chomp * hold) * (1 - done);
+        // the arms: [shoulder x, shoulder z, elbow x]
+        const L0 = [-1.45, -0.05, -0.2], L1 = [-2.05, 0.05, -1.0], L2 = [-0.5, -1.35, -0.25];
+        const R0 = [0.35, 0.25, -2.3], R1 = [-1.5, -0.05, -0.15];
+        const mix = (a0, b0, k2) => a0.map((v, n) => v + (b0[n] - v) * k2);
+        let la = mix(L0, L1, lift); la = mix(la, L2, fling);
+        let ra = mix([-0.4, 0.1, -0.6], R0, cock); ra = mix(ra, R1, stab); ra = mix(ra, [-0.4, 0.1, -0.6], pull);
+        act.ap = [la, ra]; act.aw = Math.min(grab * 1.2, 1) * (1 - done);
+        mo.grip = T > 0.35 && T < 4.12;   // the script hangs the victim off her left hand while this is true
+        mo.stabbed = T > 2.02; mo.bitten = T > 3.08; mo.flung = T > 4.12;
+      } else if (act.k === 'snatch') {   // the left hand shoots out, closes, and goes up: whoever it has is lifted off the floor, into the dark
+        const sg = (a0, b0) => clamp((T - a0) / (b0 - a0), 0, 1), sm = (x) => x * x * (3 - 2 * x);
+        const grab = sm(sg(0, 0.3)), up = sm(sg(0.45, 1.1));
+        waist.rotation.x -= 0.45 * up * env; chest.rotation.x -= 0.3 * up * env; head.rotation.x -= 0.2 * up * env; jaw.rotation.x += 0.5 * up * env + Math.sin(T * 30) * 0.05 * up;
+        act.ap = [[-1.5 + (-1.3) * up, -0.05, -0.2 - 0.15 * up], null]; act.aw = Math.min(1, grab * 1.2) * env;
+        mo.grip = T > 0.25;
       } else if (act.k === 'reach') {   // one long arm comes up toward you, slow; the fingers spread, then curl shut one at a time
         const k = clamp(T / (D * 0.55), 0, 1), kk = k * k * (3 - 2 * k), a = mo.arms[1];
         chest.rotation.x += 0.18 * env; head.rotation.z += 0.45 * env; head.rotation.x += 0.15 * env;

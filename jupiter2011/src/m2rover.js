@@ -188,14 +188,16 @@ export async function roverRun({ line = () => {} } = {}) {
   const eyeLs = SH.eyes.map(() => { const l = new THREE.PointLight(0xffb020, 0, 70, 1.6); set.add(l); return l; });
   const hw = V(), tip = V(), dv = V(), hlk = V(); let ss = null;
   const seaUp = (dt, P, cam, gap) => {
-    const nr = clamp(1 - (gap - 12) / 70, 0, 1), fb = frameAt(T, Math.max(0, s - (ss && ss.slam ? 45 : 115 - nr * 55))), fw = V(fb.t.x, 0, fb.t.z).normalize();   // far enough back that the whole head fits the frame; she closes in as she gains
-    if (!ss) { ss = { t: 0, lb: 7, rT: 0 }; SH.root.visible = true; mo.root.visible = false; mo.beam.visible = false; mo.gazeL.intensity = 0; eyeL.intensity = 0; HUD.caption('behind you the sea bursts open · her head comes up · only her head · the size of a cathedral'); A.monster('roar', 1); G.shake = 1.4; line('KAI', 'BEHIND US! IT\'S RIGHT BEHIND US! DON\'T LOOK, DRIVE!'); }
+    const nr = clamp(1 - (gap - 12) / 70, 0, 1), fb = frameAt(T, Math.max(0, s - (ss && ss.sw ? Math.max(-30, (115 - nr * 55) * (1 - ss.sw / 3)) : 115 - nr * 55))), fw = V(fb.t.x, 0, fb.t.z).normalize();   // far enough back that the whole head fits the frame; she closes in as she gains
+    if (!ss) { ss = { t: 0, lb: 7, rT: 0 }; SH.root.visible = true; mo.root.visible = false; mo.beam.visible = false; mo.gazeL.intensity = 0; eyeL.intensity = 0; HUD.caption('behind you the sea bursts open · her head comes up · only her head · the size of a cathedral'); A.monster('roar', 1); G.shake = 1.4; line('KAI', 'BEHIND US! IT\'S RIGHT BEHIND US!'); setTimeout(() => { if (!done) { gun.start(); line('KAI', 'I got the wheel! I GOT IT! Nick, SHOOT IT! Shoot it in the EYES!'); } }, 3200); }
     const t = (ss.t += dt), emerge = 1 - (1 - Math.min(1, t / 3)) ** 3, near = clamp(1 - (gap - 12) / 70, 0, 1);
     // place her: the tip of the muzzle sits on the chase point; the skull half under the water
     SH.root.rotation.y = Math.atan2(fw.x, fw.z) - 0.35;   // a little off your line: you see her three-quarters on, the whole length of her
     const off = 22 * (1 - nr * 0.6); SH.root.position.set(fb.p.x - fw.x * 0.44 * HS + fw.z * off, 0.07 * HS - (1 - emerge) * 0.4 * HS + Math.sin(t * 0.8) * 0.006 * HS, fb.p.z - fw.z * 0.44 * HS - fw.x * off);
     SH.skull.rotation.x = Math.sin(t * 0.6) * 0.035 - near * 0.05; SH.skull.rotation.z = Math.sin(t * 0.43) * 0.025;
-    SH.jaw.rotation.x = ss.slam ? Math.max(0, SH.jaw.rotation.x - dt * 6) : 0.32 + near * 0.32 + Math.sin(t * 9) * 0.015;
+    SH.jaw.rotation.x = ss.sw ? Math.min(1.15, 0.6 + ss.sw * 0.5) : 0.32 + near * 0.32 + Math.sin(t * 9) * 0.015 - (ss.fl2 || 0) * 0.3;
+    if (ss.sw) { SH.root.position.y += Math.min(1, ss.sw / 2) * 0.06 * HS; SH.skull.rotation.x -= Math.min(1, ss.sw / 2) * 0.25; }
+    if (ss.fl2) { ss.fl2 = Math.max(0, ss.fl2 - dt * 2.5); SH.skull.rotation.x -= ss.fl2 * 0.09; SH.skull.rotation.z += Math.sin(t * 40) * ss.fl2 * 0.04; }
     SH.root.updateMatrixWorld(true);
     // eyes light the water in front of her
     SH.eyes.forEach((e, i) => { e.getWorldPosition(eyeLs[i].position); eyeLs[i].intensity = 2500 * emerge; });
@@ -219,14 +221,65 @@ export async function roverRun({ line = () => {} } = {}) {
     if (ss.lb > 0) { ss.lb -= dt; const hl = SH.skull.localToWorld(hlk.set(0, 0.06, 0.12)); R.g.worldToLocal(hl); const wy = Math.atan2(-hl.x, -hl.z), wp = clamp(Math.atan2(hl.y - 1.75, Math.hypot(hl.x, hl.z)) + 0.12, -0.4, 0.6);
       let dy = wy - look; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); look += dy * Math.min(1, dt * 2.5); lookP += (wp - lookP) * Math.min(1, dt * 2.5); }
     if (t > 4 && !ss.l2) { ss.l2 = 1; line('FAIR', '...She wasn\'t chasing us through the forest. She was herding us. Into the water.'); }
-    // the last stretch: she snaps at you as you hit the shore
-    if (s > T.len - 26 && !ss.slam) { ss.slam = 1; wfx.emit(V(tip.x, HS * 0.02, tip.z), 900, 9, 26, 12); wfx.ring(V(tip.x, 0, tip.z), 8, 3); splashLens(); G.shake = 1.8; A.play('boom', 1); A.monster('roar2', 1); HUD.caption('the jaws SLAM shut right behind you · a wall of water comes down over the rover'); ss.lb = 2.5; }
+    // the shore, the lander's lights, fifty metres: she comes up under you and the jaws close over the rover
+    if (s > T.len - 48 && !ss.sw) { ss.sw = 0.001; gun.off(); A.monster('roar', 1); G.shake = 1.6; HUD.caption('she SURGES · the whole sea lifts · the jaw opens wider than the shore'); line('KAI', 'NO NO NO NO, SHE\'S— NICK!'); }
+    if (ss.sw) { ss.sw += dt; ss.lb = 1; if (ss.sw > 3.1 && !ss.dark) { ss.dark = 1; HUD.fade(1); splashLens(); G.shake = 2.2; A.play('boom', 1); A.monster('roar2', 1); A.play('door', 1);
+      HUD.caption('the teeth come down over the roll cage · the light goes out · everything tips · and slides · down'); setTimeout(() => { ss.done = 1; }, 1800); } }
   };
+  // ===== THE RIFLE: Kai drives, you lean out the back and shoot. The eyes are what hurt her. =====
+  function makeGun() {
+    const g = { on: false, cd: 0, mag: 30, res: HARD ? 90 : 240, rl: 0, hits: [0, 0], dead: [false, false] };
+    const ui = document.createElement('div'); ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:41;display:none;font:bold 15px monospace;color:#f2e8d0;text-shadow:0 0 3px #000';
+    ui.innerHTML = '<div style="position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border:2px solid rgba(255,240,210,.0)"><div style="position:absolute;left:0;top:0;width:12px;height:12px;border-left:2px solid #f2e8d0;border-top:2px solid #f2e8d0"></div><div style="position:absolute;right:0;top:0;width:12px;height:12px;border-right:2px solid #f2e8d0;border-top:2px solid #f2e8d0"></div><div style="position:absolute;left:0;bottom:0;width:12px;height:12px;border-left:2px solid #f2e8d0;border-bottom:2px solid #f2e8d0"></div><div style="position:absolute;right:0;bottom:0;width:12px;height:12px;border-right:2px solid #f2e8d0;border-bottom:2px solid #f2e8d0"></div><div style="position:absolute;left:21px;top:21px;width:4px;height:4px;background:#ff5a3a"></div></div><div class="am" style="position:absolute;right:28px;bottom:90px;font-size:22px"></div>';
+    document.body.appendChild(ui); const am = ui.querySelector('.am');
+    g.start = () => { if (g.on) return; g.on = true; ui.style.display = 'block'; G.mode = 'play'; G.player.controls = false; HUD.caption(G.touch ? 'drag: aim · hold the right side: shoot' : 'mouse: aim · click / hold: shoot · R: reload · the EYES', 0, 'hint'); };
+    g.off = () => { g.on = false; ui.style.display = 'none'; G.mode = 'cut'; };
+    g.kill = () => { g.off(); ui.remove(); };
+    g.ui = () => { am.textContent = g.rl > 0 ? 'RELOADING' : `${g.mag} / ${g.res}`; am.style.color = g.mag < 8 ? '#ff6a4a' : '#f2e8d0'; };
+    return g;
+  }
+  const ray = new THREE.Ray(), ep = V(), sa = V(), sbp = V(), cdir = V(), hitP = V();
+  const GOLD = new THREE.Color(0xffc040), BONE = new THREE.Color(0xc8bca0);
+  function shootUp(dt, cam) {
+    const I = G.input; gun.cd -= dt;
+    if (gun.rl > 0) { gun.rl -= dt; if (gun.rl <= 0) { const n = Math.min(30 - gun.mag, gun.res); gun.mag += n; gun.res -= n; } }
+    if ((I.pressed.has('KeyR') || gun.mag === 0) && gun.rl <= 0 && gun.mag < 30 && gun.res > 0) { gun.rl = HARD ? 2.4 : 1.7; A.play('click', 0.8); A.play('pump', 0.5, 0, 0.5); }
+    const trig = I.mouseL || I.fire || (G.touch && I.down.has('Fire'));
+    if (trig && gun.cd <= 0 && gun.rl <= 0 && gun.mag > 0) {
+      gun.cd = 0.11; gun.mag--; A.play('rifle', 0.55); G.shake = Math.max(G.shake, 0.12);
+      lookP += 0.006 + Math.random() * 0.004; look += (Math.random() - 0.5) * 0.006;   // kick
+      cam.getWorldDirection(cdir); ray.set(cam.position, cdir);
+      const from = cam.position.clone().addScaledVector(cdir, 0.8).add(V(0, -0.25, 0)); G.fx.muzzle(from);
+      let best = 1e9, what = null, ei = -1;
+      if (ss && SH.root.visible) {
+        SH.root.updateMatrixWorld(true);
+        SH.eyes.forEach((e, i) => { if (gun.dead[i]) return; e.getWorldPosition(ep); const r = HS * (HARD ? 0.026 : 0.034); if (ray.distanceSqToPoint(ep) < r * r) { const t = ep.distanceTo(cam.position); if (t < best) { best = t; what = 'eye'; ei = i; } } });
+        SH.skull.localToWorld(sa.set(0, 0.03, -0.09)); SH.skull.localToWorld(sbp.set(0, -0.01, 0.42));
+        const dq = ray.distanceSqToSegment(sa, sbp, hitP); const R = HS * 0.08; if (dq < R * R && !what) { best = hitP.distanceTo(cam.position) - R * 0.6; what = 'skull'; }
+      }
+      if (what) {
+        const p = cam.position.clone().addScaledVector(cdir, best); G.fx.tracer(from, p);
+        if (what === 'eye') {
+          gun.hits[ei]++; sb -= HARD ? 1.0 : 1.6; ss.fl2 = Math.min(1, (ss.fl2 || 0) + 0.25); HUD.hit(true); A.play('crit', 0.6);
+          wfx.emit(p, 40, 2, 8, 10); G.fx.burst(p, GOLD, 30, 40, 2.2, 0.7, 20);
+          if (gun.hits[ei] >= (HARD ? 22 : 15)) { gun.dead[ei] = true; SH.eyes[ei].visible = false; eyeLs[ei].visible = false; sb -= HARD ? 18 : 30; ss.fl2 = 1; G.shake = 1.2; A.monster('roar2', 1); G.fx.burst(p, GOLD, 200, 70, 3, 1.4, 25); wfx.emit(p, 500, 6, 20, 20);
+            HUD.caption(ei ? 'her RIGHT EYE bursts · gold pours out of the socket · she drops back' : 'her LEFT EYE bursts · gold pours out of the socket · she drops back');
+            line('KAI', gun.dead[0] && gun.dead[1] ? 'BOTH EYES! She\'s BLIND! ...Why is she still COMING?!' : 'YOU GOT IT! YOU POPPED IT!'); }
+          else if (Math.random() < 0.12) A.monster('roar2', 0.7);
+        } else { sb -= HARD ? 0.15 : 0.3; HUD.hit(false); G.fx.burst(p, BONE, 14, 30, 1.6, 0.5, 20); if (Math.random() < 0.3) A.play('hit', 0.4); }
+      } else {
+        const t = cdir.y < -0.01 ? -cam.position.y / cdir.y : 200; const p = cam.position.clone().addScaledVector(cdir, Math.min(t, 300)); G.fx.tracer(from, p); if (t < 300) wfx.emit(V(p.x, 0, p.z), 10, 0.6, 4, 2);
+      }
+    }
+    gun.ui();
+  }
   // HUD: her distance on the bar, controls once
   const nm = document.querySelector('#boss .nm'); const nm0 = nm ? nm.textContent : ''; if (nm) nm.textContent = 'THE MOTHER · DISTANCE';
   HUD.boss(true, 0); HUD.caption(G.touch ? 'left stick: steer · push up: floor it' : 'W / ↑ floor it · A D steer · S brake', 0, 'hint');
   A.loop('rumble', true); A.loop('wind', true); A.musicIntensity(1);
   G.mode = 'cut'; G.canSkip = false; HUD.skip(false); HUD.letterbox(false); HUD.show(false); G.player.controls = false; HUD.fade(0);
+  const HARD = !!G.settings.hardcore, VSEA = clamp((T.len * (1 - WATER) - 60) / 38, 10, 17);   // ~38 seconds of sea
+  const gun = makeGun();
   let s = 4, lat = 0, v = 10, latV = 0, sb = -70, vb = 18, look = 0, lookP = 0, bob = 0, hitT = 0, cp = 0, caught = false, done = false, said = {};
   if (G.roverFrom) { s = T.len * WATER + 8; sb = s - 80; cp = 2; v = 16; G.roverFrom = 0; }   // test build: start out on the water
   const checkpoints = [0, T.len * ICE - 10, T.len * WATER + 4];
@@ -234,9 +287,10 @@ export async function roverRun({ line = () => {} } = {}) {
   const up = (dt) => {
     if (G.paused || done) return;
     const I = G.input, d = I.down;
-    const gas = d.has('KeyW') || d.has('ArrowUp') || I.stick.y > 0.3 || I.mouseL, brake = d.has('KeyS') || d.has('ArrowDown') || I.stick.y < -0.4;
-    const steer = (d.has('KeyD') || d.has('ArrowRight') ? 1 : 0) - (d.has('KeyA') || d.has('ArrowLeft') ? 1 : 0) + (Math.abs(I.stick.x) > 0.2 ? I.stick.x : 0);
-    const onWater = s > T.len * WATER, vmax = onWater ? 19 : 31;
+    const auto = !!gun.on;   // on the sea Kai drives and you shoot
+    const gas = auto || d.has('KeyW') || d.has('ArrowUp') || I.stick.y > 0.3 || I.mouseL, brake = !auto && (d.has('KeyS') || d.has('ArrowDown') || I.stick.y < -0.4);
+    const steer = auto ? clamp(-lat * 0.35 + Math.sin(G.time * 0.7) * 0.35, -1, 1) : (d.has('KeyD') || d.has('ArrowRight') ? 1 : 0) - (d.has('KeyA') || d.has('ArrowLeft') ? 1 : 0) + (Math.abs(I.stick.x) > 0.2 ? I.stick.x : 0);
+    const onWater = s > T.len * WATER, vmax = auto ? VSEA : onWater ? 19 : 31;
     v += ((brake ? 5 : gas ? vmax : vmax * 0.55) - v) * Math.min(1, dt * (gas ? 0.9 : 1.6));
     latV += (clamp(steer, -1, 1) * (onWater ? 6 : 9.5) - latV) * Math.min(1, dt * (onWater ? 2.5 : 6));
     lat += latV * dt;
@@ -248,10 +302,11 @@ export async function roverRun({ line = () => {} } = {}) {
     for (const sl of slabs) if (!sl.gone && (sl.s < s - 14 || sl.s < sb + 20)) { sl.gone = true; const m = sl.m, y0 = m.position.y; let t = 0; const k = (dt2) => { t += dt2; m.position.y = y0 - t * 1.2; m.rotation.z = Math.sin(t * 3) * 0.1; if (t > 2.5) { m.visible = false; G.updaters.splice(G.updaters.indexOf(k), 1); } }; G.updaters.push(k); if (Math.random() < 0.4) A.play('shatter', 0.25); }
     // her: always gaining unless you keep your foot down and your line clean
     const gap = s - sb;
-    vb = gap > 110 ? 34 : gap > 60 ? v * 0.98 + 2.5 : v * 0.9 + 3.2;
+    vb = gap > 110 ? 34 : gun.on ? v + (HARD ? 6.2 : 4.2) : gap > 60 ? v * 0.98 + 2.5 + (HARD ? 2 : 0) : v * 0.9 + 3.2 + (HARD ? 1.6 : 0);
+    if (ss && ss.sw) vb = 0;   // the swallow moves her itself
     sb += vb * dt;
     HUD.boss(true, clamp(1 - (gap - 10) / 100, 0, 1));
-    if (gap < 12 && !caught) { caught = true; }
+    if (gap < (HARD ? 16 : 12) && !caught && !(ss && ss.sw)) { caught = true; }
     const seaOn = s > T.len * WATER + 15;   // you hit the water: she goes under, and comes back up behind you
     // place the rover
     const f = frameAt(T, s);
@@ -273,14 +328,16 @@ export async function roverRun({ line = () => {} } = {}) {
     // your eyes: the driver's seat, mouse looks around (back over your shoulder, if you dare)
     look += (I.dx || 0) * -0.0022; lookP += (I.dy || 0) * -0.0018; I.dx = 0; I.dy = 0;
     if (G.touch) look += (I.lookX || 0) * 0;   // touch: the right side drags the view as usual
-    look = clamp(look, -PI, PI); lookP = clamp(lookP, -0.6, 0.5);
-    if (!(I.mouseR)) { look *= 1 - Math.min(1, dt * 0.6); lookP *= 1 - Math.min(1, dt * 0.6); }
+    look = clamp(look, -PI * 1.2, PI * 1.2); lookP = clamp(lookP, -0.6, gun.on ? 0.9 : 0.5);
+    if (!I.mouseR && !gun.on) { look *= 1 - Math.min(1, dt * 0.6); lookP *= 1 - Math.min(1, dt * 0.6); }
     if (seaOn) seaUp(dt, P, G.camera, gap);
     wfx.update(dt);
+    if (ss && ss.done) { done = true; return; }
     const cam = G.camera; cam.position.copy(P).add(V(0, 1.75, 0).applyQuaternion(R.g.quaternion)).add(V(-0.45, 0, -0.3).applyQuaternion(R.g.quaternion));
     cam.quaternion.copy(R.g.quaternion); cam.rotateY(look); cam.rotateX(lookP);
     if (hitT > 0) { hitT -= dt; cam.rotateZ(Math.sin(hitT * 40) * 0.03); }
     cam.position.x += rand(-1, 1) * 0.012 * v / 20; cam.position.y += rand(-1, 1) * 0.01 * v / 20;
+    if (gun.on) shootUp(dt, cam);
     // the dash screen: speed and her distance
     const x = R.screen.x; x.fillStyle = '#050a08'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#5df08a'; x.font = 'bold 18px monospace'; x.fillText(`${Math.round(v * 3.6)} KM/H`, 6, 24);
     x.fillStyle = gap < 40 ? '#ff4030' : '#ffb347'; x.font = '12px monospace'; x.fillText(`BEHIND: ${Math.max(0, Math.round(gap))} M`, 6, 46); R.screen.t.needsUpdate = true;
@@ -307,6 +364,6 @@ export async function roverRun({ line = () => {} } = {}) {
     HUD.fade(0); HUD.caption('again · floor it'); G.updaters.push(up);
   }
   G.updaters.splice(G.updaters.indexOf(up), 1);
-  lens.remove();
+  lens.remove(); gun.kill(); G.mode = 'cut'; G.swallowed = !!(ss && ss.done);
   HUD.boss(false); if (nm) nm.textContent = nm0; A.loop('rumble', false); A.loop('wind', false); A.musicIntensity(0.3);
 }
