@@ -52,7 +52,7 @@ async function prologue() {
 
   // coffee
   objective('Make coffee', HS.coffee, 'kitchen');
-  await use(HS.coffee, 'Make coffee', { r: 1.6, hold: 2.2 });
+  await use(HS.coffee, 'Make coffee', { r: 1.6 });
   objective('');
   hear('pump', 'the coffee maker gurgling', HS.coffeeAt, 0.5);
   H.coffeeLed.material.color.setHex(0x30ff40);
@@ -88,18 +88,6 @@ async function prologue() {
       hold(true); look(H.photos[0].m.position, { dur: 1.4 });
       await line('CASE', 'Ninety-eight. Big storm, the power was out two days. Me and Dad sat on the porch and just... listened to it.');
       await line('CASE', 'Best two days of my life. Nobody believes me.');
-      hold(false);
-    } },
-    { pos: H.photos[1].at, label: 'Look at the photo', run: async () => {
-      hold(true); look(H.photos[1].m.position, { dur: 1.4 });
-      await line('CASE', 'Selection day. Darren made us practice smiling. Forrest brought a checklist for smiling.');
-      await line('CASE', 'Mateo already knew where to stand. He always knows where to stand.');
-      hold(false);
-    } },
-    { pos: H.photos[2].at, label: 'Look at the photo', run: async () => {
-      hold(true); look(H.photos[2].m.position, { dur: 1.4 });
-      await line('CASE', 'Mom\'s sunflowers. "Don\'t you dare forget us." She wrote that on the back.');
-      await line('CASE', 'Like I could.');
       hold(false);
     } },
   ]);
@@ -298,21 +286,20 @@ async function ch1() {
       await line('JOE', 'Don\'t look at the room. Last week it was where they kept the spare toilet seals.');
       await line('CASE', 'Behavioral health. So you\'re a therapist?');
       await line('JOE', 'I\'m a guy who listens. Five years in a can, people need somebody to listen. That\'s all I am.');
+      await line('JOE', 'Also I like to know where the doors are. Old habit. How many ways off this thing?');
+      await line('CASE', 'Two pods. The airlock.');
+      await line('JOE', 'Two pods. Good. That\'s good to know.');
       await line('JOE', F.joeHand === 2 ? 'And hey. I get it, the hand thing. You don\'t know me. You will.' : 'You need anything, any time, I\'m right here. Next to the toilet seals.');
       hold(false);
     } },
   ]);
 
   // the tour: Forrest shows you the part of the ship nobody saw in training
-  objective('Find Forrest', forrest.root.position, 'Forrest');
-  go(forrest, V(39, 0, 45)); await waitFor(() => near(forrest.root.position, 4));
-  objective('');
-  await line('FORREST', 'Come here. I want to show you something.', { auto: true });
-  await go(forrest, V(31, 0, 46.5), { face: -PI / 2 });
-  objective('Follow Forrest', forrest.root.position, 'Forrest');
+  const fGo = go(forrest, V(31, 0, 46.5), { face: -PI / 2 });
+  await line('FORREST', '(radio) Case. Come to medical. Now. There are people back here.', { kind: 'radio', auto: true });
+  objective('Go to medical', V(31, 0, 46.5), 'medical');
   await reach(V(32, 0, 46.5), 3.5); objective('');
-  await go(forrest, OS.medical);
-  await waitFor(() => near(OS.medical, 4.5));
+  await fGo;
   const shaw = person('pratt', V(13.5, 0, 46.5), PI / 2, 'idle', { who: 'SHAW' });
   const elias = person('mercer', V(8.5, 0, 46), PI / 2, 'type', { who: 'ELIAS', extra: { suitColor: 0x6a7480 } });
   // they were in the research module behind the door; they step out as you arrive
@@ -336,42 +323,24 @@ async function ch1() {
   go(forrest, OS.pilot, { face: PI, end: 'pilot' });
   go(mateo, V(40.5, 0, 63.5), { face: PI });
   go(joe, V(18, 0, 63), { face: -PI / 2 });
-  await line('FORREST', '(radio) Case, I\'m in the cockpit. Quick walkdown, three items, any order. Call them back to me.', { kind: 'radio', auto: true });
-  for (const k of ['seal', 'clamp', 'scrub']) S.st[k].set('warn');
-  const ok = (k) => { S.st[k].set(true); hear('beep', 'a panel light turning green', null, 0.4); };
-  let done = 0;
-  const after = async () => { done++; if (done === 3) await line('FORREST', '(radio) Three for three. Engineering is go. Briefing in the commons.', { kind: 'radio' }); };
-  await tasks('Pre-launch walkdown', [
-    { pos: S.st.seal.at, label: 'Check the airlock hatch seal', r: 1.6, run: async () => {
-      hold(true); look(headOf(joe), { dur: 1.0 });
-      await line('JOE', 'Don\'t mind me. I like to know where the doors are. Old habit.');
-      await line('CASE', 'This one goes outside.');
-      await line('JOE', 'Then that\'s the one I\'ll remember.');
-      ok('seal');
-      await line('FORREST', '(radio) Hatch seal holding. Copy.', { kind: 'radio' });
-      hold(false); await after();
-    } },
-    { pos: S.st.clamp.at, label: 'Test the escape pod clamps', r: 1.6, run: async () => {
-      hold(true); look(S.st.clamp.g.position.clone().setY(1.4), { dur: 0.8 });
-      hear('clank', 'clamp A thunking open and shut', V(31.5, 1, 67.5), 0.6);
-      await beat(0.6);
-      hear('clank', 'clamp B grinding... then barely catching', V(49.5, 1, 67.5), 0.7);
-      ok('clamp');
-      await line('CASE', 'Clamp B sticks. Pod two. I\'ll grease it on day one.');
-      look(headOf(mateo), { dur: 0.8 });
-      await line('MATEO', 'You won\'t, though.');
-      await line('CASE', 'Won\'t what?');
-      await line('MATEO', '...Nothing. Sorry. Long night.');
-      hold(false); await after();
-    } },
-    { pos: S.st.scrub.at, label: 'Check the CO2 scrubber', r: 1.6, run: async () => {
-      hold(true); look(S.st.scrub.g.position.clone().setY(1.4), { dur: 0.8 });
-      ok('scrub');
-      await line('CASE', 'Forrest, scrubber\'s good. Rated for four.');
-      await line('FORREST', '(radio) ...Rated for four. Copy.', { kind: 'radio' });
-      hold(false); await after();
-    } },
-  ]);
+  await line('FORREST', '(radio) Case, last item before we light this. Pod clamps. And the scrubber\'s rated for four. There are seven of us.', { kind: 'radio', auto: true });
+  await line('CASE', 'I\'ll make it work.');
+  S.st.clamp.set('warn');
+  objective('Test the escape pod clamps (pod bay)', S.st.clamp.at, 'pod clamps');
+  await use(S.st.clamp.at, 'Test the clamps', { r: 1.6 }); objective('');
+  hold(true); look(S.st.clamp.g.position.clone().setY(1.4), { dur: 0.8 });
+  hear('clank', 'clamp A thunking open and shut', V(31.5, 1, 67.5), 0.6);
+  await beat(0.6);
+  hear('clank', 'clamp B grinding... then barely catching', V(49.5, 1, 67.5), 0.7);
+  S.st.clamp.set(true);
+  await line('CASE', 'Clamp B sticks. Pod two. I\'ll grease it on day one.');
+  look(headOf(mateo), { dur: 0.8 });
+  await line('MATEO', 'You won\'t, though.');
+  await line('CASE', 'Won\'t what?');
+  await line('MATEO', '...Nothing. Sorry. Long night.');
+  await line('FORREST', '(radio) Engineering is go. Briefing in the commons.', { kind: 'radio' });
+  hold(false);
+  for (const k of ['seal', 'scrub']) S.st[k].set(true);
   for (const k of ['reclaim', 'power']) S.st[k].set(true);
 
   // the briefing

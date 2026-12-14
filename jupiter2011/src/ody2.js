@@ -175,8 +175,23 @@ async function ch3() {
   await reach(V(40.5, 0, 63), 3); objective('');
   S.st.clamp.set(false);
   hold(true); look(S.st.clamp.g.position.clone().setY(1.6), { dur: 1.6 });
-  await line('CASE', '(whispering) Clamp B. Pod two. I never greased it.');
+  await line('CASE', '(whispering) Clamp B. Open. I greased it. I watched it lock.');
   await beat(1.2);
+  look(V(49.5, 1.9, 67.5), { dur: 1.8, speed: 1.3 });
+  if (F.knock === 0) {
+    hear('door', 'two knocks, from inside pod two. Like before.', V(49.5, 1.6, 67.5), 0.7); await beat(0.5); hear('door', '', V(49.5, 1.6, 67.5), 0.7);
+    await beat(2);
+    await line('CASE', '(whispering) I\'m not knocking back.');
+  } else if (F.knock === 1) {
+    await beat(1.5);
+    await line('CASE?', '(from inside the pod, very quiet, in Case\'s voice) ...Hello?', { look: false });
+    await beat(2);
+    await line('CASE', '(whispering) No.');
+  } else {
+    hear('whoosh', 'pod two\'s hatch, sighing open. By itself.', V(49.5, 1.4, 67.5), 0.6);
+    await beat(2.5);
+    await line('CASE', '(whispering) I closed that. Day one-twelve. I closed that.');
+  }
   hear('ping', 'a soft tap on the window under the pods', V(40.5, 0.5, 73), 0.5);
   look(V(40.5, 0.3, 73.5), { dur: 2.2, speed: 1.4 });
   await beat(3);
@@ -233,33 +248,49 @@ async function ch4() {
   const put = (a, p, ry, st) => { a.root.position.copy(p); a.root.rotation.y = ry; a.state = st; };
   put(forrest, OS.pilot, PI, 'pilot'); put(darren, OS.copilot, PI, 'pilot'); put(mateo, S.seatR.position, PI, 'sit');
   put(joe, SEATS.n1.p, SEATS.n1.ry, 'sit'); put(shaw, SEATS.s1.p, SEATS.s1.ry, 'sit'); put(elias, SEATS.s3.p, SEATS.s3.ry, 'sit');
-  const valve = (x, z, ry, tag) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.world.add(g);
-    box(g, 0.14, 2.8, 0.14, stdM(0x7a7e84, { metalness: 0.6 }), 0, 1.4, 0);
-    const w = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 16), stdM(0xb02020, { roughness: 0.5 })); w.position.set(0, 1.25, 0.14); g.add(w);
-    const t = M.makeSign(tag, '#c8a020'); t.scale.setScalar(0.4); t.position.set(0, 1.75, 0.09); g.add(t);
-    return { g, w, at: V(x + Math.sin(ry) * 1.3, 0, z + Math.cos(ry) * 1.3) };
-  };
-  const vA = valve(45, 60.25, 0, 'COOLANT A'), vB = valve(24, 53.75, PI, 'COOLANT B'), vC = valve(83.75, 28.5, -PI / 2, 'COOLANT C');
+  put(joe, V(60, 0, 37), 0, 'idle');   // in his room, back to the door, on a dead link
   setup(V(40.5, 0, 10.5), 0);
   meta('CAM 1 // ', 'ODYSSEY-9 · DAY 424 · BURN T-10:00');
   await fadeIn(1.4);
   await line('FORREST', 'Jupiter orbit insertion in ten minutes. This is the one, everybody. If we miss this burn, we don\'t stop. We just keep going.', { auto: true });
   await line('DARREN', 'Why would you SAY that?', { auto: true });
-  await line('FORREST', 'Case, engine coolant shows three loops closed. I need all three open before ignition. A\'s in the pod bay, B\'s in medical, C\'s at the end of the quarters hall.', { auto: true });
-  let left = 3;
-  const loop = (v, k) => ({ pos: v.at, label: 'Open coolant loop ' + k, r: 1.6, run: async () => {
-    hold(true); look(v.w.getWorldPosition(new THREE.Vector3()), { dur: 1.0 });
-    for (let i = 0; i < 20; i++) { v.w.rotation.z = -i * 0.25; await beat(0.04); }
-    v.w.material.color.setHex(0x30a040); hear('pump', 'coolant rushing through the pipe', v.g.position, 0.6);
-    left--;
-    await line('CASE', 'Loop ' + k + ' open.');
-    await line('FORREST', ['(radio) That\'s all three. Get in a seat, Case. Two minutes.', '(radio) Copy ' + k + '. One more. Four minutes.', '(radio) Copy ' + k + '. Two to go. Seven minutes.'][left], { kind: 'radio' });
-    hold(false);
-  } });
-  await tasks('Open the coolant loops before the burn', [loop(vA, 'A'), loop(vB, 'B'), loop(vC, 'C')]);
-  objective('Get in your seat (cockpit)', S.seatL.position, 'seat');
-  await use(S.seatL.position, 'Strap in', { r: 1.4 }); objective('');
+  await line('FORREST', 'Headcount. Joe\'s not answering his radio. Case, go get him. Everybody\'s strapped in for this one.', { auto: true });
+  objective('Get Joe (his room, quarters hall)', V(61.5, 0, 31.5), 'Joe');
+  await reach(V(61.5, 0, 31.5), 2.2); objective('');
+  hold(true); look(headOf(joe), { dur: 1.4 });
+  A.musicIntensity(0.25);
+  await line('JOE', '(low, into a handset) No. I\'m telling you, they\'re good people. Every one of them.', { look: false });
+  await line('JOE', '...I know what it says. I can read. "The engineer is the priority return." I read it.', { look: false });
+  await line('JOE', '...And the rest of them? ...Secondary. Right. Secondary.', { look: false });
+  const jc = await decide('Joe has his back to you. He doesn\'t know you\'re there.', ['Knock on the door frame.', 'Keep listening.', 'Back off and radio Forrest.']);
+  F.joeCall = jc; keep();
+  if (jc === 0) {
+    hear('door', 'two knocks on the door frame', V(61.5, 1.4, 32.5), 0.6);
+    await line('JOE', '(into the handset, not turning) ...Gotta go.', { look: false });
+    face(joe, G.player.pos); await beat(0.6);
+    await line('JOE', 'Big man! Burn time, right? Let\'s go see a planet.');
+  } else if (jc === 1) {
+    await line('JOE', 'The kid knows. Algo. He looks at me like he\'s already seen the ending.', { look: false });
+    await beat(1.6);
+    await line('JOE', '...Hang on.', { look: false });
+    await beat(1.2);
+    face(joe, G.player.pos); await beat(1.4);
+    await line('JOE', 'How long you been standing there?');
+    await line('CASE', 'Forrest wants a headcount.');
+    await beat(0.8);
+    await line('JOE', 'Then let\'s go get counted.');
+  } else {
+    await line('CASE', '(radio, whispering) Forrest. Joe\'s on the link. He\'s talking to somebody.', { kind: 'radio' });
+    await line('FORREST', '(radio) The link\'s been down since day four hundred, Case.', { kind: 'radio' });
+    await line('FORREST', '(radio) ...Just bring him.', { kind: 'radio' });
+    face(joe, G.player.pos); await beat(0.6);
+    await line('JOE', 'Oh hey. Didn\'t hear you there.');
+  }
+  hold(false); A.musicIntensity(0.1);
+  await fadeOut(1.2);
+  put(joe, SEATS.n1.p, SEATS.n1.ry, 'sit');
+  setup(S.seatL.position, 0);
+  await fadeIn(1.0);
   seat(S.seatL.position, 0, true); look(V(40.5, 1.6, 0), { dur: 1.2 });
   meta('CAM 1 // ', 'ODYSSEY-9 · DAY 424 · BURN T-00:30');
   await line('FORREST', 'Thirty seconds. Case, coolant is yours. Keep it in the green the whole burn, or the engine shuts itself off.');
@@ -437,7 +468,9 @@ async function ch5() {
   await back('01:00:11');
   S.st.clamp.set(false);
   const blink = () => { S.st.clamp.set(Math.sin(G.gameTime * 6) > 0 ? false : 'warn'); }; G.updaters.push(blink);
-  await round(['One A.M. Cam one. Clear.', 'Cam two. Clear.', 'Cam three. Mug\'s still there.', 'Cam four. Joe\'s light is off now.', 'Cam five. Clear.', 'Cam six. Shaw went to bed. Clear.', 'Cam seven. Elias. Still talking to the ice.', null]);
+  v.i = 3; v.static = 0.2;
+  await line('DARREN', 'One A.M. Cam four. Joe\'s light is off now. Skipping to eight, nothing ever happens in between.', { auto: true });
+  await flickTo(v, 7);
   await line('DARREN', 'Cam eight... pod two\'s clamp light is blinking. That\'s a Case problem. Writing it down for Case.', { auto: true });
   hear('door', 'a door opening and shutting on its own, on the feed', null, 0.3);
   v.i = 1; v.static = 0.3; await beat(0.8);
@@ -445,8 +478,25 @@ async function ch5() {
   await line('DARREN', 'Motion sensor. Probably. Ships do stuff.', { auto: true });
   G.updaters.splice(G.updaters.indexOf(blink), 1); S.st.clamp.set('warn');
   await beat(1.5);
+  // 02:00. Somebody is sitting on the floor of the pod bay, in front of pod two.
   v.clock = '02:00:02';
-  await round(['Two A.M. Cam one. Clear.', 'Cam two. Clear.', 'Cam three. Clear.', 'Cam four. Clear.', null, 'Cam six. Clear.', 'Cam seven. Elias. Bro, go to sleep.', 'Cam eight. Clear.']);
+  const cam8 = FEEDS[7][2].clone(); FEEDS[7][2].set(44, 0.8, 67);
+  const twin = person('case', V(49.5, 0, 65.6), PI, 'huddle', { who: 'NOBODY' });
+  v.i = 7; v.static = 0.4; await beat(1.4);
+  await line('DARREN', 'Two A.M. Cam eight. ...Who\'s that?', { auto: true });
+  await line('DARREN', 'Case? Bro, it\'s two in the morning. Why are you sitting on the floor?', { auto: true });
+  await line('DARREN', '(radio) Case. Case, you up? What are you doing in the pod bay?', { kind: 'radio', auto: true });
+  await beat(2);
+  await line('CASE', '(radio, half asleep) ...Darren? I\'m in bed, man. What time is it?', { kind: 'radio', look: false, auto: true });
+  await beat(1.2);
+  twin.lookTarget = FEEDS[7][1].clone(); twin._lookIsMe = false;
+  A.musicIntensity(0.35); await beat(2.2);
+  await line('DARREN', '(whispering) It\'s looking at the camera.', { auto: true });
+  hear('glitch', 'the feed tearing into static', null, 0.6); v.static = 0.8; await beat(0.5);
+  gone(twin); await beat(1.2);
+  FEEDS[7][2].copy(cam8); A.musicIntensity(0.1);
+  await line('DARREN', 'Case is in bed. Case is in bed. Future me: Case. Is. In bed.', { auto: true });
+  F.sawTwin = true; keep();
   // one of his tapes, on the floor of the spine. He didn't put it there.
   const tp = tapeMesh(); tp.position.set(40.5, 0.02, 52); G.world.add(tp);
   v.i = 4; v.static = 0.2; await beat(0.8);
