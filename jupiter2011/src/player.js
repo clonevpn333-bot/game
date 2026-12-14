@@ -136,14 +136,25 @@ export class Player {
     if (G.mode === 'play' && this.alive) {
       const fl = G.forceLook;
       const sens = 0.0022 * G.settings.sens * (this.ads ? 0.65 : 1) * (fl ? 0.12 : 1);
-      if (fl) { // horror beat: the camera is dragged toward the event and you can barely fight it
+      // the camera is pulled toward the event the way a person turns a camcorder: a beat late, a little too far,
+      // then corrected; never dead centre, re-framed every second or two
+      const op = this.op || (this.op = { fl: null, delay: 0, ey: 0, ep: 0, vy: 0, vp: 0, re: 0 });
+      if (fl) {
         const tp = typeof fl.target === 'function' ? fl.target() : fl.target;
         const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, dy = tp.y - (this.pos.y + this.eye);
         const wy = Math.atan2(-dx, -dz), wp = Math.atan2(dy, Math.hypot(dx, dz));
-        let dyaw = wy - this.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
-        const k = 1 - Math.exp(-(fl.speed || 4) * dt);
-        this.yaw += dyaw * k; this.pitch += (wp - this.pitch) * k;
-      }
+        if (op.fl !== fl) { op.delay = op.fl ? rand(0.08, 0.22) : rand(0.14, 0.3); op.fl = fl; op.ey = rand(-0.05, 0.05); op.ep = rand(-0.035, 0.02); op.re = rand(0.9, 2.4); }
+        const ddt = Math.min(dt, 0.05);
+        op.delay -= ddt; op.re -= ddt;
+        if (op.re < 0) { op.re = rand(0.9, 2.6); op.ey = op.ey * 0.35 + rand(-0.03, 0.03); op.ep = op.ep * 0.35 + rand(-0.02, 0.014); }
+        if (op.delay <= 0) {
+          const w = (fl.speed || 4) * 1.7, k = w * w, c = 2 * 0.58 * w;
+          let dyaw = wy + op.ey - this.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+          op.vy += (k * dyaw - c * op.vy) * ddt; op.vp += (k * (wp + op.ep - this.pitch) - c * op.vp) * ddt;
+          op.vy = clamp(op.vy, -7, 7); op.vp = clamp(op.vp, -5, 5);
+        }
+        this.yaw += op.vy * ddt; this.pitch += op.vp * ddt;
+      } else if (op.fl) { op.fl = null; op.vy = 0; op.vp = 0; }
       this.yaw -= inp.dx * sens; this.pitch -= inp.dy * sens * (G.settings.invert ? -1 : 1);
       this.pitch = clamp(this.pitch, -1.45, 1.45);
       this.swayX = damp(this.swayX, clamp(inp.dx * 0.002, -0.06, 0.06), 8, dt); this.swayY = damp(this.swayY, clamp(inp.dy * 0.002, -0.06, 0.06), 8, dt);
@@ -181,7 +192,7 @@ export class Player {
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (this.onGround) {
       this.bobT += hs * dt * 1.25; this.stepDist += hs * dt;
-      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', this.crouch ? 0.14 : 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.stepSide = -(this.stepSide || 1); jolt(sprint ? 0.011 : 0.006, 0.004 * this.stepSide, 0.002 * this.stepSide); }
+      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', this.crouch ? 0.14 : 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.stepSide = -(this.stepSide || 1); jolt((sprint ? 0.011 : 0.006) * rand(0.6, 1.5), 0.004 * this.stepSide * rand(0.4, 1.6), 0.002 * this.stepSide * rand(0.3, 1.8)); }
     }
     this.bobAmt = damp(this.bobAmt, this.onGround ? Math.min(1, hs / 5.4) : 0, 8, dt);
     // ----- weapon -----
@@ -243,10 +254,18 @@ export class Player {
       cam.position.set(this.pos.x, this.pos.y + this.eye + bob - this.landKick + (this.alive ? 0 : -1.2), this.pos.z);
       this.roll = damp(this.roll, this.alive ? -this.vel.dot(rgt) * 0.004 : 0.9, this.alive ? 6 : 2, dt);
       // handheld / helmet-cam drift: layered slow sines (no two frames identical), more when hurt or scared
-      const t = G.time, fear = 1 + (G.fear || 0) * 2 + Math.max(0, (50 - this.health) / 25);
-      const hx = (Math.sin(t * 0.9) * 0.5 + Math.sin(t * 2.3 + 1.3) * 0.3 + Math.sin(t * 5.1 + 0.4) * 0.12) * 0.0045 * fear;
-      const hy = (Math.sin(t * 0.7 + 2.1) * 0.5 + Math.sin(t * 1.9 + 0.2) * 0.3 + Math.sin(t * 4.3) * 0.1) * 0.005 * fear;
-      const hr = (Math.sin(t * 0.5 + 0.7) * 0.6 + Math.sin(t * 1.7) * 0.25) * 0.006 * fear;
+      // a hand, not a formula: wandering noise that never repeats, a slow tilt that's never quite level,
+      // breathing on an uneven rhythm, and every few seconds the grip shifts
+      const fear = 1 + (G.fear || 0) * 2 + Math.max(0, (50 - this.health) / 25);
+      const ou = this.ou || (this.ou = { x: 0, y: 0, r: 0, tilt: rand(-0.02, 0.02), br: 0, brT: rand(3.4, 5), grip: rand(2, 5) });
+      const gs = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2, sq = Math.sqrt(Math.min(dt, 0.05));
+      ou.x += -ou.x * 1.5 * dt + gs() * sq; ou.y += -ou.y * 1.5 * dt + gs() * sq; ou.r += -ou.r * 0.9 * dt + gs() * sq * 0.7;
+      ou.tilt = clamp(ou.tilt - ou.tilt * 0.03 * dt + gs() * sq * 0.004, -0.035, 0.035);
+      ou.br += dt * 6.283 / ou.brT; if (ou.br > 6.283) { ou.br -= 6.283; ou.brT = rand(3, 5.6); }
+      ou.grip -= dt; if (ou.grip < 0) { ou.grip = rand(2.5, 7); if (!this.controls || this.vel.lengthSq() < 0.05) jolt(rand(-0.006, 0.006), rand(-0.009, 0.009), rand(-0.005, 0.005)); }
+      const hx = (ou.x * 0.0075 + Math.sin(ou.br) * 0.004) * fear;
+      const hy = ou.y * 0.0085 * fear;
+      const hr = ou.r * 0.007 * fear + ou.tilt;
       cam.rotation.set(this.pitch + this.recoil + hx + rand(-1, 1) * sh * 0.03 + Math.sin(this.bobT * 2.4) * 0.006 * this.bobAmt, this.yaw + this.recoilYaw + hy + rand(-1, 1) * sh * 0.03, this.roll + hr + Math.cos(this.bobT * 1.2) * 0.012 * this.bobAmt, 'YXZ');
       const fov = lerp(74, 54, this.adsT) + (sprint ? 4 : 0) + (G.fovAdd || 0);
       if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = G.fovAdd ? fov : damp(cam.fov, fov, 12, dt); cam.updateProjectionMatrix(); }

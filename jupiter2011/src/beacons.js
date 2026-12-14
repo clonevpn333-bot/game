@@ -17,7 +17,7 @@ export function initBeacons(scene) {
 }
 export function updateBeacons() {
   if (!group) return;
-  const P = G.player, on = P && G.mode === 'play' && G.camera && G.settings.guide !== false && !G.forceLook;
+  const P = G.player, on = P && G.mode === 'play' && G.camera && G.settings.guide !== false && !G.forceLook && !G.tapePlaying;
   const list = on ? (G.interactables || []).filter((i) => i.enabled && !i.noMark && i.pos) : [];
   list.sort((a, b) => Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) - Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z));
   const W = innerWidth, H = innerHeight;

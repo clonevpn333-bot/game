@@ -7,7 +7,7 @@ import { clearWorld } from './worlds.js';
 import { V, objective, near, reach, use, layDown, actPressed } from './story.js';
 import { o9World, OS, SEATS } from './o9world.js';
 import { tapeMesh, gauge, person, gone, go, face, look, hold, seat, stand, line, hear, decide, beat, pov, chapter, makeLamp, calTex, photoFrame, photoTex, stdM, box, F, keep, headOf, seen } from './odyssey.js';
-import { tasks, fadeIn, fadeOut, setup, meta, feeds, tapes } from './ody1.js';
+import { tasks, fadeIn, fadeOut, setup, meta, feeds, tapes, playTape } from './ody1.js';
 
 const PI = Math.PI;
 // Case's room as he left it: the lamp, the calendar, whatever he brought
@@ -521,10 +521,9 @@ async function ch5() {
   await use(V(40.5, 0, 52), 'Pick it up', { r: 1.5 }); objective('');
   tp.visible = false; hold(true);
   await line('DARREN', '"Tape four-three-one." That\'s tonight. I haven\'t labeled tonight yet.');
-  hear('click', 'the tape clicking into Darren\'s camera', null, 0.5); await beat(1);
-  await line('"DARREN"', '(on the tape, whispering) Nope. Nope. I\'m not here. I\'m a chair.', { kind: 'radio' });
-  hear('door', 'on the tape: a knock on a door', null, 0.5); await beat(0.5); hear('door', '', null, 0.5);
-  await beat(1.5);
+  await playTape({ title: 'TAPE 431 · (no label)', keepHold: true, shot: { eye: V(40.1, 0.3, 47), look: V(40.5, 1.1, 56) },
+    lines: [['"DARREN"', '(on the tape, whispering, the camera lying on the floor) Nope. Nope. I\'m not here. I\'m a chair.']],
+    after: async () => { hear('door', 'on the tape: a knock on a door, at the end of the hall', null, 0.5); await beat(0.5); hear('door', '', null, 0.5); await beat(1.5); } });
   await line('DARREN', 'I never said that.');
   await line('DARREN', 'I never said that, future me. Write that down. I never said that.');
   hold(false);

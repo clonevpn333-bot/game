@@ -1,5 +1,5 @@
 // MISSION ONE · Prologue, Chapter 1, Chapter 2 (Case). See LORE_ODYSSEY.md.
-import { THREE, G, wait, waitFor, tween, rand, ease } from './core.js';
+import { THREE, G, wait, waitFor, tween, rand, ease, clamp } from './core.js';
 import * as M from './models.js';
 import { A } from './audio.js';
 import { HUD } from './hud.js';
@@ -740,15 +740,80 @@ function feeds(S, mode = 'grid') {
 }
 
 // Darren's tapes: little cassettes left around the ship. Optional. Each one plays a moment he recorded.
+// ---- Darren's tapes: put one in and you watch it, through his old handheld, people and all
+const TAPE_CAST = { FORREST: 'forest', JOE: 'joe', MATEO: 'matteo', CASE: 'case', SHAW: 'pratt', ELIAS: 'mercer', DARREN: 'darren' };
+// a person behind the lens: never centred, never level, late to every turn, overshoots, corrects
+function operator() {
+  const o = { yaw: 0, pitch: 0, vy: 0, vp: 0, ey: rand(-0.05, 0.05), ep: rand(-0.03, 0.02), re: rand(0.8, 2), nx: 0, ny: 0, nr: 0, roll: rand(-0.04, 0.04), br: 0, brT: rand(3.2, 5), delay: 0, tgt: null };
+  const g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+  o.step = (dt, from, to, key = to) => {
+    dt = Math.min(dt, 0.05);
+    if (to) {
+      const dx = to.x - from.x, dz = to.z - from.z, wy = Math.atan2(-dx, -dz), wp = Math.atan2(to.y - from.y, Math.hypot(dx, dz));
+      if (o.tgt !== key) { if (o.tgt) o.delay = rand(0.15, 0.4); else { o.yaw = wy + rand(-0.2, 0.2); o.pitch = wp; } o.tgt = key; }
+      o.re -= dt; if (o.re < 0) { o.re = rand(0.8, 2.4); o.ey = o.ey * 0.35 + rand(-0.04, 0.04); o.ep = o.ep * 0.35 + rand(-0.025, 0.015); }
+      o.delay -= dt;
+      if (o.delay <= 0) {
+        const w = 4.2, k = w * w, c = 2 * 0.55 * w;
+        let d = wy + o.ey - o.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        o.vy += (k * d - c * o.vy) * dt; o.vp += (k * (wp + o.ep - o.pitch) - c * o.vp) * dt;
+      }
+    }
+    o.yaw += o.vy * dt; o.pitch += o.vp * dt;
+    const s = Math.sqrt(dt);
+    o.nx += -o.nx * 1.4 * dt + g() * s; o.ny += -o.ny * 1.4 * dt + g() * s; o.nr += -o.nr * 0.9 * dt + g() * s * 0.7;
+    o.roll += -o.roll * 0.04 * dt + g() * s * 0.012;
+    o.br += dt * 6.283 / o.brT; if (o.br > 6.283) { o.br -= 6.283; o.brT = rand(3, 5.5); }
+    return { yaw: o.yaw + o.ny * 0.009, pitch: o.pitch + o.nx * 0.008 + Math.sin(o.br) * 0.006, roll: o.roll + o.nr * 0.008 };
+  };
+  return o;
+}
+async function playTape(t) {
+  hold(true);
+  const names = t.shot ? [] : [...new Set(t.lines.map((l) => l[0]).filter((w) => TAPE_CAST[w] && w !== 'DARREN'))];
+  if (!names.length && !t.shot) names.push('DARREN');   // Darren filming himself
+  // the stage: the open floor by the big window, with the stars behind them
+  const hidden = t.shot ? [] : G.npcs.filter((n) => n.root.visible); hidden.forEach((n) => { n.root.visible = false; });
+  const cx = 11.6, cz = 27, cast = {};
+  names.forEach((w, i) => { const z = cz + (i - (names.length - 1) / 2) * 1.15; cast[w] = person(TAPE_CAST[w], V(cx + rand(-0.25, 0.25), 0, z), PI / 2 + rand(-0.35, 0.35), 'idle', { who: 'TAPE ' + w }); });
+  const eye = t.shot ? t.shot.eye : V(cx + 2.7, 1.5, cz + rand(-0.4, 0.4)), op = operator();
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:6;font:15px monospace;color:#f2f2f2;text-shadow:1px 1px 0 #000;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 4px)';
+  el.innerHTML = `<div style="position:absolute;left:50%;top:11vh;transform:translateX(-50%);text-align:center;font-size:17px">▶ PLAY &nbsp; ${t.title}</div><div id="tapeTC" style="position:absolute;left:50%;top:15vh;transform:translateX(-50%)"></div>`;
+  document.body.appendChild(el);
+  let talking = names[0], tc = rand(30, 600);
+  const cam = (dt) => {
+    const c = G.camera, h = cast[talking] ? headOf(cast[talking])().clone() : t.shot ? t.shot.look : V(cx, 1.5, cz);
+    const r = op.step(dt, eye, h, talking);
+    c.position.set(eye.x + Math.sin(G.time * 0.7) * 0.03, eye.y + Math.sin(op.br) * 0.012, eye.z);
+    c.rotation.set(r.pitch, r.yaw, r.roll, 'YXZ'); c.updateMatrixWorld();
+    tc += dt; const m = Math.floor(tc / 60), sc = Math.floor(tc % 60), fr = Math.floor(tc * 30 % 30);
+    const e = document.getElementById('tapeTC'); if (e) e.textContent = `SP  0:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}:${String(fr).padStart(2, '0')}`;
+  };
+  G.updaters.push(cam); G.tapePlaying = true; const wpWas = document.getElementById('wp'); if (wpWas) wpWas.style.visibility = 'hidden';
+  G.glitchT = Math.max(G.glitchT || 0, 0.5);
+  hear('click', 'a tape clicks into the camera', null, 0.4); await beat(0.8);
+  for (const [w, x] of t.lines) {
+    if (G.skipping) break;
+    if (cast[w]) { talking = w; cast[w].talk = clamp(1.6 + x.length * 0.065, 2.2, 10) * 0.85; cast[w].lookTarget = eye; }
+    await line(w, x, { auto: true, look: false, kind: 'room' });
+  }
+  if (t.after) await t.after();
+  await beat(0.6); G.glitchT = Math.max(G.glitchT || 0, 0.4);
+  G.updaters.splice(G.updaters.indexOf(cam), 1); el.remove(); G.tapePlaying = false; if (wpWas) wpWas.style.visibility = '';
+  for (const a of Object.values(cast)) gone(a);
+  hidden.forEach((n) => { n.root.visible = true; });
+  if (!t.keepHold) hold(false);
+}
 function tapes(list) {
   for (const t of list) {
     const m = tapeMesh(); m.position.copy(t.p); m.rotation.y = rand(-0.6, 0.6); G.world.add(m);
     use(V(t.p.x, 0, t.p.z), 'Play tape: ' + t.title, { r: 1.5 }).then(async () => {
       m.visible = false; F.tapes = F.tapes || {}; F.tapes[t.title] = 1; keep();
       HUD.caption(`DARREN'S TAPE · ${t.title} · ${Object.keys(F.tapes).length} found`, 0, 'tape' + t.title);
-      hear('click', 'a tape clicks into the camera', null, 0.4);
-      for (const [w, x] of t.lines) await line(w, x, { auto: true });
+      await playTape(t);
     }, () => {});
   }
 }
-export { prologue, ch1, ch2, tasks, fadeIn, fadeOut, setup, meta, feeds, tapes };
+export { prologue, ch1, ch2, tasks, fadeIn, fadeOut, setup, meta, feeds, tapes, playTape, operator };
+if (typeof window !== 'undefined') window.__ody1 = { playTape };
