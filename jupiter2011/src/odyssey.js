@@ -150,7 +150,7 @@ async function line(who, text, o = {}) {
   HUD.sub(who, text, manual, kind);
   if (kind === 'radio') A.play('radio', 0.4);
   const d = clamp(1.6 + text.length * 0.065, 2.2, 10) + (o.extra || 0);
-  if (a) { a.talk = d * 0.85; if (o.face !== false) faceMe(a, d + 2.5); }
+  if (a) { a.talk = d * 0.85; if (a === G.talkWith && o.face !== false) faceMe(a, d + 2.5); }   // only someone you went up and talked to turns; cutscenes stay as staged
   const t0 = G.gameTime;
   await wait(0.45);
   const st = { prevL: true }; G.advance = false;

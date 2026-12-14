@@ -23,7 +23,7 @@ async function tasks(title, list) {
   G.updaters.push(aim);
   await Promise.all(list.map(async (t) => {
     await use(t.pos, t.label, { r: t.r || 2.2 });
-    busy = busy.then(async () => { running = true; left.delete(t); cur = null; G.interactables.forEach((i) => { i.enabled = false; }); objective(''); await t.run(); done++; G.interactables.forEach((i) => { i.enabled = true; }); running = false; upd(); });
+    busy = busy.then(async () => { running = true; left.delete(t); cur = null; G.interactables.forEach((i) => { i.enabled = false; }); objective(''); await t.run(); G.talkWith = null; done++; G.interactables.forEach((i) => { i.enabled = true; }); running = false; upd(); });
     await busy;
   }));
   { const i = G.updaters.indexOf(aim); if (i >= 0) G.updaters.splice(i, 1); }

@@ -140,7 +140,7 @@ async function camTo(pos, look, dur, e = ease.inOut) {
 }
 async function fadeTo(v, dur = 1, color = '#000') { document.getElementById('fade').style.background = color; const f0 = +document.getElementById('fade').style.opacity || 0; await tween(dur, (k) => HUD.fade(f0 + (v - f0) * k), ease.linear); }
 async function card(c1, c2, c3, dur = 3.2) { HUD.card(c1, c2, c3); await wait(dur); HUD.card(); await wait(0.8); }
-function objective(text, pos, label) { HUD.setObjective(text, pos || null, label || ''); if (text) A.play('beep', 0.5); }
+function objective(text, pos, label) { HUD.setObjective(text, pos || null, label || ''); if (text) { A.play('beep', 0.5); G.talkWith = null; } }
 const near = (p, r) => Math.hypot(G.player.pos.x - p.x, G.player.pos.z - p.z) < r;
 const reach = (p, r = 3) => waitFor(() => near(p, r));
 // a soft dark smudge on the floor under someone's feet: cheap, and it stops people looking like they float
@@ -729,7 +729,12 @@ async function findTape(ref, id, pos, what) {
 
 async function use(pos, label, opts = {}) {
   let done = false;
-  const it = { pos, label, r: opts.r || 2.6, hold: opts.hold, enabled: true, use: () => { done = true; }, onHoldTick: opts.tick };
+  const it = { pos, label, r: opts.r || 2.6, hold: opts.hold, enabled: true, use: () => {
+    done = true;
+    // if you walked up to a person to do this, that's who you're talking to (they turn to you; nobody else does)
+    let best = null, bd = 2.5; for (const n of G.npcs) { const d = Math.hypot(n.root.position.x - pos.x, n.root.position.z - pos.z); if (d < bd) { bd = d; best = n; } }
+    G.talkWith = best;
+  }, onHoldTick: opts.tick };
   G.interactables.push(it);
   await waitFor(() => done);
   const i = G.interactables.indexOf(it); if (i >= 0) G.interactables.splice(i, 1);
