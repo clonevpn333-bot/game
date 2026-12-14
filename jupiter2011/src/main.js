@@ -13,6 +13,7 @@ import { A } from './audio.js';
 import { Lens } from './lens.js';
 import { HUD, HANDLE, FULLNAME } from './hud.js';
 import { initGuide, updateGuide } from './guide.js';
+import { initBeacons, updateBeacons } from './beacons.js';
 import { FX } from './fx.js';
 import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
@@ -549,7 +550,7 @@ function frame() {
   updateCamcorder(dt);
   input.pressed.clear(); input.dx = 0; input.dy = 0; input.wheel = 0; input.useTap = false;
   if (G.stars) G.stars.position.copy(camera.position);
-  updateGuide(dt); HUD.update(dt); A.update();
+  updateGuide(dt); updateBeacons(); HUD.update(dt); A.update();
   if (G.mode === 'menu') { const t = G.time, f = (n) => String(Math.floor(n)).padStart(2, '0'); $('mmtc').textContent = `${f(t / 3600 + 4)}:${f(t / 60 % 60 + 12)}:${f(t % 60)}:${f(t * 30 % 30)}`; }
   Lens.update(dt);
   vhs.uniforms.bloodAmt.value = Lens.amount;
@@ -580,7 +581,7 @@ async function boot() {
   loadBar(25, 'loading the Black Box');
   await loadPhotos();   // painted textures first: materials built after this pick them up
   G.fx = new FX(scene);
-  initGuide(scene);
+  initGuide(scene); initBeacons(scene);
   G.player = new Player();
   G.enemyMgr = new EnemyManager();
   applyQuality();

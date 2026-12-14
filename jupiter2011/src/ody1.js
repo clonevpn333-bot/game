@@ -14,13 +14,19 @@ import {
 const PI = Math.PI;
 // several things to do, in any order; one scene at a time
 async function tasks(title, list) {
-  let done = 0; const n = list.length, upd = () => objective(n > 1 ? `${title} (${done}/${n})` : title);
+  let done = 0, running = false; const n = list.length, left = new Set(list), upd = () => objective(n > 1 ? `${title} (${done}/${n})` : title);
   upd(); let busy = Promise.resolve();
+  // the objective marker always points at the nearest thing still to do (each one also has its own gold marker)
+  let cur = null;
+  const aim = () => { if (running || !G.player) return; let best = null, bd = 1e9; for (const t of left) { const d = Math.hypot(t.pos.x - G.player.pos.x, t.pos.z - G.player.pos.z); if (d < bd) { bd = d; best = t; } }
+    if (best && best !== cur) { cur = best; HUD.wpPos = best.pos; HUD.wpLabel = best.label; HUD.wpT = 7; } };
+  G.updaters.push(aim);
   await Promise.all(list.map(async (t) => {
     await use(t.pos, t.label, { r: t.r || 2.2 });
-    busy = busy.then(async () => { G.interactables.forEach((i) => { i.enabled = false; }); objective(''); await t.run(); done++; G.interactables.forEach((i) => { i.enabled = true; }); upd(); });
+    busy = busy.then(async () => { running = true; left.delete(t); cur = null; G.interactables.forEach((i) => { i.enabled = false; }); objective(''); await t.run(); done++; G.interactables.forEach((i) => { i.enabled = true; }); running = false; upd(); });
     await busy;
   }));
+  { const i = G.updaters.indexOf(aim); if (i >= 0) G.updaters.splice(i, 1); }
   objective('');
 }
 const enter = async () => { await wait(0.3); await fadeIn(); };

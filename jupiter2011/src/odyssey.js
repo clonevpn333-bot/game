@@ -150,12 +150,32 @@ async function line(who, text, o = {}) {
   HUD.sub(who, text, manual, kind);
   if (kind === 'radio') A.play('radio', 0.4);
   const d = clamp(1.6 + text.length * 0.065, 2.2, 10) + (o.extra || 0);
-  if (a) a.talk = d * 0.85;
+  if (a) { a.talk = d * 0.85; if (o.face !== false) faceMe(a, d + 2.5); }
   const t0 = G.gameTime;
   await wait(0.45);
   const st = { prevL: true }; G.advance = false;
   await waitFor(() => G.skipping || id !== lid || (manual ? actPressed(st) || G.gameTime - t0 > d * 4 + 8 : G.gameTime - t0 > d));
   if (id === lid) { HUD.sub(null); await wait(0.22); }
+}
+// whoever's talking to you turns to you: feet if they're standing free, head and shoulders if they're seated or busy
+const FREE = ['idle', 'talk', 'pose', 'thumbs', 'wave'];
+function faceMe(a, secs) {
+  if (!a || !a.root || !G.player) return;
+  const dx = G.player.pos.x - a.root.position.x, dz = G.player.pos.z - a.root.position.z;
+  if (Math.hypot(dx, dz) > 7) return;
+  a._faceUntil = G.gameTime + secs;
+  if (!a.lookTarget || a._lookIsMe) { a.lookTarget = G.camera.position; a._lookIsMe = true; }
+  if (!G.updaters.includes(faceTick)) G.updaters.push(faceTick);   // (the world clears its updaters between chapters)
+}
+function faceTick(dt) {
+      for (const n of G.npcs) {
+        if (!n._faceUntil) continue;
+        if (G.gameTime > n._faceUntil || (n.nav && n.nav.path)) { n._faceUntil = 0; if (n._lookIsMe) { n.lookTarget = null; n._lookIsMe = false; } continue; }
+        if (!FREE.includes(n.state)) continue;
+        const want = Math.atan2(G.player.pos.x - n.root.position.x, G.player.pos.z - n.root.position.z);
+        let dy = want - n.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        n.root.rotation.y += dy * Math.min(1, dt * 4);
+      }
 }
 // a sound you hear: always captioned
 function hear(name, cap, pos, vol = 1) { if (pos) A.at(name, pos, vol); else A.play(name, vol); if (cap) HUD.caption(cap, 0, name + cap.length); }
