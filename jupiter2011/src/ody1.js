@@ -35,8 +35,42 @@ async function fadeOut(d = 1.2) { await tween(d, (k) => HUD.fade(k), ease.linear
 function setup(pos, yaw) { G.player.reset(pos, yaw); G.mode = 'play'; HUD.show(true); G.player.controls = true; G.player.setFlashlight(false); }
 const meta = (cam, ship) => recShip(ship, cam);
 
+// ============================================================ COLD OPEN · A RECOVERED TAPE
+// Ninety seconds of the worst morning, before anything else. Whose camera this is never gets said.
+// Everything calm after this plays as the countdown to it.
+async function coldOpen() {
+  HUD.fade(1);
+  clearWorld(); const S = o9World('jupiter', { photo: 4 }); S.setMood('alarm');
+  G.clockDate = 'NOV 08 2012'; G.clockBase = (7 * 60 + 43) * 60 - G.gameTime;
+  meta('RECOVERED TAPE // ', 'DAY 441 · OPERATOR UNKNOWN');
+  setup(V(39.5, 0, 52), PI); A.loop('alarm', true); A.musicIntensity(0.55);
+  G.glitchT = 0.9; hear('glitch', 'tape noise, then picture', null, 0.5);
+  await fadeIn(0.4);
+  objective('RUN', V(33, 0, 62.5), 'pods');
+  line('JOE', '(somewhere ahead) LAUNCH IT, CASE! DON\'T LOOK AT IT, LAUNCH!', { kind: 'near', auto: true });
+  await reach(V(33, 0, 62.5), 2.5); objective('');
+  hold(true); look(V(31, 1.5, 66), { dur: 0.8 });
+  hear('door', 'fists on the pod hatch', V(31, 1.5, 66), 1); G.fumble(0.6);
+  await line('DARREN', 'CASE! Open it! It\'s me! It\'s Darren!', { auto: true });
+  await line('"DARREN"', '(radio) Case, don\'t open it. That\'s not me. I\'m in the camera room.', { kind: 'radio', auto: true });
+  await beat(1.1);
+  await line('CASE', '(muffled, through the hatch) ...I\'m sorry.', { kind: 'near', auto: true });
+  await beat(0.5);
+  hear('boom', 'pod one blowing its clamps', V(31, 1, 67), 1); G.shake = 1; G.fumble(1);
+  if (S.pods && S.pods[0]) S.pods[0].root.visible = false;
+  await beat(2);
+  A.loop('alarm', false); A.musicIntensity(0); HUD.caption('the alarm cuts out · silence', 0, 'cosil');
+  await beat(2.2);
+  // and then whoever was holding the camera speaks, right against the mic, perfectly calm
+  await line('DARREN', '(quietly, close to the mic) Nobody forgets this. Promise me.', { kind: 'near', auto: true });
+  G.glitchT = 1.4; hear('glitch', 'the tape tears into static', null, 0.8);
+  HUD.fade(1); await wait(1.4);
+  hold(false); A.stopAllLoops();
+}
+
 // ============================================================ PROLOGUE · THE LAST DAY ON EARTH
 async function prologue() {
+  await coldOpen();
   await chapter(0, 'THE LAST DAY ON EARTH', 'Virginia · Thursday, August 25, 2011');
   clearWorld(); const H = houseWorld();
   await pov('case'); meta('HOME VIDEO // ', 'CASE BAKER · AUG 25 2011');
@@ -63,16 +97,24 @@ async function prologue() {
   await tasks('This morning', [
     { pos: HS.phone, label: 'Play the messages', run: async () => {
       hold(true); look(HS.machineAt, { dur: 1 });
-      hear('click', 'the answering machine clicks'); await line('MACHINE', 'You have... two... new messages.', { kind: 'sys' });
+      hear('click', 'the answering machine clicks'); await line('MACHINE', 'You have... three... new messages.', { kind: 'sys' });
       await line('MOM', 'Hey baby, it\'s Mom. I know you\'re up, you\'ve been up since five, I know you. I just wanted to hear the machine say your name.', { kind: 'radio' });
       await line('MOM', 'Your sister wants to know if you\'re taking the lamp. I told her of course he\'s taking the lamp. It\'s ugly and he loves it.', { kind: 'radio' });
       await line('MOM', 'We\'ll be at the Cape. Front row. Wave at us. Even if you can\'t see us, wave. Love you.', { kind: 'radio' });
       hear('beep', 'a beep');
       await line('FLIGHT OPS', 'Mr. Baker, Flight Operations. Pickup is nine A.M. at your residence.', { kind: 'radio' });
       await line('FLIGHT OPS', 'There\'s been an addition to the flight roster. You\'ll be briefed on board. Nothing you need to do.', { kind: 'radio' });
+      hear('beep', 'a beep');
+      await line('MACHINE', 'Message three. Received... four... A.M.', { kind: 'sys' });
+      hear('radio', 'a long hiss · someone breathing close to a phone', null, 0.3); await beat(1.6);
+      G.fumble(0.3);
+      await line('"CASE"', '(whispering. It\'s your voice.) Don\'t let them in.', { kind: 'radio' });
       hear('beep', 'end of messages'); H.msgs = 0;
+      await beat(1.2);
+      await line('CASE', '...That\'s me. That\'s my voice.');
+      await line('CASE', 'Darren. Ha ha. Real funny.');
       await beat(0.6);
-      await line('CASE', 'An addition.');
+      await line('CASE', 'And "an addition."');
       hold(false);
     } },
     { pos: HS.news, label: 'Watch the news', run: async () => {
@@ -179,6 +221,11 @@ async function prologue() {
   await line('FORREST', 'Houston said four. Four bunks on the drawings. Four seats on the flight deck. I counted.');
   await line('DARREN', 'Maybe it\'s a dog. Please be a dog. A space dog.');
   await line('MATEO', 'It\'s not a dog.');
+  await beat(0.6);
+  await line('CASE', 'Darren. The message on my machine. Four A.M. That was you, right?');
+  await line('DARREN', 'What message? Bro, I was asleep at four A.M. like a normal astronaut.');
+  look(headOf(mateo), { dur: 1.6 }); await beat(1);
+  await line('CASE', '...Nothing. Forget it.');
   await beat(0.8);
   await line('DARREN', 'Case. Real talk. You scared?');
   const sc = await decide('Darren\'s camera is on you. Are you scared?', ['"Of the rocket? No. Of five years of your music? A little."', '"Yeah. A little. Anybody who says no is lying."', '"Ask me again when we\'re back."']);
@@ -268,6 +315,10 @@ async function ch1() {
       await line('DARREN', 'Everything. Five years, man. You know how many people go to Jupiter and nobody even remembers their name?');
       await line('CASE', 'Nobody\'s ever gone to Jupiter.');
       await line('DARREN', 'Exactly! So when we\'re the first, they gotta remember. It\'s on tape. They can\'t not remember.');
+      await beat(0.8);
+      await line('DARREN', '...Huh. Cam eight. Pod bay. I thought I saw somebody sitting on the floor in there.');
+      await line('CASE', 'Everybody\'s up here.');
+      await line('DARREN', 'Yeah. Glare. It\'s glare.');
       hold(false);
     } },
     { pos: mateo.root.position, label: 'Talk to Mateo', run: async () => {
@@ -379,7 +430,12 @@ async function ch1() {
   await beat(0.8);
   await line('DARREN', '...To five.');
   hear('clink', 'glasses clinking');
-  await beat(1);
+  await beat(1.4);
+  for (let i = 0; i < 3; i++) { hear('door', i === 0 ? 'three knocks, somewhere down the hall' : '', V(40, 1.4, 62), 0.55); await beat(0.55); }
+  G.fumble(0.35); await beat(1.2);
+  await line('JOE', 'Ship\'s settling.');
+  await line('FORREST', 'Ships don\'t settle.');
+  await beat(0.8);
   stand(); await fadeOut(1.4);
 
   // launch: four seats and a jump seat
