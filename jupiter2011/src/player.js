@@ -143,7 +143,7 @@ export class Player {
         const tp = typeof fl.target === 'function' ? fl.target() : fl.target;
         const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z, dy = tp.y - (this.pos.y + this.eye);
         const wy = Math.atan2(-dx, -dz), wp = Math.atan2(dy, Math.hypot(dx, dz));
-        if (op.fl !== fl) { op.delay = op.fl ? rand(0.08, 0.22) : rand(0.14, 0.3); op.fl = fl; op.ey = rand(-0.05, 0.05); op.ep = rand(-0.035, 0.02); op.re = rand(0.9, 2.4); }
+        if (op.fl !== fl) { op.delay = op.fl ? rand(0.08, 0.22) : rand(0.14, 0.3); op.fl = fl; op.ey = rand(-0.03, 0.03); op.ep = rand(-0.02, 0.012); op.re = rand(0.9, 2.4); }
         const ddt = Math.min(dt, 0.05);
         op.delay -= ddt; op.re -= ddt;
         if (op.re < 0) { op.re = rand(0.9, 2.6); op.ey = op.ey * 0.35 + rand(-0.03, 0.03); op.ep = op.ep * 0.35 + rand(-0.02, 0.014); }
@@ -192,7 +192,7 @@ export class Player {
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (this.onGround) {
       this.bobT += hs * dt * 1.25; this.stepDist += hs * dt;
-      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', this.crouch ? 0.14 : 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.stepSide = -(this.stepSide || 1); jolt((sprint ? 0.011 : 0.006) * rand(0.6, 1.5), 0.004 * this.stepSide * rand(0.4, 1.6), 0.002 * this.stepSide * rand(0.3, 1.8)); }
+      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', this.crouch ? 0.14 : 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.stepSide = -(this.stepSide || 1); jolt((sprint ? 0.011 : 0.006) * rand(0.8, 1.2), 0.004 * this.stepSide * rand(0.7, 1.3), 0.002 * this.stepSide * rand(0.6, 1.4)); }
     }
     this.bobAmt = damp(this.bobAmt, this.onGround ? Math.min(1, hs / 5.4) : 0, 8, dt);
     // ----- weapon -----
@@ -260,12 +260,12 @@ export class Player {
       const ou = this.ou || (this.ou = { x: 0, y: 0, r: 0, tilt: rand(-0.02, 0.02), br: 0, brT: rand(3.4, 5), grip: rand(2, 5) });
       const gs = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2, sq = Math.sqrt(Math.min(dt, 0.05));
       ou.x += -ou.x * 1.5 * dt + gs() * sq; ou.y += -ou.y * 1.5 * dt + gs() * sq; ou.r += -ou.r * 0.9 * dt + gs() * sq * 0.7;
-      ou.tilt = clamp(ou.tilt - ou.tilt * 0.03 * dt + gs() * sq * 0.004, -0.035, 0.035);
+      ou.tilt = clamp(ou.tilt - ou.tilt * 0.03 * dt + gs() * sq * 0.002, -0.014, 0.014);
       ou.br += dt * 6.283 / ou.brT; if (ou.br > 6.283) { ou.br -= 6.283; ou.brT = rand(3, 5.6); }
-      ou.grip -= dt; if (ou.grip < 0) { ou.grip = rand(2.5, 7); if (!this.controls || this.vel.lengthSq() < 0.05) jolt(rand(-0.006, 0.006), rand(-0.009, 0.009), rand(-0.005, 0.005)); }
-      const hx = (ou.x * 0.0075 + Math.sin(ou.br) * 0.004) * fear;
-      const hy = ou.y * 0.0085 * fear;
-      const hr = ou.r * 0.007 * fear + ou.tilt;
+      ou.grip -= dt; if (ou.grip < 0) { ou.grip = rand(2.5, 7); if (!this.controls || this.vel.lengthSq() < 0.05) jolt(rand(-0.003, 0.003), rand(-0.004, 0.004), rand(-0.0025, 0.0025)); }
+      const hx = (ou.x * 0.0038 + Math.sin(ou.br) * 0.0022) * fear;
+      const hy = ou.y * 0.0042 * fear;
+      const hr = ou.r * 0.0035 * fear + ou.tilt;
       cam.rotation.set(this.pitch + this.recoil + hx + rand(-1, 1) * sh * 0.03 + Math.sin(this.bobT * 2.4) * 0.006 * this.bobAmt, this.yaw + this.recoilYaw + hy + rand(-1, 1) * sh * 0.03, this.roll + hr + Math.cos(this.bobT * 1.2) * 0.012 * this.bobAmt, 'YXZ');
       const fov = lerp(74, 54, this.adsT) + (sprint ? 4 : 0) + (G.fovAdd || 0);
       if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = G.fovAdd ? fov : damp(cam.fov, fov, 12, dt); cam.updateProjectionMatrix(); }

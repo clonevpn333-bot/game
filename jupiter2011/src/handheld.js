@@ -10,6 +10,7 @@ import { A } from './audio.js';
 const lagQ = new THREE.Quaternion(), saveQ = new THREE.Quaternion(), saveP = new THREE.Vector3();
 const tq = new THREE.Quaternion(), te = new THREE.Euler(), tv = new THREE.Vector3(), tm = new THREE.Matrix4();
 const spring = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+const sw = { x: 0, y: 0, vx: 0, vy: 0, init: false };
 let primed = false, active = false;
 
 export function jolt(pitch = 0.01, roll = 0, yaw = 0) { spring.vx += pitch * 60; spring.vz += roll * 60; spring.vy += yaw * 60; }
@@ -101,12 +102,20 @@ export function applyHandheld(dt) {
   if (!primed) { lagQ.copy(saveQ); primed = true; }
   if (G.drop) { updateDrop(cam, dt); cam.updateMatrixWorld(); return; }
   if (G.mode === 'menu') { lagQ.copy(saveQ); return; }
-  // weight: lag behind the true view, never by more than a few degrees
-  const rate = G.mode === 'cut' ? 7 : 26;
-  lagQ.slerp(saveQ, 1 - Math.exp(-rate * dt));
-  const ang = lagQ.angleTo(saveQ), lim = 0.09;
-  if (ang > lim) lagQ.copy(saveQ).slerp(lagQ, lim / ang);
-  if (ang > 0.6) lagQ.copy(saveQ);                    // camera cut: don't swing across the room
+  // weight: the view rides on a loose spring behind where you're aiming. Turn and stop, and the camera
+  // carries on a little too far, then swings back, the way an arm over-corrects a camcorder
+  te.setFromQuaternion(saveQ, 'YXZ');
+  const ty = te.y, tx = te.x, tz = te.z;
+  let ey = ty - sw.y; ey = Math.atan2(Math.sin(ey), Math.cos(ey)); let ex = tx - sw.x;
+  if (Math.abs(ey) > 0.6 || Math.abs(ex) > 0.6 || !sw.init) { sw.y = ty; sw.x = tx; sw.vy = sw.vx = 0; sw.init = true; ey = ex = 0; }   // a cut: no swing across the room
+  const w = G.mode === 'cut' ? 7 : 11, z = 0.36, d = Math.min(dt, 0.04);
+  sw.vy += (w * w * ey - 2 * z * w * sw.vy) * d; sw.vx += (w * w * ex - 2 * z * w * sw.vx) * d;
+  sw.y += sw.vy * d; sw.x += sw.vx * d;
+  // never more than a few degrees off what you're aiming at
+  let oy = ty - sw.y; oy = Math.atan2(Math.sin(oy), Math.cos(oy)); const ox = tx - sw.x;
+  if (Math.abs(oy) > 0.16) { sw.y = ty - Math.sign(oy) * 0.16; sw.vy *= 0.5; }
+  if (Math.abs(ox) > 0.12) { sw.x = tx - Math.sign(ox) * 0.12; sw.vx *= 0.5; }
+  lagQ.setFromEuler(te.set(sw.x, sw.y, tz, 'YXZ'));
   cam.quaternion.copy(lagQ);
   // jolt spring
   const k = 260, c = 18;
@@ -127,4 +136,4 @@ export function restoreHandheld() {
   if (!active) return; active = false;
   G.camera.position.copy(saveP); G.camera.quaternion.copy(saveQ); G.camera.updateMatrixWorld();
 }
-export function resetHandheld() { G.drop = null; primed = false; spring.x = spring.y = spring.z = spring.vx = spring.vy = spring.vz = 0; }
+export function resetHandheld() { G.drop = null; primed = false; sw.init = false; spring.x = spring.y = spring.z = spring.vx = spring.vy = spring.vz = 0; }

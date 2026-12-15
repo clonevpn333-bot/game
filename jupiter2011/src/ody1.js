@@ -764,7 +764,7 @@ function operator() {
     o.nx += -o.nx * 1.4 * dt + g() * s; o.ny += -o.ny * 1.4 * dt + g() * s; o.nr += -o.nr * 0.9 * dt + g() * s * 0.7;
     o.roll += -o.roll * 0.04 * dt + g() * s * 0.012;
     o.br += dt * 6.283 / o.brT; if (o.br > 6.283) { o.br -= 6.283; o.brT = rand(3, 5.5); }
-    return { yaw: o.yaw + o.ny * 0.009, pitch: o.pitch + o.nx * 0.008 + Math.sin(o.br) * 0.006, roll: o.roll + o.nr * 0.008 };
+    return { yaw: o.yaw + o.ny * 0.0045, pitch: o.pitch + o.nx * 0.004 + Math.sin(o.br) * 0.003, roll: o.roll * 0.5 + o.nr * 0.004 };
   };
   return o;
 }
