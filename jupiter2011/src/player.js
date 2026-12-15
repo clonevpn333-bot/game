@@ -175,8 +175,9 @@ export class Player {
     const sprint = playing && (inp.down.has('ShiftLeft') || inp.down.has('ShiftRight') || inp.sprint) && mz > 0.3 && !this.ads;
     if (sprint) this.crouch = false;
     this.sprinting = sprint;
+    this.runT = damp(this.runT || 0, sprint && Math.hypot(this.vel.x, this.vel.z) > 3 ? 1 : 0, sprint ? 5 : 4, dt);   // how hard we're running, weapon or not
     this.eye = damp(this.eye, this.crouch ? 1.05 : 1.68, 10, dt);
-    const speed = (this.drag ? 2.4 : sprint ? 8.4 : this.crouch ? 2.6 : 5.4) * (this.ads ? 0.6 : 1) * (G.lowGrav ? 0.92 : 1);   // drag: hauling a body
+    const speed = (this.drag ? 1.5 : sprint ? 5.2 : this.crouch ? 1.4 : 2.7) * (this.ads ? 0.6 : 1) * (G.lowGrav ? 0.92 : 1);   // drag: hauling a body
     fwd.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); rgt.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const wx = (fwd.x * mz + rgt.x * mx) * speed, wz = (fwd.z * mz + rgt.z * mx) * speed;
     const acc = this.onGround ? 11 : (G.lowGrav ? 2 : 4);
@@ -191,11 +192,12 @@ export class Player {
     // footsteps & bob
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (this.onGround) {
-      this.bobT += hs * dt * 1.25; this.stepDist += hs * dt;
-      if (this.stepDist > (sprint ? 2.6 : 2.1)) { this.stepDist = 0; A.play('step', this.crouch ? 0.14 : 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); this.stepSide = -(this.stepSide || 1); if (sprint) jolt(0.026 * rand(0.75, 1.3), 0.013 * this.stepSide * rand(0.6, 1.5), 0.008 * this.stepSide * rand(0.5, 1.6) + rand(-0.004, 0.004));   // running: every footfall slams the lens
+      const stride = sprint ? 1.45 : this.crouch ? 0.55 : 0.8;   // metres per footfall; the bob does one dip per step
+      this.bobT += hs * dt * 2.618 / stride; this.stepDist += hs * dt;
+      if (this.stepDist > stride) { this.stepDist = 0; A.play('step', this.crouch ? 0.14 : sprint ? 0.7 : 0.45, 0, 0, G.level.style === 'ice' ? 'ice' : 'metal'); if (sprint) A.play('thud', rand(0.75, 1)); this.stepSide = -(this.stepSide || 1); if (sprint) jolt(0.036 * rand(0.7, 1.35), 0.018 * this.stepSide * rand(0.55, 1.6), 0.011 * this.stepSide * rand(0.5, 1.7) + rand(-0.006, 0.006));   // running: every footfall slams the lens
         else jolt(0.006 * rand(0.8, 1.2), 0.004 * this.stepSide * rand(0.7, 1.3), 0.002 * this.stepSide * rand(0.6, 1.4)); }
     }
-    this.bobAmt = damp(this.bobAmt, this.onGround ? Math.min(1, hs / 5.4) : 0, 8, dt);
+    this.bobAmt = damp(this.bobAmt, this.onGround ? Math.min(1, hs / 2.7) : 0, 8, dt);
     // ----- weapon -----
     const w = this.weapon;
     if (w) {
@@ -250,8 +252,8 @@ export class Player {
 
     // ----- camera -----
     if (G.mode === 'play' || G.mode === 'dead') {
-      G.sprintAmt = this.sprintT || 0; const run = G.sprintAmt;
-      const bob = Math.sin(this.bobT * 2.4) * (0.045 + run * 0.05) * this.bobAmt;
+      G.sprintAmt = this.runT || 0; const run = G.sprintAmt;
+      const bob = Math.sin(this.bobT * 2.4) * (0.04 + run * 0.07) * this.bobAmt;
       const sh = G.shake;
       cam.position.set(this.pos.x, this.pos.y + this.eye + bob - this.landKick + (this.alive ? 0 : -1.2), this.pos.z);
       this.roll = damp(this.roll, this.alive ? -this.vel.dot(rgt) * 0.004 : 0.9, this.alive ? 6 : 2, dt);
@@ -268,7 +270,7 @@ export class Player {
       const hx = (ou.x * 0.0038 + Math.sin(ou.br) * 0.0022) * fear;
       const hy = ou.y * 0.0042 * fear;
       const hr = ou.r * 0.0035 * fear + ou.tilt;
-      cam.rotation.set(this.pitch + this.recoil + hx + rand(-1, 1) * sh * 0.03 + Math.sin(this.bobT * 2.4) * (0.006 + run * 0.022) * this.bobAmt + ou.x * run * 0.007, this.yaw + this.recoilYaw + hy + rand(-1, 1) * sh * 0.03 + Math.sin(this.bobT * 1.2 + 0.6) * run * 0.03 * this.bobAmt + ou.y * run * 0.007, this.roll + hr + Math.cos(this.bobT * 1.2) * (0.012 + run * 0.045) * this.bobAmt, 'YXZ');
+      cam.rotation.set(this.pitch + this.recoil + hx + rand(-1, 1) * sh * 0.03 + Math.sin(this.bobT * 2.4) * (0.006 + run * 0.022) * this.bobAmt + ou.x * run * 0.007, this.yaw + this.recoilYaw + hy + rand(-1, 1) * sh * 0.03 + Math.sin(this.bobT * 1.2 + 0.6) * run * 0.03 * this.bobAmt + ou.y * run * 0.007, this.roll + hr + Math.cos(this.bobT * 1.2) * (0.012 + run * 0.06) * this.bobAmt, 'YXZ');
       const fov = lerp(74, 54, this.adsT) + (sprint ? 7 : 0) + (G.fovAdd || 0);
       if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = G.fovAdd ? fov : damp(cam.fov, fov, 12, dt); cam.updateProjectionMatrix(); }
     }

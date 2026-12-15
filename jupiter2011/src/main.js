@@ -95,9 +95,9 @@ class SmearPass extends Pass {
 const smear = new SmearPass(); composer.addPass(smear);
 const vhs = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 0.55 }, dmg: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, dith: { value: 1 },
-    blood: { value: Lens.tex }, bloodAmt: { value: 0 }, pulse: { value: 0 }, glitch: { value: 0 }, distort: { value: 1 }, focus: { value: 0 }, nv: { value: 0 }, expo: { value: 1 }, trip: { value: 0 }, tripHue: { value: 0 } },
+    blood: { value: Lens.tex }, bloodAmt: { value: 0 }, pulse: { value: 0 }, glitch: { value: 0 }, distort: { value: 1 }, focus: { value: 0 }, nv: { value: 0 }, expo: { value: 1 }, trip: { value: 0 }, tripHue: { value: 0 }, mblur: { value: 0 }, mdir: { value: new THREE.Vector2(0, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse, blood; uniform float dith, time, amount, dmg, bloodAmt, pulse, glitch, distort, focus, nv, expo, trip, tripHue; uniform vec2 res; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, blood; uniform float dith, time, amount, dmg, bloodAmt, pulse, glitch, distort, focus, nv, expo, trip, tripHue, mblur; uniform vec2 res, mdir; varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
     float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -149,6 +149,13 @@ const vhs = new ShaderPass({
         vec3 b = texture2D(tDiffuse, uv + vec2(fr, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(fr, 0.0)).rgb + texture2D(tDiffuse, uv + vec2(0.0, fr * 1.7)).rgb + texture2D(tDiffuse, uv - vec2(0.0, fr * 1.7)).rgb
                + texture2D(tDiffuse, uv + vec2(fr, fr) * 0.7).rgb + texture2D(tDiffuse, uv - vec2(fr, fr) * 0.7).rgb;
         col = mix(col, b / 6.0, clamp(focus * 1.1, 0.0, 0.8));
+      }
+      // running: the shutter can't keep up, everything streaks along the way the lens is jerking
+      if (mblur > 0.01) {
+        vec2 md = mdir * mblur * 0.022;
+        vec3 mb = col * 0.2 + texture2D(tDiffuse, uv + md * 0.33).rgb * 0.18 + texture2D(tDiffuse, uv - md * 0.33).rgb * 0.18
+                + texture2D(tDiffuse, uv + md * 0.75).rgb * 0.14 + texture2D(tDiffuse, uv - md * 0.75).rgb * 0.14 + texture2D(tDiffuse, uv + md * 1.2).rgb * 0.08 + texture2D(tDiffuse, uv - md * 1.2).rgb * 0.08;
+        col = mix(col, mb, clamp(mblur * 1.4, 0.0, 0.9));
       }
       // auto-exposure: lags behind sudden light changes, gain adds noise
       col *= expo;
@@ -496,10 +503,10 @@ G.onDeath = () => {
 };
 
 // ---------- the camera itself: battery, night shot, autofocus, exposure ----------
-G.cam = { batt: 1, nv: false, focus: 0, hunt: 0, lockT: 0, afT: 20, prevDir: new THREE.Vector3(0, 0, -1), ang: 0 };
+G.cam = { batt: 1, nv: false, focus: 0, hunt: 0, lockT: 0, afT: 20, prevDir: new THREE.Vector3(0, 0, -1), ang: 0, pd: new THREE.Vector3(0, 0, -1) };
 G.expoKick = 0;
 const irLight = new THREE.PointLight(0xffffff, 0, 22, 1.4); scene.add(irLight);
-const camDir = new THREE.Vector3();
+const camDir = new THREE.Vector3(), camRt = new THREE.Vector3(), camUp = new THREE.Vector3(), camDl = new THREE.Vector3();
 function updateCamcorder(dt) {
   const c = G.cam;
   if (G.mode === 'play' && input.pressed.has('KeyN')) {
@@ -515,7 +522,16 @@ function updateCamcorder(dt) {
   camera.getWorldDirection(camDir);
   const ang = Math.acos(clamp(camDir.dot(c.prevDir), -1, 1)) / Math.max(dt, 1e-3); c.prevDir.copy(camDir);
   c.ang += (ang - c.ang) * Math.min(1, dt * 8);
-  smear.mat.uniforms.k.value = clamp(0.18 + c.ang * 0.09, 0.18, 0.62) * (G.quality === 'low' ? 0.8 : 1);
+  const run = G.mode === 'play' ? G.sprintAmt || 0 : 0;
+  smear.mat.uniforms.k.value = clamp(0.18 + c.ang * 0.09 + run * 0.22, 0.18, 0.7) * (G.quality === 'low' ? 0.8 : 1);
+  // which way the picture is moving on screen: streak along it
+  camRt.set(1, 0, 0).applyQuaternion(camera.quaternion); camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  camDl.copy(camDir).sub(c.pd); c.pd.copy(camDir);
+  const sx = camDl.dot(camRt), sy = camDl.dot(camUp), sl = Math.hypot(sx, sy), md = vhs.uniforms.mdir.value;
+  if (sl > 1e-5) { md.x += (sx / sl - md.x) * Math.min(1, dt * 12); md.y += (sy / sl - md.y) * Math.min(1, dt * 12); const ml = Math.hypot(md.x, md.y) || 1; md.x /= ml; md.y /= ml; }
+  const mbT = run * (0.55 + Math.min(0.45, sl / Math.max(dt, 1e-3) * 0.25)) + Math.min(0.5, Math.max(0, c.ang - 2.5) * 0.08);
+  vhs.uniforms.mblur.value += (mbT * (G.quality === 'low' ? 0.7 : 1) - vhs.uniforms.mblur.value) * Math.min(1, dt * 10);
+  A.running(run, dt);
   c.afT -= dt;
   if (c.ang > 6 || G.glitchT > 1.2) c.hunt = Math.max(c.hunt, 0.3);
   else if (c.afT < 0 && G.mode !== 'menu') { c.afT = 50 + Math.random() * 50; c.hunt = 0.35; }

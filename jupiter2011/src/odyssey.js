@@ -149,13 +149,14 @@ async function line(who, text, o = {}) {
   const kind = o.kind || (a ? (far ? 'near' : 'room') : /CAPCOM|DRIVER|ANCHOR/.test(who || '') ? 'radio' : '');
   const manual = G.player && !G.player.controls && !(G.settings && G.settings.dialogAuto) && !o.auto;
   HUD.sub(who, text, manual, kind);
-  if (kind === 'radio') A.play('radio', 0.4);
   const d = clamp(1.6 + text.length * 0.065, 2.2, 10) + (o.extra || 0);
+  let mur = null; if (kind === 'radio') { A.play('radio', 0.4); mur = A.murmur(d * 0.8, who, 0.42); }   // the voice, mangled by the radio, under the subtitle
   if (a) { a.talk = d * 0.85; if (a === G.talkWith && o.face !== false) faceMe(a, d + 2.5); }   // only someone you went up and talked to turns; cutscenes stay as staged
   const t0 = G.gameTime;
   await wait(0.45);
   const st = { prevL: true }; G.advance = false;
   await waitFor(() => G.skipping || id !== lid || (manual ? actPressed(st) || G.gameTime - t0 > d * 4 + 8 : G.gameTime - t0 > d));
+  if (mur) mur.stop();
   if (id === lid) { HUD.sub(null); await wait(0.22); }
 }
 // whoever's talking to you turns to you: feet if they're standing free, head and shoulders if they're seated or busy

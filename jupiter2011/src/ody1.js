@@ -492,7 +492,7 @@ async function ch2() {
   await beat(2.2);
   // three knocks. From inside the pod.
   look(V(49.5, 1.9, 67.5), { dur: 1.6, speed: 1.3 });
-  hear('door', 'three knocks. From inside pod two.', V(49.5, 1.6, 67.5), 0.8);
+  hear('door', 'three knocks. From inside pod two.', V(49.5, 1.6, 67.5), 0.8); G.fumble(0.55);
   await beat(0.5); hear('door', '', V(49.5, 1.6, 67.5), 0.8); await beat(0.5); hear('door', '', V(49.5, 1.6, 67.5), 0.8);
   A.musicIntensity(0.3);
   await beat(1.4);
@@ -524,7 +524,7 @@ async function ch2() {
   }) }));
   hand.userData.noPaint = true; hand.position.set(49.6, 1.92, 67.46); hand.rotation.y = PI; hand.rotation.x = -0.26; G.world.add(hand);
   look(V(49.6, 1.92, 67.5), { dur: 1.6, speed: 1.2 });
-  await line('CASE', 'There\'s a handprint. On the inside of the glass.');
+  G.fumble(0.45); await line('CASE', 'There\'s a handprint. On the inside of the glass.');
   await line('CASE', 'Big hand.');
   await beat(1.0);
   look(V(49.5, 1.0, 69.6), { dur: 1.4 });

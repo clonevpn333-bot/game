@@ -35,6 +35,7 @@ function knock() {
   const P = G.player.pos, a = rand(0, 6.28), d = rand(6, 11), p = P.clone(); p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; p.y = 1.3;
   const n = Math.random() < 0.4 ? 2 : 3;                   // sometimes it stops one short
   for (let i = 0; i < n; i++) setTimeout(() => A.at('door', p, 0.55), i * 520);
+  if (D.level >= 0.5 && G.fumble) setTimeout(() => G.fumble(0.25 + D.level * 0.2), 120);   // a flinch at the first one
   HUD.caption(n === 3 ? 'three knocks, somewhere inside the wall' : 'two knocks inside the wall... and no third', 0, 'dk' + n);
 }
 function humBreak() {
@@ -56,6 +57,7 @@ function loomCut() {
   const n = ctx.createBufferSource(); n.buffer = r.noiseBuf; n.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(220, t); bp.frequency.exponentialRampToValueAtTime(1400, t + up); n.connect(bp); bp.connect(g);
   const o = ctx.createOscillator(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(140, t + up); const og = ctx.createGain(); og.gain.value = 0.3; o.connect(og); og.connect(g);
   n.start(t); o.start(t); n.stop(t + up + 0.05); o.stop(t + up + 0.05);
+  setTimeout(() => G.fumble && G.fumble(0.3), up * 1000);   // the silence lands; the hands jump
   // then the room goes dead quiet for a moment: the hum drops out too
   amb.gain.setValueAtTime(amb.gain.value, t + up); amb.gain.setValueAtTime(0.0001, t + up + 0.02); amb.gain.setTargetAtTime(1, t + up + 2.2, 0.6);
   HUD.caption('a sound, getting louder, coming closer', 0, 'dloom');

@@ -230,7 +230,7 @@ async function ch6() {
   await line('JOE', 'I followed the—');
   await line('SHAW', 'Joe, as of now you\'re confined to quarters, I don\'t care what the file says—');
   // three knocks on the glass
-  hear('door', 'three knocks on the window glass', V(8, 1.6, 27), 1);
+  hear('door', 'three knocks on the window glass', V(8, 1.6, 27), 1); G.fumble(0.7);
   for (const a of [caseN, mateo, shaw, joe]) a.lookTarget = V(6, 1.6, 27);
   await beat(1.2);
   const key = keyThing(V(4.4, 1.6, 27), 1.1);
@@ -311,7 +311,7 @@ async function ch7a() {
   await beat(0.8);
   // it happens fast and he is calm about it
   joe.state = 'idle'; face(joe, shaw.root.position); await beat(0.5);
-  hear('hit', 'a struggle', shaw.root.position, 0.9); G.shake = 0.4;
+  hear('hit', 'a struggle', shaw.root.position, 0.9); G.shake = 0.4; G.fumble(0.9);
   shaw.state = 'panic'; await beat(0.7);
   await line('CASE', 'JOE!', { auto: true });
   joe.state = 'aim'; await beat(0.8);
@@ -329,7 +329,7 @@ async function ch7a() {
   await line('CASE', 'I don\'t know your middle name.');
   await beat(3);
   // the lights go. Something jingles in the walls.
-  S.setMood('dark'); hear('glitch', 'every light on the ship dies', null, 0.8);
+  S.setMood('dark'); hear('glitch', 'every light on the ship dies', null, 0.8); G.fumble(0.6);
   A.loop('dread', true);
   await beat(1.2);
   hear('jingle', 'keys jingling, somewhere inside the ship', V(39, 1.5, 30), 0.9);
@@ -596,7 +596,7 @@ async function ch9() {
   const darren = person('darren', V(31, 0, 65.2), PI, 'beg'); darren.uncanny = true;
   await fadeIn(0.8);
   look(headOf(darren), { speed: 3, dur: 2 });
-  hear('door', 'fists on the pod window', V(31, 1.5, 66), 1);
+  hear('door', 'fists on the pod window', V(31, 1.5, 66), 1); G.fumble(0.85);
   await line('DARREN', 'CASE! CASE, OPEN IT! It\'s me! It\'s Darren!');
   await line('DARREN', 'Ask me something! Ask me anything! The van! "Nobody forgets this!" I SAID THAT!');
   await line('"DARREN"', '(radio, from the camera room) Case, don\'t open it. That\'s not me. I\'m in the camera room. That\'s not me.', { kind: 'mimic' });

@@ -179,7 +179,7 @@ async function ch3() {
   await beat(1.2);
   look(V(49.5, 1.9, 67.5), { dur: 1.8, speed: 1.3 });
   if (F.knock === 0) {
-    hear('door', 'two knocks, from inside pod two. Like before.', V(49.5, 1.6, 67.5), 0.7); await beat(0.5); hear('door', '', V(49.5, 1.6, 67.5), 0.7);
+    hear('door', 'two knocks, from inside pod two. Like before.', V(49.5, 1.6, 67.5), 0.7); G.fumble(0.4); await beat(0.5); hear('door', '', V(49.5, 1.6, 67.5), 0.7);
     await beat(2);
     await line('CASE', '(whispering) I\'m not knocking back.');
   } else if (F.knock === 1) {
@@ -377,7 +377,7 @@ async function ch4() {
   await line('"JOE"', 'That\'s not him! Look at it! That\'s not him!');
   A.loop('alarm', true); hear('alarm', 'an alarm, inside the recording', OS.comms, 0.4);
   await line('"DARREN"', 'Case? CASE?');
-  hear('glitch', 'a scream, inside the recording', OS.comms, 0.9);
+  hear('glitch', 'a scream, inside the recording', OS.comms, 0.9); G.fumble(0.6);
   await beat(0.6);
   await line('JOE', 'Turn it off.');
   await line('ELIAS', 'I— we should log the full—');
@@ -507,7 +507,7 @@ async function ch5() {
   twin.lookTarget = FEEDS[7][1].clone(); twin._lookIsMe = false;
   A.musicIntensity(0.35); await beat(2.2);
   await line('DARREN', '(whispering) It\'s looking at the camera.', { auto: true });
-  hear('glitch', 'the feed tearing into static', null, 0.6); v.static = 0.8; await beat(0.5);
+  G.fumble(1); hear('glitch', 'the feed tearing into static', null, 0.6); v.static = 0.8; await beat(0.5);
   gone(twin); await beat(1.2);
   FEEDS[7][2].copy(cam8); A.musicIntensity(0.1);
   await line('DARREN', 'Case is in bed. Case is in bed. Future me: Case. Is. In bed.', { auto: true });
@@ -624,7 +624,7 @@ async function ch5() {
   await beat(1.5);
   await line('JOE', '...I think I followed them.');
   await line('SHAW', 'What instructions?');
-  joeA.lookTarget = G.camera.position;
+  joeA.lookTarget = G.camera.position; G.fumble(0.5);
   await line('JOE', 'Darren. Turn it off.');
   await beat(1);
   const k = await decide('Joe is looking straight at your lens.', ['Keep recording.', 'Turn it off.']);

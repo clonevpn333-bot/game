@@ -39,6 +39,22 @@ function osc(type, f, t, dur, dest) {
   const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
   o.connect(dest); o.start(t); o.stop(t + dur + 0.05); return o;
 }
+let clipC = null;
+function clipCurve() { if (!clipC) { clipC = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 255.5 - 1; clipC[i] = Math.tanh(x * 4) * 0.8; } } return clipC; }
+// ---------- running: wind buffeting the mic, the operator panting, all of it clipping ----------
+const RUN = { on: false, amt: 0, breath: 0, bT: 0, inh: false, nodes: null, runFor: 0 };
+function runNodes() {
+  const ws = ctx.createWaveShaper(); ws.curve = clipCurve();
+  const outG = ctx.createGain(); outG.gain.value = 0.55; ws.connect(outG); outG.connect(sfx);
+  const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.playbackRate.value = 0.5;
+  const lp = filt('lowpass', 520, 0.7), hp = filt('highpass', 40); src.connect(hp); hp.connect(lp);
+  const wind = ctx.createGain(); wind.gain.value = 0; lp.connect(wind); wind.connect(ws);
+  const src2 = ctx.createBufferSource(); src2.buffer = noiseBuf; src2.loop = true; src2.playbackRate.value = 0.83;
+  const bp = filt('bandpass', 1100, 1.6), bp2 = filt('peaking', 2400, 2); bp2.gain.value = 6; src2.connect(bp); bp.connect(bp2);
+  const breath = ctx.createGain(); breath.gain.value = 0; bp2.connect(breath); breath.connect(ws);
+  src.start(); src2.start();
+  return { wind, lp, breath, bp };
+}
 function filt(type, f, q = 1) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
 
 // ---- gunshots: baked once into stereo samples (crack + blast + chest thump + bolt + metal-hull tail) ----
@@ -114,9 +130,9 @@ function shot(kind, t, o) {
 const CAPS = {
   jingle: 'kies jingling', keys: '"kies... kies..."', roar: 'metallic roar', glitch: 'signal distortion', boom: 'explosion',
   heartbeat: 'heartbeat', keydie: 'kie shatters', door: 'door hisses', hurt: 'Case grunts in pain', whoosh: 'something rushes past',
-  radio: 'radio crackle', crit: 'metal cracks', pump: 'shotgun pumps', shatter: 'glass SHATTERS', ring: 'a high whine in your ears', creak: 'the hull groans',
+  radio: 'radio crackle', crit: 'metal cracks', pump: 'shotgun pumps', shatter: 'glass SHATTERS', fumble: 'the camera fumbles · hands scrambling for grip', ring: 'a high whine in your ears', creak: 'the hull groans',
 };
-const LOOPCAPS = { alarm: 'alarm blaring', wind: 'wind howling', rumble: 'deep rumbling', dread: 'low droning', hum: 'reactor humming', lullaby: 'a lullaby, sung in everyone\'s voices at once', cradle: 'the ring hums · air recyclers' };
+const LOOPCAPS = { runwind: 'wind roaring in the mic · footsteps pounding', panting: 'heavy breathing', alarm: 'alarm blaring', wind: 'wind howling', rumble: 'deep rumbling', dread: 'low droning', hum: 'reactor humming', lullaby: 'a lullaby, sung in everyone\'s voices at once', cradle: 'the ring hums · air recyclers' };
 const capT = {};
 function caption(name, pan, loop) {
   const txt = (loop ? LOOPCAPS : CAPS)[name]; if (!txt || !G.caption) return;
@@ -217,6 +233,20 @@ const S = {
     const g = ctx.createGain(); env(g, t, 0.002, kind === 'ice' ? 0.16 : 0.2, kind === 'ice' ? 0.12 : 0.07); g.connect(o);
     const f = kind === 'ice' ? filt('highpass', 2200) : filt('bandpass', rand(700, 1000), 2.5); f.connect(g); noise(t, 0.14, f, kind === 'ice' ? 0.7 : 1);
     if (kind !== 'ice') { const g2 = ctx.createGain(); env(g2, t, 0.002, 0.15, 0.05); g2.connect(o); const lp = filt('lowpass', 220); lp.connect(g2); noise(t, 0.08, lp); }
+  },
+  // a running footfall picked up through the camera body: a low slam, clipped by the mic
+  thud(t, o) {
+    const ws = ctx.createWaveShaper(); ws.curve = clipCurve(); ws.connect(o);
+    const g = ctx.createGain(); env(g, t, 0.002, 0.9, 0.11); g.connect(ws);
+    const s = osc('sine', 85, t, 0.16, g); s.frequency.exponentialRampToValueAtTime(38, t + 0.12);
+    const g2 = ctx.createGain(); env(g2, t, 0.001, 0.5, 0.06); g2.connect(ws); const lp = filt('lowpass', 380); lp.connect(g2); noise(t, 0.09, lp);
+    const g3 = ctx.createGain(); env(g3, t + 0.01, 0.002, 0.12, 0.05); g3.connect(o); const bp = filt('bandpass', 2600, 2); bp.connect(g3); noise(t + 0.01, 0.06, bp);   // the strap and the gear rattling
+  },
+  // the camera nearly dropped: a grab thump on the body, the plastic rattling, hands rubbing the mic
+  fumble(t, o) {
+    S.thud(t, o);
+    for (let i = 0; i < 5; i++) { const tt = t + 0.04 + i * (0.05 + Math.random() * 0.06); const g = ctx.createGain(); env(g, tt, 0.001, 0.25 * (1 - i * 0.15), 0.03); g.connect(o); const b = filt('bandpass', 1800 + Math.random() * 2200, 3); b.connect(g); noise(tt, 0.04, b); }
+    const g = ctx.createGain(); env(g, t + 0.05, 0.03, 0.3, 0.4); g.connect(o); const lp = filt('lowpass', 700); lp.connect(g); noise(t + 0.05, 0.5, lp, 0.6);
   },
   door(t, o) {
     const g = ctx.createGain(); env(g, t, 0.05, 0.3, 0.4); g.connect(o); const bp = filt('bandpass', 600, 1); bp.frequency.exponentialRampToValueAtTime(250, t + 0.45); bp.connect(g); noise(t, 0.5, bp);
@@ -535,6 +565,57 @@ export const A = {
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   },
   raw() { return ctx ? { ctx, amb, sfx, noiseBuf } : null; },
+  // someone talking over the radio: not words, a voice-shaped murmur squeezed through a cheap speaker.
+  // Syllables of a buzzing glottal source through two moving formants, band-limited, clipped, hissing.
+  murmur(dur, who = '', vol = 0.5) {
+    if (!ctx || !noiseBuf || dur <= 0) return { stop() {} };
+    let h = 0; for (const ch of String(who)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const f0 = 95 + (h % 90), t0 = ctx.currentTime + 0.05, end = t0 + dur;
+    const o = out(vol, 0);
+    const ws = ctx.createWaveShaper(); ws.curve = clipCurve();
+    const hp = filt('highpass', 420, 0.8), lp = filt('lowpass', 2700, 0.9); ws.connect(hp); hp.connect(lp); lp.connect(o);
+    const src = ctx.createOscillator(); src.type = 'sawtooth'; src.frequency.value = f0;
+    const amp = ctx.createGain(); amp.gain.value = 0;
+    const F1 = filt('bandpass', 500, 4), F2 = filt('bandpass', 1500, 6), mix = ctx.createGain(); mix.gain.value = 2.2;
+    src.connect(amp); amp.connect(F1); amp.connect(F2); F1.connect(mix); F2.connect(mix); mix.connect(ws);
+    // breathy consonants and the carrier hiss
+    const nz = ctx.createBufferSource(); nz.buffer = noiseBuf; nz.loop = true;
+    const nf = filt('bandpass', 3000, 1.2), ng = ctx.createGain(); ng.gain.value = 0; nz.connect(nf); nf.connect(ng); ng.connect(ws);
+    const hiss = ctx.createGain(); hiss.gain.value = 0.035; const hf = filt('bandpass', 2200, 0.5); nz.connect(hf); hf.connect(hiss); hiss.connect(hp);
+    let t = t0, word = 0;
+    while (t < end - 0.1) {
+      const syl = 0.08 + Math.random() * 0.14, pk = 0.35 + Math.random() * 0.65;
+      amp.gain.setTargetAtTime(pk, t, 0.015); amp.gain.setTargetAtTime(0.04, t + syl * 0.75, 0.02);
+      src.frequency.setTargetAtTime(f0 * (0.85 + Math.random() * 0.35) * (word === 0 ? 1.08 : 1), t, 0.03);
+      F1.frequency.setTargetAtTime(300 + Math.random() * 520, t, 0.02); F2.frequency.setTargetAtTime(900 + Math.random() * 1400, t, 0.02);
+      if (Math.random() < 0.3) { ng.gain.setTargetAtTime(0.35, t, 0.008); ng.gain.setTargetAtTime(0, t + 0.05, 0.015); }
+      t += syl; word++;
+      if (word > 2 + Math.random() * 4) { word = 0; t += 0.08 + Math.random() * (Math.random() < 0.2 ? 0.45 : 0.15); }   // gaps between words, now and then a breath
+    }
+    amp.gain.setTargetAtTime(0, end, 0.03); hiss.gain.setTargetAtTime(0, end, 0.03);
+    src.start(t0); nz.start(t0); src.stop(end + 0.3); nz.stop(end + 0.3);
+    S.radio(end + 0.02, out(vol * 0.7, 0));   // the key comes off: squelch
+    return { stop() { try { const n = ctx.currentTime; amp.gain.cancelScheduledValues(n); amp.gain.setTargetAtTime(0, n, 0.02); hiss.gain.setTargetAtTime(0, n, 0.02); ng.gain.cancelScheduledValues(n); ng.gain.setTargetAtTime(0, n, 0.02); src.stop(n + 0.15); nz.stop(n + 0.15); } catch (e) { } } };
+  },
+  // called every frame with how hard the operator is running (0..1)
+  running(amt, dt) {
+    if (!ctx || !noiseBuf) return;
+    RUN.amt += (amt - RUN.amt) * Math.min(1, dt * (amt > RUN.amt ? 5 : 2.5));
+    RUN.runFor = amt > 0.5 ? RUN.runFor + dt : Math.max(0, RUN.runFor - dt * 0.5);
+    const tired = Math.min(1, RUN.runFor / 2.5);                 // panting builds up, and lingers after you stop
+    RUN.breath += ((amt > 0.5 ? 0.4 + tired * 0.6 : tired * 0.8) - RUN.breath) * Math.min(1, dt * 1.5);
+    if (RUN.amt < 0.01 && RUN.breath < 0.02) { if (RUN.on && RUN.nodes) { RUN.nodes.wind.gain.setTargetAtTime(0, ctx.currentTime, 0.05); RUN.nodes.breath.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } RUN.on = false; RUN.capd = false; return; }
+    if (!RUN.nodes) RUN.nodes = runNodes();
+    RUN.on = true;
+    if (RUN.amt > 0.4 && !RUN.capd) { RUN.capd = true; caption('runwind', 0, true); } else if (RUN.amt < 0.1) RUN.capd = false;
+    const n = RUN.nodes, t = ctx.currentTime, gust = 0.55 + 0.45 * Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1) + Math.random() * 0.25;
+    n.wind.gain.setTargetAtTime(RUN.amt * 0.9 * gust, t, 0.04);
+    n.lp.frequency.setTargetAtTime(380 + 500 * gust * RUN.amt, t, 0.06);
+    // in, out: ragged, faster when running
+    RUN.bT -= dt; if (RUN.bT <= 0) { RUN.inh = !RUN.inh; RUN.bT = (amt > 0.5 ? 0.32 : 0.55) * (0.8 + Math.random() * 0.45); if (RUN.breath > 0.35 && !RUN.inh) caption('panting', 0, true); }
+    n.breath.gain.setTargetAtTime(RUN.breath * 0.32 * (RUN.inh ? 0.55 : 1) * (RUN.bT > 0.08 ? 1 : 0.2), t, 0.05);
+    n.bp.frequency.setTargetAtTime(RUN.inh ? 1500 : 950, t, 0.05);
+  },
   setVolume(v) { if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
   setMusicVolume(v) { if (music) music.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
   play(name, vol = 1, pan = 0, delay = 0, arg) {

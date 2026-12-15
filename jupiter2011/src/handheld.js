@@ -13,6 +13,32 @@ const spring = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
 const sw = { ox: 0, oy: 0, vx: 0, vy: 0, rx: 0, ry: 0, px: 0, py: 0, init: false };
 let primed = false, active = false;
 
+// ---------- fumble: the operator flinches at something and nearly loses the camera ----------
+// s 0..1. The lens jerks down and twists away, the hands scramble to re-grip (a burst of little jolts,
+// the autofocus hunting), then it searches its way back to what they were looking at.
+const fum = { t: 0, dur: 0, s: 0, side: 1, next: 0 };
+export function fumble(s = 0.6) {
+  s = Math.max(0.15, Math.min(1, s));
+  if (fum.dur && fum.t < fum.dur * 0.4 && fum.s >= s) return;   // already mid-fumble
+  Object.assign(fum, { t: 0, dur: 1.1 + s * 0.9, s, side: Math.random() < 0.5 ? -1 : 1, next: 0.08 });
+  jolt(-0.06 * s, 0.08 * s * fum.side, 0.05 * s * fum.side);
+  if (G.cam) G.cam.hunt = Math.max(G.cam.hunt || 0, 0.35 + s * 0.4);
+  A.play('fumble', 0.35 + s * 0.5);
+}
+G.fumble = fumble;
+function fumbleTick(cam, dt) {
+  if (!fum.dur) return [0, 0, 0];
+  fum.t += dt; const t = fum.t, s = fum.s, sd = fum.side;
+  if (t >= fum.dur) { fum.dur = 0; return [0, 0, 0]; }
+  // re-grips: fast at first, petering out
+  fum.next -= dt;
+  if (fum.next <= 0 && t < fum.dur * 0.7) { const k = s * (1 - t / fum.dur); jolt((Math.random() - 0.5) * 0.05 * k, (Math.random() - 0.5) * 0.06 * k, (Math.random() - 0.5) * 0.04 * k); fum.next = 0.05 + Math.random() * 0.11 + t * 0.08; }
+  // the flinch: out fast, back slow, overshooting the way a startled arm does
+  const e = (1 - Math.exp(-t * 16)) * Math.exp(-t * 2.4) * (1 + 0.3 * Math.sin(t * 8.5)) * Math.min(1, (fum.dur - t) * 3);
+  tv.set(0, 0, -1).applyQuaternion(cam.quaternion).setY(0);
+  cam.position.y -= 0.07 * s * e; cam.position.addScaledVector(tv, -0.12 * s * e);   // ducks and pulls back
+  return [-0.16 * s * e, 0.2 * s * e * sd, 0.24 * s * e * sd];                        // dips, swings away, cants over
+}
 export function jolt(pitch = 0.01, roll = 0, yaw = 0) { spring.vx += pitch * 60; spring.vz += roll * 60; spring.vy += yaw * 60; }
 
 // ---------- drop & pick up ----------
@@ -137,6 +163,7 @@ export function applyHandheld(dt) {
     pz += (Math.sin(t * 0.45 + 0.5) * 0.6 + Math.sin(t * 1.3) * 0.2) * 0.012 * f;
     cam.position.y += Math.sin(t * 1.6) * 0.008 * f;
   }
+  const fb = fumbleTick(cam, dt); px += fb[0]; py += fb[1]; pz += fb[2];
   cam.quaternion.multiply(tq.setFromEuler(te.set(px, py, pz, 'YXZ')));
   cam.updateMatrixWorld();
 }
