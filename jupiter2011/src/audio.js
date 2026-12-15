@@ -567,21 +567,22 @@ export const A = {
   raw() { return ctx ? { ctx, amb, sfx, noiseBuf } : null; },
   // someone talking over the radio: not words, a voice-shaped murmur squeezed through a cheap speaker.
   // Syllables of a buzzing glottal source through two moving formants, band-limited, clipped, hissing.
-  murmur(dur, who = '', vol = 0.5) {
+  murmur(dur, who = '', vol = 0.5, whisper = false) {
     if (!ctx || !noiseBuf || dur <= 0) return { stop() {} };
     let h = 0; for (const ch of String(who)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const f0 = 95 + (h % 90), t0 = ctx.currentTime + 0.05, end = t0 + dur;
     const o = out(vol, 0);
-    const ws = ctx.createWaveShaper(); ws.curve = clipCurve();
-    const hp = filt('highpass', 420, 0.8), lp = filt('lowpass', 2700, 0.9); ws.connect(hp); hp.connect(lp); lp.connect(o);
+    const ws = whisper ? ctx.createGain() : ctx.createWaveShaper(); if (!whisper) ws.curve = clipCurve();
+    const hp = filt('highpass', whisper ? 900 : 420, 0.8), lp = filt('lowpass', whisper ? 7000 : 2700, 0.9); ws.connect(hp); hp.connect(lp); lp.connect(o);
     const src = ctx.createOscillator(); src.type = 'sawtooth'; src.frequency.value = f0;
     const amp = ctx.createGain(); amp.gain.value = 0;
     const F1 = filt('bandpass', 500, 4), F2 = filt('bandpass', 1500, 6), mix = ctx.createGain(); mix.gain.value = 2.2;
-    src.connect(amp); amp.connect(F1); amp.connect(F2); F1.connect(mix); F2.connect(mix); mix.connect(ws);
+    if (!whisper) src.connect(amp); amp.connect(F1); amp.connect(F2); F1.connect(mix); F2.connect(mix); mix.connect(ws);
     // breathy consonants and the carrier hiss
     const nz = ctx.createBufferSource(); nz.buffer = noiseBuf; nz.loop = true;
     const nf = filt('bandpass', 3000, 1.2), ng = ctx.createGain(); ng.gain.value = 0; nz.connect(nf); nf.connect(ng); ng.connect(ws);
-    const hiss = ctx.createGain(); hiss.gain.value = 0.035; const hf = filt('bandpass', 2200, 0.5); nz.connect(hf); hf.connect(hiss); hiss.connect(hp);
+    if (whisper) { const wn = filt('highpass', 300); nz.connect(wn); wn.connect(amp); F1.Q.value = 2; F2.Q.value = 3; mix.gain.value = 4; }
+    const hiss = ctx.createGain(); hiss.gain.value = whisper ? 0 : 0.035; const hf = filt('bandpass', 2200, 0.5); nz.connect(hf); hf.connect(hiss); hiss.connect(hp);
     let t = t0, word = 0;
     while (t < end - 0.1) {
       const syl = 0.08 + Math.random() * 0.14, pk = 0.35 + Math.random() * 0.65;
@@ -594,7 +595,7 @@ export const A = {
     }
     amp.gain.setTargetAtTime(0, end, 0.03); hiss.gain.setTargetAtTime(0, end, 0.03);
     src.start(t0); nz.start(t0); src.stop(end + 0.3); nz.stop(end + 0.3);
-    S.radio(end + 0.02, out(vol * 0.7, 0));   // the key comes off: squelch
+    if (!whisper) S.radio(end + 0.02, out(vol * 0.7, 0));   // the key comes off: squelch
     return { stop() { try { const n = ctx.currentTime; amp.gain.cancelScheduledValues(n); amp.gain.setTargetAtTime(0, n, 0.02); hiss.gain.setTargetAtTime(0, n, 0.02); ng.gain.cancelScheduledValues(n); ng.gain.setTargetAtTime(0, n, 0.02); src.stop(n + 0.15); nz.stop(n + 0.15); } catch (e) { } } };
   },
   // called every frame with how hard the operator is running (0..1)

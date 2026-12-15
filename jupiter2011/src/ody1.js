@@ -47,7 +47,7 @@ async function coldOpen() {
   G.glitchT = 0.9; hear('glitch', 'tape noise, then picture', null, 0.5);
   await fadeIn(0.4);
   objective('RUN', V(33, 0, 62.5), 'pods');
-  line('JOE', '(somewhere ahead) LAUNCH IT, CASE! DON\'T LOOK AT IT, LAUNCH!', { kind: 'near', auto: true });
+  line('JOE', '(somewhere ahead) LAUNCH IT, CASE! DON\'T LOOK AT IT, LAUNCH!', { kind: 'near', auto: true }).catch(() => {});
   await reach(V(33, 0, 62.5), 2.5); objective('');
   hold(true); look(V(31, 1.5, 66), { dur: 0.8 });
   hear('door', 'fists on the pod hatch', V(31, 1.5, 66), 1); G.fumble(0.6);

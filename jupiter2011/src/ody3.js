@@ -26,6 +26,61 @@ function keyThing(pos, scale = 0.8) {
   k.kill = () => { k.group.removeFromParent(); const i = G.updaters.indexOf(stop); if (i >= 0) G.updaters.splice(i, 1); };
   return k;
 }
+// Something walking right behind you, in your footsteps. It wears your face. Look back and it's over.
+// Stop walking and it comes closer. It talks in the voices of everyone you love, asking you to turn around.
+function behindYou(target, { r = 2.5, startBack = 2.2 } = {}) {
+  return new Promise((resolve) => {
+    const P = G.player, crumbs = [];
+    const fw = V(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+    for (let k = 4; k > 0; k -= 0.25) crumbs.push(V(P.pos.x - fw.x * k, 0, P.pos.z - fw.z * k));
+    crumbs.push(P.pos.clone().setY(0));
+    const twin = person('case', crumbs[0].clone(), 0, 'idle', { who: 'NOBODY' }); twin.uncanny = true; twin.lookTarget = G.camera.position;
+    let dist = startBack, still = 0, warnT = 0, sayT = 5, jT = 3, closeTold = false, done = false, lastStep = P.stepDist || 0, deadT = -1;
+    const SAY = [['FORREST', 'Case. Case, it\'s me. Turn around. I need you to look at something.'], ['DARREN', 'Bro. Bro, look. LOOK at this. You gotta see this.'],
+      ['MOM', 'Baby? It\'s Mom. Turn around, baby. I came all this way.'], ['MATEO', 'You already turned around, Case. You just don\'t remember yet.'],
+      ['JOE', 'Big man. Big man, it\'s Joe. I\'m sorry. Look at me. Look at me so I know you forgive me.'], ['CASE', 'Turn around.']];
+    let si = 0; const tv2 = V(), cf = V(), hp = V();
+    const place = () => {            // stand `dist` metres back along the path you actually walked
+      let need = dist, i = crumbs.length - 1, a = P.pos.clone().setY(0);
+      while (i >= 0) { const b = crumbs[i], d = a.distanceTo(b); if (d >= need) { a.lerp(b, need / d); break; } need -= d; a = b.clone(); i--; }
+      twin.root.position.set(a.x, 0, a.z); twin.root.rotation.y = Math.atan2(P.pos.x - a.x, P.pos.z - a.z);
+    };
+    const kill = (title, msg) => {
+      done = true; deadT = 0.75; A.scream(0, 0.9); G.fumble(1); G.glitchT = 1.6; HUD.caption('it\'s right there. It has your face.', 0, 'bhk');
+      G.deadTitle = title; G.deadMsg = msg;
+    };
+    const fn = (dt) => {
+      if (deadT >= 0) { deadT -= dt; G.fear = 1; if (deadT < 0) { const i = G.updaters.indexOf(fn); if (i >= 0) G.updaters.splice(i, 1); gone(twin); P.health = 0; P.alive = false; G.onDeath(); } return; }
+      if (done || G.mode !== 'play') return;
+      if (G.skipping) { finish(); return; }
+      const last = crumbs[crumbs.length - 1];
+      if (P.pos.distanceTo(tv2.set(last.x, P.pos.y, last.z)) > 0.15) crumbs.push(P.pos.clone().setY(0));
+      if (crumbs.length > 400) crumbs.splice(0, 100);
+      const spd = Math.hypot(P.vel.x, P.vel.z);
+      if (spd < 0.4) still += dt; else still = 0;
+      dist = still > 0.9 ? dist - 0.32 * dt : Math.min(startBack, dist + 0.12 * dt);
+      place();
+      // it steps when you step, a beat late
+      if ((P.stepDist || 0) < lastStep) { const p = twin.root.position.clone().setY(0.1); setTimeout(() => A.at('step', p, 0.5, 'metal'), 260); }
+      lastStep = P.stepDist || 0;
+      G.fear = Math.max(G.fear || 0, Math.min(1, (startBack + 0.3 - dist) / 1.4));
+      jT -= dt; if (jT < 0) { jT = 5 + Math.random() * 4; A.at('jingle', twin.root.position.clone().setY(1.2), 0.18); HUD.caption('a faint jingle, right behind you', 0, 'bhj'); }
+      sayT -= dt;
+      if (sayT < 0) { sayT = 6 + Math.random() * 3; const [w, t] = SAY[si++ % SAY.length]; A.murmur(Math.min(3, 0.8 + t.length * 0.04), w, 0.5, true); HUD.caption(`(right behind you, in ${w === 'CASE' ? 'your own' : w === 'MOM' ? 'your mom\'s' : w[0] + w.slice(1).toLowerCase() + '\'s'} voice) "${t}"`, 0, 'bhs'); }
+      if (!closeTold && dist < 1.5) { closeTold = true; line('DARREN', '(radio, whispering) It\'s closer. When you stop, it gets closer. Keep walking.', { kind: 'radio', auto: true }).catch(() => {}); }
+      // do you look?
+      G.camera.getWorldDirection(cf); twin.head.getWorldPosition(hp); tv2.copy(hp).sub(G.camera.position); const hd = tv2.length(); tv2.normalize();
+      const dot = cf.dot(tv2);
+      warnT -= dt;
+      if (dot > 0.25 && warnT < 0) { warnT = 4; G.fumble(0.35); line('DARREN', '(radio) DON\'T—', { kind: 'radio', auto: true }).catch(() => {}); }
+      if (dot > 0.72 && hd < 9) kill('DON\'T TURN AROUND', 'You looked. Whatever it says, keep walking.');
+      else if (dist < 0.55) kill('DON\'T STOP', 'It caught up. When you stop, it gets closer.');
+      if (Math.hypot(P.pos.x - target.x, P.pos.z - target.z) < r) finish();
+    };
+    const finish = () => { if (done) return; done = true; const i = G.updaters.indexOf(fn); if (i >= 0) G.updaters.splice(i, 1); gone(twin); G.fear = 0; resolve(); };
+    G.updaters.push(fn);
+  });
+}
 // a Key drifting down the halls. If it gets a good look at you for long enough, that's the end of the part.
 function stalker(path, { speed = 1.6, see = 6, catchT = 1.3 } = {}) {
   const k = keyThing(path[0].clone().setY(1.5), 0.7); let i = 1, watch = 0, done = false;
@@ -341,9 +396,24 @@ async function ch7a() {
 async function ch7b() {
   clearWorld(); const S = o9World('jupiter', { photo: 1 }); S.setMood('dark');
   meta('CAM 1 // ', 'ODYSSEY-9 · DAY 440 · 04:31');
-  setup(V(32, 0, 45.5), PI / 2); A.loop('dread', true); G.player.setFlashlight(true);
+  setup(V(32, 0, 45.5), -PI / 2); A.loop('dread', true); G.player.setFlashlight(true);
   await fadeIn(1);
-  await line('DARREN', '(radio) Case? Case, it\'s Darren, I\'m in the camera room, there\'s something in the spine, it\'s— don\'t come through the spine!', { kind: 'radio', auto: true });
+  // something is standing right behind you
+  hold(true);
+  await beat(1.5);
+  hear('step', 'one footstep, right behind you', V(30.5, 0.1, 45.5), 0.5);
+  await beat(1.2);
+  await line('DARREN', '(radio, whispering) Case. Don\'t move.', { kind: 'radio' });
+  await line('DARREN', '(radio) Don\'t turn around. There\'s somebody standing right behind you. On cam three. Right behind you.', { kind: 'radio' });
+  await line('DARREN', '(radio) It\'s... it\'s got your jacket on, Case.', { kind: 'radio' });
+  await line('DARREN', '(radio) Walk. Slow. Come to me, camera room. Whatever it says, don\'t look at it.', { kind: 'radio' });
+  hold(false);
+  objective('Walk to the camera room. Don\'t turn around.', V(44, 0, 48), 'camera room');
+  await behindYou(V(44, 0, 48), { r: 2.2 });
+  objective('');
+  await line('DARREN', '(radio, shaking) ...It stopped. At the corner. It just stopped. It\'s... it\'s gone off cam.', { kind: 'radio', auto: true });
+  await beat(1);
+  await line('DARREN', '(radio) And there\'s something in the spine now, a Key, it\'s— stay low, Case.', { kind: 'radio', auto: true });
   // one Key drifting up and down the spine
   const k = stalker([V(39.5, 0, 33), V(39.5, 0, 52), V(39.5, 0, 33)], { speed: 1.2 });
   S.L.setDoor('k', { locked: true });
