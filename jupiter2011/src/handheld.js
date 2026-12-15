@@ -10,7 +10,7 @@ import { A } from './audio.js';
 const lagQ = new THREE.Quaternion(), saveQ = new THREE.Quaternion(), saveP = new THREE.Vector3();
 const tq = new THREE.Quaternion(), te = new THREE.Euler(), tv = new THREE.Vector3(), tm = new THREE.Matrix4();
 const spring = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
-const sw = { x: 0, y: 0, vx: 0, vy: 0, init: false };
+const sw = { ox: 0, oy: 0, vx: 0, vy: 0, rx: 0, ry: 0, px: 0, py: 0, init: false };
 let primed = false, active = false;
 
 export function jolt(pitch = 0.01, roll = 0, yaw = 0) { spring.vx += pitch * 60; spring.vz += roll * 60; spring.vy += yaw * 60; }
@@ -102,20 +102,28 @@ export function applyHandheld(dt) {
   if (!primed) { lagQ.copy(saveQ); primed = true; }
   if (G.drop) { updateDrop(cam, dt); cam.updateMatrixWorld(); return; }
   if (G.mode === 'menu') { lagQ.copy(saveQ); return; }
-  // weight: the view rides on a loose spring behind where you're aiming. Turn and stop, and the camera
-  // carries on a little too far, then swings back, the way an arm over-corrects a camcorder
+  // weight: the camera has momentum. Start a turn and it trails a little; stop, and it keeps going a
+  // couple of degrees too far, then eases back once, the way an arm over-corrects a camcorder.
+  // Driven by the change in (smoothed) turn speed, so a held turn sits right on target and mouse
+  // jitter never reaches the lens.
   te.setFromQuaternion(saveQ, 'YXZ');
-  const ty = te.y, tx = te.x, tz = te.z;
-  let ey = ty - sw.y; ey = Math.atan2(Math.sin(ey), Math.cos(ey)); let ex = tx - sw.x;
-  if (Math.abs(ey) > 0.6 || Math.abs(ex) > 0.6 || !sw.init) { sw.y = ty; sw.x = tx; sw.vy = sw.vx = 0; sw.init = true; ey = ex = 0; }   // a cut: no swing across the room
-  const w = G.mode === 'cut' ? 7 : 11, z = 0.36, d = Math.min(dt, 0.04);
-  sw.vy += (w * w * ey - 2 * z * w * sw.vy) * d; sw.vx += (w * w * ex - 2 * z * w * sw.vx) * d;
-  sw.y += sw.vy * d; sw.x += sw.vx * d;
-  // never more than a few degrees off what you're aiming at
-  let oy = ty - sw.y; oy = Math.atan2(Math.sin(oy), Math.cos(oy)); const ox = tx - sw.x;
-  if (Math.abs(oy) > 0.16) { sw.y = ty - Math.sign(oy) * 0.16; sw.vy *= 0.5; }
-  if (Math.abs(ox) > 0.12) { sw.x = tx - Math.sign(ox) * 0.12; sw.vx *= 0.5; }
-  lagQ.setFromEuler(te.set(sw.x, sw.y, tz, 'YXZ'));
+  const ty = te.y, tx = te.x, tz = te.z, d = Math.min(dt, 0.05);
+  let dy = ty - sw.py; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dx = tx - sw.px;
+  sw.py = ty; sw.px = tx;
+  if (!sw.init || Math.abs(dy) > 0.6 || Math.abs(dx) > 0.6) { sw.ox = sw.oy = sw.vx = sw.vy = sw.rx = sw.ry = 0; sw.init = true; }   // a cut: no swing across the room
+  else if (d > 0) {
+    const run = G.mode === 'play' ? G.sprintAmt || 0 : 0, cut = G.mode === 'cut';
+    const tau = 0.12, a = 1 - Math.exp(-d / tau);
+    const ny = sw.ry + (dy / d - sw.ry) * a, nx = sw.rx + (dx / d - sw.rx) * a;
+    const c = (cut ? 0.2 : 0.26) * (1 + run * 0.9);           // running: the camera's heavier and swings further
+    sw.vy -= c * (ny - sw.ry); sw.vx -= c * 0.7 * (nx - sw.rx); sw.ry = ny; sw.rx = nx;
+    const w = cut ? 5.2 : 6.3 - run * 0.8, z = 0.62;
+    sw.vy += (-w * w * sw.oy - 2 * z * w * sw.vy) * d; sw.vx += (-w * w * sw.ox - 2 * z * w * sw.vx) * d;
+    sw.oy += sw.vy * d; sw.ox += sw.vx * d;
+  }
+  // soft limit: it eases into a few degrees rather than hitting a wall
+  const Ly = 0.11, Lx = 0.08;
+  lagQ.setFromEuler(te.set(tx + Lx * Math.tanh(sw.ox / Lx), ty + Ly * Math.tanh(sw.oy / Ly), tz, 'YXZ'));
   cam.quaternion.copy(lagQ);
   // jolt spring
   const k = 260, c = 18;
