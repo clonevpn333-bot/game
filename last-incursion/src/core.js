@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { AO } from './ao.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 export { THREE };
@@ -33,15 +34,15 @@ const Final = {
   fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float t,fade,flash,radial,desat,expo,vig;uniform vec3 fc,tint;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}
-  void main(){vec2 d=u-.5;vec3 c=vec3(0.);float ca=.0012+radial*.006;
+  void main(){vec2 d=u-.5;vec3 c=vec3(0.);float ca=.0005+radial*.006;
    if(radial>.01){for(int i=0;i<8;i++){float k=1.-float(i)*radial*.018;c+=texture2D(tDiffuse,.5+d*k).rgb;}c/=8.;}
    else{c.r=texture2D(tDiffuse,u+d*ca).r;c.g=texture2D(tDiffuse,u).g;c.b=texture2D(tDiffuse,u-d*ca).b;}
    c*=expo*tint;c=aces(c);float l=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(l),desat);
-   c=mix(c,c*c*(3.-2.*c),.28);
-   c*=1.-vig*smoothstep(.25,.95,dot(d,d)*2.2)*.75;c=mix(c,fc,flash);c*=1.-fade;
+   c=mix(c,c*c*(3.-2.*c),.18);
+   c*=1.-vig*smoothstep(.25,.95,dot(d,d)*2.2)*.42;c=mix(c,fc,flash);c*=1.-fade;
    c=pow(c,vec3(1./2.2));c+=(h(u*vec2(1920.,1080.))-.5)*.028;gl_FragColor=vec4(c,1.);}`
 };
-export let renderer, composer, bloom, final;
+export let renderer, composer, bloom, final, ao;
 export const camera = new THREE.PerspectiveCamera(58, 1, .06, 9000);
 let rpass;
 export function initRenderer(canvas) {
@@ -49,9 +50,10 @@ export function initRenderer(canvas) {
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.info.autoReset = false;
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Save.set.quality ? 4 : 0 });
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Save.set.quality ? 4 : 0, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
   composer = new EffectComposer(renderer, rt);
   rpass = new RenderPass(new THREE.Scene(), camera); composer.addPass(rpass);
+  if (Save.set.quality) { ao = new AO(camera, Save.set.quality > 1 ? 20 : 14); composer.addPass(ao); }
   bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .5, .7, 1.0); composer.addPass(bloom);
   final = new ShaderPass(Final); final.material.uniforms.fc.value = R.flashCol; final.material.uniforms.tint.value = R.tint; composer.addPass(final);
   resize(); addEventListener('resize', resize);
@@ -69,9 +71,9 @@ export function adapt(ms) { // step the resolution down on slow machines
   if (slow > 30 && R_scale > .5) { R_scale -= .12; frames = 0; slow = 16; resize(); }
 }
 export function draw(scene, t) {
-  rpass.scene = scene; const u = final.material.uniforms;
+  rpass.scene = scene; if (ao) { ao.enabled = scene.userData.ao !== false; } const u = final.material.uniforms;
   u.t.value = t % 10; u.fade.value = R.fade; u.flash.value = clamp(R.flash); u.radial.value = R.radial; u.desat.value = R.desat; u.expo.value = scene.userData.expo || 1;
-  bloom.strength = scene.userData.bloom ?? .45; bloom.enabled = Save.set.quality > 0;
+  bloom.strength = scene.userData.bloom ?? .22; bloom.enabled = Save.set.quality > 0;
   renderer.info.reset(); composer.render();
 }
 
