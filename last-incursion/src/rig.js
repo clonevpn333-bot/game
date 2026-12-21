@@ -2,7 +2,7 @@
 import { capeMat } from './paint.js';
 import { THREE, V, clamp, lerp, smooth, damp, TAU } from './core.js';
 import { figure, polyMat } from './poly.js';
-import { LOOK } from './looks.js';
+import { LOOK } from './crew.js';
 /* ---------- skeleton ---------- */
 const B = ['hips', 'spine', 'chest', 'neck', 'head', 'jaw', 'uR', 'fR', 'hR', 'g1R', 'g2R', 'uL', 'fL', 'hL', 'g1L', 'g2L', 'tR', 'sR', 'ftR', 'tL', 'sL', 'ftL'];
 const bi = Object.fromEntries(B.map((b, i) => [b, i]));

@@ -2,8 +2,8 @@
 import { THREE } from './core.js';
 import { Solid } from './solid.js'; import * as C from './city.js'; import * as P from './props.js'; import * as F from './flora.js'; import { car, truck } from './car.js';
 const PI = Math.PI;
-// Mercer Street after the sky fell on it. Runs along x; the crater is at x=0
-export function mercer(o = {}) {
+// Cable Row Street after the sky fell on it. Runs along x; the crater is at x=0
+export function cablerow(o = {}) {
   const S = new Solid(11), hw = 6.6, pw = 4.2, F0 = hw + .18 + pw, solids = [], far = new Solid(5); S.solids = solids;
   const hole = (x, z) => { const q = Math.hypot((x - 1) * .9, z + .8) / 4.6; return q >= 1.25 ? 0 : q < 1 ? 1.35 * (1 - q * q) : -.16 * (1 - (q - 1) / .25) * (q - 1) * 9; };
   P.street(S, -66, 66, hw, pw, { hole, cross: [-30, 34] });
