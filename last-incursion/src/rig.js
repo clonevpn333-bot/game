@@ -1,7 +1,8 @@
 // People. One skinned body lofted from rings, a sculpted head, a painted costume atlas, cloth, and legs that plant.
 import { THREE, V, clamp, lerp, smooth, damp, TAU } from './core.js';
 import { tx, fbm } from './tex.js';
-import { LOOK, figure, polyMat } from './poly.js';
+import { figure, polyMat } from './poly.js';
+import { LOOK } from './looks.js';
 import { PACK, bodyGeo, gearGeo, gearMat, sculptMat, bindSculpt, texOf } from './model.js';
 const S3 = THREE.SRGBColorSpace;
 /* ---------- skeleton ---------- */
