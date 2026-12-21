@@ -1,9 +1,11 @@
 // Test page for the world: ?s=scene&cx&cy&cz&lx&ly&lz&fov&sky
 import { THREE, camera, initRenderer, draw, renderer, R } from './core.js';
-import { Solid } from './solid.js'; import { M, loadTex, needs, allMats, sky, U, add } from './mats.js'; import * as City from './city.js'; import * as P from './props.js'; import * as Fl from './flora.js'; import * as Pl from './places.js'; import { make } from './cast.js'; import { car, truck, KINDS } from './car.js';
+import { Solid } from './solid.js'; import { M, loadTex, needs, allMats, sky, U, add } from './mats.js'; import * as City from './city.js'; import * as P from './props.js'; import * as Fl from './flora.js'; import * as Pl from './places.js'; import { make } from './cast.js'; import * as P2a from './places2.js'; import * as P3a from './places3.js'; const P2 = { ...P2a, ...P3a }; import { car, truck, KINDS } from './car.js';
 const q = new URLSearchParams(location.search), f = (k, d) => q.has(k) ? +q.get(k) : d; const canvas = document.querySelector('canvas'); initRenderer(canvas); R.fade = 0;
 const scene = new THREE.Scene(); await loadTex(needs(allMats)); City.initSigns(); add('lane', P.lanes());
-const L = await sky(scene, renderer, q.get('sky') || 'sunset', { dir: f('dir', undefined) , expo: f('ex', 1), haze: f('hz', .004) });
+const name = q.get('s') || 'build', PL = P2[name] ? P2[name]({ lite: 0 }) : null; const sk = PL?.sky || [];
+const L = await sky(scene, renderer, q.get('sky') || sk[0] || 'sunset', { dir: f('dir', undefined), expo: f('ex', 1), haze: f('hz', .004), ...(sk[1] || {}) });
+if (PL) { console.log('tris place'); if (PL.far) scene.add(PL.far.mesh(M)); for (const a of PL.add || []) scene.add(a); if (PL.fog) { scene.fog.color.set(PL.fog); if (!PL.dome) { L.dome.visible = false; scene.background = new THREE.Color(PL.fog); } } if (PL.nodome) { L.dome.visible = false; scene.background = null; } if (PL.light) { L.sun.color.set(PL.light[0]); L.sun.intensity = PL.light[1]; } for (const [x, y, z, c, i, d] of PL.lights || []) { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); scene.add(l); } for (const k in PL.u || {}) k == 'dust' ? U.dust.value.set(PL.u[k]) : U[k].value = PL.u[k]; }
 const T = {
   mercer() { const m = Pl.mercer(); scene.add(m.far.mesh(M)); console.log('tris far', m.far.tris | 0); return m.S; },
   trees() { const S = new Solid(3); ['plane', 'oak', 'autumn', 'dead'].forEach((k, i) => S.at(i * 9 - 14, 0, 0, () => Fl.tree(S, k, i + 1))); for (let i = 0; i < 8; i++) S.at(i * 4 - 15, 0, 5 + i % 2, () => Fl.shrub(S, .7, .9, i)); S.tint('#5d6b34', () => S.box('turf', 0, -.15, 0, 190, .15, 190, 0)); scene.add(Fl.lawn(M, [-24, -8, 24, 15], 90000, () => 1)); Fl.litter(S, 200, [-20, -4, 20, 12]); return S; },
@@ -13,7 +15,7 @@ const T = {
   build() { const S = new Solid(4); const st = ['tenement', 'tan', 'brown', 'loft', 'lime']; let x = -26; st.forEach((k, i) => { const w = [11, 10, 7, 13, 10][i]; S.at(x + w / 2, 0, 0, () => City.building(S, { style: k, w, floors: [4, 4, 3, 3, 4][i] })); x += w; }); S.box('pavement', 0, -.15, 3, 60, .15, 6, .02); S.box('asphalt', 0, -.3, 14, 80, .15, 16, 0); return S; },
   wound() { const S = new Solid(6); S.at(0, 0, 0, () => City.building(S, { style: q.get('st') || 'tenement', w: 14, floors: 5, bite: (i, f) => i > 6 - f * .9 - (f % 2 ? .4 : 0) + 1, hurt: .5 })); S.box('pavement', 0, -.15, 3, 60, .15, 6, .02); S.box('asphalt', 0, -.3, 14, 80, .15, 16, 0); return S; }
 };
-const S = T[q.get('s') || 'build'](); const t0 = performance.now(), g = S.mesh(M, { cell: 24 }); scene.add(g); console.log('tris', S.tris | 0); document.title = S.tris;
+const S = PL ? PL.S : T[name](); const t0 = performance.now(), g = S.mesh(M, { cell: 24 }); scene.add(g); console.log('tris', S.tris | 0); document.title = S.tris;
 for (const [i, c] of (q.get('w') || '').split(',').filter(Boolean).entries()) { const [id, x, z, y, p] = c.split(':'); const a = make(id); a.pos.set(+x, 0, +z); a.yaw = +y; if (p) a.pose(p); scene.add(a.g); a.cloth.forEach(c => scene.add(c.m)); for (let i = 0; i < 40; i++) { a.tick(1 / 60); a.g.updateMatrixWorld(true); a.clothTick(1 / 60); } }
 camera.position.set(f('cx', 0), f('cy', 1.8), f('cz', 20)); camera.fov = f('fov', 50); camera.updateProjectionMatrix(); camera.lookAt(f('lx', 0), f('ly', 7), f('lz', 0)); L.sun.follow(new THREE.Vector3(f('lx', 0), 0, f('lz', 0)));
 { const n = Math.max(1, f('n', 1)); for (let i = 0; i < n; i++) draw(scene, 1); } window.ready = 1;
