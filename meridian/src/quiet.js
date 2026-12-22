@@ -1,6 +1,6 @@
 // The parts between the fights: who is in the room, what they are being asked, and what it costs them. No meters in here.
 import { THREE, V, clamp, lerp, damp, smooth, rnd, TAU, Save, R, camera, I, S, Score, loop, G, talk, talking, hushTalk, wait, until, fade, shot, bg, obj, prompt, verbs, place, key } from './game.js';
-import { ink, text, C, PI } from './tools.js'; import { work, act } from './act.js'; import { walk, path } from './play.js'; import { addMat } from './tex.js'; import { glowMap } from './crash.js'; import { cannon, pipe } from './kit.js'; import { solidMesh } from './stages.js';
+import { ink, text, C, PI, ringAt, line } from './tools.js'; import { work, act } from './act.js'; import { walk, path } from './play.js'; import { addMat } from './tex.js'; import { glowMap } from './crash.js'; import { cannon, pipe } from './kit.js'; import { solidMesh } from './stages.js';
 /* ---------- three ways of looking at people ---------- */
 export const nearCam = (a, o = {}) => { const f = a.fwd(), n = V(f.z, 0, -f.x); shot(() => a.bone('head').addScaledVector(f, o.d || 1.6).addScaledVector(n, o.s ?? .5).add(V(0, o.y ?? .04, 0)), () => a.bone('head').add(V(0, o.low ?? -.08, 0)), { fov: o.fov || 40, sway: o.sway || 1 }); };
 export const pairCam = (a, b, o = {}) => { const u = V().subVectors(b.pos, a.pos).setY(0).normalize(), n = V(u.z, 0, -u.x).multiplyScalar(o.s || 1), m = () => a.bone('head').lerp(b.bone('head'), o.m ?? .5); shot(() => m().addScaledVector(n, o.d || 2.3).addScaledVector(u, o.u || 0).add(V(0, o.y ?? .08, 0)), () => m().add(V(0, o.low ?? -.14, 0)), { fov: o.fov || 44, sway: o.sway || 1 }); };
@@ -36,3 +36,9 @@ export function* plugIn(st, A, e) {
 }
 /* ---------- 16: everything ready, all at once ---------- */
 export function* allSet(st) { ink(board(3, { end: 1, y: .2 })); S.ring(); yield* wait(3); yield* talk('16.r1', '16.r2', '16.r3'); yield* wait(.8); ink(null); }
+
+// what is left of the map. The third circle goes, and there is only one gap to look at now
+export function* twoLeft(lines) {
+  let k = 0, q = 0, gone = 0; const N = [['CANTO', -1], ['PELAGOS', 1]]; ink((g, w, h) => { const cx = w / 2, cy = h * .45, a = smooth(0, .8, k) * (1 - gone), d = lerp(230, 168, smooth(2.6, 8, k)), o = clamp(1 - smooth(1.4, 2.6, k)); g.globalAlpha = a; for (const [n, s] of N) { ringAt(g, cx + s * d, cy, 58, C.sea, 2); text(g, n, cx + s * d, cy + 86, C.bone, 15); } if (o > .01) { g.globalAlpha = a * o; ringAt(g, cx, cy - 150 , 58 * (.15 + .85 * o), C.red, 2); text(g, 'ORIS', cx, cy - 150 + 5, C.bone, 15); } const l = smooth(2.8, 3.8, k); if (l > 0) { g.globalAlpha = a * l; line(g, cx - d + 64, cy, cx + d - 64, cy, C.red, 1.5); for (const s of [-1, 1]) line(g, cx + s * (d - 64), cy - 7, cx + s * (d - 64), cy + 7, C.red, 1.5); } g.globalAlpha = 1; });
+  bg((function* () { yield* wait(2.4); yield* talk(...lines); q = 1; })()); while (!q || k < 7) k += yield; while (gone < 1) gone = Math.min(1, gone + (yield) * 1.6); ink(null);
+}
