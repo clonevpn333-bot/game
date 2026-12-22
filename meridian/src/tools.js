@@ -1,0 +1,51 @@
+// Shared pieces of staging: the painted overlay, the targeting model, words in the air, and what each person knows.
+import { THREE, V, clamp, lerp, damp, smooth, rnd, TAU, Save, store, R, camera, I, S, A, loop, tone, noise, $, G, say, until, wait, talking, key, prompt, meter } from './game.js';
+import { planet, addMat, NOISE } from './tex.js'; import { Beam } from './fx.js';
+/* ---------- who knows what ---------- */
+// two separate books: what the player has been shown, and what each person has had the chance to learn
+export const FACTS = { // beat order -> [who, fact]
+  '1': [['player', 'pair_alive']], '3': [['ilan', 'bomb_is_theirs']], '8': [['player', 'other_world_lost'], ['bram', 'other_world_lost']], '9': [['soren', 'strangers'], ['player', 'three_guns']], '11': [['kellan', 'three_guns'], ['anya', 'three_guns']], '12': [['aru', 'three_guns']], '13': [['aru', 'trench'], ['player', 'trench']],
+  '15': [['elias', 'visitors_mean_well'], ['player', 'visitors_mean_well']], '16': [['ellis', 'gun_inside'], ['player', 'gun_inside']], '17': [['rurik', 'vesper_dead'], ['rurik', 'heart_gone'], ['player', 'heart_gone']], '18': [['arden', 'silas_account'], ['player', 'silas_account']], '19': [['rurik', 'guide_false'], ['arden', 'silas_took_heart'], ['rurik', 'silas_took_heart'], ['player', 'silas_took_heart']],
+  '27': [['arden', 'family_gone'], ['player', 'family_gone']], '36': [['iris', 'captives'], ['player', 'captives']], '40': [['player', 'face'], ['rurik', 'face']]
+};
+export const facts = () => Save.facts ||= { player: {}, people: {} };
+export function learn(id) { for (const [who, f] of FACTS[id] || []) { const F = facts(); (who === 'player' ? F.player : F.people[who] ||= {})[f] = 1; } store(); }
+export const knows = (who, f) => !!(who === 'player' ? facts().player : facts().people[who] || {})[f];
+export function factsUpTo(ids) { Save.facts = { player: {}, people: {} }; ids.forEach(learn); }
+// the enemy has a name only once the two men who found out have found out
+export const accused = () => knows('arden', 'silas_took_heart') && knows('rurik', 'silas_took_heart');
+
+/* ---------- the overlay ---------- */
+let cv, g; export const paintInit = () => { cv = $('#ink'); g = cv.getContext('2d'); };
+const sz = () => { const d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight; if (cv.width !== (w * d | 0) || cv.height !== (h * d | 0)) { cv.width = w * d | 0; cv.height = h * d | 0; } g.setTransform(d, 0, 0, d, 0, 0); return [w, h]; };
+export function ink(f) { G.inkF = f || null; if (!f && g) { sz(); g.clearRect(0, 0, 9999, 9999); } }
+G.paint = () => { if (!g) return; const [w, h] = sz(); g.clearRect(0, 0, w, h); if (G.inkF && !document.body.classList.contains('menu')) { g.lineWidth = 1.5; g.font = '600 12px "Avenir Next Condensed","Arial Narrow",Arial,sans-serif'; g.textAlign = 'center'; g.globalAlpha = 1; g.setLineDash([]); G.inkF(g, w, h); } };
+const pv = V(); export const proj = p => { pv.copy(p).project(camera); return { x: (pv.x * .5 + .5) * innerWidth, y: (-pv.y * .5 + .5) * innerHeight, ok: pv.z < 1 }; };
+export const C = { bone: '#f3e7cf', brass: '#e0a83e', sea: '#74d6c4', red: '#f0633f', dim: 'rgba(243,231,207,.35)' };
+export const ringAt = (g, x, y, r, col = C.bone, w = 1.5, a0 = 0, a1 = TAU) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, Math.max(0, r), a0, a1); g.stroke(); };
+export const dot = (g, x, y, r, col = C.bone) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+export const line = (g, x, y, a, b, col = C.bone, w = 1.5) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.stroke(); };
+export const text = (g, t, x, y, col = C.bone, s = 12, f) => { g.font = (f || '600') + ' ' + s + 'px "Avenir Next Condensed","Arial Narrow",Arial,sans-serif'; g.fillStyle = 'rgba(5,10,14,.7)'; g.fillText(t, x + 1, y + 1); g.fillStyle = col; g.fillText(t, x, y); };
+
+/* ---------- words that hang in the air ---------- */
+export function word(t, o = {}) { const c = document.createElement('canvas'), q = c.getContext('2d'); const f = `${o.it === 0 ? '' : 'italic '}500 64px "Iowan Old Style",Palatino,Georgia,serif`; q.font = f; c.width = Math.ceil(q.measureText(t).width) + 40; c.height = 92; q.font = f; q.fillStyle = o.col || '#f3e7cf'; q.shadowColor = o.glow || 'rgba(120,214,196,.8)'; q.shadowBlur = 14; q.fillText(t, 20, 64); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: x, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false })); const k = o.h || .22; s.scale.set(k * c.width / c.height, k, 1); s.userData.t = t; s.renderOrder = 9; return s; }
+
+/* ---------- the targeting model ---------- */
+// three guns, the worlds, and the empty point between them. Shown over a table, a console, or a lawn.
+export class Holo {
+  constructor(st, at, o = {}) { this.st = st; const g = this.g = new THREE.Group(); g.position.copy(at); g.scale.setScalar(o.s || 1); st.add(g); const W = o.worlds || [['ORIS', -1.5, .1, .1, 1.2], ['CANTO', 1.45, .35, -.1, 6.1], ['PELAGOS', .1, -.95, .25, 5.2]]; this.w = W.map(([n, x, y, z, seed]) => { const m = planet(.42, { seed, sun: o.sun || [.4, .6, .7], night: .6, noAtmo: 1 }); m.position.set(x, y, z); m.name = n; g.add(m); return m; }); const halo = new THREE.Mesh(new THREE.TorusGeometry(2.25, .008, 6, 90).rotateX(Math.PI / 2), addMat('#74d6c4', 1, .5)); g.add(halo); this.guns = o.guns || [[.12, -.55, .3], [-1.15, .32, .15], [1.1, .15, .05]]; this.p = this.guns.map(() => V(0, 0, 0)); this.on = this.guns.map(() => 1); this.b = this.guns.map((_, i) => new Beam({ scene: g }, ['#74d6c4', '#e0a83e', '#9fb8ff'][i], .012)); this.pt = new THREE.Mesh(new THREE.TorusGeometry(.13, .008, 6, 40), addMat('#f3e7cf', 1.4, .9)); g.add(this.pt); this.k = 1; this.t = 0; st.ticks.push(dt => this.tick(dt)); this.gunPos = this.guns.map(q => V(...q)); }
+  tick(dt) { this.t += dt; for (const m of this.w) { m.userData.u.t.value += dt; m.rotation.y += dt * .06; } this.b.forEach((b, i) => { if (this.on[i] > .02) b.set(this.gunPos[i], this.p[i], this.on[i] * this.k * (this.heat || .7)); else b.off(); }); this.pt.quaternion.copy(camera.quaternion); }
+  screen(v) { return proj(this.g.localToWorld(pv.clone().copy(v))); }
+  world(v) { return this.g.localToWorld(v.clone()); }
+}
+
+/* ---------- small conveniences ---------- */
+export const holdUse = function* (label, s, o = {}) { let t = 0; while (t < s) { const dt = yield; t = I.held.use || I.held.fire && o.fire ? t + dt : Math.max(0, t - dt * (o.back ?? 1)); meter(label, t / s, o.col); o.tick && o.tick(t / s, dt); if (o.stop && o.stop()) { meter(null); return false; } } meter(null); return true; };
+export function* press(txt, max = 1e9) { prompt(`<b>${key('use')}</b> ${txt}`); let t = 0; while (!I.hit.use && t < max) t += yield; prompt(null); yield; }
+// a sentence on the screen for what happens out of the player's sight
+export function* card2(t, s = 3.6) { const e = $('#inter'); e.innerHTML = t; e.classList.add('on'); let k = 0; while (k < s) { k += yield; if (k > .6 && (I.hit.use || I.hit.fire || I.hit.jump)) break; } e.classList.remove('on'); yield* wait(.5); }
+export const bump = (o, k, to, r, dt) => o[k] = damp(o[k] || 0, to, r, dt);
+// mouse or stick movement as one steady push, for anything held rather than aimed
+export const nudge = (s = 1) => ({ x: (I.lx * 9 + I.mx * .055) * s, y: (-I.ly * 9 + I.my * .055) * s });
+export const wander = (t, a = 1, s = 0) => (Math.sin(t * 1.13 * a + s) + Math.sin(t * 2.07 * a + s * 2.3) * .6 + Math.sin(t * .47 * a + s * 5.1) * .8) / 2.4;
+export function rumble(k, f = 48) { loop('rumble', { noise: 1, type: 'lowpass', f: f * 4, q: .7, vol: k * .5 }); loop('rumble2', { f, vol: k * .16, type: 'triangle', parts: [1, 1.5, 2.02] }); }

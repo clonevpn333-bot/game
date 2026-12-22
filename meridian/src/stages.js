@@ -1,0 +1,90 @@
+// Builds a Stage out of the supplied places, and the places the story needs between worlds.
+import { THREE, V, clamp, lerp, rnd, TAU, Save, renderer, R, camera, S as SFX } from './core.js';
+import { G, Stage } from './game.js';
+import { M, loadTex, needs, allMats, sky, U, add } from './mats.js';
+import { planet, glow, addMat } from './tex.js';
+import { Solid, rng, circ } from './solid.js';
+import * as City from './city.js'; import * as P from './props.js'; import * as K from './kit.js';
+import * as Pl from './places.js'; import * as P2 from './places2.js'; import * as P3 from './places3.js';
+import { smoke } from './places3.js';
+import { car } from './car.js';
+const PI = Math.PI;
+let booted = null;
+export const boot = () => booted ||= (async () => { await loadTex(needs(allMats)); City.initSigns(); add('lane', P.lanes()); })();
+const lite = () => Save.set.quality < 1 ? 1 : 0;
+
+/* ---------- pieces ---------- */
+export const solidMesh = (seed, f, o) => { const S = new Solid(seed); f(S); return S.mesh(M, o); };
+// a length of torn fuselage, open at both ends, the break ragged
+const hull = (S, L, r, tear, seed) => { const n = 28, m = 14, q = rng(seed), rag = Array.from({ length: n + 1 }, () => q()); const g = []; for (let i = 0; i <= m; i++) { const row = []; for (let j = 0; j <= n; j++) { const a = j / n * TAU, k = tear < 0 ? 1 - .75 * Math.max(0, 1 - i / 5) ** 2 : 1; row.push([Math.cos(a) * r * k, r * .92 + Math.sin(a) * r * .92 * k, (i / m - .5) * L]); } g.push(row); } const hole = (i, j) => i > m - 5 + rag[j] * 5 || (i == 6 || i == 7) && j % 5 == 1 && Math.sin(j / n * TAU) > .1; for (const fl of [false, true]) S.shade(fl ? 1 : .5, () => S.skin(fl ? 'hull' : 'plate', g, { flip: fl, hole })); S.tint('#6a7076', () => { for (let i = 1; i < m - 2; i += 2) S.tube('iron', g[i].map(p => [p[0] * .97, r * .92 + (p[1] - r * .92) * .97, p[2]]), .06, 5, false); }); for (let i = 0; i < 9; i++) { const j = q() * n | 0, p = g[m - 3][j]; S.tint('#2c2d30', () => S.tube('rubber', [p, [p[0] * .8, p[1] * .7, p[2] + .5 + q()], [p[0] * .6, .1, p[2] + 1 + q()]], .025, 5)); } };
+export function bombMesh() {
+  const g = new THREE.Group(); g.add(solidMesh(3, S => { S.tint('#5c6468', () => { S.lathe('steel', [[.0, .12], [.34, .14], [.52, .3], [.6, .55], [.6, .8], [.52, 1.05], [.34, 1.21], [0, 1.23]], 28); S.lathe('iron', [[.66, .58], [.7, .62], [.7, .74], [.66, .78], [.6, .78], [.6, .58]], 28); }); S.tint('#c8961e', () => { for (let i = 0; i < 8; i++) S.at(0, 0, 0, () => S.box('trim', 0, .62, .69, .16, .1, .03, .004), i / 8 * TAU); }); S.tint('#33383c', () => { for (let i = 0; i < 4; i++) S.at(0, 0, 0, () => { S.box('iron', 0, 0, .5, .12, .7, .16, .02); S.tube('steel', [[-.16, 1.02, .45], [-.16, 1.18, .55], [.16, 1.18, .55], [.16, 1.02, .45]], .022, 6); }, i / 4 * TAU + .4); }); }));
+  const core = new THREE.Mesh(new THREE.TorusGeometry(.5, .035, 8, 40).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#ff5a2a' })); core.position.y = .92; const c2 = core.clone(); c2.position.y = .42; g.add(core, c2); const l = new THREE.PointLight('#ff6a3a', 6, 7, 1.6); l.position.y = 1.5; g.add(l); g.glow = (k, col = '#ff5a2a') => { core.material.color.set(col).multiplyScalar(.15 + k * 2.6); l.color.set(col); l.intensity = k * 7; }; g.traverse(m => m.isMesh && (m.castShadow = true)); g.glow(.7); return g;
+}
+export function craftMesh() { // the small craft of the first and last minute
+  const g = new THREE.Group(); g.add(solidMesh(14, S => { const sec = [[3.1, .05, .05, .1], [2.5, .32, .2, .08], [1.4, .66, .42, .05], [0, .82, .56, 0], [-1.4, .74, .5, 0], [-2.2, .5, .36, 0]], n = 18, rows = sec.map(([z, w, h, y]) => Array.from({ length: n + 1 }, (_, j) => { const a = j / n * TAU; return [Math.cos(a) * w, y + Math.sin(a) * h, z]; })); S.tint('#8f959a', () => S.skin('hull', rows, { flip: true, wrapJ: true })); S.tint('#33383c', () => { S.at(0, 0, -2.2, () => S.lathe('iron', [[.5, 0], [.56, .3], [.4, .34], [.36, .05], [0, .05]].map(([a, b]) => [a, b]), 18), 0, -PI / 2); for (const s of [-1, 1]) { S.at(s * 1.15, -.05, -1.1, () => S.box('steel', 0, 0, 0, 1.5, .09, 1.3, .03), 0, 0, s * -.16); S.at(s * 1.9, .1, -1.2, () => S.lathe('steel', [[0, 1.1], [.16, .8], [.2, 0], [.17, -.9], [0, -.92]], 14), 0, PI / 2); } }); S.tint('#b0563a', () => S.box('trim', 0, .5, -.9, .3, .05, 1.6, .01)); S.at(0, .36, .75, () => S.lathe('clear', [[.42, 0], [.38, .2], [.22, .32], [0, .36]], 18)); }));
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(.3, 1.5, 14, 1, true).rotateX(-PI / 2).translate(0, 0, -3.2), addMat('#7fd0ff', 1.2, .4)); g.add(fl); const l = new THREE.PointLight('#7fd0ff', 8, 12, 1.6); l.position.z = -3; g.add(l); g.flame = (k) => { fl.scale.set(.7 + k * .5, .7 + k * .5, .5 + k); l.intensity = 5 + k * 9; }; return g;
+}
+export const world = (st, r, p, o = {}) => { const m = planet(r, o); m.position.set(...p); m.userData.at.scale.setScalar(1); st.add(m); st.ticks.push(dt => { m.userData.u.t.value += dt; m.rotation.y += dt * (o.spin ?? .004); }); return m; };
+export const stars = (st, n = 4200) => { const s = K.stars(n, 3400); st.add(s); return s; };
+
+/* ---------- Copper Lane, with the wreck ---------- */
+export const WALLS = [[-39, 0], [-19.6, 0], [-5.2, 1]];
+export const HIGH = [[-45, -34.4], [-28.6, -23.4], [-20.4, -12.4], [-9, -.6], [2.4, 6.4]];
+function street() {
+  const m = Pl.foundryRow(), fl = (x, z) => -m.hole(x, z) + (Math.abs(z) > 6.7 ? .15 : 0);
+  for (const [x, z, t] of [[24, 4.6, 3.3], [20, -5.1, 2.1], [-36, -5.2, 2.1]]) for (const q of m.solids) if (q[0] < x && q[2] > x && q[1] < z && q[3] > z) q[4] = t;
+  return { S: m.S, far: m.far, solRaw: m.solids, floor: fl, lim: [-60, 40, -10.4, 10.4], sky: ['sunset', { dir: .5, expo: 1.05, haze: .0055 }], u: { dust: '#a08a72', dusty: .6, lit: .3, room: .4 }, post(st) {
+      const S = new Solid(77); S.at(-54, .02, 1.5, () => hull(S, 9, 1.9, -1, 4), PI / 2 - .3, 0, .16); S.at(25, .02, .2, () => hull(S, 7.4, 1.9, 1, 9), -PI / 2 + .24, 0, -.1); for (const [x, z, r] of [[-49, 4, .4], [-47, -2.4, 1.2], [18.6, 3.4, 2], [19, -3.6, .2]]) S.at(x, .1, z, () => P.heap(S, 1.5, .5, { n: .5 }), r); S.at(-50.6, .05, 5.2, () => S.tint('#7d868a', () => S.box('hull', 0, 0, 0, 5.2, .14, 1.9, .03)), .7, .1, .1);
+      // scaffolding along the shopfronts: the upper run
+      const plat = (x0, x1, y) => { const w = x1 - x0, cx = (x0 + x1) / 2, z = -8.1; S.tint('#8a6f4c', () => { for (let i = 0; i < 5; i++) S.box('wood', cx + S.r(-.1, .1), y - .07, z - .92 + i * .46, w, .06, .42, .008); }); S.tint('#7a8084', () => { const n = Math.max(2, Math.round(w / 2.6)); for (let i = 0; i <= n; i++) for (const q of [-1.05, 1.05]) S.tube('steel', [[x0 + w * i / n, .1, z + q], [x0 + w * i / n, y + (q < 0 ? 1.05 : -.02), z + q]], .035, 7); for (const h of [.55, 1.02]) S.tube('steel', [[x0, y + h, z - 1.05], [x1, y + h, z - 1.05]], .025, 6); for (let i = 0; i < n; i++) S.tube('steel', [[x0 + w * i / n, .3, z + 1.05], [x0 + w * (i + 1) / n, y - .2, z + 1.05]], .022, 5); }); st.solid(cx, z, w / 2, 1.1, y, 0, y - .25); };
+      HIGH.forEach(([a, b], i) => plat(a, b, 3.1 + (i % 2) * .25)); for (let i = 0; i < 8; i++) { const x = -48.6 + i * .45, h = .4 * (i + 1); if (h > 3.1) break; S.at(x, .1, -8.1, () => S.tint('#6d5036', () => S.box('wood', 0, 0, 0, .45, h - .1, 1.9, .02))); st.solid(x, -8.1, .24, .95, h); } for (let i = 0; i < 8; i++) { const x = 9.6 - i * .4, h = .4 * (i + 1); if (h > 3.2) break; S.at(x, .1, -8.1, () => S.tint('#6d5036', () => S.box('wood', 0, 0, 0, .4, h - .1, 1.9, .02))); st.solid(x, -8.1, .22, .95, h); }
+      st.add(S.mesh(M, { cell: 24 })); st.solid(-54, 1.5, 4, 2, 3.4, -.3); st.solid(26.6, .2, 2.2, 2.1, 3.4);
+      // rubble walls Oren can cut
+      st.walls = WALLS.map(([x, k], i) => { const g = solidMesh(200 + i, S => { for (let q = 0; q < 34; q++) S.at(S.r(-.6, .6), S.r(0, 1.7) * (1 - Math.abs(q / 34 - .5) * .5), -4.4 + 8.8 * q / 33, () => S.tint(S.pick(['#8a8a86', '#7a5a48', '#6b655c', '#a08a74']), () => S.box(S.pick(['stone', 'brick', 'wood', 'rust']), 0, 0, 0, S.r(.5, 1.5), S.r(.3, .9), S.r(.5, 1.5), .03)), S.r(6), S.r(-.5, .5), S.r(-.5, .5)); S.tint('#8a5a3a', () => { for (let q = 0; q < 7; q++) S.tube('rust', [[S.r(-.8, .8), 0, S.r(-4, 4)], [S.r(-1.2, 1.2), S.r(1.6, 2.7), S.r(-4, 4)]], .04, 5); }); }); g.position.set(x, 0, 0); st.add(g); const s = st.solid(x, 0, .7, 4.5, 2.1); return { g, s, hp: 2, x, i, pos: V(x, 1, 0), break() { this.gone = 1; g.visible = false; s.off = 1; } }; });
+      const b = st.bomb = bombMesh(); b.position.set(19.6, .05, 0); st.add(b); st.bombAt = V(19.6, .9, 0);
+      st.other = world(st, 900, [1500, 1050, -700], { seed: 3.4, sun: [-.6, .35, -.5], haze: .42, hazeC: '#c9a88e', hurt: .25, night: .3 });
+      st.ticks.push(dt => { st.fl = (st.fl || 0) - dt; if (st.fl < 0) { st.fl = rnd(5, 11); const p = V(rnd(-80, 80), 12, (rnd() < .5 ? -1 : 1) * rnd(40, 90)); st.fx.light(p, '#ffb070', 300, .5, 90); SFX.boom(p.clone().multiplyScalar(2.2), .35); } });
+    } };
+}
+const space = o => ({ space: 1, sky: ['night', { bg: 0, env: .5, expo: 1.1, haze: 0, ...o }], floor: () => -1e4, sol: [], lim: null, u: {} });
+function flat(o) { return { S: o.S, sky: o.sky, floor: o.floor || (() => 0), sol: o.sol || [], lim: o.lim, u: o.u || {}, ...o }; }
+const DEF = {
+  space0: () => ({ ...space({ env: .7 }), post(st) { stars(st); st.dying = world(st, 620, [-180, -150, -1150], { hurt: .75, warm: 1, sun: [-.55, .28, -.78], seed: 9, spin: .01 }); st.sunL.color.set('#ff9a6a'); st.sunL.intensity = 3; st.sunL.dir.set(.4, .5, -.7).normalize(); } }),
+  street: street, radio: () => { const p = P2.radio(); p.post = st => { world(st, 420, [-150, 330, -900], { seed: 3.4, sun: [.8, .2, .5], haze: .35, hazeC: '#9a7f80' }); }; return p; },
+  sky8: () => ({ ...space({ env: .6, expo: 1.15 }), post(st) { stars(st); st.oris = world(st, 900, [0, -1060, 120], { seed: 1.2, sun: [-.5, .7, .6] }); st.other = world(st, 900, [-140, 640, -1900], { seed: 3.4, sun: [-.5, .4, .7], hurt: .2 }); st.sunL.dir.set(-.5, .7, .6).normalize(); st.sunL.intensity = 3; } }),
+  observatory: P2.observatory, house: P2.house, houseEmpty: P2.house, command: () => { const p = P2.command(); p.post = st => { world(st, 260, [-190, 300, -900], { seed: 1.2, sun: [-.6, .4, .5], haze: .5, hazeC: '#aab2b8' }); world(st, 200, [330, 380, -900], { seed: 6.1, sun: [-.6, .4, .5], haze: .55, hazeC: '#aab2b8' }); }; return p; },
+  shore: () => { const p = P2.shore({ lite: lite() }); p.post = st => { world(st, 330, [-420, 560, -1300], { seed: 1.2, sun: [-.4, .4, .6], haze: .5, hazeC: '#a9c2d4' }); world(st, 240, [560, 460, -1300], { seed: 6.1, sun: [-.4, .4, .6], haze: .55, hazeC: '#a9c2d4' }); }; return p; },
+  undersea: P2.undersea, school: () => { const p = P2.school({ lite: lite() }); p.post = st => { world(st, 260, [-560, 420, -900], { seed: 5.2, sun: [.6, .3, .4], haze: .4, hazeC: '#8a7a82' }); }; return p; },
+  schoolHurt: () => { const p = P2.school({ lite: lite(), hurt: .7, gun: 1, sky: 'storm' }); p.u = { ...p.u, dusty: .5, lit: .15 }; p.post = st => { st.add(smoke(40, [-40, -30, 40, 30], { op: .22, y: [1, 16], light: '#c0522a' })); world(st, 260, [-560, 420, -900], { seed: 5.2, sun: [.6, .3, .4], haze: .4, hazeC: '#8a7a82' }); }; return p; },
+  gunroom: P2.gunroom, tree: () => P2.crownTree({ dead: 1 }), bureau: P2.timeArchive,
+  oris: () => ({ ...space({ env: .5 }), post(st) { stars(st); st.oris = world(st, 60, [0, 0, 0], { seed: 1.2, sun: [-.7, .5, .5], spin: .004 }); st.canto = world(st, 34, [220, 60, -260], { seed: 6.1, sun: [-.7, .5, .5] }); st.pel = world(st, 34, [-230, 40, -240], { seed: 5.2, sun: [-.7, .5, .5] }); st.sunL.dir.set(-.7, .5, .5).normalize(); } }),
+  castle: () => { const p = P3.castle({ lite: lite() }); return p; },
+  court: () => { const p = P3.castle({ lite: lite() }); p.sky = ['storm', { ...p.sky[1], env: 1.25, expo: 1.35 }]; p.lights = [[0, 7, -34, '#dfe8ff', 60, 40], [-14, 5, -46, '#6affa8', 26, 20], [14, 5, -46, '#6affa8', 26, 20]]; p.post = st => { st.leaves = p.leaves; p.leaves.forEach((l, i) => { l.rotation.y = (i ? -1 : 1) * 1.4; l.position.x = (i ? -1 : 1) * 3; }); }; return p; },
+  gap: () => { const p = P2.shore({ lite: 1, gun: 0, sky: 'storm', amp: 1.5 }); p.sky[1].expo = 1.15; p.post = st => { st.other = world(st, 1500, [0, 2300, -2100], { seed: 6.1, sun: [-.5, -.3, .8], haze: .22, hazeC: '#7d7a86', hurt: .3 }); }; return p; },
+  room: P2.robroom, vault: () => { const p = P3.vaulthall(); return p; },
+  rubble: () => { const S = new Solid(301), sol = []; const h = (x, z) => Math.sin(x * .4 + z * .2) * .12 + Math.sin(x * .13 - z * .3) * .25 + Math.max(0, Math.hypot(x, z) - 17) * .35; K.terrain(S, 'burnt', -42, -42, 42, 42, 1, h, {}); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = 17 + S.r(9), x = Math.sin(a) * r, z = Math.cos(a) * r; S.at(x, h(x, z), z, () => P.heap(S, S.r(3, 5.5), S.r(1.6, 4), { n: 1 }), S.r(6)); } for (let i = 0; i < 9; i++) { const a = S.r(TAU), r = S.r(6, 13), x = Math.sin(a) * r, z = Math.cos(a) * r, w = S.r(1, 2.2); S.at(x, h(x, z) - .3, z, () => S.tint('#77736c', () => S.box('cracked', 0, 0, 0, w, S.r(1, 2.6), .7, .04)), a, S.r(-.25, .25), S.r(-.2, .2)); sol.push([x, z, w / 2, .5, h(x, z) + 1.7, a]); } for (let i = 0; i < 120; i++) { const x = S.r(-20, 20), z = S.r(-20, 20); S.at(x, h(x, z), z, () => P.chunk(S, S.r(.1, .6), S.r(.1, .4), S.r(.1, .5)), S.r(6)); } return flat({ S, sol, floor: h, lim: { r: 17.5 }, sky: ['dusk', { dir: 2.4, env: .7, expo: 1.15, haze: .012 }], lights: [[0, 6, -6, '#ff4a3a', 40, 26]], u: { dusty: .6, dust: '#6a4a40' }, add: [smoke(36, [-24, -24, 24, 24], { op: .2, y: [0, 7], light: '#a02a2a' })] }); },
+  abstract: () => { const S = new Solid(401); S.tint('#3c4644', () => { S.lathe('ashlar', [[9, -.6], [9, 0], [0, 0]], 48); }); S.tint('#6affb0', () => { for (const r of [3, 6, 8.8]) S.lathe('glowlo', [[r + .03, .006], [r, .006]], 80); for (let i = 0; i < 12; i++) S.at(0, .005, 0, () => S.box('glowlo', 0, 0, 7.4, .03, .004, 2.6, 0), i / 12 * TAU); }); return flat({ S, lim: { r: 8.6 }, sky: ['night', { bg: 0, env: .7, expo: 1.3, haze: .012 }], nodome: 1, fog: '#07100e', light: ['#bfe8d8', 1.6], lights: [[0, 5, 0, '#8affc8', 30, 16]], u: {} , post(st) { stars(st, 1800); } }); },
+  throne: P3.throne, roof: () => { const p = P3.roof(); p.post = st => { world(st, 700, [600, 1500, -1500], { seed: 5.2, sun: [-.5, .2, .8], haze: .3, hazeC: '#7d7a86', hurt: .3 }); }; return p; },
+  between: () => ({ ...space({ env: .7, expo: 1.1 }), post(st) { stars(st); st.a = world(st, 300, [-520, -60, -900], { seed: 5.2, sun: [0, .5, .9], hurt: .3 }); st.b = world(st, 300, [520, 60, -900], { seed: 6.1, sun: [0, .5, .9], hurt: .3 }); st.sunL.dir.set(.2, .7, .7).normalize(); st.sunL.intensity = 2.6; } }),
+  throneWhite: () => P3.throne({ white: 1 }), arena: P3.arena,
+  menu: () => ({ ...space({ env: .5 }), post(st) { stars(st); st.a = world(st, 210, [-250, 70, -900], { seed: 1.2, sun: [-.3, .5, .55], spin: .012 }); st.b = world(st, 150, [320, 190, -1100], { seed: 6.1, sun: [-.3, .5, .55], spin: .012 }); st.c = world(st, 170, [250, -230, -950], { seed: 5.2, sun: [-.3, .5, .55], spin: .012 }); } })
+};
+export const STAGES = Object.keys(DEF);
+const U0 = { wet: 0, lit: .25, room: .5, ground: 0, dusty: .25, wind: 1, caus: 0 };
+export async function loadStage(key) {
+  await boot(); const old = G.stage; const p = DEF[key](); const st = new Stage(key); st.place = p; const sc = st.scene;
+  for (const k in U0) U[k].value = U0[k]; U.dust.value.set('#8d8378'); for (const k in p.u || {}) k == 'dust' ? U.dust.value.set(p.u[k]) : U[k].value = p.u[k];
+  const sk = p.sky; const L = await sky(sc, renderer, sk[0], sk[1] || {}); st.sunL = L.sun; st.dome = L.dome;
+  if (p.S) sc.add(p.S.mesh(M, { cell: 24 })); if (p.far) sc.add(p.far.mesh(M)); for (const a of p.add || []) sc.add(a);
+  if (p.fog) { sc.fog.color.set(p.fog); if (!p.dome) { L.dome.visible = false; sc.background = new THREE.Color(p.fog); } } if (p.nodome || p.space) { L.dome.visible = false; sc.background = new THREE.Color('#010204'); } if (p.space) sc.fog = null;
+  if (p.light) { L.sun.color.set(p.light[0]); L.sun.intensity = p.light[1]; } st.lamps = []; for (const [x, y, z, c, i, d] of p.lights || []) { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); l.base = i; sc.add(l); st.lamps.push(l); }
+  st.floor = p.floor || (() => 0); st.lim = p.lim || null; for (const [x, z, hx, hz, top, ry] of p.sol || []) st.solid(x, z, hx, hz, top ?? 9, ry || 0); for (const [x0, z0, x1, z1, top] of p.solRaw || []) st.solid((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, top ?? 12);
+  if (key.startsWith('house')) st.solids.forEach(s => { if (s.top === 9 && Math.abs(s.z) < 4) s.top = 3; });
+  Object.assign(st, { gun: p.gun, jet: p.jet, leaves: p.leaves, pods: p.pods, nodes: p.nodes, seat: p.seat, vesperAt: p.vesper, vaultAt: p.vault, sea: p.sea, crowd: p.crowd, trench: p.trench }); const f = V(); st.ticks.push(dt => { U.time.value += dt; const h = G.hero; f.copy(h ? h.pos : camera.position); if (p.space) f.set(0, 0, 0).copy(camera.position); L.sun.follow(f); });
+  p.post && p.post(st); st.mem = {}; st.proj = []; st.base = new Set(sc.children); st.baseT = [...st.ticks]; st.baseS = st.solids.length; st.sol0 = st.solids.map(s => s.off || 0); sc.userData.bloom = .26; if (old) old.kill(); G.stage = st; return st;
+}
+// put a stage back to how it was built, with nobody on it
+export function clean(st) {
+  for (const a of [...st.list]) st.drop(a); for (const o of [...st.scene.children]) if (!st.base.has(o)) st.scene.remove(o); st.ticks = [...st.baseT]; st.solids.length = st.baseS; st.solids.forEach((s, i) => s.off = st.sol0[i]); st.actors = {}; st.list = []; st.proj = []; st.mem = {}; if (st.walls) st.walls.forEach(w => { w.gone = 0; w.hp = 2; w.g.visible = true; w.s.off = 0; }); st.lamps.forEach(l => l.intensity = l.base); if (st.bomb) { st.bomb.position.set(19.6, .05, 0); st.bomb.rotation.set(0, 0, 0); st.bomb.visible = true; st.bomb.glow(.7); } if (st.gun && st.place) { st.gun.glow(.25); } G.hero = null; G.kit = null; G.foes = []; G.bossA = null;
+}

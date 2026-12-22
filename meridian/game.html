@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>The Last Meridian</title>
+<link rel="stylesheet" href="./game.css"></head><body class="menu">
+<canvas id="gl"></canvas><canvas id="ink"></canvas>
+<div id="hud">
+ <div id="obj"></div><div id="card"><h3 id="name"></h3><p id="sub"></p></div>
+ <div id="hp"><span id="tag"></span><i><u id="hpf"></u></i></div><div id="boss"></div>
+ <div id="cross"></div><div id="mark"><s></s><b id="dist"></b></div>
+ <div id="meter" style="display:none"><span id="mlabel"></span><i><u id="mfill"></u></i></div>
+ <div id="prompt"></div><div id="verbs"></div><div id="skip"></div><div id="grade"></div><div id="subs"></div>
+</div>
+<div class="bar top"></div><div class="bar bot"></div>
+<div id="inter"></div><div id="title"></div>
+<div id="stick"><i id="nub"></i></div>
+<div id="pads"><button data-v="fire">A</button><button data-v="alt">AIM</button><button data-v="jump">EVADE</button><button data-v="run">RUN</button><button data-v="use">USE</button><button data-v="swap">SWAP</button></div><button id="tpause" aria-label="Pause">II</button>
+<div id="load"><div><h2 id="ltitle"></h2><p id="lsub"></p><i><u></u></i></div></div>
+<main id="menu"></main>
+<noscript>The Last Meridian needs JavaScript and WebGL.</noscript>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/":"./vendor/three/"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body></html>

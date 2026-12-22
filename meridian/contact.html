@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Meridian | Cast</title><style>*{box-sizing:border-box}body{margin:0;background:#102029;color:#f7e9ce;font:16px Arial;padding:26px 36px}header{display:flex;justify-content:space-between;align-items:center;height:72px;border-bottom:1px solid #54727a}strong{font: bold 35px Georgia;letter-spacing:5px}small{letter-spacing:3px;color:#98c4c4}main{display:grid;grid-template-columns:repeat(7,1fr);gap:8px 12px;padding-top:15px}article{background:#1c343e;position:relative;text-align:center;border-radius:5px;height:226px;overflow:hidden}img{display:block;width:100%;height:180px;object-fit:contain;background:#294652}b{display:block;font-size:12px;margin-top:4px}span{font-size:13px;color:#accacc}i{position:absolute;left:10px;top:9px;color:#c4dad7;font:12px monospace}</style><header><strong>MERIDIAN</strong><small>CAST STUDIES &nbsp; / &nbsp; 53</small></header><main></main>
+<script type=importmap>{"imports":{"three":"./vendor/three/build/three.module.js","three/":"./vendor/three/"}}</script>
+<script type=module>
+import {THREE} from './src/core.js';
+import {CAST,make} from './src/cast.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),s=new THREE.Scene(),c=new THREE.OrthographicCamera(-.94,.94,1.09,-1.09,.01,20);
+r.setSize(310,360);r.setClearColor('#294652');s.add(new THREE.HemisphereLight(0xf7faff,0xd8b991,1.45));for(const [x,y,z,k] of [[4,6,5,2.2],[-3,4,-4,3]]){let l=new THREE.DirectionalLight(0xfff8ed,k);l.position.set(x,y,z);s.add(l)}
+c.position.set(0,1.22,5);c.lookAt(0,.97,0);let i=0;
+for(let [key,v] of Object.entries(CAST)){const a=make(key);s.add(a.g);a.g.scale.setScalar(['kellanfrost','nicofinch'].includes(key)?.73:1);a.yaw=.23;for(let n=0;n<6;n++)a.tick(1/60);r.render(s,c);let item=document.createElement('article');item.innerHTML='<img src="'+r.domElement.toDataURL()+'"><i>'+String(++i).padStart(2,'0')+'</i><b>'+(v.name||key.toUpperCase())+'</b><span>'+key+'</span>';document.querySelector('main').append(item);s.remove(a.g)}
+await Promise.all([...document.images].map(i=>i.decode()));window.ready=1
+</script>
