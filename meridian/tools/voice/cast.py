@@ -43,7 +43,7 @@ VOICE = {
  'thetempest': ("A woman in her thirties with a low, soft, wounded Eastern European voice.", "very quiet and dangerous"),
  'Neighbour': ("A friendly American woman in her fifties, calling over a fence.", "cheerful"),
  'sedatal': ("A young woman with a strong, clear voice and a light Polynesian accent.", "respectful and alert"),
- 'Herald': ("A dignified man in his sixties with a deep, resonant bass voice, speaking slowly and formally.", "ringing and proclamatory"),
+ 'Herald': ("A grand older man with a huge ceremonial voice, announcing to an arena.", "ringing and proclamatory"),
 }
 FEEL = {
  '': "", 'held': "Holding something back; the voice is controlled and close to breaking, but it does not break.", 'tender': "Very soft and close to the microphone, with real affection, unhurried.", 'fear': "Afraid and trying not to show it; short of breath, tense, quick.",
