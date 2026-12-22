@@ -7,7 +7,7 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 
 ## Newest pass: corrected voices and the finale's sounds
 
-- 54 lines replaced: 37 of Rurik's, all 11 of Hollis's, five of Ellis's in chapter 23, and 40.a. Ten of Rurik's lines and the rest of Ellis's are still the earlier delivery.
+- 61 lines replaced: 37 of Rurik's, all 11 of Hollis's, twelve of Ellis's in chapter 23, and 40.a. Ten of Rurik's lines and the rest of Ellis's are still the earlier delivery.
 - 20 new sound effects (MOSS-SoundEffect 2.0) in chapters 40, 43 and 45: candles, brazier, cloak and boots; worlds grinding, being seized, hauled, thrown, slammed and locked; the star, the debris, the chasm, the Heart, the sun, the sea, the wind; the roof cloth and the petals. All were seen to start at their moments in an automatic run.
 - The star, the debris and the chasm drop to about half or less while somebody is speaking. Everything below 40 Hz was taken out of the deep ones.
 - Every line, instrument and effect decodes. All 49 entries played to the end by the automatic player, none failed.
