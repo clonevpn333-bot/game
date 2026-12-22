@@ -126,7 +126,7 @@ def keep(c, n):
 # ---- the lines
 def plan(k):
     l = LINES[k]; c = who(l); m = VOICE[c][1]; f = DIRECT.get(k) or ((m if c in SHEET else m[0].upper() + m[1:] + '.') + ' ' + FEEL.get(l['emo'], '')).strip()   # a radio is not an emotion: the channel is put on by the game
-    return c, clean(CUTOFF[k][0] if k in CUTOFF else l['text']), ' '.join(x for x in (f, NOTE.get(c)) if x), 2.0 if k in DIRECT or l['emo'] else 1.5
+    return c, clean(CUTOFF[k][0] if k in CUTOFF else l['text']), ' '.join(x for x in (f, None if k.split('.')[0] in NOT_YET.get(c, ()) else NOTE.get(c)) if x), 2.0 if k in DIRECT or l['emo'] else 1.5
 def cutoff(k, a):   # the line goes dead inside a word
     from scipy.signal import resample_poly
     heard(a[:SR]); W = [w for s in _w.transcribe(resample_poly(a, 2, 3).astype(np.float32), word_timestamps=True, language='en')[0] for w in s.words]; w = [w for w in W if norm(w.word) == [CUTOFF[k][1]]][-1]; n = int((w.start + (w.end - w.start) * .55) * SR); a = a[:n].copy(); a[-60:] *= np.linspace(1, 0, 60); return a
