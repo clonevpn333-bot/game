@@ -181,6 +181,7 @@ export const S = {
   ring: at => { for (const f of [392, 588, 987]) tone({ f, f2: f * 1.01, dur: .9, vol: .07, at }); },
   groan: (at, v = .5) => { tone({ f: 62, f2: 44, dur: 1.4, vol: v, type: 'sawtooth', at, atk: .3 }); noise({ f: 210, f2: 120, q: 7, dur: 1.2, vol: v, at, atk: .2 }); },
   tick: () => tone({ f: 1500, f2: 1400, dur: .04, vol: .06 }), ok: () => { tone({ f: 523, dur: .35, vol: .08 }); tone({ f: 784, dur: .6, vol: .07, delay: .08 }); },
+  breath: (v = 1, out) => noise({ f: out ? 620 : 1150, f2: out ? 380 : 1500, q: 1.1, dur: out ? .62 : .42, vol: .1 * v, type: 'bandpass', atk: .16 }), heart: (v = 1) => { tone({ f: 58, f2: 40, dur: .12, vol: .3 * v }); tone({ f: 52, f2: 36, dur: .16, vol: .22 * v, delay: .2 }); }, ear: (k = 1) => { tone({ f: 3900, f2: 3820, dur: 1.7 * k, vol: .028, atk: .02 }); if (A.g) { const g = A.g.gain, n = A.g.context.currentTime, v0 = Save.set.vol; g.cancelScheduledValues(n); g.setValueAtTime(v0 * .42, n); g.linearRampToValueAtTime(v0, n + 1.5 * k); } },
   soft: () => tone({ f: 330, f2: 328, dur: .8, vol: .07, atk: .1 }), warn: at => tone({ f: 880, f2: 1240, dur: .16, vol: .1, type: 'triangle', at }),
   thunder: (at, v = 1) => { noise({ f: 6000, f2: 300, q: .4, dur: .25, vol: v * .8, at, type: 'lowpass' }); noise({ f: 200, f2: 50, q: .5, dur: 2.4, vol: v, at, type: 'lowpass', atk: .06 }); },
 };

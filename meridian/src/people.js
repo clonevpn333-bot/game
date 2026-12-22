@@ -49,7 +49,7 @@ export const PEOPLE = {
   archivist: {name: 'ARCHIVIST', fem: 1, sh: .88, wa: .86, ar: .82, H: .96, face: {skin: '#b98a6c', w: .93, jaw: .74, lash: 1, iris: '#4a3520', hairC: '#2f1f16', age: .2}, hair: {style: 'bun', c: '#3a261b', t: .009}, loose: .8, boot: .02},
   cantor: {name: 'CANTOR', fem: 1, sh: .92, wa: .84, ar: .82, H: 1.06, noEars: 1, stand: 'hover', face: {mask: 1, skin: '#1b1a1e', w: .92, h: 1.05}},
   kite: {name: 'KITE', wa: .95, H: 1, stand: 'low', noEars: 1, tex: 512, face: {mask: 1, skin: '#4c5a4a', w: 1}},
-  colossus: {name: 'COLOSSUS', sh: 1.5, ch: 1.6, wa: 1.25, hi: 1.2, ar: 1.7, lg: 1.55, H: 3.1, noEars: 1, stand: 'proud', tex: 1024, wear: .2, face: {mask: 1, skin: '#777', w: 1.1, h: .92, jaw: 1}},
+  colossus: {name: 'COLOSSUS', sh: 1.5, ch: 1.6, wa: 1.25, hi: 1.2, ar: 1.7, lg: 1.55, H: 7.6, noEars: 1, stand: 'proud', tex: 1024, wear: .2, face: {mask: 1, skin: '#777', w: 1.1, h: .92, jaw: 1}},
   warden: {name: 'WARDEN', sh: 1.12, ch: 1.15, wa: 1, ar: 1.12, H: 1.05, noEars: 1, tex: 512, face: {mask: 1, skin: '#666', w: 1.02, jaw: .9}},
   exile: {name: 'EXILE', wa: .8, ar: .7, lg: .75, sh: .92, H: 1, tex: 512, noEars: 1, face: {mask: 1, skin: '#223', w: .86, h: 1.06, jaw: .7}},
   reefguard: {name: 'REEF GUARD', fem: 1, sh: .94, wa: .88, ar: .92, H: 1.02, tex: 512, stand: 'proud', face: {skin: '#4b2d1c', w: .94, jaw: .76, lips: 1.4, lip: '#4b2620', iris: '#1c1008', shade: 'rgba(15,5,0,1)', browT: .7, scalp: {c: '#1d120c', a: .4}}},

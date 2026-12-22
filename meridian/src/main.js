@@ -1,21 +1,22 @@
 // The front of the house: menus, the running order, saves and checkpoints.
 import { THREE, V, clamp, lerp, $, Save, store, R, camera, I, A, S, Score, initRenderer, initInput, initAudio, setVol, resize, hush, G, start, step, stopRun, setRunner, reset, fade, go, title, key, hushTalk, wait, leave } from './game.js';
 import { POSE } from './rig.js'; import { make, CAST } from './cast.js';
-import { boot, loadStage, clean } from './stages.js'; import { projTick, shoot } from './play.js'; import { pin } from './hands.js'; import { applyLook } from './look.js'; import { paintInit, ink, learn, factsUpTo, facts, knows, accused } from './tools.js';
+import { boot, loadStage, clean } from './stages.js'; import { projTick, shoot, lie } from './play.js'; import { crackAt } from './cracks.js'; import { dress, bodyOf, carryIn, setOrder as scarOrder } from './scars.js'; import { pin } from './hands.js'; import { applyLook } from './look.js'; import { paintInit, ink, learn, factsUpTo, facts, knows, accused } from './tools.js';
 import { setOrder, fates, recap, guns, record, taken, STAGED } from './ledger.js'; import { B0 } from './beats0.js'; import { B1 } from './beats1.js'; import { B2 } from './beats2.js'; import { B3 } from './beats3.js'; import { B4 } from './beats4.js';
 export const BEATS = [...B0, ...B1, ...B2, ...B3, ...B4]; const at = id => BEATS.findIndex(b => b.id === id);
-setOrder(BEATS.map(b => b.id)); const load = $('#load'), menu = $('#menu'); let cur = -1, busy = false, playing = false, after = null, snap = null;
+setOrder(BEATS.map(b => b.id)); scarOrder(BEATS.map(b => b.id)); const load = $('#load'), menu = $('#menu'); let cur = -1, busy = false, playing = false, after = null, snap = null;
 
 /* ---------- checkpoints ---------- */
 const r3 = v => [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)];
 const NAMES = new Map(Object.entries(POSE).map(([k, v]) => [v, k]));
 export function snapshot() { // everything on the field, so a reload stands exactly where the hand-off did
   const st = G.stage; return { key: st.key, cam: [+G.cam.yaw.toFixed(4), +G.cam.pitch.toFixed(4)], hero: G.hero?.as, mem: JSON.parse(JSON.stringify(st.mem || {})), walls: st.walls?.map(w => w.gone ? 1 : 0), bomb: st.bomb && [...r3(st.bomb.position), st.bomb.rotation.x, st.bomb.rotation.y, st.bomb.rotation.z],
-    who: st.list.filter(a => !a.dead).map(a => ({ as: a.as, id: a.id, p: r3(a.pos), y: +a.yaw.toFixed(4), v: r3(a.vel), hp: +a.hp.toFixed(1), M: a.hpM, b: NAMES.get(a.base), vis: a.g.visible ? 1 : 0, fly: a.fly ? 1 : 0, air: a.air, vy: a.vy, act: a.kv ? r3(a.kv) : 0 })), pins: st.list.filter(a => a.pinned).map(a => [a.as, +a.pin.toFixed(2), a.pinPts]), proj: st.proj.map(q => ({ p: r3(q.p), v: r3(q.v), kind: q.kind, by: q.by?.as, dmg: q.dmg, col: q.col, life: q.life, r: q.r, tag: q.tag })) };
+    who: st.list.filter(a => !a.dead).map(a => ({ as: a.as, id: a.id, p: r3(a.pos), y: +a.yaw.toFixed(4), v: r3(a.vel), hp: +a.hp.toFixed(1), M: a.hpM, b: NAMES.get(a.base), vis: a.g.visible ? 1 : 0, fly: a.fly ? 1 : 0, air: a.air, vy: a.vy, act: a.kv ? r3(a.kv) : 0, bd: bodyOf(a) })), dead: st.list.filter(a => a.corpse).map(a => [a.id, ...r3(a.pos), +a.yaw.toFixed(2), a.face0 ? 1 : 0, a.w]), cr: st.cracks, pins: st.list.filter(a => a.pinned).map(a => [a.as, +a.pin.toFixed(2), a.pinPts]), proj: st.proj.map(q => ({ p: r3(q.p), v: r3(q.v), kind: q.kind, by: q.by?.as, dmg: q.dmg, col: q.col, life: q.life, r: q.r, tag: q.tag })) };
 }
 export function restore(s) {
   const st = G.stage; st.mem = JSON.parse(JSON.stringify(s.mem)); G.cam.yaw = s.cam[0]; G.cam.pitch = s.cam[1]; if (s.walls) s.walls.forEach((g, i) => g && st.walls[i].break()); if (s.bomb && st.bomb) { st.bomb.position.set(s.bomb[0], s.bomb[1], s.bomb[2]); st.bomb.rotation.set(s.bomb[3], s.bomb[4], s.bomb[5]); }
-  for (const w of s.who) { const a = st.put(w.id, w.p[0], w.p[2], w.y, { as: w.as, y: w.p[1], force: 1 }); a.vel.set(...w.v); a.hp = w.hp; a.hpM = w.M; if (w.b) a.pose(w.b); a.fly = w.fly; a.air = w.air; a.vy = w.vy || 0; if (!w.vis) st.hide(w.as); }
+  for (const w of s.who) { const a = st.put(w.id, w.p[0], w.p[2], w.y, { as: w.as, y: w.p[1], force: 1 }); a.vel.set(...w.v); a.hp = w.hp; a.hpM = w.M; if (w.b) a.pose(w.b); a.fly = w.fly; a.air = w.air; a.vy = w.vy || 0; if (w.bd) dress(a, w.bd); if (!w.vis) st.hide(w.as); }
+  for (const [i, [id, x, y, z, yw, f, w]] of (s.dead || []).entries()) { const a = st.put(id, x, z, yw, { as: 'dead' + i, y, force: 1 }); lie(a, f); if (w) dress(a, { w }); } for (const c of s.cr || []) crackAt(st, V(c[0], c[1], c[2]), c[3]);
   for (const [as, t, pts] of s.pins || []) st.actors[as] && pin(st.actors[as], t, pts);
   for (const q of s.proj) shoot(st, { p: V(...q.p), v: V(...q.v), kind: q.kind, by: st.actors[q.by], dmg: q.dmg, col: q.col, life: q.life, r: q.r, tag: q.tag }); if (s.hero && st.actors[s.hero]) G.hero = st.actors[s.hero];
 }
@@ -25,7 +26,7 @@ G.save = saveCk;
 /* ---------- running order ---------- */
 async function enter(i, o = {}) {
   if (i >= BEATS.length) { ending(); return; } const b = BEATS[i]; cur = i; const live = o.live && b.live && G.stage && G.stage.key === b.stage;
-  if (live) { snap = snapshot(); applyLook(b.id, G.stage, true); start(b, { keep: true, ck: {} }); saveCk(); return; }
+  if (live) { for (const a of G.stage.list) if (!a.w && !a.corpse) carryIn(a, b.id); snap = snapshot(); applyLook(b.id, G.stage, true); start(b, { keep: true, ck: {} }); saveCk(); return; }
   busy = true; G.frozen = true; stopRun(); document.body.classList.remove('menu'); ink(null); const same = G.stage && G.stage.key === b.stage && !G.stage.gone; if (!same || o.show) { $('#ltitle').textContent = b.place || b.name; $('#lsub').textContent = b.link || b.who; load.classList.add('on'); o.t0 = performance.now(); await new Promise(r => setTimeout(r, G.fast ? 0 : 420)); }
   try { if (same) clean(G.stage); else await loadStage(b.stage); } catch (e) { console.error('stage', b.stage, e); $('#ltitle').textContent = 'This place failed to load'; $('#lsub').textContent = String(e.message || e); busy = false; return; }
   applyLook(b.id, G.stage); snap = o.snap && o.snap.key === b.stage ? o.snap : null; if (snap) restore(snap); start(b, { keep: true, ck: o.ck || {} }); R.fade = 1; saveCk(); if (!same) { for (let k = 0; k < 2; k++) step(1 / 60); }
