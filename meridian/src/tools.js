@@ -4,7 +4,7 @@ import { planet, addMat, NOISE } from './tex.js'; import { Beam } from './fx.js'
 /* ---------- who knows what ---------- */
 // two separate books: what the player has been shown, and what each person has had the chance to learn
 export const FACTS = { // beat order -> [who, fact]
-  '1': [['player', 'pair_alive']], '3': [['ilan', 'bomb_is_theirs']], '8': [['player', 'other_world_lost'], ['bram', 'other_world_lost']], '9': [['soren', 'strangers'], ['player', 'three_guns']], '11': [['kellan', 'three_guns'], ['anya', 'three_guns']], '12': [['aru', 'three_guns']], '13': [['aru', 'trench'], ['player', 'trench']],
+  '1': [['player', 'pair_alive']], '3': [['ilan', 'bomb_is_theirs']], '8': [['player', 'other_world_lost'], ['bram', 'other_world_lost']], '9': [['soren', 'strangers'], ['player', 'three_guns']], '11': [['kellan', 'three_guns'], ['anya', 'three_guns']], '12': [['aru', 'three_guns']], '13': [['aru', 'gun_in_sea'], ['player', 'gun_in_sea']],
   '15': [['elias', 'visitors_mean_well'], ['player', 'visitors_mean_well']], '16': [['ellis', 'gun_inside'], ['player', 'gun_inside']], '17': [['rurik', 'vesper_dead'], ['rurik', 'heart_gone'], ['player', 'heart_gone']], '18': [['arden', 'silas_account'], ['player', 'silas_account']], '19': [['rurik', 'guide_false'], ['arden', 'silas_took_heart'], ['rurik', 'silas_took_heart'], ['player', 'silas_took_heart']],
   '27': [['arden', 'family_gone'], ['player', 'family_gone']], '36': [['iris', 'captives'], ['player', 'captives']], '40': [['player', 'face'], ['rurik', 'face']]
 };
@@ -62,3 +62,6 @@ export function pushAim(H, i, dt, k = 1.6) { const n = nudge(1); H.g.getWorldQua
 export const botPush = (b, H, i, to = null) => { const a = H.screen(H.p[i]), c = H.screen(to || H.pt.position), x = c.x - a.x, y = c.y - a.y; b.mx = clamp(x / 40, -1, 1); b.my = clamp(-y / 40, -1, 1); };
 export const COLS = ['#74d6c4', '#e0a83e', '#9fb8ff'];
 export function holoInk(H, o = {}) { return (g, w, h) => { for (const m of H.w) { if (!m.visible) continue; const q = H.screen(m.position); text(g, m.name, q.x, q.y + (o.dy || 62), C.bone, 13); } const c = H.screen(H.pt.position); H.p.forEach((p, i) => { if (H.on[i] < .02) return; const q = H.screen(p), cur = o.cur && o.cur() === i; ringAt(g, q.x, q.y, cur ? 13 : 8, COLS[i], cur ? 2.5 : 1.5); if (cur) { line(g, q.x, q.y, c.x, c.y, COLS[i] + '66', 1); } }); o.more && o.more(g, w, h, c); }; }
+
+/* ---------- the three lines on Soren's display. One goes out for each gun that is stopped ---------- */
+export function lines3(g, w, off, k = 1) { const x = w - 118, y = 74, P = [[-46, 30], [0, -44], [46, 30]], N = ['PELAGOS', 'CANTO', 'ORIS']; g.fillStyle = 'rgba(6,16,20,.5)'; g.fillRect(x - 84, y - 62, 168, 128); ringAt(g, x, y, 11, C.bone, 1.5); dot(g, x, y, 3, C.red); P.forEach(([a, b], i) => { const o = off[i] ?? 0, al = o === 2 ? k : o ? 0 : 1; ringAt(g, x + a * 1.2, y + b, 5, al ? COLS[[0, 1, 2][i]] : C.dim, 1.5); if (al > .02) { g.globalAlpha = al; g.setLineDash(o === 2 ? [4, 5] : []); line(g, x + a * 1.2, y + b, x, y, C.red, 2); g.setLineDash([]); g.globalAlpha = 1; } text(g, N[i], x + a * 1.2, y + b + (b < 0 ? -9 : 18), al ? C.bone : C.dim, 10); }); }

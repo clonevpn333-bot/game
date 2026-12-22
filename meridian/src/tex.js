@@ -75,10 +75,10 @@ export function planet(r, o = {}) {
    float cl=smoothstep(.5,.72,fb(p*3.2+vec3(t*.006,seed,0.)+fb(p*6.)*.6));c=mix(c,vec3(.85),cl*.85);c=mix(c,c*vec3(1.3,.8,.55),warm);
    vec3 N=normalize(n+land*(1.-cl)*(vec3(fb(p*14.),fb(p*14.+3.),fb(p*14.+9.))-.5)*.35);float d=dot(N,sun),li=smoothstep(-.08,.7,d);vec3 v=normalize(cameraPosition-w);
    vec3 o=c*(li*1.5+.012);float spec=pow(max(dot(reflect(-sun,n),v),0.),40.)*(1.-land)*(1.-cl);o+=spec*vec3(1.,.8,.6)*.8;
-   float cty=smoothstep(.63,.8,ns(p*70.+seed))*land*(1.-cl)*smoothstep(.1,-.2,d);o+=cty*vec3(1.,.62,.25)*.9*night;
+   float cty=smoothstep(.63,.8,ns(p*70.+seed))*land*(1.-cl)*(1.-smoothstep(-.2,.1,d));o+=cty*vec3(1.,.62,.25)*.9*night;
    float ck=smoothstep(.045,.0,abs(fb(p*4.+seed*3.)-.47))*hurt;o=mix(o,vec3(.02),smoothstep(0.,.8,hurt)*.35);o+=ck*vec3(3.4,.9,.18)*(.7+.3*sin(t*3.+p.x*20.));
    float hd=acos(clamp(dot(p,normalize(hot)),-1.,1.));o+=smoothstep(hotR,hotR*.55,hd)*step(.001,hotR)*vec3(6.,2.4,.7)*(1.+fb(p*30.+t));o+=smoothstep(.05,0.,abs(hd-hotR))*step(.001,hotR)*vec3(5.,3.,1.6);
-   float f=pow(1.-max(dot(n,v),0.),3.2);o+=f*mix(vec3(.2,.5,1.),vec3(1.,.5,.25),warm)*smoothstep(-.35,.5,dot(n,sun))*1.1;o=mix(o,hazeC,haze);gl_FragColor=vec4(o,1.);}` }));
+   float f=pow(clamp(1.-dot(normalize(n),v),0.,1.),3.2);o+=f*mix(vec3(.2,.5,1.),vec3(1.,.5,.25),warm)*smoothstep(-.35,.5,dot(n,sun))*1.1;o=mix(o,hazeC,haze);gl_FragColor=vec4(clamp(o,0.,12.),1.);}` }));
   m.userData.u = u;
   const at = new THREE.Mesh(new THREE.SphereGeometry(r * 1.045, 64, 48), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 n,w;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;gl_Position=projectionMatrix*viewMatrix*a;}', fragmentShader: 'varying vec3 n,w;uniform vec3 sun;uniform float warm,haze;void main(){vec3 v=normalize(cameraPosition-w);float f=pow(clamp(dot(-n,v)*3.2,0.,1.),2.4);float l=smoothstep(-.4,.6,dot(n,sun));gl_FragColor=vec4(mix(vec3(.25,.55,1.),vec3(1.,.45,.2),warm)*l*f*.7*(1.-haze*.6),1.);}' }));
   if (!o.noAtmo) m.add(at); m.userData.at = at; return m;

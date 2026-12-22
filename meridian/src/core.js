@@ -23,7 +23,7 @@ export const $ = q => document.querySelector(q);
 /* ---------- save ---------- */
 const KEY = 'meridian-r8';
 export const Save = Object.assign({ beat: 0, best: 0, grades: {}, done: {}, set: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-Save.set = Object.assign({ sens: 1, vol: .9, voice: 1, music: .7, subs: 1, shake: 1, ext: 1, invert: 0, quality: 1, easy: 0 }, Save.set);
+Save.set = Object.assign({ sens: 1, vol: .9, voice: 1, music: .7, subs: 1, shake: 1, ext: 1, invert: 0, quality: 1, easy: 0, flash: 0, assist: 0 }, Save.set);
 export const store = () => { try { localStorage.setItem(KEY, JSON.stringify(Save)); } catch { } };
 
 /* ---------- renderer ---------- */
@@ -72,7 +72,7 @@ export function adapt(ms) { // step the resolution down on slow machines
 }
 export function draw(scene, t) {
   rpass.scene = scene; if (ao) { ao.enabled = scene.userData.ao !== false; } const u = final.material.uniforms;
-  u.t.value = t % 10; u.fade.value = R.fade; u.flash.value = clamp(R.flash); u.radial.value = R.radial; u.desat.value = R.desat; u.expo.value = scene.userData.expo || 1;
+  u.t.value = t % 10; u.fade.value = R.fade; u.flash.value = Math.min(Save.set.flash ? .05 : .42, clamp(R.flash) * .6); u.radial.value = R.radial; u.desat.value = R.desat; u.expo.value = scene.userData.expo || 1;
   bloom.strength = scene.userData.bloom ?? .22; bloom.enabled = Save.set.quality > 0;
   if (R.skip) return; renderer.info.reset(); composer.render();
 }
