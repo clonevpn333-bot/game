@@ -131,16 +131,16 @@ DIRECT.update({
 # ---- after the first auditions (22 December). Iris and Liv are approved as they are: nobody designs them again. Joss, Ellis and Soren keep their voices and act differently
 APPROVED = {'irisfenn', 'Liv'}; KEEP = APPROVED | {'silasveyr', 'jossflint', 'ellisdray', 'sorenfenn'}
 VOICE['orenvale'] = ("Male, mid 50s. Very low, dense and chest-heavy, hoarse, with heavy dry gravel all the way through and a low growl underneath ordinary words. Weathered, exhausted. Broad North American vowels. Spends very little air and clips the last consonant.", VOICE['orenvale'][1])   # the sheet's Oren, rougher
-# Silas: two accented voices were tried after the first one (v3 heavy, v4 slight and deeper). The first, silasveyr.v2.wav, was chosen in the end, so the sheet's words for him stand
+# Silas: four voices were tried. The one with the heavy accent, silasveyr.v3.wav, was chosen in the end, with the direction it was auditioned with
 # Grant: the sheet's voice came out flat and mechanical
 VOICE['grantmoss'] = ("Male, late 30s. A warm, rough-edged American baritone, hot-blooded and big-hearted. Talks like a real person in the middle of something: uneven, breathy, lively, with every feeling audible.", "Full of feeling, spontaneous, never flat.")
 DIRECT['35.gr1'] = "Bellowing at the top of his lungs as he charges, furious and reckless, the voice tearing."
 DIRECT['35.r2'] = "He turns round to look for his friend and there is nobody there. Starts as a call and ends afraid, the voice cracking."
 LIKE = {}   # who should stay close to which reference
-NOT_YET = {'silasveyr': ('9', '10', '44')}   # chapters where he is still only a friend and a colleague: no menace in his voice
+NOT_YET = {}   # chapters in which somebody's note does not apply: {'who': ('9', '10')}
 NOTE = {   # added to every direction that character is given
  'orenvale': "Hoarse and worn out, a growl under the words, holding his temper down. Brisk, not slow.",
- 'silasveyr': "Menacing: low in the chest, soft, cold and completely in control, a threat underneath even the kind words. Every word placed, never loud.",
+ 'silasveyr': "Heavy Eastern European accent throughout. Quiet menace: total confidence, every word placed, never loud.",
  'sorenfenn': "Conversational, said to one person across a table, with the small unevenness of real talk. Not narrating.",
  'jossflint': "A little more sarcastic.",
  'ellisdray': "Friendly and slightly awkward, but not cheerful: something sad is being kept out of his voice."}
