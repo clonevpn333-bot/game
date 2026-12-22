@@ -90,5 +90,7 @@
  "sails": {"sec": 10, "say": "Large canvas awnings on ropes snapping and billowing in a warm wind high above, wood masts creaking, continuous"},
  "brazier": {"sec": 10, "say": "A large bronze fire bowl burning steadily outdoors, deep soft flame flutter and occasional crackle, close, continuous"},
  "candles": {"sec": 10, "say": "A vast silent stone throne hall at night, hundreds of candles faintly fluttering, a low cold draught through high windows, far soft echo, continuous, no music"},
- "throne_shift": {"sec": 3, "say": "Heavy metal armour and a long cloak shifting on a stone throne, slow, deliberate, close, in a large echoing hall"}
+ "throne_shift": {"sec": 3, "say": "Heavy metal armour and a long cloak shifting on a stone throne, slow, deliberate, close, in a large echoing hall"},
+ "heart_wake": {"sec": 6, "say": "Deep inside a dark hollow world an enormous molten heart lights up, one gigantic slow heartbeat, a soft ignition of fire far below, then a second huge heartbeat, sub-bass, echoing up a vast stone chasm, no music"},
+ "chasm": {"sec": 10, "say": "Standing at the edge of a planet-deep chasm with molten light at the bottom, a low hollow roar of heat rising, distant grinding stone, slow air breathing in and out, continuous, even level, no music"}
 }

@@ -112,7 +112,7 @@ export function use(key, build) { if (G.stage && G.stage.key === key && !G.stage
 export const clearFoes = () => { for (const f of [...G.foes]) if (!f.keep) G.stage.drop(f); G.foes = []; };
 export function reset(full) { E('place').classList.remove('on'); G.inBg = 0; if (G.kit) G.kit = { ...G.kit, bot: () => 0 }; hushTalk(); obj(null); verbs(null); prompt(null); meter(null); boss(null); cross(null); shot(null); G.bg = []; G.fly = null; G.slow = 1; G.lock = null; G.botDo = null; G.failing = null; G.stop = 0; R.radial = 0; R.desat = 0; if (full) { G.hero = null; G.kit = null; G.foes = []; if (G.stage) { G.stage.dead = true; } } }
 let run = null, api = null; export const setRunner = a => { api = a; };
-export function start(beat, o = {}) { reset(!o.keep); G.beat = beat; if (beat.id && beat.id[0] !== '_') { Score.beat = beat.id; Score._ov = null; Score.lift = 1; } G.ck = o.ck || {}; G.taken = 0; G.bt = 0; G.flow = 0; run = beat.gen(G.ck); if (!o.keep) R.fade = 1; }
+export function start(beat, o = {}) { reset(!o.keep); G.beat = beat; if (beat.id && beat.id[0] !== '_') { Score.beat = beat.id; Score._ov = null; Score.lift = 1; Score.grow = 0; } G.ck = o.ck || {}; G.taken = 0; G.bt = 0; G.flow = 0; run = beat.gen(G.ck); if (!o.keep) R.fade = 1; }
 export const stopRun = () => { run = null; };
 export function step(dt) {
   G.t += dt; G.bt += dt; if (G.auto) botTick(dt); pollInput(dt); if (G.stop > 0) { G.stop -= dt; camTick(dt); return; } if (G.finT > 0) { G.finT -= dt; if (G.finT <= 0) G.slow = 1; } const d = dt * G.slow; R.flash = Math.max(0, R.flash - dt * 2.4);

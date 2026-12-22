@@ -43,7 +43,7 @@ function radiant(a, st, dt) { let h = a.halo; if (!h) { h = a.halo = new THREE.M
 const pale = (a, st, dt) => { if (want(a, 'c', dt, 9)) { const u = rnd(TAU); st.fx.mist(t1.set(a.pos.x + Math.sin(u) * .4, a.pos.y + rnd(0, .5), a.pos.z + Math.cos(u) * .4), '#7fbfa8', { size: .22, life: 1.4, up: .16, op: .28, hot: .8 }); } };
 const AURA = { silasveyr: veyr, silasveyrunmasked: veyr, silasveyrroof: veyr, rurik: (a, s, d) => storm(a, s, d, 1), thetempest: (a, s, d) => storm(a, s, d, 1), catolark: charge, ashcalder: flame, basilnorthradiant: radiant, cantor: pale };
 export function powers(st, dt) {
-  for (const a of st.list) { if (!a.g.visible) continue; const f = AURA[a.id]; if (f) f(a, st, dt);
+  for (const a of st.list) { if (!a.g.visible) continue; const f = AURA[a.id]; if (f && !a.noAura) f(a, st, dt);
     if (a.pist) { a.gunHot = Math.max(0, (a.gunHot || 0) - dt); if (a.kick) for (const i of [0, 1]) a.kick[i] = damp(a.kick[i], 0, 15, dt); const busy = a.doing && a.doing.kind !== 'guns', on = !busy && !a.bladesOut && (a.gunHot > 0 || !!a.ai || a.isHero && G.kit?.guns); a.pist.forEach(p => p.visible = on); a.hols.forEach(p => p.visible = !on); }
     if (a.gun) a.gun.visible = !a.dead; }
   if (AM && !(G.hero && G.kit?.guns && G.ctl !== false && !G.shot)) ammo(null);
