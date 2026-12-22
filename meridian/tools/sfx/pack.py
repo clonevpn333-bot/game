@@ -15,11 +15,11 @@ CUT = {
 # families: one long take of the same thing done again and again, cut at the silences. name: most pieces to keep, longest piece in seconds, level
 MANY = {'steps_stone': (6, .42, -15), 'steps_grass': (6, .42, -15), 'steps_metal': (6, .45, -15), 'steps_wood': (6, .42, -15), 'steps_grit': (6, .42, -15), 'steps_giant': (3, 2.2, -12), 'whooshes': (6, .55, -15), 'heavy_whooshes': (4, 1.1, -14),
  'blows': (6, .5, -12), 'falls': (4, 1.0, -13), 'cloth': (5, .7, -17), 'claws': (4, .6, -15), 'breaths': (6, 1.3, -18), 'heartbeat': (2, 1.1, -14), 'clangs': (5, 1.1, -14), 'latches': (6, .4, -16), 'snaps': (5, .5, -13), 'line': (4, .6, -14),
- 'rubble': (3, 2.4, -16), 'groans': (3, 3.2, -14), 'gunshots': (4, 1.3, -11), 'reload': (2, .9, -15), 'zaps': (5, .6, -14), 'puffs': (4, .8, -13), 'tear': (2, 2.6, -14), 'levers': (4, .9, -14), 'typing': (6, .16, -17), 'tinker': (6, .5, -17), 'paper': (4, .8, -18), 'blades': (4, .8, -15), 'gate': (1, 3.5, -16)}
+ 'rubble': (3, 2.4, -16), 'groans': (3, 3.2, -14), 'gunshots': (4, 1.3, -11), 'reload': (2, .9, -15), 'zaps': (5, .6, -14), 'puffs': (4, .8, -13), 'tear': (2, 2.6, -14), 'levers': (4, .9, -14), 'typing': (6, .16, -17), 'tinker': (6, .5, -17), 'paper': (4, .8, -18), 'blades': (4, .8, -15), 'gate': (1, 3.5, -16), 'world_grab': (3, 1.6, -13), 'world_throw': (4, 1.8, -13), 'plate_slam': (4, 2.4, -11), 'effort': (6, 1.2, -16)}
 # one thing that happens once: longest, level
-ONE = {'blast': (4.5, -11), 'farblast': (6, -14), 'thunderclap': (6, -12), 'shieldup': (2.6, -16), 'splash': (3.5, -14), 'ice_ring': (3.5, -18)}
+ONE = {'blast': (4.5, -11), 'farblast': (6, -14), 'thunderclap': (6, -12), 'shieldup': (2.6, -16), 'splash': (3.5, -14), 'ice_ring': (3.5, -18), 'world_shut': (5, -11), 'sun_birth': (7, -14), 'sea_fill': (7, -15), 'plates_lock': (4, -12), 'arena_petals': (5, -18), 'throne_shift': (3, -17), 'heart_wake': (6, -12)}
 # what goes on and on: level
-ON = {k: -16 for k in ('wind_open wind_soft city panic sea deep hall forest storm murmur applause whispers fire static cabin machine grinder rushing scrape chain boiling jets beam live_wire vent strain_rope valve').split()}
+ON = {k: -16 for k in ('wind_open wind_soft city panic sea deep hall forest storm murmur applause whispers fire static cabin machine grinder rushing scrape chain boiling jets beam live_wire vent strain_rope valve worlds_near star_burn debris_wheel world_haul world_wind chasm sails brazier candles').split()}
 take = lambda n: next((f'{n}/{i:03d}' for i in PICK.get(n, (1,)) if os.path.exists(f'{SRC}/{n}/{i:03d}.flac')), None); PICK = {}
 def pieces(x, most, longest):   # where it starts being loud after being quiet
     h = SR // 200; e = np.array([np.sqrt((x[i:i + h * 2] ** 2).mean()) for i in range(0, len(x) - h * 2, h)]) + 1e-6; d = 20 * np.log10(e); top = np.percentile(d, 99); on = []; low = True; quiet = 0
