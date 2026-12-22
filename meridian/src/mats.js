@@ -2,7 +2,7 @@
 import { THREE } from './core.js';
 import { TEX } from '../tools/assets.mjs';
 const tl = new THREE.TextureLoader();
-export const src = f => window.PACK ? 'data:image/' + (f.endsWith('webp') ? 'webp' : 'avif') + ';base64,' + window.PACK[f] : '/assets/' + f;
+const urls = {}; export const src = f => window.PACK ? urls[f] ||= URL.createObjectURL(new Blob([window.PACK(f)], { type: 'image/' + (f.endsWith('webp') ? 'webp' : 'avif') })) : '/assets/' + f;
 const T = {}; const load = f => tl.loadAsync(src(f));
 export const U = { wet: { value: 0 }, lit: { value: .25 }, room: { value: .5 }, time: { value: 0 }, ground: { value: 0 }, dust: { value: new THREE.Color('#8d8378') }, dusty: { value: .25 }, wind: { value: 1 }, caus: { value: 0 }, gl: { value: 1 }, glz: { value: -1e5 }, sink: { value: new THREE.Vector4() } };
 export async function loadTex(names) { await Promise.all(names.filter(n => TEX[n] && !T[n]).map(async n => { const [d, r, a] = await Promise.all(['d', 'n', 'a'].map(k => load(`t/${n}_${k}.avif`))); d.colorSpace = THREE.SRGBColorSpace; for (const t of [d, r, a]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.setScalar(1 / TEX[n][1]); } T[n] = { d, n: r, a }; })); }

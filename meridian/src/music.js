@@ -5,7 +5,7 @@ const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random(
 
 /* ---------- the players ---------- */
 export const Kit = { idx: null, buf: new Map(), ch: {}, live: 0, want: 0, have: 0 };
-const bytes = async f => { const P = window.PACK && window.PACK['m/' + f]; if (P) { const s = atob(P), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); window.PACK['m/' + f] = null; return u.buffer; } const r = await fetch('/assets/m/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); };
+const bytes = async f => { if (window.PACK) return window.PACK('m/' + f).buffer; const r = await fetch('/assets/m/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); };
 // seating: [left to right, level, how much of the hall]
 const SEAT = { vn: [-.55, .92, .5], va: [.12, .9, .5], vc: [.42, 1, .45], cb: [.6, 1.05, .4], sp: [-.15, .95, .4], vz: [-.45, .8, .45], cz: [.4, 1, .45], hn: [-.35, 1.02, .62], tp: [.25, .72, .55], tb: [.35, .85, .55], tu: [.5, .85, .5], fl: [-.12, .8, .55], ob: [.08, .72, .5], cl: [-.2, .8, .5], bn: [.18, .85, .5], hp: [-.7, 1, .5], pn: [.02, 1.3, .42], ti: [.15, 1.05, .55], tr: [.15, .8, .55], gl: [.45, .4, .6], cy: [.5, .55, .55], bd: [-.1, 1.1, .5], sn: [.3, .55, .5], sr: [.3, .45, .5], tg: [.5, .35, .6], wb: [.3, .5, .5] };
 export async function loadKit(ctx = A.ctx) {
@@ -77,6 +77,10 @@ function Bar(P, o) {   // everything an arranger needs to know about the bar it 
 }
 const PAT = [0, 3, 6, 8, 11, 14];   // three, three, two
 const HOW = {
+  // two or three low strings, hardly moving
+  low(B) { const { i, pass, I, n, N } = B, c = B.at(0), rt = near((B.key + c.r) % 12, 33); if (i % 2 === 0) { N('cb', rt, 0, n * 2.02, .2 + I * .3, { a: 1.6, r: 2.2, sw: .5 }); N('vc', near((B.key + c.r + 7) % 12, 45), n * .5, n * 1.6, .13 + I * .25, { a: 1.8, r: 2, sw: .5 }); } if (pass && i % 4 === 3) N('vc', near(B.pc(c, 1), 50), 0, n, .12 + I * .2, { a: 1.2, r: 1.8, sw: .4 }); },
+  // a tune somebody else used to have: the start of it, with notes gone, and it does not get to the end
+  broken(B) { const { i, pass, n, N, th, key } = B; if (i === 0 && !pass) N('cb', near(key % 12, 33), 0, n * 3, .2, { a: 1.2, r: 3, sw: .3 }); if (pass || i > 2) return; const oc = octFor(th, 'vc', key); let b = 0, j = 0; for (const [p, d] of th.mel[i]) { const gone = i === 1 && j === 1 || i === 2 && j > 0; if (p !== null && !gone) N(i === 1 ? 'hn' : 'vc', key + p + (i === 1 ? octFor(th, 'hn', key) : oc), b, d * (i === 2 ? .55 : .9), .36 - i * .07, { a: .16, r: i === 2 ? .12 : .9, sw: 0 }); b += d; j++; } },
   // piano first, then a woodwind, then the strings remember it
   tender(B) {
     const { i, pass, I, cue, n, N } = B, L = [cue.lead || 'pn', cue.lead2 || 'ob', cue.lead3 || 'vn'], ph = pass % 4, wide = i % 2; const c = B.at(0), r = B.low(c, 43), v = .3 + I * .14;
@@ -117,7 +121,7 @@ const HOW = {
     if (I > .62 && i % 4 === 3) { const sc = B.th.ch[(i + 1) % 8].map(chord)[0]; for (let s = 0; s < 8; s++) N('vn', near(B.pc(sc, s % 3), 69 + s * 1.9), n - 2 + s / 4, .27, .3 + I * .3 + s * .02, { a: .015, r: .1 }); } if (i === 0 && I > .4) N('cy', null, 0, 4, .24 + I * .45, { x: 'crash', ring: 1 }); if (i === 7 && I > .35) N('cy', null, n - 2.6, 4, .25 + I * .4, { x: 'swell', ring: 1 });
   }
 };
-const BPM = { tender: 74, grief: 56, suspense: 66, awe: 72, dark: 63, action: 138 };
+const BPM = { low: 52, broken: 50, tender: 74, grief: 56, suspense: 66, awe: 72, dark: 63, action: 138 };
 
 /* ---------- what plays where ---------- */
 const q = (th, how, o = {}) => ({ th, how, ...o });

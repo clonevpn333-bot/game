@@ -218,7 +218,7 @@ export const scoreTick = () => Orch.tick?.();
 /* ---------- voices: one packed string of small mp3s ---------- */
 export const Voice = { idx: {}, bytes: null, cache: new Map(), live: [] };
 export async function initVoice() {
-  if (Voice.want) return Voice.want; return Voice.want = (async () => { try { const P = window.PACK, dec = k => { const s = atob(P[k]), n = s.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = s.charCodeAt(i); P[k] = null; return u; }; const j = P ? new TextDecoder().decode(dec('v/index.json')) : await (await fetch('/assets/v/index.json')).text(); Voice.bytes = P ? dec('v/voices.bin') : new Uint8Array(await (await fetch('/assets/v/voices.bin')).arrayBuffer()); Voice.idx = JSON.parse(j); } catch (e) { console.warn('voices', e.message); } })();
+  if (Voice.want) return Voice.want; return Voice.want = (async () => { try { const P = window.PACK, dec = k => P(k); const j = P ? new TextDecoder().decode(dec('v/index.json')) : await (await fetch('/assets/v/index.json')).text(); Voice.bytes = P ? dec('v/voices.bin') : new Uint8Array(await (await fetch('/assets/v/voices.bin')).arrayBuffer()); Voice.idx = JSON.parse(j); } catch (e) { console.warn('voices', e.message); } })();
 }
 export const vdur = (id, text) => Voice.idx[id] ? Voice.idx[id][2] : .7 + (text || '').length * .058;
 export async function vbuf(id) { const e = Voice.idx[id]; if (!e || !A.ctx) return null; if (Voice.cache.has(id)) return Voice.cache.get(id); const p = A.ctx.decodeAudioData(Voice.bytes.slice(e[0], e[0] + e[1]).buffer).catch(() => null); Voice.cache.set(id, p); if (Voice.cache.size > 60) Voice.cache.delete(Voice.cache.keys().next().value); return p; }
