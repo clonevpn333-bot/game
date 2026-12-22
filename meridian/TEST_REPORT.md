@@ -79,6 +79,14 @@ Each cell is before → after. "Before" is commit 6990679. Measured in Chromium 
 - The arena now has about 1,900 real people instead of simple pegs, for about the same drawing time.
 - Entering the same chapter six times (five retries): before the fix each retry left behind 2 to 13 meshes and 3 to 12 MB. Now chapters 2 and 14 stay level (289 meshes and 344 MB; 211 and 270 MB). Chapter 33 rises by 2 MB in the first three entries and then stays level at 136 MB.
 
+## The camera
+
+- Scenes: the camera now moves inside every shot that used to stand still (leaning in, drifting round, rising, pulling back), and conversations are cut: over a shoulder, close, from the side, from below for Silas, and to the listener during long lines. A cut is refused if a wall, a door or a person is in the way, or if it would show the back of the speaker's head. Shots through a character's own eyes are left alone.
+- Focus: whoever is being filmed is sharp and the rest falls off, and it is pulled from one to the next. Close scenes only. On this machine's software drawing it adds about 17% to a frame (334 ms against 286). It is off on the lowest quality and with the cooler setting.
+- Play: the camera leans into turns, drops back when running, sinks on landing, and swings low round the last blow of a fight. The Shake setting turns the lean, the landing and the swing down as well.
+- Measured over 40 seconds each: no jumps other than cuts in 10, 19x and 44, or in what was left of 3. In 30 the camera used to snap 9 m several times a second at full speed; that is fixed, and one jump of 2.9 m is left.
+- Looked at as contact sheets, one picture for each camera position: parts of 1, 9, 18, 23, 25, 27, 36, 40 and 44. The other chapters were played through by the automatic player but their new shots were not looked at.
+
 ## Still missing
 
 - Final voices. The game still carries the first computer voices. Replacements are being auditioned one character at a time; none is in the game yet. The new lines in 9, 10 and 11 have subtitles only.

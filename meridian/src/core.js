@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { AO } from './ao.js';
+import { AO, Lens } from './ao.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 export { THREE };
@@ -27,7 +27,7 @@ Save.set = Object.assign({ sens: 1, vol: .9, voice: 1, music: .7, subs: 1, shake
 export const store = () => { try { localStorage.setItem(KEY, JSON.stringify(Save)); } catch { } };
 
 /* ---------- renderer ---------- */
-export const R = { shake: 0, fade: 1, fadeTo: 0, fadeRate: 1.2, flash: 0, flashCol: new THREE.Color('#fff'), radial: 0, desat: 0, tint: new THREE.Color(1, 1, 1), lift: 0 };
+export const R = { shake: 0, fade: 1, fadeTo: 0, fadeRate: 1.2, flash: 0, flashCol: new THREE.Color('#fff'), radial: 0, desat: 0, tint: new THREE.Color(1, 1, 1), lift: 0, apt: 0, focus: 5 };
 // A pixel a shader could not work out must never reach the bloom: blurred, one of them is a black box over half the picture.
 export const SOUND = (n, t) => `vec3 ${n}(vec2 q){vec3 c=texture2D(${t},q).rgb;return vec3(c.r>0.?min(c.r,2e4):0.,c.g>0.?min(c.g,2e4):0.,c.b>0.?min(c.b,2e4):0.);}`;
 const Final = {
@@ -47,7 +47,7 @@ const Final = {
 };
 export let renderer, composer, bloom, final, ao;
 export const camera = new THREE.PerspectiveCamera(58, 1, .06, 9000);
-let rpass;
+let rpass, glass;
 export function initRenderer(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NoToneMapping;
@@ -56,7 +56,7 @@ export function initRenderer(canvas) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: [0, 2, 4][Save.set.quality | 0], depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
   composer = new EffectComposer(renderer, rt);
   rpass = new RenderPass(new THREE.Scene(), camera); composer.addPass(rpass);
-  if (Save.set.quality) { ao = new AO(camera, Save.set.quality > 1 ? 20 : 14, Save.set.quality < 2); composer.addPass(ao); }
+  if (Save.set.quality) { ao = new AO(camera, Save.set.quality > 1 ? 20 : 14, Save.set.quality < 2); composer.addPass(ao); glass = new Lens(camera, ao, R); composer.addPass(glass); }
   bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .5, .7, 1.0); composer.addPass(bloom); { const m = bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace('void main() {', SOUND('G', 'tDiffuse') + 'void main() {').replace('texture2D( tDiffuse, vUv )', 'vec4( G( vUv ), 1.0 )'); m.needsUpdate = true; }
   final = new ShaderPass(Final); final.material.uniforms.fc.value = R.flashCol; final.material.uniforms.tint.value = R.tint; composer.addPass(final);
   resize(); addEventListener('resize', resize);
@@ -75,7 +75,7 @@ export function adapt(ms) { // step the resolution down on slow machines
   if (slow > (Save.set.cool ? 40 : 21) && R_scale > .55) { R_scale -= .12; frames = 0; slow = 16; resize(); }
 }
 export function draw(scene, t) {
-  rpass.scene = scene; if (ao) { ao.enabled = scene.userData.ao !== false; } const u = final.material.uniforms;
+  rpass.scene = scene; if (ao) { ao.enabled = scene.userData.ao !== false; glass.enabled = ao.enabled && R.apt > .02 && !Save.set.cool; } const u = final.material.uniforms;
   u.t.value = t % 10; u.fade.value = R.fade; u.flash.value = Math.min(Save.set.flash ? .05 : .42, clamp(R.flash) * .6); u.radial.value = R.radial; u.desat.value = R.desat; u.expo.value = scene.userData.expo || 1;
   bloom.strength = scene.userData.bloom ?? .22; bloom.enabled = Save.set.quality > 0;
   if (R.skip) return; renderer.info.reset(); const sm = renderer.shadowMap; sm.autoUpdate = false; if (sm.last !== scene || Save.set.quality > 1 || (sm.odd = !sm.odd)) { sm.needsUpdate = true; sm.last = scene; } composer.render();
