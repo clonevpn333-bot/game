@@ -5,7 +5,15 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: when people speak, and Silas's voice
+## Newest pass: corrected voices and the finale's sounds
+
+- 54 lines replaced: 37 of Rurik's, all 11 of Hollis's, five of Ellis's in chapter 23, and 40.a. Ten of Rurik's lines and the rest of Ellis's are still the earlier delivery.
+- 20 new sound effects (MOSS-SoundEffect 2.0) in chapters 40, 43 and 45: candles, brazier, cloak and boots; worlds grinding, being seized, hauled, thrown, slammed and locked; the star, the debris, the chasm, the Heart, the sun, the sea, the wind; the roof cloth and the petals. All were seen to start at their moments in an automatic run.
+- The star, the debris and the chasm drop to about half or less while somebody is speaking. Everything below 40 Hz was taken out of the deep ones.
+- Every line, instrument and effect decodes. All 49 entries played to the end by the automatic player, none failed.
+- **Nobody has listened to it in the game.**
+
+## The pass before: when people speak, and Silas's voice
 
 - **Silas is heard as he was recorded.** The game had been adding a boxy boost at 420 Hz and an 11 ms echo to every masked line, and a hall echo to his unmasked and unseen ones. All of it is gone. Only 16.r2, which really is a radio, keeps an effect. His recordings themselves are still darker than most: about 15 dB less above 4 kHz than the middle of the cast.
 - **Nobody is stopped in the middle of a sentence** when a scene moves on. They finish, and the next line waits. Short remarks can still be interrupted.
@@ -126,7 +134,7 @@ Each cell is before → after. "Before" is commit 6990679. Measured in Chromium 
 
 ## Still missing
 
-- Final sound effects for chapters 40, 43 and 45. They are being made; those moments are silent or use older sounds.
+- 74 more sound effects are being made: steps on other ground, weapons, doors, tools, weather. Until then those moments use the older sounds.
 - An uninterrupted recording of a new game through chapter 11, with sound. Not made.
 - A first-time player's answers about who lost a world and what the keys do. Nobody has been asked.
 - Interference from the cantors at the cannons (point 15 of the clarifications) was not added.
