@@ -25,7 +25,7 @@ export function record(who, act, x = {}) { const C = Save.cap ||= {}; if (!C[who
 const D = { kellanfrost: ['dive', 'the end of a banking turn'], nicofinch: ['cross', 'a fast pass across the smoke'], holliscrag: ['smash', 'both fists over his head'], noorbell: ['phase', 'the instant she was solid'], daxharlow: ['roll', 'a roll, close in'], zolaekene: ['lunge', 'a strike he had already seen'], sorenfenn: ['reach', 'an open hand'], ashcalder: ['run', 'a full run'], goranmarr: ['shield', 'behind his shield'], grantmoss: ['rush', 'a straight rush'] };
 export const taken = who => ({ act: D[who]?.[0], how: D[who]?.[1], ...(Save.cap?.[who] || {}) });
 export const STAGED = Object.keys(D);
-export function recap(id) { const L = []; for (const b of ORDER.slice(0, Math.max(0, ORDER.indexOf(id)))) for (const o of OUTCOMES[b] || []) if (o[2]) L.push([b, o[2]]); return L; }
+export function recap(id) { const L = []; for (const b of ORDER.slice(0, id === 'zz' ? undefined : Math.max(0, ORDER.indexOf(id)))) for (const o of OUTCOMES[b] || []) if (o[2]) L.push([b, o[2]]); return L; }
 
 // who stands in which bay. Bays 0 and 1, by the door, are empty.
 export const BAYS = { 2: 'goranmarr', 3: 'grantmoss', 4: 'zolaekene', 5: 'ashcalder', 6: 'kellanfrost', 7: 'nicofinch', 8: 'holliscrag', 9: 'noorbell', 10: 'sorenfenn', 11: 'daxharlow', 12: 'irisfenn', 13: 'theheir', 14: 'jossflint', 15: 'orenvale', 16: 'thetempest' };
