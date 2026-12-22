@@ -45,7 +45,7 @@ def serve():
 def speak(text, instruction, voice=None, cfg=1.0, seed=1, cap=0):
     f = dict(text=text, instruction=instruction, cfg_scale=cfg, seed=seed, max_new_tokens=cap or int(12.5 * (4 + len(text) / 7)))
     if voice: f['voice_id'] = voice
-    b = urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{PORT}/v1/audio/speech', urllib.parse.urlencode(f).encode()), timeout=420).read()
+    b = urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{PORT}/v1/audio/speech', urllib.parse.urlencode(f).encode()), timeout=900).read()
     return np.frombuffer(b[:len(b) // 2 * 2], '<i2').astype(np.float32) / 32768
 def save_voice(name, wav, text):
     subprocess.run(['curl', '-sf', '-X', 'POST', f'http://127.0.0.1:{PORT}/v1/voices', '-F', f'ref_audio=@{wav}', '--form-string', f'ref_text={text}', '--form-string', f'name={name}'], check=True, capture_output=True, timeout=300)
@@ -107,15 +107,20 @@ def voices(ids, redo=False):
         t0 = time.time(); have = [r for r in rows('candidates.jsonl') if r['voice'] == c and r['sig'] == voicesig(c)]
         others = {o: voiceprint(sf.read(v['ref'], dtype='float32')[0]) for o, v in V.items() if o != c and o in SHEET and (o in KEEP or v['sig'] == voicesig(o))}
         def weigh(r):   # nobody may sound like somebody else, or like somebody of the wrong age
-            x = sf.read(r['file'], dtype='float32')[0]; e = voiceprint(x); near = max(((float(e @ q), o) for o, q in others.items()), default=(0, '')); r['hz'] = round(pitch(x)); r['near'] = f'{near[1]} {near[0]:.2f}'; r['fit'] = r['score'] - suits(c, r['hz']) - max(0, near[0] - .5) * 1.5; r.update(texture(x)); r['fit'] += PICK[c](r) if c in PICK else 0
+            x = sf.read(r['file'], dtype='float32')[0]; e = voiceprint(x); near = max(((float(e @ q), o) for o, q in others.items()), default=(0, '')); r['hz'] = round(pitch(x)); r['near'] = f'{near[1]} {near[0]:.2f}'; r['fit'] = r['score'] - suits(c, r['hz']) - max(0, near[0] - .5) * 1.5; r.update(texture(x)); r['like'] = round(float(e @ voiceprint(sf.read(f'{OUT}/ref/{LIKE[c]}', dtype='float32')[0])), 3) if c in LIKE else 0; r['fit'] += PICK[c](r) if c in PICK else 0
         for r in have: weigh(r)
         for i in range(9):   # three or four to choose from, and more if none of them is right
             s = 11 + 101 * i
             if any(r['seed'] == s for r in have): continue
             if i >= (7 if c in PICK else 4 if count.get(c, 0) >= 10 else 3) and max(r['fit'] for r in have) > .8: break
-            a = trim(speak(REF, VOICE[c][0], None, 3.0, s)); j = judge(a, REF)
+            
+            for go in range(3):
+                try: a = trim(speak(REF, VOICE[c][0], None, 3.0, s)); break
+                except Exception as e: log('failures.jsonl', dict(voice=c, seed=s, error=repr(e)[:200])); time.sleep(3); serve()
+            else: continue
+            j = judge(a, REF)
             if len(a): r = dict(voice=c, sig=voicesig(c), seed=s, file=store(f'{OUT}/takes/voice_{c}', a), **j); log('candidates.jsonl', r); weigh(r); have.append(r)
-        b = max(have, key=lambda r: r['fit']); print(c, [(r['seed'], r['hz'], r['near'], round(r['fit'], 2), r['hnr'], r['snr'], r['air']) for r in have]); setref(V, c, {k: b[k] for k in ('file', 'seed', 'score', 'words', 'sec', 'why', 'hz', 'near')}); print('voice', c, b['score'], b['sec'], b['why'], round(time.time() - t0), flush=True)
+        b = max(have, key=lambda r: r['fit']); print(c, [(r['seed'], r['hz'], r['near'], round(r['fit'], 2), r['hnr'], r['snr'], r['air'], r['like']) for r in have]); setref(V, c, {k: b[k] for k in ('file', 'seed', 'score', 'words', 'sec', 'why', 'hz', 'near')}); print('voice', c, b['score'], b['sec'], b['why'], round(time.time() - t0), flush=True)
 def keep(c, n):
     r = [r for r in rows('candidates.jsonl') if r['voice'] == c and r['file'].endswith(f'/{int(n):03d}.flac')][-1]; setref(known(), c, {k: r[k] for k in ('file', 'seed', 'score', 'words', 'sec', 'why')}); print(c, 'now uses', r['file'])
 # ---- the lines

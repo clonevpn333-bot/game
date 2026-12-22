@@ -7,7 +7,7 @@ import { Solid, rng, circ } from './solid.js';
 import * as City from './city.js'; import * as P from './props.js'; import * as K from './kit.js';
 import * as Pl from './places.js'; import * as P2 from './places2.js'; import * as P3 from './places3.js';
 import { smoke } from './places3.js'; import { roofPlace } from './roof.js';
-import { swing } from './home.js'; import { hall as morningHall } from './morning.js'; import { cantoLane, veyraStudy } from './canto.js'; import { car } from './car.js'; import { waterWall, seaSun } from './sea.js';
+import { swing } from './home.js'; import { stands } from './folk.js'; import { hall as morningHall } from './morning.js'; import { cantoLane, veyraStudy } from './canto.js'; import { car } from './car.js'; import { waterWall, seaSun } from './sea.js';
 const PI = Math.PI;
 let booted = null;
 export const boot = () => booted ||= (async () => { await loadTex(needs(allMats)); City.initSigns(); add('lane', P.lanes()); })();
@@ -79,7 +79,7 @@ const DEF = {
   abstract: () => { const S = new Solid(401); S.tint('#3c4644', () => { S.lathe('ashlar', [[9, -.6], [9, 0], [0, 0]], 48); }); S.tint('#6affb0', () => { for (const r of [3, 6, 8.8]) S.lathe('glowlo', [[r + .03, .006], [r, .006]], 80); for (let i = 0; i < 12; i++) S.at(0, .005, 0, () => S.box('glowlo', 0, 0, 7.4, .03, .004, 2.6, 0), i / 12 * TAU); }); return flat({ S, lim: { r: 8.6 }, sky: ['night', { bg: 0, env: .7, expo: 1.3, haze: .012 }], nodome: 1, fog: '#07100e', light: ['#bfe8d8', 1.6], lights: [[0, 5, 0, '#8affc8', 30, 16]], u: {} , post(st) { stars(st, 1800); } }); },
   throne: P3.throne, roof: () => { const p = roofPlace(), q = p.post; p.post = st => { q(st); world(st, 760, [-1500, 1050, 700], { seed: 5.2, sun: [.6, .3, -.7], haze: .62, hazeC: '#c09aa4', hurt: .3 }); }; return p; },
   between: () => ({ ...space({ env: .7, expo: 1.1 }), post(st) { stars(st); st.a = world(st, 300, [-520, -60, -900], { seed: 5.2, sun: [0, .5, .9], hurt: .3 }); st.b = world(st, 300, [520, 60, -900], { seed: 6.1, sun: [0, .5, .9], hurt: .3 }); st.sunL.dir.set(.2, .7, .7).normalize(); st.sunL.intensity = 2.6; } }),
-  throneWhite: () => morningHall(), arena: P3.arena,
+  throneWhite: () => morningHall(), arena: () => { const p = P3.arena(); p.post = st => { st.crowd = stands(st, p.seats); }; return p; },
   menu: () => ({ ...space({ env: .5 }), post(st) { stars(st); st.a = world(st, 210, [-250, 70, -900], { seed: 1.2, sun: [-.3, .5, .55], spin: .012 }); st.b = world(st, 150, [320, 190, -1100], { seed: 6.1, sun: [-.3, .5, .55], spin: .012 }); st.c = world(st, 170, [250, -230, -950], { seed: 5.2, sun: [-.3, .5, .55], spin: .012 }); } })
 };
 export const STAGES = Object.keys(DEF);
@@ -93,7 +93,7 @@ export async function loadStage(key) {
   if (p.light) { L.sun.color.set(p.light[0]); L.sun.intensity = p.light[1]; } st.lamps = []; for (const [x, y, z, c, i, d] of p.lights || []) { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); l.base = i; sc.add(l); st.lamps.push(l); }
   st.floor = p.floor || (() => 0); st.lim = p.lim || null; for (const [x, z, hx, hz, top, ry] of p.sol || []) st.solid(x, z, hx, hz, top ?? 9, ry || 0); for (const [x0, z0, x1, z1, top] of p.solRaw || []) st.solid((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, top ?? 12);
   if (key.startsWith('house')) st.solids.forEach(s => { if (s.top === 9 && Math.abs(s.z) < 4) s.top = 3; });
-  Object.assign(st, { gun: p.gun, jet: p.jet, leaves: p.leaves, pods: p.pods, nodes: p.nodes, seat: p.seat, vesperAt: p.vesper, vaultAt: p.vault, sea: p.sea, crowd: p.crowd, trench: p.trench }); const f = V(); st.ticks.push(dt => { U.time.value += dt; const h = G.hero; f.copy(h ? h.pos : camera.position); if (p.space) f.set(0, 0, 0).copy(camera.position); L.sun.follow(f); });
+  Object.assign(st, { gun: p.gun, jet: p.jet, leaves: p.leaves, pods: p.pods, nodes: p.nodes, seat: p.seat, vesperAt: p.vesper, vaultAt: p.vault, sea: p.sea, trench: p.trench }); const f = V(); st.ticks.push(dt => { U.time.value += dt; const h = G.hero; f.copy(h ? h.pos : camera.position); if (p.space) f.set(0, 0, 0).copy(camera.position); L.sun.follow(f); });
   p.post && p.post(st); st.mem = {}; st.proj = []; st.base = new Set(sc.children); st.baseT = [...st.ticks]; st.baseS = st.solids.length; st.sol0 = st.solids.map(s => s.off || 0); sc.userData.bloom = .26; if (old) old.kill(); G.stage = st; return st;
 }
 // put a stage back to how it was built, with nobody on it
