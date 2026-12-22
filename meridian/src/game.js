@@ -1,4 +1,5 @@
 // The director: stages, bodies, camera, dialogue, HUD and the beat runner.
+import { powers } from './power.js';
 import { THREE, V, clamp, lerp, damp, smooth, wrap, rnd, TAU, $, Save, store, R, camera, I, A, S, loop, loopsTick, scoreTick, Score, hush, speak, ampOf, vdur, draw, pollInput, adapt } from './core.js';
 import { sky } from './tex.js';
 import { make } from './cast.js';
@@ -25,7 +26,7 @@ export class Stage {
   drop(a) { if (typeof a === 'string') a = this.actors[a]; if (!a) return; this.scene.remove(a.g); a.cloth.forEach(c => this.scene.remove(c.m)); this.list = this.list.filter(x => x !== a); delete this.actors[a.as]; G.foes = G.foes.filter(x => x !== a); }
   hide(...ids) { for (const i of ids) { const a = this.actors[i]; if (a) { a.g.visible = false; a.cloth.forEach(c => c.m.visible = false); } } }
   show(...ids) { for (const i of ids) { const a = this.actors[i]; if (a) { a.g.visible = true; a.cloth.forEach(c => { c.m.visible = true; c.init = false; }); } } }
-  tick(dt) { for (const f of [...this.ticks]) if (f(dt) === false) this.ticks.splice(this.ticks.indexOf(f), 1); for (const a of this.list) { if (!a.g.visible) continue; a.inv = Math.max(0, a.inv - dt); a.cd = Math.max(0, a.cd - dt); a.hot = Math.max(0, (a.hot || 0) - dt); a.think && a.think(a, dt); if (!a.still) body(a, dt); a.tick(dt); a.anim2 && a.anim2(G.t, dt); a.g.updateMatrixWorld(true); a.clothTick(dt); } this.fx.tick(dt); if (this.sky) { this.sky.position.copy(camera.position); this.sky.userData.u.t.value += dt; } const c = G.hero && !this.sunAt ? G.hero.pos : this.sunAt || v1.set(0, 0, 0); if (this.sun) { const q = this.sr / 12; this.sun.target.position.set(Math.round(c.x / q) * q, c.y, Math.round(c.z / q) * q); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sd, 60); } }
+  tick(dt) { for (const f of [...this.ticks]) if (f(dt) === false) this.ticks.splice(this.ticks.indexOf(f), 1); for (const a of this.list) { if (!a.g.visible) continue; a.inv = Math.max(0, a.inv - dt); a.cd = Math.max(0, a.cd - dt); a.hot = Math.max(0, (a.hot || 0) - dt); a.think && a.think(a, dt); if (!a.still) body(a, dt); a.tick(dt); a.anim2 && a.anim2(G.t, dt); a.g.updateMatrixWorld(true); a.clothTick(dt); } powers(this, dt); this.fx.tick(dt); if (this.sky) { this.sky.position.copy(camera.position); this.sky.userData.u.t.value += dt; } const c = G.hero && !this.sunAt ? G.hero.pos : this.sunAt || v1.set(0, 0, 0); if (this.sun) { const q = this.sr / 12; this.sun.target.position.set(Math.round(c.x / q) * q, c.y, Math.round(c.z / q) * q); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sd, 60); } }
   kill() { this.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose?.(); } }); }
 }
 // fourteen metres of machine putting a foot down
