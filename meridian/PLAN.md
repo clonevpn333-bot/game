@@ -48,8 +48,8 @@ Gamepad and touch map to the same six verbs. Each character re-labels the verbs 
 | 19 | Rurik | ruined Bureau of Hours | survive the guide | she breaks |
 | 20 | **Silas 01** | school grounds | turn three guns; hold the mask against Bram; Colossi wake | Oris in the sights |
 | 21 | Bram | same | the old movement, a metal that refuses; out of a Colossus's fist | he must run |
-| 22 | Iris ⇄ Aru | the shore | the same gun, down instead of out | it sinks |
-| 23 | Ellis | inside the gun | a call; then grow | gun destroyed |
+| 22 | Iris ⇄ Aru | under the sea | keep a field closed and full of water while the gun fires into it, twice | it goes dark |
+| 23 | Ellis | inside the gun | a call home; then pull the live leads in order | gun destroyed |
 | 23x | Ash | outside the house | angle a shield as the light grows | (extended) |
 | 24 | **Silas 02** | targeting view, Oris | drive the last shot through a planet, against Rurik | it breaks through |
 | 25 | Pax | school grounds | spend each jump: reach them, or carry them | his last trip |

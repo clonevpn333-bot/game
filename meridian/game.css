@@ -33,4 +33,4 @@ b.k,#prompt b,#verbs b,#skip b{display:inline-block;min-width:26px;padding:1px 7
 .credits{max-width:36em;font-size:18px;line-height:1.5}.credits p{margin-bottom:12px}
 @media(max-width:640px),(max-height:480px){#subs{font-size:17px;bottom:44px;width:44vw}#prompt{top:52%}#meter{bottom:118px}#verbs{font-size:13px;gap:3px}#menu{padding-top:5vh}#menu nav button{font-size:20px;padding:5px 0}#menu .lede{margin:10px 0 16px;font-size:16px}#menu .foot{display:none}.set{grid-template-columns:1fr 1fr}#obj{font-size:15px;top:14px}.touch #pads{grid-template-columns:repeat(3,58px)}#pads button{height:58px}}
 @media(prefers-reduced-motion:reduce){#load u{animation-duration:3s}#obj.in{animation:none;opacity:1}}
-.recap{list-style:none;margin:0 0 26px;padding:0 8px 0 0;max-width:36em;max-height:34vh;overflow:auto;font-size:14px;line-height:1.55;opacity:.82}.recap li{margin-bottom:7px}
+.recap{list-style:none;margin:0 0 26px;padding:0 8px 0 0;max-width:36em;max-height:24vh;overflow:auto;font-size:14px;line-height:1.55;opacity:.82}.recap li{margin-bottom:7px}
