@@ -77,6 +77,14 @@ export function draw(scene, t) {
   if (R.skip) return; renderer.info.reset(); composer.render();
 }
 
+// Draw everything a place holds once while the loading card is up, hidden things and things behind the camera included,
+// so that no shader is built and no picture is sent to the card in the middle of a fight.
+export async function prewarm(scene) {
+  if (R.skip || !renderer) return; const was = []; scene.traverse(o => { if (o.isLight || o === scene) return; if (!o.visible || o.frustumCulled) { was.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; } });
+  try { renderer.setRenderTarget(composer.readBuffer); const p = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.race([p, new Promise(r => setTimeout(r, 6000))]); draw(scene, 0); } catch (e) { console.warn('prewarm', e.message); }
+  for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; }
+}
+
 /* ---------- input: six verbs ---------- */
 export const I = {
   mx: 0, my: 0, lx: 0, ly: 0, held: {}, hit: {}, up: {}, any: false, locked: false, touch: false, pad: false, bot: null, _k: {}, _dx: 0, _dy: 0, _press: new Set(), _rel: new Set(), enabled: false

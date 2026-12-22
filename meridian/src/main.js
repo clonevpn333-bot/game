@@ -1,5 +1,6 @@
 // The front of the house: menus, the running order, saves and checkpoints.
 import './music.js';
+import { prewarm } from './core.js';
 import { THREE, V, clamp, lerp, $, Save, store, R, camera, I, A, S, Score, Orch, initRenderer, initInput, initAudio, initVoice, setVol, resize, hush, G, start, step, stopRun, setRunner, reset, fade, go, title, key, hushTalk, wait, leave } from './game.js';
 import { POSE } from './rig.js'; import { make, CAST } from './cast.js';
 import { boot, loadStage, clean } from './stages.js'; import { projTick, shoot, lie } from './play.js'; import { crackAt } from './cracks.js'; import { dress, bodyOf, carryIn, setOrder as scarOrder } from './scars.js'; import { pin } from './hands.js'; import { applyLook } from './look.js'; import { paintInit, ink, learn, factsUpTo, facts, knows, accused } from './tools.js';
@@ -32,7 +33,7 @@ async function enter(i, o = {}) {
   if (live) { for (const a of G.stage.list) if (!a.w && !a.corpse) carryIn(a, b.id); snap = snapshot(); applyLook(b.id, G.stage, true); start(b, { keep: true, ck: {} }); saveCk(); return; }
   busy = true; G.frozen = true; stopRun(); document.body.classList.remove('menu'); ink(null); const same = G.stage && G.stage.key === key && !G.stage.gone; if (!same || o.show) { $('#ltitle').textContent = o.hop?.t || b.place || b.name; $('#lsub').textContent = o.hop ? o.hop.s : (G.told ? G.told + ' ' : '') + (b.link || b.who); G.told = ''; load.classList.add('on'); o.t0 = performance.now(); await new Promise(r => setTimeout(r, G.fast ? 0 : 420)); }
   if (!same) Orch.tick?.(7); try { if (same) clean(G.stage); else await loadStage(key); } catch (e) { console.error('stage', key, e); $('#ltitle').textContent = 'This place failed to load'; $('#lsub').textContent = String(e.message || e); busy = false; return; }
-  applyLook(lookId(b, o.ck), G.stage); snap = o.snap && o.snap.key === key ? o.snap : null; if (snap) restore(snap); start(b, { keep: true, ck: o.ck || {} }); R.fade = 1; saveCk(); if (!same) { for (let k = 0; k < 2; k++) step(1 / 60); }
+  applyLook(lookId(b, o.ck), G.stage); snap = o.snap && o.snap.key === key ? o.snap : null; if (snap) restore(snap); start(b, { keep: true, ck: o.ck || {} }); R.fade = 1; saveCk(); if (!same) { for (let k = 0; k < 2; k++) step(1 / 60); await prewarm(G.stage.scene); }
   if (o.t0 && !G.fast) { const w = Math.max(b.link && !o.hop ? 3000 : 900, $('#lsub').textContent.split(' ').length * 260) - (performance.now() - o.t0); if (w > 0) await new Promise(r => setTimeout(r, w)); }
   busy = false; G.paused = false; I.enabled = true; playing = true; load.classList.remove('on'); G.frozen = false; setTimeout(() => load.classList.remove('on'), 50);
 }

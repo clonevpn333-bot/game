@@ -26,13 +26,13 @@ export const STORY = {
   '24': { t: 'One gun was left, on Oris. Silas fired it into the ground beneath it.' }, '25': { t: 'Oris is breaking up. Lyra is missing. Pax got five people to the jet and died at the ramp.' },
   '26': { t: 'Tallis stayed behind so the jet could leave. Oris went the way Ilan’s world did: it fell in on itself until there was nothing there. Canto and Pelagos are the last two worlds.' }, '27': { t: 'Arden went home. Mira and Lio were not there.' },
   '28': { t: 'One team is attacking High Veyr to get the Heart back.' }, '29': { t: 'The other team is holding Canto and Pelagos apart to buy them time.' },
-  '30': { t: 'Elias talked Basil out of his room. With Basil’s help, the gap got wider for the first time.' }, '31x': { t: 'They held the doors of High Veyr long enough for the others to get in.' },
+  '30': { t: 'Elias talked Basil out of his room. With Basil’s help, the gap got wider for the first time.' }, '31x': { t: 'The night before the gates, everyone who was left sat together in the Holts’ garden.' },
   '32': { t: 'Kellan and Nico flew into the smoke in the courtyard.' }, '33': { t: 'People who go into the smoke do not come out. Kellan, Nico, Hollis, Noor and Dax are gone.' },
   '34x': { t: 'Zola held Silas off once. Then she was gone too.' }, '35x': { t: 'Soren, Ash, Goran and Grant are gone.' },
   '36': { t: 'Iris came for Soren and found all of them alive, held beneath the castle.' }, '37': { t: 'Silas told her why. He wants their abilities for the world he means to build.' },
   '38x': { t: 'Silas practised taking each of them.' }, '39': { t: 'Iris nearly freed them. Now she is in the bay beside Soren.' },
   '40': { t: 'Rurik broke the mask. Underneath was the face of a friend he had buried. He stopped, and Silas killed him.' },
   '41': { t: 'Arden offered himself in place of his family. Silas refused.' }, '42': { t: 'Jin, Aru and Basil could not hold the last two worlds any longer.' },
-  '43': { t: 'Canto and Pelagos met. Lio was lost. Silas built one world out of the pieces.' }, '44': { t: 'The Joined Lands thank Soren for a rescue he knows did not happen that way.' },
+  '43': { t: 'Canto and Pelagos met. Lio was lost. Silas built one world out of the pieces.' }, '44': { t: 'The people of the Joined Lands believe Silas saved them from nothing at all. None of them remember what came before.' },
   '45': { t: 'Arden is the only one who remembers. And something from before all this has just come down.' }
 };
