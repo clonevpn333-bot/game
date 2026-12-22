@@ -101,7 +101,7 @@ export function start(beat, o = {}) { reset(!o.keep); G.beat = beat; G.ck = o.ck
 export const stopRun = () => { run = null; };
 export function step(dt) {
   G.t += dt; G.bt += dt; if (G.auto) botTick(dt); pollInput(dt); if (G.stop > 0) { G.stop -= dt; camTick(dt); return; } if (G.finT > 0) { G.finT -= dt; if (G.finT <= 0) G.slow = 1; } const d = dt * G.slow; R.flash = Math.max(0, R.flash - dt * 2.4);
-  if (run) { if (G.beat.ext && I.held.use) { G.skipT = (G.skipT || 0) + dt; } else G.skipT = 0; if (G.beat.ext) { const e = E('skip'); e.style.opacity = 1; e.innerHTML = `Hold <b>${key('use')}</b> to skip this passage`; e.style.setProperty('--k', clamp(G.skipT / .9)); } else E('skip').style.opacity = 0; if (G.beat.ext && G.skipT > .9) { G.skipT = 0; run = null; api.done(G.beat, true); return; } }
+  if (run) { if (G.beat.ext && I.held.use && (!G.auto || G.autoSkip)) { G.skipT = (G.skipT || 0) + dt; } else G.skipT = 0; if (G.beat.ext) { const e = E('skip'); e.style.opacity = 1; e.innerHTML = `Hold <b>${key('use')}</b> to skip this passage`; e.style.setProperty('--k', clamp(G.skipT / .9)); } else E('skip').style.opacity = 0; if (G.beat.ext && G.skipT > .9) { G.skipT = 0; run = null; api.done(G.beat, true); return; } }
   if (G.hero && G.control && !G.shot) G.control(d); else if (G.hero && G.shot) { G.hero.vel.set(0, 0, 0); }
   if (run) { const r = run.next(d); for (const b of [...G.bg]) { if (b.next(d).done) G.bg.splice(G.bg.indexOf(b), 1); } if (G.failing) { const w = G.failing; G.failing = null; run = null; api.failed(G.beat, w, G.ck); } else if (r.done) { run = null; api.done(G.beat); } }
   G.pre && G.pre(d); if (G.stage) G.stage.tick(d); talkTick(d); camTick(d); hudTick(dt); loopsTick(); scoreTick();
