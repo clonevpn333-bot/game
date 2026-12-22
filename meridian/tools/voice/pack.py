@@ -6,12 +6,13 @@ import argparse, concurrent.futures as cf, io, json, os, subprocess
 import numpy as np, soundfile as sf
 p = argparse.ArgumentParser(); p.add_argument('--rate', type=int, default=24); o = p.parse_args(); V = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/v'); OUT = os.environ['VOICE_OUT']
 old = json.load(open(V + '/index.json')); blob = open(V + '/voices.bin', 'rb').read(); done = {}
+path = lambda f: f if os.path.exists(f) else OUT + '/takes/' + f.replace('\\', '/').split('takes/')[1]
 for l in open(OUT + '/done.jsonl'):
     if l.strip().endswith('}'): r = json.loads(l); done[r['id']] = r
 LINES = json.load(open(OUT + '/lines.json'))
 def make(k):
     if k not in done: return k, None
-    a, sr = sf.read(done[k]['file'], dtype='float32'); w = int(.05 * sr); e = np.array([np.sqrt((a[i:i + w] ** 2).mean()) for i in range(0, max(1, len(a) - w), w)]) if len(a) > w else np.array([1e-3])
+    a, sr = sf.read(path(done[k]['file']), dtype='float32'); w = int(.05 * sr); e = np.array([np.sqrt((a[i:i + w] ** 2).mean()) for i in range(0, max(1, len(a) - w), w)]) if len(a) > w else np.array([1e-3])
     lv = 20 * np.log10(np.sqrt((e[e > e.max() * .1] ** 2).mean()) + 1e-6); a = a * 10 ** (np.clip((-19 - lv) * .8, -14, 24) / 20)   # evened out, but a whisper stays below a shout
     n = np.abs(a) > .7; a[n] = np.sign(a[n]) * (.7 + .27 * np.tanh((np.abs(a[n]) - .7) / .27)); b = io.BytesIO(); sf.write(b, a, sr, format='WAV', subtype='PCM_16')
     m = subprocess.run(['ffmpeg', '-v', 'error', '-i', '-', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', f'{o.rate}k', '-compression_level', '0', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=b.getvalue(), capture_output=True, check=True).stdout

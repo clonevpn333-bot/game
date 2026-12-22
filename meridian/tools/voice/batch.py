@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Voice generation with Breeze TTS 2 (CPU). Nothing here touches the audio in the game.
+"""Voice generation with Breeze TTS 2, on the CPU or a graphics card ($BREEZE_BIN, $BREEZE_ARGS). Nothing here touches the audio in the game.
 
   python batch.py voices  [ids...]            design the cast: candidates for each, and one clean reference kept
   python batch.py keep    <id> <candidate>    choose a different candidate as that character's reference
@@ -15,14 +15,16 @@ import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cast import *
 OUT = os.environ.get('VOICE_OUT', '/tmp/voice'); BZ = os.environ.get('BREEZE', '/tmp/breeze'); PORT = int(os.environ.get('VOICE_PORT', 8137)); SR = 24000
-MODEL = os.environ.get('BREEZE_MODEL', BZ + '/breeze-tts-2-f16.gguf'); BIN = BZ + '/src/build-cpu/breeze-server'; PUSH = os.environ.get('VOICE_PUSH', '')
+MODEL = os.environ.get('BREEZE_MODEL', BZ + '/breeze-tts-2-f16.gguf'); BIN = os.environ.get('BREEZE_BIN', BZ + '/src/build-cpu/breeze-server'); ARGS = os.environ.get('BREEZE_ARGS', '--cpu --no-warmup').split(); MORE = int(os.environ.get('VOICE_MORE', 0))   # MORE: extra takes of every line; PUSH = os.environ.get('VOICE_PUSH', '')
 for d in ('ref', 'takes', 'voices'): os.makedirs(f'{OUT}/{d}', exist_ok=True)
 LINES = json.load(open(os.environ.get('VOICE_LINES', OUT + '/lines.json')))
 for k in ('44.c', '44.d', '44.e'): LINES.setdefault(k, dict(who=QUOTE[k][0], text=QUOTE[k][1], tag='', emo='', audition=1))   # on the sheet, no longer in the scene
 who = lambda l: ALIAS.get(l['who'].lstrip('@'), l['who'].lstrip('@'))
 log = lambda f, o: (lambda h: (h.write(json.dumps(o, ensure_ascii=False) + '\n'), h.flush(), os.fsync(h.fileno()), h.close()))(open(f'{OUT}/{f}', 'a'))
+if os.name == 'nt' and not sys.flags.utf8_mode: sys.exit('set PYTHONUTF8=1 first')
+at = lambda p: p if os.path.isabs(p) and os.path.exists(p) else OUT + '/' + re.sub(r'^.*?/((ref|takes)/)', r'\1', p)   # a path in a log, wherever the log came from
 def rows(f):
-    try: return [json.loads(x) for x in open(f'{OUT}/{f}') if x.strip().endswith('}')]
+    try: return [{**r, 'file': at(r['file'])} if 'file' in r else r for r in (json.loads(x) for x in open(f'{OUT}/{f}') if x.strip().endswith('}'))]
     except FileNotFoundError: return []
 def clean(t):
     t = re.sub('<[^>]*>', '', t)
@@ -37,7 +39,7 @@ def serve():
     global srv
     if alive(): return
     if srv and srv.poll() is None: srv.kill()
-    srv = subprocess.Popen([BIN, MODEL, '--cpu', '--port', str(PORT), '--ws-port', '-1', '--voices-dir', OUT + '/voices', '--no-warmup'], stdout=open(OUT + '/server.log', 'a'), stderr=subprocess.STDOUT)
+    srv = subprocess.Popen([BIN, MODEL, '--port', str(PORT), '--ws-port', '-1', '--voices-dir', OUT + '/voices', *ARGS], stdout=open(OUT + '/server.log', 'a'), stderr=subprocess.STDOUT)
     for _ in range(400):
         time.sleep(1)
         if alive(): return
@@ -92,7 +94,7 @@ def setref(V, c, r):   # a chosen candidate becomes the next version of the refe
     a = sf.read(r['file'], dtype='float32')[0]; p = store(OUT + '/ref', a, 'wav', c + '.'); name = os.path.basename(p)[:-4].replace('.', '_').replace(' ', '_'); save_voice(name, p, REF)
     V[c] = dict(sig=voicesig(c), ref=p, voice=name, **r); tmp = OUT + '/voices.json.new'; json.dump(V, open(tmp, 'w'), indent=1); os.replace(tmp, OUT + '/voices.json')
 voicesig = lambda c: hashlib.sha1((VOICE[c][0] + REF).encode()).hexdigest()[:10]
-known = lambda: json.load(open(OUT + '/voices.json')) if os.path.exists(OUT + '/voices.json') else {}
+known = lambda: {c: {**v, 'ref': at(v['ref'])} for c, v in json.load(open(OUT + '/voices.json')).items()} if os.path.exists(OUT + '/voices.json') else {}
 def pitch(a):   # median fundamental of the voiced frames
     F = np.lib.stride_tricks.sliding_window_view(a, 1200)[::480] * np.hanning(1200); e = (F ** 2).sum(1); F = F[e > e.max() * .05]; f = np.fft.irfft(np.abs(np.fft.rfft(F, 2400)) ** 2)[:, :1200]; lo, hi = SR // 450, SR // 60; p = f[:, lo:hi].argmax(1) + lo; ok = f[np.arange(len(p)), p] > .45 * f[:, 0]; return float(np.median(SR / p[ok])) if ok.any() else 0
 def texture(a):   # how rough the voice is, how quiet the room is, and how much air there is above 5 kHz
@@ -140,7 +142,7 @@ def lines(ids, minutes, sync):
         if done.get(k) == sig: continue
         if minutes and (time.time() - t0) / 60 > minutes: print('time is up; run again to carry on'); break
         if c not in prints: prints[c] = voiceprint(sf.read(V[c]['ref'], dtype='float32')[0])
-        want = 3 if k in DIRECT else 2 if LINES[k]['emo'] else 1; R = []; t1 = time.time(); base = int(hashlib.sha1(k.encode()).hexdigest()[:6], 16)
+        want = (3 if k in DIRECT else 2 if LINES[k]['emo'] else 1) + MORE; R = []; t1 = time.time(); base = int(hashlib.sha1(k.encode()).hexdigest()[:6], 16)
         for i in range(want + 3):
             if i >= want and any(not r[2]['why'] for r in R): break
             try:
@@ -160,7 +162,7 @@ def push(n):   # keep a copy that outlives this machine: opus at 64k, and the lo
     if not PUSH: return
     for f in [r['file'] for r in rows('done.jsonl')] + [v['ref'] for v in known().values()]:
         s = f'{PUSH}/{os.path.relpath(f, OUT).rsplit(".", 1)[0]}.opus'
-        if not os.path.exists(s): os.makedirs(os.path.dirname(s), exist_ok=True); subprocess.run(['ffmpeg', '-v', 'error', '-n', '-i', f, '-c:a', 'libopus', '-b:a', '64k', s], check=True)
+        if os.path.exists(f) and not os.path.exists(s): os.makedirs(os.path.dirname(s), exist_ok=True); sf.write(s, sf.read(f, dtype='float32')[0], SR, format='OGG', subtype='OPUS')
     for f in ('done.jsonl', 'failures.jsonl', 'voices.json', 'candidates.jsonl'):
         if os.path.exists(f'{OUT}/{f}'): open(f'{PUSH}/{f}', 'w').write(open(f'{OUT}/{f}').read())
     g = lambda *a: subprocess.run(['git', '-C', PUSH, *a], capture_output=True, text=True)
