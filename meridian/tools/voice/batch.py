@@ -89,7 +89,7 @@ REF = "The bus comes at ten past eight, so I usually walk. It is about twenty mi
 count = {}
 for l in LINES.values(): count[who(l)] = count.get(who(l), 0) + 1
 def setref(V, c, r):   # a chosen candidate becomes the next version of the reference
-    a = sf.read(r['file'], dtype='float32')[0]; p = store(OUT + '/ref', a, 'wav', c + '.'); name = os.path.basename(p)[:-4].replace('.', '_'); save_voice(name, p, REF)
+    a = sf.read(r['file'], dtype='float32')[0]; p = store(OUT + '/ref', a, 'wav', c + '.'); name = os.path.basename(p)[:-4].replace('.', '_').replace(' ', '_'); save_voice(name, p, REF)
     V[c] = dict(sig=voicesig(c), ref=p, voice=name, **r); tmp = OUT + '/voices.json.new'; json.dump(V, open(tmp, 'w'), indent=1); os.replace(tmp, OUT + '/voices.json')
 voicesig = lambda c: hashlib.sha1((VOICE[c][0] + REF).encode()).hexdigest()[:10]
 known = lambda: json.load(open(OUT + '/voices.json')) if os.path.exists(OUT + '/voices.json') else {}

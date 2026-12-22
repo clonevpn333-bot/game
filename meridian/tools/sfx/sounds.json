@@ -1,12 +1,12 @@
 {
- "rupture": {"sec": 8, "say": "A city street splitting open from deep underground: a heavy sub-bass thud, then concrete and asphalt cracking and tearing apart in sections, falling masonry and rubble, close and very loud."},
- "infold": {"sec": 10, "say": "An enormous mass being pulled inward to a single point: a deep low roar that rises in pitch, huge metal and rock groaning and crumpling, air rushing in, then it all cuts to silence."},
+ "rupture": {"sec": 8, "say": "A city street splitting open from deep underground: a heavy sub-bass thud, then concrete and asphalt cracking and tearing apart in sections, then masonry and rubble keep falling, grinding and cracking without a pause until the end. Close and very loud."},
+ "infold": {"sec": 10, "say": "An enormous mass being pulled inward to a single point: a deep low roar that rises in pitch, huge metal and rock groaning and crumpling, air rushing in, building to a peak and then stopping dead."},
  "contact": {"sec": 10, "say": "Two gigantic masses of rock grinding slowly into each other, a very deep continuous rumble with long tectonic cracks and distant thunder."},
  "glass": {"sec": 5, "say": "A pressure wave blows in a whole row of shop windows one after another, large panes of glass shattering and raining onto a pavement."},
  "hull": {"sec": 8, "say": "Inside a small metal spacecraft under strain: the hull creaks and groans, loose fittings rattle, a low hum of machinery."},
  "arena": {"sec": 10, "say": "A crowd of thousands roaring and cheering in an open stone arena, heard from the floor of the arena."},
  "shield": {"sec": 2, "say": "A single hard strike of a steel sword on a round metal shield, a short bright ringing clang with a heavy thump."},
- "punch": {"sec": 1.5, "say": "One heavy punch landing on a body, a dull meaty thud with a rustle of thick cloth."},
+ "punch": {"sec": 2, "say": "One heavy punch landing on a body, a dull meaty thud with a rustle of thick cloth."},
  "swing": {"sec": 6, "say": "An old wooden garden swing creaking on its ropes, slow and regular, with birds and a light breeze."},
  "bomb": {"sec": 6, "say": "A large mechanical device arms itself: metal clamps lock one after another, gears turn, and a low electrical hum builds."}
 }
