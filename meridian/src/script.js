@@ -94,3 +94,14 @@ add({
   '44.a': ['holliscrag', 'Majesty.', ''], '44.b': ['ashcalder', 'Good morning, sir. It’s a beautiful one.', ''], '44.c': ['sorenfenn', 'There was nothing. I’ve seen the figures. There was nothing at all, and he held out his hand and there was this. We owe him the ground we’re standing on.', ''], '44.d': ['silasveyrregent', 'Thank you, Soren.', ''], '44.e': ['irisfenn', 'Have we met, sir? I’m sorry. I keep thinking we’ve met.', ''], '44.f': ['silasveyrregent', 'I don’t believe so.', ''],
   '45.a': ['@Herald', 'He says there was another world. He says he had a son in it. Let him tell it to the wardens.', 'hall'], '45.b': ['ardenholtarena', 'Stance.', ''], '45.c': ['ardenholtarena', 'I didn’t skip it.', '']
 });
+// Rurik, and somebody at home
+add({
+  '11x.r': ['holliscrag', 'That’s a good ribbon.', ''], '11x.h': ['rurik', 'My girl tied that on. So I’d bring it back.', ''], '11x.i': ['holliscrag', 'How old is she?', ''], '11x.j': ['rurik', 'Six. She’s got a loose tooth. I’m to be home before it comes out.', ''],
+  '17.h2': ['rurik', 'She drew you a picture. I’ve got it here somewhere.', ''],
+  '28.g': ['rurik', 'My daughter has a go at lifting this every morning. It won’t have it. She just looks at me and says, yet.', ''],
+  '31.i2': ['rurik', 'I told her I’d be back before the tooth came out.', ''], '31.i3': ['zolaekene', 'Then be back.', ''], '31.i4': ['rurik', 'It was very loose.', ''],
+  '40.r1': ['silasveyr', 'You’re tired. Put it down and go home.', ''], '40.r2': ['rurik', 'That’s the plan.', ''], '40.r3': ['rurik', 'He was sitting down, Veyr! He was only sitting there!', ''],
+  '40.r4': ['rurik', 'She tied that on. So I’d bring it back.', ''], '40.r5': ['rurik', 'I said before the tooth came out.', ''], '40.r6': ['rurik', 'Yet.', ''],
+  '41.r': ['ardenholtfield', 'He’s got a little girl. Did he tell you that? She’s six.', ''],
+  '44.h1': ['ashcalder', 'It was here when they laid the floor, sir. Nobody can shift it.', ''], '44.h2': ['silasveyrregent', 'Leave it where it is.', '']
+});
