@@ -56,7 +56,7 @@ _w = _s = None
 norm = lambda t: re.sub(r'[^a-z0-9 ]', '', re.sub(r'\([^)]*\)', '', t.lower()).replace('-', ' ')).split()
 def heard(a):
     global _w
-    if _w is None: from faster_whisper import WhisperModel; _w = WhisperModel('small.en', device='cpu', compute_type='int8', cpu_threads=4)
+    if _w is None: from faster_whisper import WhisperModel; _w = WhisperModel('small.en', device='cpu', compute_type='int8', cpu_threads=int(os.environ.get('VOICE_THREADS', 4)))
     from scipy.signal import resample_poly
     return ' '.join(s.text for s in _w.transcribe(resample_poly(a, 2, 3).astype(np.float32), beam_size=3, language='en', condition_on_previous_text=False)[0]).strip()
 def voiceprint(a):   # speaker embedding: 80 mel log fbank, mean normalised, into a ResNet34
@@ -140,19 +140,29 @@ def cutoff(k, a):   # the line goes dead inside a word
 def lines(ids, minutes, sync):
     V = known(); done = {r['id']: r['sig'] for r in rows('done.jsonl')}; prints = {}; t0 = last = time.time(); n = 0
     num = lambda k: float(re.match(r'\d+', k).group()) + (.5 if 'x' in k.split('.')[0] else 0); Q = ids or sorted(LINES, key=lambda k: ((who(LINES[k]) in o.last.split(','), 0 if k in FROM_SHEET else 1, num(k))))   # the sheet, then the game in the order it is played
-    for k in Q:
+    # $VOICE_PAR takes are made at once (the server needs --parallel twice that), and the next line is started while this one is checked. Same seeds and checks either way
+    from concurrent.futures import ThreadPoolExecutor
+    PAR = int(os.environ.get('VOICE_PAR', 1)); pool = ThreadPoolExecutor(PAR) if PAR > 1 else None; made = {}
+    def ready(k):
+        c, text, ins, cfg = plan(k); cfg = max(cfg, 2.5) if c in LIVELY else cfg
+        return c, text, ins, cfg, hashlib.sha1('|'.join((text, ins, V[c]['voice'])).encode()).hexdigest()[:12] if c in V else None
+    def ahead(k):
+        if pool and k not in made:
+            c, text, ins, cfg, _ = ready(k); w = (3 if k in DIRECT else 2 if LINES[k]['emo'] else 1) + MORE; s = int(hashlib.sha1(k.encode()).hexdigest()[:6], 16); made[k] = [pool.submit(speak, text, ins, V[c]['voice'], cfg, s + i * 977) for i in range(w)]
+    if pool: Q = [k for k in Q if ready(k)[4] and done.get(k) != ready(k)[4]]
+    for at_, k in enumerate(Q):
         c, text, ins, cfg = plan(k); cfg = max(cfg, 2.5) if c in LIVELY else cfg
         if c not in V: continue
         voice = V[c]['voice']; sig = hashlib.sha1('|'.join((text, ins, voice)).encode()).hexdigest()[:12]
         if done.get(k) == sig: continue
         if minutes and (time.time() - t0) / 60 > minutes: print('time is up; run again to carry on'); break
         if c not in prints: prints[c] = voiceprint(sf.read(V[c]['ref'], dtype='float32')[0])
-        want = (3 if k in DIRECT else 2 if LINES[k]['emo'] else 1) + MORE; R = []; t1 = time.time(); base = int(hashlib.sha1(k.encode()).hexdigest()[:6], 16)
+        want = (3 if k in DIRECT else 2 if LINES[k]['emo'] else 1) + MORE; R = []; t1 = time.time(); [ahead(x) for x in Q[at_:at_ + 2]]; early = made.pop(k, []); base = int(hashlib.sha1(k.encode()).hexdigest()[:6], 16)
         for i in range(want + 3):
             if i >= want and any(not r[2]['why'] for r in R): break
             try:
                 soft = i >= want and any('voice' in r[2]['why'] for r in R)   # when the acting starts to change who it is, the acting gives way
-                a = trim(speak(text, 'Quieter and more natural, underplayed. ' + ins if soft else ins, voice, cfg if i < want else 1.0, base + i * 977)); j = judge(a, text, prints[c])
+                a = trim(early[i].result() if i < len(early) else speak(text, 'Quieter and more natural, underplayed. ' + ins if soft else ins, voice, cfg if i < want else 1.0, base + i * 977)); j = judge(a, text, prints[c])
                 if k in CUTOFF and not j['why']: a = cutoff(k, a)
                 if len(a): p = store(f'{OUT}/takes/{k}', a); log('takes.jsonl', dict(id=k, sig=sig, file=p, **j)); R.append((j['score'], a, j, p))
                 if j['why']: log('failures.jsonl', dict(id=k, take=i, **j))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Puts the finished lines into the game:  python pack.py [--rate 24]     needs $VOICE_OUT, ffmpeg, numpy, soundfile
 
-assets/v/voices.bin is every line as a small Opus file, one after another (lines not yet recorded again are still mp3); index.json says where each begins, how long it is in bytes and in seconds. A line with no finished take keeps the recording it has now."""
+assets/v/voices.bin is every line as a small Opus file, one after another; index.json says where each begins, how long it is in bytes and in seconds. A line with no finished take keeps the recording it has now."""
 import argparse, concurrent.futures as cf, io, json, os, subprocess
 import numpy as np, soundfile as sf
 p = argparse.ArgumentParser(); p.add_argument('--rate', type=int, default=24); o = p.parse_args(); V = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/v'); OUT = os.environ['VOICE_OUT']
