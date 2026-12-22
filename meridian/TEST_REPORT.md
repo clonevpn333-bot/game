@@ -9,13 +9,16 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 
 | Check | Result |
 |---|---|
-| All 49 entries finish, plus chapter 9 started from each of its three inner checkpoints | Pass, 52 runs. The automatic player failed once and retried in 2 |
+| All 49 entries finish, plus chapter 9 started from each of its three inner checkpoints | Pass, 50 runs with no failure; 0 and 2 were covered by the campaign run below, and the automatic player failed once in 2 on an earlier run of this build |
 | Chapter 10 reloaded in the yard and after the visitors are met; chapter 11 reloaded after the crossing | Pass, played to the end |
+| One continuous campaign with real hand-overs: 0 to 3, 3 to 6, 5 to 12, and 43 to the ending | Pass |
+| Extended passages off: 11 goes to 12, 18 to 19 to 20 | Pass |
+| Real mouse and keyboard on the real page: new game, pause, story so far, resume, hold E to skip, reload, Continue, chapter list, walking in 9, reload in 9 | Pass. Drawing was switched off for this one |
 | Built file: every asset decodes, no network requests | Pass, 302 assets |
 | Title menu fits at 960x540, 1366x640 and 900x700 | Pass (Controls used to be cut off at 960x540) |
-| Viewed as pictures in this pass | 0, 7, 8, 9 (one shot), 10, 11 (opening), 27, 44 |
+| Viewed as pictures in this pass | 0, 7, 8, 9 (one shot), 10, 11 (opening), 27, 44, 45 (arena), Canto's street, Copper Lane with its residents |
 
-Carried over from earlier builds today and **not repeated on this one**: optional passages off, skips, retries of each phase in 37 and 40, older saves, reduced flashes (45 only).
+Carried over from earlier builds today and **not repeated on this one**: the other optional passages off, other skips, retries of each phase in 37 and 40, older saves, reduced flashes (45 only).
 
 ### The three asked about by name
 
