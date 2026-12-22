@@ -105,3 +105,13 @@ add({
   '41.r': ['ardenholtfield', 'He’s got a little girl. Did he tell you that? She’s six.', ''],
   '44.h1': ['ashcalder', 'It was here when they laid the floor, sir. Nobody can shift it.', ''], '44.h2': ['silasveyrregent', 'Leave it where it is.', '']
 });
+// Ellis and Liv
+add({
+  '11.l1': ['ellisdray', 'Hey. No, I’m going to miss dinner. I know. I know what I said.', ''], '11.l2': ['@Liv', 'You said it Tuesday, too.', 'clean'], '11.l3': ['ellisdray', 'Save me some. Hide it from yourself.', ''],
+  '16.v1': ['@Liv', 'Dad, you left your lunch on the side again. I ate it. Okay, bye.', 'clean'], '16.v2': ['ellisdray', 'She ate my lunch.', ''], '16.v3': ['@Ash', 'Good for her.', 'radio'],
+  '23.t1': ['ellisdray', 'Did you eat?', ''], '23.t2': ['@Liv', 'It’s three in the morning.', 'clean'], '23.t3': ['ellisdray', 'Before that, though.', ''], '23.t4': ['@Liv', 'I had your lunch.', 'clean'],
+  '23.u1': ['@Liv', 'Is somebody with you?', 'clean'], '23.u2': ['ellisdray', 'Ash is on the radio. It’s not a big job.', ''], '23.u5': ['@Liv', 'You never ring me from a job.', 'clean'], '23.u6': ['ellisdray', 'I had a second.', ''],
+  '23.u7': ['@Liv', 'Do you want me to stay on?', 'clean'], '23.u8': ['@Liv', 'I’ll leave the hall light on.', 'clean'], '23.u9': ['ellisdray', 'Yeah. Leave it on.', ''],
+  '23.w1': ['@Ash', 'Then put a line on it. Pull it from the door.', 'radio'], '23.w2': ['ellisdray', 'It’s melted every line I’ve put on it. It has to be a hand, Ash.', ''], '23.w3': ['@Goran', 'I am coming down there.', 'radio'], '23.w4': ['ellisdray', 'It’s four minutes from the door. I’ve got about one.', ''],
+  '31.p1': ['ashcalder', 'I rang Ellis’s girl.', ''], '31.p2': ['sorenfenn', 'What did she say?', ''], '31.p3': ['ashcalder', 'She asked me if he did the voice.', ''], '31.p4': ['ashcalder', 'I said he did the voice.', '']
+});
