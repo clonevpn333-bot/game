@@ -1,6 +1,6 @@
 # Test report, 22 December 2026
 
-48 entries: 0 to 45 as numbered in the running order, plus 7 optional passages (11x, 19x, 23x, 31x, 34x, 35x, 38x).
+The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 and 38 exist only as optional passages), plus 7 optional passages (11x, 19x, 23x, 31x, 34x, 35x, 38x). The brief lists 48 with six optional passages; this build has one more optional passage.
 
 **How it was tested.** An automatic player ran the real game code, with real inputs, from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the sound.** Difficulty, frame rate and audio balance still need a human.
@@ -9,7 +9,7 @@
 
 | Check | Result |
 |---|---|
-| All 48 entries finish | Pass. 37 crashed and 15 sometimes stalled; both fixed and re-run |
+| All 49 entries finish | Pass. 37 crashed and 15 sometimes stalled; both fixed and re-run |
 | 22 to 25, 32 to 36, 36 to 41, 41 to the ending, in normal order | Pass |
 | Reload from every checkpoint in 22 to 25, 28 to 30, 32 to 37, 39 to 45 | Pass |
 | Optional passages switched off; every captive still ends in the right bay | Pass |
@@ -66,5 +66,5 @@ Game logic takes under 1 ms a frame. The school lawn now draws 2.9 million trian
 - Recorded voices. Dialogue is subtitles only.
 - The reference stills named in the brief (Peggy, Ensemble, Wakanda, Gambit-ShangChi, Scott-Cassie, Cyclops) were never supplied, so nothing was matched to them.
 - A full human playthrough on a real graphics card, with sound, on keyboard, gamepad and touch.
-- No entry exists only on paper: all 48 are playable.
+- No entry exists only on paper: all 49 are playable.
 - Many costumes closely resemble existing comic-book characters. That matters if this is ever published or sold.
