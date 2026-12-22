@@ -7,7 +7,7 @@ import { Solid, rng, circ } from './solid.js';
 import * as City from './city.js'; import * as P from './props.js'; import * as K from './kit.js';
 import * as Pl from './places.js'; import * as P2 from './places2.js'; import * as P3 from './places3.js';
 import { smoke } from './places3.js'; import { roofPlace } from './roof.js';
-import { cantoLane, veyraStudy } from './canto.js'; import { car } from './car.js'; import { waterWall, seaSun } from './sea.js';
+import { hall as morningHall } from './morning.js'; import { cantoLane, veyraStudy } from './canto.js'; import { car } from './car.js'; import { waterWall, seaSun } from './sea.js';
 const PI = Math.PI;
 let booted = null;
 export const boot = () => booted ||= (async () => { await loadTex(needs(allMats)); City.initSigns(); add('lane', P.lanes()); })();
@@ -79,7 +79,7 @@ const DEF = {
   abstract: () => { const S = new Solid(401); S.tint('#3c4644', () => { S.lathe('ashlar', [[9, -.6], [9, 0], [0, 0]], 48); }); S.tint('#6affb0', () => { for (const r of [3, 6, 8.8]) S.lathe('glowlo', [[r + .03, .006], [r, .006]], 80); for (let i = 0; i < 12; i++) S.at(0, .005, 0, () => S.box('glowlo', 0, 0, 7.4, .03, .004, 2.6, 0), i / 12 * TAU); }); return flat({ S, lim: { r: 8.6 }, sky: ['night', { bg: 0, env: .7, expo: 1.3, haze: .012 }], nodome: 1, fog: '#07100e', light: ['#bfe8d8', 1.6], lights: [[0, 5, 0, '#8affc8', 30, 16]], u: {} , post(st) { stars(st, 1800); } }); },
   throne: P3.throne, roof: () => { const p = roofPlace(), q = p.post; p.post = st => { q(st); world(st, 760, [-1500, 1050, 700], { seed: 5.2, sun: [.6, .3, -.7], haze: .62, hazeC: '#c09aa4', hurt: .3 }); }; return p; },
   between: () => ({ ...space({ env: .7, expo: 1.1 }), post(st) { stars(st); st.a = world(st, 300, [-520, -60, -900], { seed: 5.2, sun: [0, .5, .9], hurt: .3 }); st.b = world(st, 300, [520, 60, -900], { seed: 6.1, sun: [0, .5, .9], hurt: .3 }); st.sunL.dir.set(.2, .7, .7).normalize(); st.sunL.intensity = 2.6; } }),
-  throneWhite: () => P3.throne({ white: 1 }), arena: P3.arena,
+  throneWhite: () => morningHall(), arena: P3.arena,
   menu: () => ({ ...space({ env: .5 }), post(st) { stars(st); st.a = world(st, 210, [-250, 70, -900], { seed: 1.2, sun: [-.3, .5, .55], spin: .012 }); st.b = world(st, 150, [320, 190, -1100], { seed: 6.1, sun: [-.3, .5, .55], spin: .012 }); st.c = world(st, 170, [250, -230, -950], { seed: 5.2, sun: [-.3, .5, .55], spin: .012 }); } })
 };
 export const STAGES = Object.keys(DEF);

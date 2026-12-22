@@ -33,6 +33,6 @@ export const STORY = {
   '38x': { t: 'Silas practised taking each of them.' }, '39': { t: 'Iris nearly freed them. Now she is in the bay beside Soren.' },
   '40': { t: 'Rurik broke the mask. Underneath was the face of a friend he had buried. He stopped, and Silas killed him.' },
   '41': { t: 'Arden offered himself in place of his family. Silas refused.' }, '42': { t: 'Jin, Aru and Basil could not hold the last two worlds any longer.' },
-  '43': { t: 'Canto and Pelagos met. Lio was lost. Silas built one world out of the pieces.' }, '44': { t: 'The people of the Joined Lands believe Silas saved them from nothing at all. None of them remember what came before.' },
+  '43': { t: 'Canto and Pelagos met. Lio was lost. Silas built one world out of the pieces.' }, '44': { t: 'In the Joined Lands Soren credits Silas with giving them their lives, and believes it. None of them remember what came before. Arden remembers what it cost.' },
   '45': { t: 'Arden is the only one who remembers. And the escape craft that got clear of the very first collision has just come down.' }
 };
