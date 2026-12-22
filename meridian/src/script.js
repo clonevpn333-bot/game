@@ -136,3 +136,11 @@ add({
   '36.p1': ['irisfenn', 'That isn’t me.', ''], '36.q1': ['irisfenn', 'Dax?', ''], '36.q2': ['irisfenn', 'Hollis. Noor. Nico...', ''], '36.q3': ['irisfenn', 'No. No, no.', ''], '36.dx1': ['irisfenn', 'Dax. Say something stupid.', ''], '36.dx2': ['irisfenn', 'Please.', ''],
   '39.h2': ['irisfenn', 'Go on, then. I’m not turning round for you.', '']
 });
+// what is left over when the loud part stops
+add({
+  '1.l': ['catolark', 'Joss? You there? Say something rude.', ''], '1.m': ['catolark', 'Okay. That’s okay. You’re busy.', ''],
+  '5.h': ['jossflint', 'You could have said it was too heavy. The job.', ''], '5.i': ['orenvale', 'Cut the line, Joss.', ''],
+  '7.d': ['ilanpike', 'It was off. I’d turned it off.', ''],
+  '22.h': ['arutal', 'Your hands, Fenn.', ''], '22.i': ['irisfenn', 'They do that after. Never during.', ''],
+  '29.h': ['bramrook', 'Orson could have told us how long that gives us. To the minute.', ''], '29.i': ['jinrho', 'He’d have told us twice.', '']
+});

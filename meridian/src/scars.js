@@ -5,6 +5,8 @@ const B = { ribs: [.1, 1.2, .12, .075], chest: [-.06, 1.36, .15, .07], shR: [-.2
 const at = (...n) => n.map(k => B[k]);
 // who, first chapter, last chapter, what
 const T = [
+  ['catolark', '1', '1', { mood: 'fear', shake: .55 }], ['jossflint', '2', '2', { soot: .22 }], ['jossflint', '3', '4', { soot: .25, w: at('brow') }], ['jossflint', '5', '7', { soot: .3, w: at('brow', 'thR'), fat: .4, shake: .4 }], ['orenvale', '2', '2', { soot: .22 }], ['orenvale', '3', '4', { soot: .25, w: at('cheek') }], ['orenvale', '5', '7', { soot: .35, w: at('cheek', 'ribs', 'shL'), fat: .6, hurt: .5, mood: 'held' }],
+  ['ilanpike', '4', '4', { w: at('shR'), soot: .15, fat: .4 }], ['ilanpike', '5', '7', { w: at('belly', 'shR', 'brow'), soot: .25, fat: .75, hurt: .9 }], ['bramrook', '8', '8', { mood: 'cold' }], ['miraholt', '10', '10', { mood: 'held' }], ['silasveyr', '19x', '19x', { mood: 'sad' }],
   ['ellisdray', '23', '23', { soot: .3, fat: .3 }],
   ['catolark', '25', '26', { w: at('thR', 'brow'), soot: .3, fat: .6, limp: -1, mood: 'held' }], ['jinrho', '25', '26', { w: at('thL', 'shR'), soot: .35, fat: .7, limp: 1, hurt: .5 }], ['kellanfrost', '25', '26', { w: at('brow', 'ribs'), soot: .35, fat: .7, hurt: .6 }], ['anyamarr', '25', '26', { w: at('shL', 'cheek'), soot: .3, fat: .5, hurt: .4 }], ['eliasorr', '25', '26', { soot: .3, mood: 'grief' }], ['bramrook', '25', '26', { w: at('ribs', 'brow'), soot: .3, fat: .5, hurt: .4, mood: 'held' }],
   ['paxvenn', '25', '25', { w: at('brow'), soot: .25, fat: .25 }], ['paxvenn', '26', '26', { w: at('belly', 'ribs', 'thR', 'brow'), soot: .4, hurt: 1 }], ['tallisgrey', '25', '25', { w: at('shR'), soot: .25, fat: .3 }], ['tallisgrey', '26', '26', { w: at('shR', 'thL'), soot: .3, fat: .35 }],
