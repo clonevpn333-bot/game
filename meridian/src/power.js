@@ -1,11 +1,11 @@
 // Guns that are really there, and what comes off the people who do not need one.
-import { THREE, V, clamp, lerp, damp, rnd, TAU, S, R, noise, tone, camera } from './core.js'; import { G } from './game.js';
+import { THREE, V, clamp, lerp, damp, rnd, TAU, S, R, noise, tone, rec, camera } from './core.js'; import { G } from './game.js';
 import { work } from './act.js'; import { NOISE } from './tex.js';
 const t1 = V(), t2 = V(), t3 = V(), GREEN = ['#2fb84e', '#1c8a38', '#6ff08a', '#0f5a26'];
 
 /* ---------- guns ---------- */
-S.gun = (at, v = 1) => { const p = .94 + Math.random() * .12; noise({ f: 6200 * p, f2: 900, q: .4, dur: .05, vol: .75 * v, at, atk: .0008, type: 'highpass' }); noise({ f: 1500 * p, f2: 160, q: .5, dur: .2, vol: .8 * v, at, atk: .001, type: 'lowpass' }); tone({ f: 128 * p, f2: 44, dur: .2, vol: .5 * v, at, atk: .001 }); noise({ f: 900, f2: 240, q: .7, dur: .6, vol: .1 * v, at, atk: .03 }); setTimeout(() => noise({ f: 3400, f2: 2600, q: 5, dur: .03, vol: .13 * v, at, atk: .001 }), 55); };
-S.clip = (at, k) => { noise({ f: k ? 2600 : 1700, f2: k ? 1900 : 1200, q: 5, dur: .045, vol: .34, at, atk: .001 }); noise({ f: 700, f2: 420, q: 2, dur: .06, vol: .2, at, atk: .002 }); };
+S.gun = (at, v = 1) => { const p = .94 + Math.random() * .12; if (rec('gunshots', { at, vol: v * 1.1, rate: p })) v *= .35; noise({ f: 6200 * p, f2: 900, q: .4, dur: .05, vol: .75 * v, at, atk: .0008, type: 'highpass' }); noise({ f: 1500 * p, f2: 160, q: .5, dur: .2, vol: .8 * v, at, atk: .001, type: 'lowpass' }); tone({ f: 128 * p, f2: 44, dur: .2, vol: .5 * v, at, atk: .001 }); noise({ f: 900, f2: 240, q: .7, dur: .6, vol: .1 * v, at, atk: .03 }); setTimeout(() => noise({ f: 3400, f2: 2600, q: 5, dur: .03, vol: .13 * v, at, atk: .001 }), 55); };
+S.clip = (at, k) => { if (rec('reload', { at, vol: .7, i: k ? 1 : 0 })) return; noise({ f: k ? 2600 : 1700, f2: k ? 1900 : 1200, q: 5, dur: .045, vol: .34, at, atk: .001 }); noise({ f: 700, f2: 420, q: 2, dur: .06, vol: .2, at, atk: .002 }); };
 const MUZ = V(0, -.205, .052), EJ = V(0, -.03, .075), RIF = V(0, .045, .55);
 export const muzzle = (a, k) => a.pist ? a.pist[k].localToWorld(MUZ.clone()) : a.gun ? a.gun.localToWorld(RIF.clone()) : a.bone(k ? 'hL' : 'hR', V(0, -.14, .06));
 // one round: flash, smoke, brass, a bullet you can see for as long as it is in the air, and what it does to what it meets

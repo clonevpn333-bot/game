@@ -12,9 +12,50 @@ CUT = {
  'contact': ('contact/001', 0, 10, -14, 'loop'), 'hull': ('hull/001', 0, 8, -16, 'loop'), 'arena': ('arena/001', 2, 10, -14, 'loop'),
  'glass': ('glass/001', 1.78, 5, -13, ''), 'shield': ('shield/001', 0, .95, -14, ''), 'punch': ('punch/001', 0, .6, -12, ''), 'bomb': ('bomb/001', 0, 6, -16, ''),
  'swing1': ('swing/001', .25, 1.35, -20, ''), 'swing2': ('swing/001', 1.75, 2.95, -20, ''), 'swing3': ('swing/001', 3.2, 4.35, -20, ''), 'swing4': ('swing/001', 4.75, 5.95, -20, '')}
-index = {}
+# families: one long take of the same thing done again and again, cut at the silences. name: most pieces to keep, longest piece in seconds, level
+MANY = {'steps_stone': (6, .42, -15), 'steps_grass': (6, .42, -15), 'steps_metal': (6, .45, -15), 'steps_wood': (6, .42, -15), 'steps_grit': (6, .42, -15), 'steps_giant': (3, 2.2, -12), 'whooshes': (6, .55, -15), 'heavy_whooshes': (4, 1.1, -14),
+ 'blows': (6, .5, -12), 'falls': (4, 1.0, -13), 'cloth': (5, .7, -17), 'claws': (4, .6, -15), 'breaths': (6, 1.3, -18), 'heartbeat': (2, 1.1, -14), 'clangs': (5, 1.1, -14), 'latches': (6, .4, -16), 'snaps': (5, .5, -13), 'line': (4, .6, -14),
+ 'rubble': (3, 2.4, -16), 'groans': (3, 3.2, -14), 'gunshots': (4, 1.3, -11), 'reload': (2, .9, -15), 'zaps': (5, .6, -14), 'puffs': (4, .8, -13), 'tear': (2, 2.6, -14), 'levers': (4, .9, -14), 'typing': (6, .16, -17), 'tinker': (6, .5, -17), 'paper': (4, .8, -18), 'blades': (4, .8, -15), 'gate': (1, 3.5, -16)}
+# one thing that happens once: longest, level
+ONE = {'blast': (4.5, -11), 'farblast': (6, -14), 'thunderclap': (6, -12), 'shieldup': (2.6, -16), 'splash': (3.5, -14), 'ice_ring': (3.5, -18)}
+# what goes on and on: level
+ON = {k: -16 for k in ('wind_open wind_soft city panic sea deep hall forest storm murmur applause whispers fire static cabin machine grinder rushing scrape chain boiling jets beam live_wire vent strain_rope valve').split()}
+take = lambda n: next((f'{n}/{i:03d}' for i in PICK.get(n, (1,)) if os.path.exists(f'{SRC}/{n}/{i:03d}.flac')), None); PICK = {}
+def pieces(x, most, longest):   # where it starts being loud after being quiet
+    h = SR // 200; e = np.array([np.sqrt((x[i:i + h * 2] ** 2).mean()) for i in range(0, len(x) - h * 2, h)]) + 1e-6; d = 20 * np.log10(e); top = np.percentile(d, 99); on = []; low = True; quiet = 0
+    for i, v in enumerate(d):
+        if v > top - 14 and low: on.append(i); low = False; quiet = 0
+        elif v < top - 22 or (i > 12 and v < d[max(0, i - 40):i].max() - 16): quiet += 1; low = low or quiet > 8
+        else: quiet = 0
+    out = []
+    for j, i in enumerate(on):
+        a = max(0, i * h - SR // 60); b = min(len(x), a + int(longest * SR), (on[j + 1] * h - SR // 50) if j + 1 < len(on) else len(x)); s = x[a:b]
+        if len(s) > .07 * SR: out.append((float(np.sqrt((s ** 2).max())) * min(1, len(s) / (.6 * longest * SR)), a, b))
+    keep = sorted(sorted(out, reverse=True)[:most], key=lambda q: q[1]); return [x[a:b].copy() for _, a, b in keep]
+for n, (most, longest, lv) in MANY.items(): CUT[n] = (take(n), 0, 99, lv, ('many', most, longest))
+for n, (longest, lv) in ONE.items(): CUT[n] = (take(n), 0, 99, lv, ('many', 1, longest))
+for n, lv in ON.items(): CUT[n] = (take(n), .15, 99, lv, 'loop')
+CUT['tinker_l'] = (take('tinker'), .15, 99, -20, 'loop'); CUT['creaks'] = (take('strain_rope'), 0, 99, -17, ('many', 4, 1.0))
+index = {}; total = 0
+def save(n, x, rate='64k', hz='44100'):
+    global total
+    with tempfile.TemporaryDirectory() as d: sf.write(d + '/x.wav', x, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d + '/x.wav', '-ar', hz, '-ac', '1', '-b:a', rate, '-write_xing', '0', '-id3v2_version', '0', f'{DST}/{n}.mp3'], check=True)
+    total += os.path.getsize(f'{DST}/{n}.mp3')
+def level(x, lv):
+    w = min(len(x), SR // 2); loud = max(np.sqrt((x[i:i + w] ** 2).mean()) for i in range(0, len(x) - w + 1, max(1, w // 4))); x = x * 10 ** (lv / 20) / (loud + 1e-9); k = np.abs(x) > .7; x[k] = np.sign(x[k]) * (.7 + .28 * np.tanh((np.abs(x[k]) - .7) / .28)); return x
+def ends(x, i=.003, o=.06): x = x.copy(); i, o = int(i * SR), min(len(x) // 3, int(o * SR)); x[:i] *= np.linspace(0, 1, i); x[-o:] *= np.linspace(1, 0, o); return x
+for f in os.listdir(DST): os.remove(f'{DST}/{f}')
 for n, (f, a, b, lv, how) in CUT.items():
-    x, r = sf.read(f'{SRC}/{f}.flac', dtype='float32'); x = x if x.ndim == 1 else x.mean(1); assert r == SR; x = x[int(a * SR):int(b * SR)].copy(); x -= x.mean(); w = min(len(x), SR // 2)
+    if not f: print('not made yet:', n); continue
+    x, r = sf.read(f'{SRC}/{f}.flac', dtype='float32'); x = x if x.ndim == 1 else x.mean(1); assert r == SR; x = x[int(a * SR):int(b * SR)].copy(); x -= x.mean();
+    if isinstance(how, tuple):
+        P = pieces(x, how[1], how[2]); P = [ends(level(p, lv)) for p in P]
+        if how[1] == 1: save(n, P[0]); index[n] = {}
+        else:
+            for i, p in enumerate(P): save(f'{n}{i + 1}', p)
+            index[n] = {'n': len(P)}
+        print(f'{n:14}', len(P), 'pieces', ' '.join(f'{len(p) / SR:.2f}' for p in P)); continue
+    w = min(len(x), SR // 2)
     loud = max(np.sqrt((x[i:i + w] ** 2).mean()) for i in range(0, len(x) - w + 1, w // 4)); x *= 10 ** (lv / 20) / loud; meta = {}
     if how == 'back': x = x[::-1].copy()
     if how == 'loop':
@@ -22,6 +63,6 @@ for n, (f, a, b, lv, how) in CUT.items():
     else:
         i, o = int(.004 * SR), int((.03 if how == 'back' else .12) * SR); x[:i] *= np.linspace(0, 1, i); x[-o:] *= np.linspace(1, 0, o)
     k = np.abs(x) > .7; x[k] = np.sign(x[k]) * (.7 + .28 * np.tanh((np.abs(x[k]) - .7) / .28))
-    with tempfile.TemporaryDirectory() as d: sf.write(d + '/x.wav', x, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d + '/x.wav', '-ar', '44100', '-ac', '1', '-b:a', '64k', f'{DST}/{n}.mp3'], check=True)
-    index[n] = meta; print(f'{n:9} {len(x) / SR:5.2f} s  peak {np.abs(x).max():.2f}  {os.path.getsize(f"{DST}/{n}.mp3") >> 10} K', meta)
+    save(n, x, *(('48k', '32000') if how == 'loop' else ('64k', '44100'))); index[n] = meta; print(f'{n:14} {len(x) / SR:5.2f} s  peak {np.abs(x).max():.2f}', meta)
 json.dump(index, open(DST + '/index.json', 'w'))
+print(f'{len(os.listdir(DST))} files, {total / 1e6:.2f} MB')

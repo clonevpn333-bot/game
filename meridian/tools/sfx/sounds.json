@@ -1,12 +1,298 @@
 {
- "rupture": {"sec": 8, "say": "A city street splitting open from deep underground: a heavy sub-bass thud, then concrete and asphalt cracking and tearing apart in sections, then masonry and rubble keep falling, grinding and cracking without a pause until the end. Close and very loud."},
- "infold": {"sec": 10, "say": "An enormous mass being pulled inward to a single point: a deep low roar that rises in pitch, huge metal and rock groaning and crumpling, air rushing in, building to a peak and then stopping dead."},
- "contact": {"sec": 10, "say": "Two gigantic masses of rock grinding slowly into each other, a very deep continuous rumble with long tectonic cracks and distant thunder."},
- "glass": {"sec": 5, "say": "A pressure wave blows in a whole row of shop windows one after another, large panes of glass shattering and raining onto a pavement."},
- "hull": {"sec": 8, "say": "Inside a small metal spacecraft under strain: the hull creaks and groans, loose fittings rattle, a low hum of machinery."},
- "arena": {"sec": 10, "say": "A crowd of thousands roaring and cheering in an open stone arena, heard from the floor of the arena."},
- "shield": {"sec": 2, "say": "A single hard strike of a steel sword on a round metal shield, a short bright ringing clang with a heavy thump."},
- "punch": {"sec": 2, "say": "One heavy punch landing on a body, a dull meaty thud with a rustle of thick cloth."},
- "swing": {"sec": 6, "say": "An old wooden garden swing creaking on its ropes, slow and regular, with birds and a light breeze."},
- "bomb": {"sec": 6, "say": "A large mechanical device arms itself: metal clamps lock one after another, gears turn, and a low electrical hum builds."}
+ "rupture": {
+  "sec": 8,
+  "say": "A city street splitting open from deep underground: a heavy sub-bass thud, then concrete and asphalt cracking and tearing apart in sections, then masonry and rubble keep falling, grinding and cracking without a pause until the end. Close and very loud."
+ },
+ "infold": {
+  "sec": 10,
+  "say": "An enormous mass being pulled inward to a single point: a deep low roar that rises in pitch, huge metal and rock groaning and crumpling, air rushing in, building to a peak and then stopping dead."
+ },
+ "contact": {
+  "sec": 10,
+  "say": "Two gigantic masses of rock grinding slowly into each other, a very deep continuous rumble with long tectonic cracks and distant thunder."
+ },
+ "glass": {
+  "sec": 5,
+  "say": "A pressure wave blows in a whole row of shop windows one after another, large panes of glass shattering and raining onto a pavement."
+ },
+ "hull": {
+  "sec": 8,
+  "say": "Inside a small metal spacecraft under strain: the hull creaks and groans, loose fittings rattle, a low hum of machinery."
+ },
+ "arena": {
+  "sec": 10,
+  "say": "A crowd of thousands roaring and cheering in an open stone arena, heard from the floor of the arena."
+ },
+ "shield": {
+  "sec": 2,
+  "say": "A single hard strike of a steel sword on a round metal shield, a short bright ringing clang with a heavy thump."
+ },
+ "punch": {
+  "sec": 2,
+  "say": "One heavy punch landing on a body, a dull meaty thud with a rustle of thick cloth."
+ },
+ "swing": {
+  "sec": 6,
+  "say": "An old wooden garden swing creaking on its ropes, slow and regular, with birds and a light breeze."
+ },
+ "bomb": {
+  "sec": 6,
+  "say": "A large mechanical device arms itself: metal clamps lock one after another, gears turn, and a low electrical hum builds."
+ },
+ "steps_stone": {
+  "sec": 8,
+  "say": "One person walking on stone paving in leather boots, a steady walking pace, each footstep clear and separate, close and dry."
+ },
+ "steps_grass": {
+  "sec": 8,
+  "say": "One person walking through short grass and soft earth in boots, a steady walking pace, each footstep clear and separate, close."
+ },
+ "steps_metal": {
+  "sec": 8,
+  "say": "One person walking on a steel deck in boots, a steady walking pace, each metallic footstep clear and separate, close."
+ },
+ "steps_wood": {
+  "sec": 8,
+  "say": "One person walking on an old wooden floor in boots, a steady walking pace, each footstep clear and separate, close."
+ },
+ "steps_grit": {
+  "sec": 8,
+  "say": "One person walking over gravel and broken rubble in boots, a steady walking pace, each crunching footstep clear and separate, close."
+ },
+ "steps_giant": {
+  "sec": 10,
+  "say": "The footsteps of a gigantic machine as tall as a building, each one a very deep crashing impact that shakes the ground, slow, with silence between them."
+ },
+ "whooshes": {
+  "sec": 8,
+  "say": "A martial artist practising alone: fast punches and kicks cutting the air, separate short whooshes with a pause after each one, cloth snapping."
+ },
+ "heavy_whooshes": {
+  "sec": 8,
+  "say": "A very large heavy hammer swung through the air, slow deep whooshes, separate, with a pause after each one."
+ },
+ "blows": {
+  "sec": 8,
+  "say": "Separate heavy punches landing on a body in thick clothing, dull meaty impacts, close and dry, with a pause after each one."
+ },
+ "falls": {
+  "sec": 8,
+  "say": "A heavy person falling hard onto stone ground, a body thud with clothes and gear, several separate falls with a pause after each one."
+ },
+ "cloth": {
+  "sec": 8,
+  "say": "A heavy cloak and thick clothes moving, separate quick rustles and flaps of fabric, close, with a pause after each one."
+ },
+ "claws": {
+  "sec": 8,
+  "say": "Sharp metal blades slashing and scraping, separate quick slashes, with a pause after each one."
+ },
+ "breaths": {
+  "sec": 8,
+  "say": "A tired man breathing through his mouth, close and quiet, separate slow breaths in and out."
+ },
+ "heartbeat": {
+  "sec": 6,
+  "say": "A slow human heartbeat heard from inside the chest, deep and muffled."
+ },
+ "clangs": {
+  "sec": 8,
+  "say": "Single hard hits on a thick steel plate with a hammer, separate, each one ringing briefly, with a pause after each one."
+ },
+ "latches": {
+  "sec": 8,
+  "say": "Small heavy metal switches, latches and keys being turned and clicked, separate precise mechanical clicks, close, with a pause after each one."
+ },
+ "snaps": {
+  "sec": 8,
+  "say": "Thick cables and ropes breaking under tension, separate sharp snaps, with a pause after each one."
+ },
+ "line": {
+  "sec": 8,
+  "say": "A strong sticky line shot out very fast and pulled tight, separate quick thwip sounds, with a pause after each one."
+ },
+ "rubble": {
+  "sec": 8,
+  "say": "Broken concrete, bricks and small stones falling and settling after a collapse, close."
+ },
+ "groans": {
+  "sec": 10,
+  "say": "A huge steel structure bending under strain, long deep metallic groans with silence between them."
+ },
+ "blast": {
+  "sec": 6,
+  "say": "A single huge explosion, a very deep blast followed by debris raining down."
+ },
+ "farblast": {
+  "sec": 8,
+  "say": "A large explosion far away across a city, a deep delayed boom that rolls and echoes."
+ },
+ "thunderclap": {
+  "sec": 8,
+  "say": "One very close lightning strike, a sharp crack followed by long rolling thunder."
+ },
+ "gunshots": {
+  "sec": 8,
+  "say": "Single pistol shots fired outdoors, separate, a sharp crack with a short echo, with a pause after each one."
+ },
+ "reload": {
+  "sec": 5,
+  "say": "A pistol being reloaded, the magazine released and a new one pushed in, then the slide snapping forward, close."
+ },
+ "splash": {
+  "sec": 6,
+  "say": "A heavy body falling into deep water, a big splash and bubbles."
+ },
+ "zaps": {
+  "sec": 8,
+  "say": "Separate bolts of electricity being fired, short sharp crackling zaps, with a pause after each one."
+ },
+ "puffs": {
+  "sec": 8,
+  "say": "Separate soft implosions, a quick suck of air and a muffled thump as something vanishes, with a pause after each one."
+ },
+ "tear": {
+  "sec": 8,
+  "say": "The air itself tearing open into a doorway, a deep breathy rush and a low shimmering hum that opens and then closes."
+ },
+ "shieldup": {
+  "sec": 6,
+  "say": "A force field switching on, a rising electrical hum that settles into a steady glow of sound."
+ },
+ "ice_ring": {
+  "sec": 6,
+  "say": "A single clear glass bell-like resonance struck softly, a long pure shimmering ring."
+ },
+ "wind_open": {
+  "sec": 10,
+  "say": "Strong steady wind across a high open rooftop, no other sounds."
+ },
+ "wind_soft": {
+  "sec": 10,
+  "say": "A light breeze in leaves on a calm summer morning with a few small birds far away."
+ },
+ "city": {
+  "sec": 10,
+  "say": "A quiet city street in the day heard from a balcony, distant traffic, far away voices, no music."
+ },
+ "panic": {
+  "sec": 10,
+  "say": "A frightened crowd in a city street, distant shouting, people running, far away sirens, no music."
+ },
+ "sea": {
+  "sec": 10,
+  "say": "Slow heavy sea waves rolling onto a stone harbour wall, steady, no birds."
+ },
+ "deep": {
+  "sec": 10,
+  "say": "Deep under water inside a pressure hull, slow bubbles, distant low creaks, muffled currents."
+ },
+ "hall": {
+  "sec": 10,
+  "say": "The empty air of a vast stone hall, a very low quiet drone of wind through old walls."
+ },
+ "forest": {
+  "sec": 10,
+  "say": "A quiet old forest, leaves moving, branches creaking slightly, very still."
+ },
+ "storm": {
+  "sec": 10,
+  "say": "A storm at night, heavy wind and rain with low rolling thunder far away."
+ },
+ "murmur": {
+  "sec": 10,
+  "say": "A large outdoor audience quietly murmuring before a speech, no applause, no music."
+ },
+ "applause": {
+  "sec": 10,
+  "say": "A large outdoor audience applauding warmly and steadily, no shouting, no music."
+ },
+ "whispers": {
+  "sec": 10,
+  "say": "Hundreds of overlapping whispering voices all around, no single word can be understood, unsettling."
+ },
+ "fire": {
+  "sec": 10,
+  "say": "A large fire burning steadily, crackling wood and a low roar."
+ },
+ "static": {
+  "sec": 10,
+  "say": "Shortwave radio static with a drifting whistle, no voices, no music."
+ },
+ "cabin": {
+  "sec": 10,
+  "say": "Inside the cabin of a small aircraft in flight, a steady engine drone and air rushing past."
+ },
+ "machine": {
+  "sec": 10,
+  "say": "A large powerful machine running steadily, a deep electrical hum with a slow mechanical pulse."
+ },
+ "grinder": {
+  "sec": 10,
+  "say": "A gigantic drill grinding down through solid rock, continuous, very heavy and loud."
+ },
+ "rushing": {
+  "sec": 10,
+  "say": "Falling very fast through the air, a continuous powerful roar of wind past the ears."
+ },
+ "scrape": {
+  "sec": 8,
+  "say": "A metal ship hull sliding and scraping over earth and stones at high speed, continuous."
+ },
+ "chain": {
+  "sec": 8,
+  "say": "A heavy iron hammer being dragged slowly across a stone roof, continuous scraping."
+ },
+ "boiling": {
+  "sec": 8,
+  "say": "A pot of thick liquid boiling hard, continuous bubbling and steam."
+ },
+ "jets": {
+  "sec": 10,
+  "say": "Powerful jet thrusters hovering close by, a continuous roaring blast."
+ },
+ "beam": {
+  "sec": 8,
+  "say": "A continuous high energy beam burning into metal, an intense electrical buzz and sizzling."
+ },
+ "live_wire": {
+  "sec": 8,
+  "say": "A thick live electrical cable arcing and buzzing continuously, dangerous crackling."
+ },
+ "vent": {
+  "sec": 8,
+  "say": "Compressed gas leaking from a broken pipe, a continuous hiss."
+ },
+ "strain_rope": {
+  "sec": 8,
+  "say": "A thick rope stretched to its limit under a heavy load, continuous creaking fibres."
+ },
+ "levers": {
+  "sec": 8,
+  "say": "A big old iron lever being pulled down and locking, separate heavy mechanical clunks, close, with a pause after each one."
+ },
+ "valve": {
+  "sec": 8,
+  "say": "A rusty metal valve wheel being turned by hand, slow squeaking and grinding, continuous."
+ },
+ "typing": {
+  "sec": 6,
+  "say": "Fingers typing on an old mechanical keyboard, steady separate key presses, close."
+ },
+ "tinker": {
+  "sec": 8,
+  "say": "Small tools working on wires and metal parts inside a machine, tiny clicks, scrapes and taps, close."
+ },
+ "gate": {
+  "sec": 6,
+  "say": "An old iron garden gate swinging open on squeaky hinges and closing with a latch."
+ },
+ "paper": {
+  "sec": 6,
+  "say": "Sheets of paper being picked up, turned and put down, separate rustles, close."
+ },
+ "blades": {
+  "sec": 8,
+  "say": "Separate sword blade swings and steel blades clashing, with a pause after each one."
+ }
 }

@@ -90,8 +90,8 @@ export const aimVel = (from, sp, max = 60) => { const p = aimPoint(max); return 
 
 /* ---------- the hero ---------- */
 export const wish = () => camF().multiplyScalar(I.my).addScaledVector(camR(), I.mx);
-export function evade(h, clip = 'roll') { if (h.evC2 > 0) return; const w = wish(); if (w.lengthSq() < .05) w.copy(camF()).negate(); w.normalize(); const back = clip === 'flip' && w.dot(camF()) < -.5 && live().length; if (back) { h.yaw = Math.atan2(-w.x, -w.z); clip = 'back'; } else h.yaw = Math.atan2(w.x, w.z); h.act = { ev: 1, t: 0, dur: .4, dir: w, move: 1 }; h.evT = .3; h.evC = 0; h.evC2 = .46; h.comboT = 0; h.play(clip, { speed: 1.12 }); S.whoosh(h.pos, .35); G.stage.fx.dust(h.pos, .5); }
-export function leap(h, v = 7.8) { if (h.air) return; h.vy = v; h.air = true; h.pos.y += .06; S.whoosh(h.pos, .2); }
+export function evade(h, clip = 'roll') { if (h.evC2 > 0) return; const w = wish(); if (w.lengthSq() < .05) w.copy(camF()).negate(); w.normalize(); const back = clip === 'flip' && w.dot(camF()) < -.5 && live().length; if (back) { h.yaw = Math.atan2(-w.x, -w.z); clip = 'back'; } else h.yaw = Math.atan2(w.x, w.z); h.act = { ev: 1, t: 0, dur: .4, dir: w, move: 1 }; h.evT = .3; h.evC = 0; h.evC2 = .46; h.comboT = 0; h.play(clip, { speed: 1.12 }); S.whoosh(h.pos, .35); S.cloth(h.pos, .45); G.stage.fx.dust(h.pos, .5); }
+export function leap(h, v = 7.8) { if (h.air) return; S.cloth(h.pos, .4); h.vy = v; h.air = true; h.pos.y += .06; S.whoosh(h.pos, .2); }
 export const seeThreat = h => live().some(f => flat(f, h) < 7) || G.stage.proj?.some(q => q.by !== h && !q.mine && q.p.distanceTo(h.pos) < 12);
 G.control = dt => {
   const h = G.hero, k = G.kit || {}, c = G.cam; c.yaw = wrap(c.yaw - I.lx * (c.aim ? .7 : 1)); c.pitch = clamp(c.pitch + I.ly * (c.aim ? .7 : 1), k.pmin ?? -.85, k.pmax ?? 1.15);

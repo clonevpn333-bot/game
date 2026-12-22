@@ -1,6 +1,6 @@
 // Hands. Every action has its own motion, and the hand ends up exactly on the thing.
 // work(a, kind, o): keep doing it (call every frame while held). act(a, kind, o): do it once; o.hit fires on contact.
-import { THREE, V, clamp, lerp, smooth, damp, TAU, S } from './core.js';
+import { THREE, V, clamp, lerp, smooth, damp, TAU, S, rec, loop } from './core.js';
 import { POSE, pz } from './rig.js';
 const PI = Math.PI, UP = V(0, 1, 0), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), q4 = new THREE.Quaternion(), qc = new THREE.Quaternion(), M = new THREE.Matrix4(), XA = V(1, 0, 0), YA = V(0, 1, 0);
 const val = (f, d) => { const p = typeof f === 'function' ? f() : f; return p ? p.isVector3 ? p : p.pos || p.position || p : d; };
@@ -11,6 +11,14 @@ export function toward(B, [x, y, z], o = {}) {
   const s = o.side || 0, w = Math.max(z, .12), yaw = clamp(Math.atan2(x, w), -.9, .9), d = Math.hypot(x, z), low = smooth(1.02, .3, y), hi = smooth(1.4, 1.95, y), far = clamp((d - (o.d ?? .46)) * 1.5, 0, .55), ft = s <= 0 ? FR : FL; pzTo(B, ft);
   B[1] = -.015 - low * .36 + hi * .02; B[2] = far * .1 - low * .1; B[3] = .03 + low * .52 + far * .55 - hi * .07; B[4] = yaw * .3 + -s * .2; B[5] = 0; B[9] = .05 + low * .22 + far * .25 - hi * .2; B[10] = yaw * .32 + -s * .26; B[11] = 0; B[6] = B[7] = B[8] = 0;
   const ey = 1.55 - low * .42 - far * .12; B[12] = clamp(Math.atan2(ey - y, d) - B[3] - B[9], -.8, .7); B[13] = clamp(yaw - B[4] - B[10], -1, 1); B[14] = (o.tilt || 0) + s * -.03; if (hi > .4) { B[34] = B[38] = hi * .42; } if (low > .82) { pzTo(B, { fR: [-.13, .02, -.36, 1.05], fL: [.14, 0, .2, 0] }); B[1] = -.44; }
+}
+// what the hands are heard doing. Once at the moment of contact, or again and again for as long as it goes on
+const ONCE = { button: ['latches', .5, 1], slap: ['blows', .35, 1.2], flick: ['latches', .55, 1.1], look: ['paper', .3, 1], hug: ['cloth', .35, .9], browse: ['paper', .2, 1.1], glass: ['cloth', .15, 1] }, OVER = { wire: ['tinker', .5, 1.1], type: ['typing', .4, .16], shove: ['cloth', .3, .7], haul: ['creaks', .3, 1.2], plug: ['tinker', .4, .8], mourn: ['cloth', .12, 4] };
+function sound(A, hit) {
+  const a = A.a, o = A.o, p = hit ? ONCE[A.kind] : OVER[A.kind]; if (!a.g.visible || o.hushed) return; if (hit) { p && rec(p[0], { at: a.pos, vol: p[1], rate: p[2] * (.94 + Math.random() * .12) }); return; }
+  if (A.kind === 'lever' || A.kind === 'twist' || A.kind === 'lift') { const k = o.k || 0, q = A.sk || 0; if (k > .04 && !A.s0) { A.s0 = 1; rec('levers', { at: a.pos, vol: .4, i: 0 }); } if (k > .96 && q <= .96) rec('levers', { at: a.pos, vol: .8 }); if (k < .02) A.s0 = 0; A.sk = k; return; }
+  if (A.kind === 'valve') { const v = o.v || 0, d = Math.abs(v - (A.sv ?? v)); A.sv = v; if (d > .001) loop('valve', { smp: 'valve', vol: clamp(d * 9, 0, .4), at: a.pos, rate: clamp(.8 + d * 4, .8, 1.3) }); return; }
+  if (p && A.w > .8 && (A.st1 = (A.st1 ?? .1) - A.dt) < 0) { const v = o.v === undefined ? 1 : Math.abs(o.v); A.st1 = p[2] * (.7 + Math.random() * .6); if (v > .05) rec(p[0], { at: a.pos, vol: p[1] * Math.min(1, .4 + v), rate: .92 + Math.random() * .16 }); }
 }
 const IXX = { hp: 0, hr: 3, sp: 6, ch: 9, hd: 12, R: 15, L: 19, hR: 23, hL: 26, gR: 29, gL: 30, fR: 31, fL: 35 };
 export const pzTo = (B, o) => { for (const k in o) { const v = o[k], i = IXX[k]; if (typeof v === 'number') B[i] = v; else for (let j = 0; j < v.length; j++) B[i + j] = v[j]; } };
@@ -31,7 +39,7 @@ export class Act {
     this.mx = this.mz = 0; const a = this.a, k = this.k, o = this.o; if (k.mv || o.fixed || !o.at || this.w < .02 && this.dead) return; const p = this.at, dx = p.x - a.pos.x, dz = p.z - a.pos.z, d = Math.hypot(dx, dz), want = (o.stand ?? k.stand ?? .5) * a.o.H; if (d > .05 && !o.noface) a.face(p, 1 - Math.exp(-9 * dt)); const e = d - want; if (o.stand !== 0 && Math.abs(e) > .05 && d > .05 && Math.abs(e) < (o.reach || 2.4)) { const s = clamp(e * 5, -1.5, o.sp || 1.9); this.mx = dx / d * s; this.mz = dz / d * s; a.pos.x += this.mx * dt; a.pos.z += this.mz * dt; } }
   pose(T, dt) {
     this.t += dt; const o = this.o; if (this.k.dur || this.o.dur) { const D = o.dur ?? this.k.dur; this.dead = this.t > D; } else { this.ttl -= dt; this.dead = this.ttl < 0; } this.w = this.dead ? Math.max(0, this.w - dt * (o.out || 4)) : Math.min(1, this.w + dt * (o.inn || 6)); if (this.dead && this.w <= 0) { this.end(); return false; }
-    const Q = this.buf ||= new Float32Array(T.length); Q.set(T); this.free('R'); this.free('L'); this.dt = dt; this.k.f(this, Q, this.t, o, o.at ? this.B(this.at) : [0, 1.2, .5]); if (this.dead) { this.free('R'); this.free('L'); } const w = e3(this.w), lo = this.k.mv ? 6 : 0; for (let i = lo; i < T.length; i++) { if (this.k.mv && i > 30) break; T[i] = lerp(T[i], Q[i], w); } if (this.k.hit && !this.did && this.t >= (o.hitAt ?? this.k.hit)) { this.did = 1; o.hit && o.hit(); } return true;
+    const Q = this.buf ||= new Float32Array(T.length); Q.set(T); this.free('R'); this.free('L'); this.dt = dt; this.k.f(this, Q, this.t, o, o.at ? this.B(this.at) : [0, 1.2, .5]); if (this.dead) { this.free('R'); this.free('L'); } const w = e3(this.w), lo = this.k.mv ? 6 : 0; for (let i = lo; i < T.length; i++) { if (this.k.mv && i > 30) break; T[i] = lerp(T[i], Q[i], w); } if (this.k.hit && !this.did && this.t >= (o.hitAt ?? this.k.hit)) { this.did = 1; sound(this, 1); o.hit && o.hit(); } else sound(this, 0); return true;
   }
   end() { const a = this.a; if (this.prop) this.drop(); if (a.doing === this) { a.doing = null; a.hx = null; } }
   drop() { const p = this.prop; if (!p) return; if (this.home) { p.position.copy(this.home); p.quaternion.copy(this.homeQ); } this.prop = null; }

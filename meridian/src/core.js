@@ -182,41 +182,45 @@ export function tone({ f = 220, f2 = f, dur = .2, vol = .3, type = 'sine', at, a
 export const Rec = { idx: {}, buf: {}, live: new Set() };
 async function loadRec() {
   if (Rec.want) return; Rec.want = 1; const P = window.PACK, get = async f => P ? P('x/' + f).buffer : (await fetch('/assets/x/' + f)).arrayBuffer();
-  try { Rec.idx = JSON.parse(new TextDecoder().decode(await get('index.json'))); for (const n in Rec.idx) Rec.buf[n] = await A.ctx.decodeAudioData(await get(n + '.mp3')); } catch (e) { console.warn('effects', e.message); }
+  try { Rec.idx = JSON.parse(new TextDecoder().decode(await get('index.json'))); for (const n in Rec.idx) { const k = Rec.idx[n].n; if (!k) Rec.buf[n] = await A.ctx.decodeAudioData(await get(n + '.mp3')); else { const L = []; for (let i = 1; i <= k; i++) L.push(await A.ctx.decodeAudioData(await get(n + i + '.mp3'))); Rec.buf[n] = L; } } } catch (e) { console.warn('effects', e.message); }
 }
-export function rec(name, { at, vol = 1, rate = 1, delay = 0, out } = {}) {
-  const c = A.ctx, b = Rec.buf[name]; if (!c || A.sims || !b) return null; const t = c.currentTime + delay, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out || spat(at)); s.start(t);
+// a family of takes never gives the same one twice running. o.i picks one
+export function rec(name, { at, vol = 1, rate = 1, delay = 0, out, i } = {}) {
+  const c = A.ctx; let b = Rec.buf[name]; if (!c || A.sims || !b) return null; if (Array.isArray(b)) { const n = b.length, m = Rec.idx[name]; let k = i ?? Math.random() * n | 0; if (i === undefined && n > 1 && k === m.was) k = (k + 1) % n; m.was = k; b = b[k % n]; }
+  if (at && vol < 3 && at.distanceTo(A.list) > 90) return null; const t = c.currentTime + delay, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out || spat(at)); s.start(t);
   const h = { long: b.duration > 3, stop(k = .4) { try { g.gain.setTargetAtTime(0, c.currentTime, k / 3); s.stop(c.currentTime + k * 1.5); } catch { } } }; Rec.live.add(h); s.onended = () => Rec.live.delete(h); return h;
 }
 const vary = (k = .12) => 1 + (Math.random() * 2 - 1) * k;
 export const S = {
-  whoosh: (at, v = .4) => noise({ f: 500, f2: 1800, q: 1.2, dur: .18, vol: v, at, atk: .05 }),
-  heavy: (at, v = .5) => noise({ f: 260, f2: 900, q: 1, dur: .3, vol: v, at, atk: .1 }),
-  hit: (at, v = .7) => { const p = .85 + Math.random() * .3; const k = rec('punch', { at, vol: v * 1.05, rate: .98 * vary(.17) }) ? .4 : 1; noise({ f: 1100 * p, f2: 150, q: .7, dur: .13, vol: v * 1.1 * k, at }); noise({ f: 5200 * p, f2: 1800, q: .6, dur: .035, vol: v * .8 * k, at, atk: .001 }); tone({ f: 100 * p, f2: 42, dur: .3, vol: v * .8, at, atk: .002 }); if (v > .55) Orch.foley?.('sn', null, v * .16, at, { x: 'hit', rate: .7 }); },
-  thud: (at, v = .8) => { tone({ f: 95, f2: 34, dur: .35, vol: v, at }); noise({ f: 300, f2: 90, q: .7, dur: .25, vol: v * .5, at }); },
-  clang: (at, v = .35) => { const r = .3 + Math.random() * .1; if (!Orch.foley?.('tg', null, v * 1.1, at, { rate: r, dur: .9 })) tone({ f: 811, dur: .4, vol: v * .4, type: 'triangle', at }); Orch.foley?.('tg', null, v * .6, at, { rate: r * 1.58, dur: .5 }); noise({ f: 4000, f2: 2500, dur: .06, vol: v, at }); },
+  whoosh: (at, v = .4) => rec(v > .75 ? 'heavy_whooshes' : 'whooshes', { at, vol: v * 1.25, rate: vary(.14) }) || noise({ f: 500, f2: 1800, q: 1.2, dur: .18, vol: v, at, atk: .05 }),
+  heavy: (at, v = .5) => rec('heavy_whooshes', { at, vol: v * 1.1, rate: vary(.1) }) || noise({ f: 260, f2: 900, q: 1, dur: .3, vol: v, at, atk: .1 }),
+  hit: (at, v = .7) => { const p = .85 + Math.random() * .3; const k = rec(Rec.buf.blows && Math.random() < .8 ? 'blows' : 'punch', { at, vol: v * 1.05, rate: .98 * vary(.13) }) ? .4 : 1; noise({ f: 1100 * p, f2: 150, q: .7, dur: .13, vol: v * 1.1 * k, at }); noise({ f: 5200 * p, f2: 1800, q: .6, dur: .035, vol: v * .8 * k, at, atk: .001 }); tone({ f: 100 * p, f2: 42, dur: .3, vol: v * .8, at, atk: .002 }); if (v > .55) Orch.foley?.('sn', null, v * .16, at, { x: 'hit', rate: .7 }); },
+  thud: (at, v = .8) => { const k = rec('falls', { at, vol: v, rate: vary(.1) }) ? .5 : 1; v *= k; tone({ f: 95, f2: 34, dur: .35, vol: v, at }); noise({ f: 300, f2: 90, q: .7, dur: .25, vol: v * .5, at }); },
+  clang: (at, v = .35) => { if (v <= .2 ? rec('latches', { at, vol: v * 4, rate: vary(.08) }) : rec('clangs', { at, vol: v * 1.2, rate: vary(.14) })) return; const r = .3 + Math.random() * .1; if (!Orch.foley?.('tg', null, v * 1.1, at, { rate: r, dur: .9 })) tone({ f: 811, dur: .4, vol: v * .4, type: 'triangle', at }); Orch.foley?.('tg', null, v * .6, at, { rate: r * 1.58, dur: .5 }); noise({ f: 4000, f2: 2500, dur: .06, vol: v, at }); },
   shield: (at, v = .8) => { rec('shield', { at, vol: v, rate: vary(.07) }) || S.clang(at, v); },
-  claw: at => { noise({ f: 5200, f2: 2600, q: 3, dur: .16, vol: .32, at }); Orch.foley?.('tg', null, .05, at, { rate: .9, dur: .25 }); },
-  step: (at, s = 1) => { noise({ f: 340 * s, f2: 120, q: .8, dur: .08, vol: .13, at }); },
-  web: at => { noise({ f: 2400, f2: 5200, q: 2, dur: .13, vol: .3, at }); Orch.foley?.('vz', 70, .2, at, { to: .6 }); },
-  snap: at => { noise({ f: 3800, f2: 900, q: 2, dur: .09, vol: .45, at }); Orch.foley?.('cz', 44, .4, at, { to: .7, dur: .4 }); },
+  cloth: (at, v = .3) => rec('cloth', { at, vol: v, rate: vary(.1) }), debris: (at, v = .5) => rec('rubble', { at, vol: v, rate: vary(.1) }), giant: (at, v = .5) => rec('steps_giant', { at, vol: v, rate: vary(.06) }) || S.boom(at, v),
+  claw: at => { if (rec('claws', { at, vol: .6, rate: vary(.12) })) return; noise({ f: 5200, f2: 2600, q: 3, dur: .16, vol: .32, at }); Orch.foley?.('tg', null, .05, at, { rate: .9, dur: .25 }); },
+  step: (at, s = 1) => { const g = A.ground; if (g && rec('steps_' + g, { at, vol: s < 1 ? .34 : .26, rate: (s < 1 ? .94 : 1.12) * vary(.07) })) return; noise({ f: 340 * s, f2: 120, q: .8, dur: .08, vol: .13, at }); },
+  web: at => { if (rec('line', { at, vol: .6, rate: vary(.1) })) return; noise({ f: 2400, f2: 5200, q: 2, dur: .13, vol: .3, at }); Orch.foley?.('vz', 70, .2, at, { to: .6 }); },
+  snap: at => { if (rec('snaps', { at, vol: .7, rate: vary(.12) })) return; noise({ f: 3800, f2: 900, q: 2, dur: .09, vol: .45, at }); Orch.foley?.('cz', 44, .4, at, { to: .7, dur: .4 }); },
   shot: at => { noise({ f: 1600, f2: 260, q: .6, dur: .16, vol: .55, at, type: 'lowpass' }); tone({ f: 120, f2: 50, dur: .3, vol: .35, at }); },
-  zap: at => { noise({ f: 7000, f2: 1400, q: 5, dur: .1, vol: .2, at, atk: .001 }); noise({ f: 3000, f2: 800, dur: .14, vol: .22, at }); },
-  boom: (at, v = 1) => { noise({ f: 420, f2: 40, q: .5, dur: 1.5, vol: v, at, type: 'lowpass' }); tone({ f: 60, f2: 24, dur: 1.6, vol: v, at }); Orch.foley?.('ti', 41, v * .5, at, { rate: .8 }); noise({ f: 2600, f2: 500, dur: .3, vol: v * .4, at }); },
-  magic: (at, f = 330) => { const m = 69 + 12 * Math.log2(f / 440); [0, 7, 12, 16].forEach((k, i) => Orch.foley?.('hp', m + k, .22, at, { delay: i * .045, snap: 1 })); noise({ f: f * 6, f2: f * 9, q: 6, dur: .5, vol: .1, at, atk: .1 }); },
-  bamf: at => { noise({ f: 200, f2: 1300, q: .7, dur: .16, vol: .7, at, type: 'lowpass' }); tone({ f: 80, dur: .3, vol: .3, at }); },
-  portal: at => { Orch.foley?.('cy', null, .3, at, { x: 'soft', rate: .7, dur: 1.4, a: .3 }); noise({ f: 300, f2: 1800, q: 4, dur: .8, vol: .25, at, atk: .2 }); },
+  zap: at => { if (rec('zaps', { at, vol: .6, rate: vary(.12) })) return; noise({ f: 7000, f2: 1400, q: 5, dur: .1, vol: .2, at, atk: .001 }); noise({ f: 3000, f2: 800, dur: .14, vol: .22, at }); },
+  boom: (at, v = 1) => { if (rec(v < .45 && !at ? 'farblast' : 'blast', { at, vol: v * 1.1, rate: vary(.1) * (v < .35 ? 1.25 : 1) })) { tone({ f: 60, f2: 24, dur: 1.6, vol: v * .6, at }); return; } noise({ f: 420, f2: 40, q: .5, dur: 1.5, vol: v, at, type: 'lowpass' }); tone({ f: 60, f2: 24, dur: 1.6, vol: v, at }); Orch.foley?.('ti', 41, v * .5, at, { rate: .8 }); noise({ f: 2600, f2: 500, dur: .3, vol: v * .4, at }); },
+  magic: (at, f = 330) => { rec('shieldup', { at, vol: .4, rate: f > 250 ? 1.1 : .8 }); const m = 69 + 12 * Math.log2(f / 440); [0, 7, 12, 16].forEach((k, i) => Orch.foley?.('hp', m + k, .22, at, { delay: i * .045, snap: 1 })); noise({ f: f * 6, f2: f * 9, q: 6, dur: .5, vol: .1, at, atk: .1 }); },
+  bamf: at => { if (rec('puffs', { at, vol: .85, rate: vary(.1) })) return; noise({ f: 200, f2: 1300, q: .7, dur: .16, vol: .7, at, type: 'lowpass' }); tone({ f: 80, dur: .3, vol: .3, at }); },
+  portal: at => { if (rec('tear', { at, vol: .7, rate: vary(.06) })) return; Orch.foley?.('cy', null, .3, at, { x: 'soft', rate: .7, dur: 1.4, a: .3 }); noise({ f: 300, f2: 1800, q: 4, dur: .8, vol: .25, at, atk: .2 }); },
   card: at => { Orch.foley?.('vz', 79, .2, at, { to: 1.4, dur: .25 }); noise({ f: 3000, f2: 6000, dur: .12, vol: .15, at }); },
   ring: at => { for (const m of [79, 86]) Orch.foley?.('gl', m, .12, at, { snap: 1, dur: 1.6 }); },
-  groan: (at, v = .5) => { Orch.foley?.('tu', 34, v * .55, at, { to: .75, dur: 1.5, a: .3 }); Orch.foley?.('cb', 30, v * .6, at, { to: .7, dur: 1.5, a: .3 }); noise({ f: 210, f2: 120, q: 7, dur: 1.2, vol: v, at, atk: .2 }); },
+  groan: (at, v = .5) => { if (rec('groans', { at, vol: v * 1.1, rate: vary(.12) })) return; Orch.foley?.('tu', 34, v * .55, at, { to: .75, dur: 1.5, a: .3 }); Orch.foley?.('cb', 30, v * .6, at, { to: .7, dur: 1.5, a: .3 }); noise({ f: 210, f2: 120, q: 7, dur: 1.2, vol: v, at, atk: .2 }); },
   tick: () => Orch.foley?.('wb', null, .1, null, { x: 'hit', rate: 1.3 }), ok: () => { Orch.foley?.('hp', 67, .3, null, { snap: 1 }); Orch.foley?.('hp', 74, .28, null, { snap: 1, delay: .1 }); },
-  breath: (v = 1, out) => noise({ f: out ? 620 : 1150, f2: out ? 380 : 1500, q: 1.1, dur: out ? .62 : .42, vol: .1 * v, type: 'bandpass', atk: .16 }), heart: (v = 1) => { tone({ f: 58, f2: 40, dur: .35, vol: .26 * v }); tone({ f: 50, f2: 36, dur: .4, vol: .2 * v, delay: .2 }); }, ear: (k = 1) => { tone({ f: 3900, f2: 3820, dur: 1.7 * k, vol: .028, atk: .02 }); if (A.g) { const g = A.g.gain, n = A.g.context.currentTime, v0 = Save.set.vol; g.cancelScheduledValues(n); g.setValueAtTime(v0 * .42, n); g.linearRampToValueAtTime(v0, n + 1.5 * k); } },
+  breath: (v = 1, out) => rec('breaths', { vol: Math.min(.5, .32 * v), rate: vary(.05), i: Rec.idx.breaths ? (Math.random() * Rec.idx.breaths.n / 2 | 0) * 2 + (out ? 1 : 0) : undefined }) || noise({ f: out ? 620 : 1150, f2: out ? 380 : 1500, q: 1.1, dur: out ? .62 : .42, vol: .1 * v, type: 'bandpass', atk: .16 }), heart: (v = 1) => { if (rec('heartbeat', { vol: .8 * v })) return; tone({ f: 58, f2: 40, dur: .35, vol: .26 * v }); tone({ f: 50, f2: 36, dur: .4, vol: .2 * v, delay: .2 }); }, ear: (k = 1) => { tone({ f: 3900, f2: 3820, dur: 1.7 * k, vol: .028, atk: .02 }); if (A.g) { const g = A.g.gain, n = A.g.context.currentTime, v0 = Save.set.vol; g.cancelScheduledValues(n); g.setValueAtTime(v0 * .42, n); g.linearRampToValueAtTime(v0, n + 1.5 * k); } },
   soft: () => Orch.foley?.('hp', 62, .22, null, { snap: 1 }), warn: at => { Orch.foley?.('vz', 81, .34, at, { snap: 1 }); Orch.foley?.('vz', 82, .2, at, { delay: .05 }); },
-  thunder: (at, v = 1) => { noise({ f: 6000, f2: 300, q: .4, dur: .25, vol: v * .8, at, type: 'lowpass' }); noise({ f: 200, f2: 50, q: .5, dur: 2.4, vol: v, at, type: 'lowpass', atk: .06 }); },
+  thunder: (at, v = 1) => { if (rec('thunderclap', { at, vol: v, rate: vary(.1) })) return; noise({ f: 6000, f2: 300, q: .4, dur: .25, vol: v * .8, at, type: 'lowpass' }); noise({ f: 200, f2: 50, q: .5, dur: 2.4, vol: v, at, type: 'lowpass', atk: .06 }); },
 };
 // Sustained sounds. loop(name, {f, vol, ...}) each frame; loops not refreshed fade out.
 export function loop(name, o) {
   const c = A.ctx; if (!c || A.sims) return; let L = A.loops[name];
+  if (o.smp && !Rec.buf[o.smp] && !o.noise && !o.f) return; if (L && o.smp && !L.smp && Rec.buf[o.smp]) { L.live = -1; A.loops[name + '~'] = L; L = null; }   // it began before the recording was ready
   if (!L) {
     L = A.loops[name] = { g: c.createGain() }; L.g.gain.value = 0;
     if (o.smp && Rec.buf[o.smp]) { const s = L.src = c.createBufferSource(), [a, b] = Rec.idx[o.smp].loop; s.buffer = Rec.buf[o.smp]; s.loop = true; s.loopStart = a; s.loopEnd = b; s.playbackRate.value = o.rate || 1; s.connect(L.g); s.start(0, a + Math.random() * (b - a)); L.smp = 1; }
@@ -225,11 +229,14 @@ export function loop(name, o) {
     else { L.os = (o.parts || [1]).map((k, i) => { const x = c.createOscillator(); x.type = o.type || 'sine'; x.frequency.value = o.f * k; x.detune.value = i * 4; const h = c.createGain(); h.gain.value = 1 / (o.parts?.length || 1); x.connect(h); h.connect(L.g); x.start(); return [x, k]; }); }
     L.p = c.createStereoPanner ? c.createStereoPanner() : null; if (L.p) { L.g.connect(L.p); L.p.connect(o.music ? busM : busS); } else L.g.connect(o.music ? busM : busS);
   }
-  const t = c.currentTime; let v = L.smp ? o.sv ?? o.vol : o.vol; if (o.at) { const d = o.at.distanceTo(A.list); v /= 1 + d * d * .002 + d * .03; if (L.p) L.p.pan.setTargetAtTime(clamp(V().subVectors(o.at, A.list).normalize().dot(A.right) * .8, -1, 1), t, .05); }
-  L.g.gain.setTargetAtTime(v, t, o.glide || .08); if (L.f) L.f.frequency.setTargetAtTime(Math.max(20, o.f), t, .06); else if (L.dr) L.dr.set(o.f); else if (L.smp) L.src.playbackRate.setTargetAtTime(o.rate || 1, t, .1); else L.os.forEach(([x, k]) => x.frequency.setTargetAtTime(o.f * k, t, .06)); L.live = 3;
+  const t = c.currentTime; let v = L.smp ? o.sv ?? o.vol * (o.sg || 1) : o.vol; if (o.at) { const d = o.at.distanceTo(A.list); v /= 1 + d * d * .002 + d * .03; if (L.p) L.p.pan.setTargetAtTime(clamp(V().subVectors(o.at, A.list).normalize().dot(A.right) * .8, -1, 1), t, .05); }
+  L.g.gain.setTargetAtTime(v, t, o.glide || .08); if (L.f) L.f.frequency.setTargetAtTime(Math.max(20, o.f), t, .06); else if (L.dr) L.dr.set(o.f); else if (L.smp) L.src.playbackRate.setTargetAtTime(o.rate || (o.rr ? clamp(o.f / o.rr, .6, 1.7) : 1), t, .1); else L.os.forEach(([x, k]) => x.frequency.setTargetAtTime(o.f * k, t, .06)); L.live = 3;
 }
+// what a place sounds like when nobody is doing anything, and what is under your feet. After a hush it stays quiet for a while and comes back slowly
+const PLACE = { radio: ['hall', .1, 'wood'], space0: [0, 0, 'metal'], street: ['city', .2, 'stone'], command: ['machine', .06, 'metal'], gunroom: ['machine', .14, 'metal'], house: ['wind_soft', .16, 'grass'], school: ['wind_soft', .14, 'grass'], shore: ['sea', .3, 'grit'], undersea: ['deep', .22, 'stone'], bureau: ['hall', .16, 'stone'], castle: ['hall', .2, 'stone'], oris: ['wind_open', .1, 'grass'], tree: ['forest', .24, 'grass'], court: ['wind_open', .16, 'stone'], gap: [0, 0, 'metal'], room: ['hall', .07, 'wood'], rubble: ['fire', .16, 'grit'], vault: ['hall', .24, 'stone'], arena: [0, 0, 'grit'], roof: [0, 0, 'stone'], throne: ['hall', .16, 'stone'], throneWhite: ['hall', .16, 'stone'] };
+export function placeTick(key, off) { const p = PLACE[key]; A.ground = p ? p[2] : null; if (!p || !p[0] || off || !A.ctx || !Rec.buf[p[0]]) return; loop('place', { smp: p[0], vol: p[1] * clamp((A.ctx.currentTime - (A.hushT ?? -99) - 2.5) / 6), glide: .5 }); }
 export function loopsTick() { for (const k in A.loops) { const L = A.loops[k]; if (L.live-- < 0) { L.g.gain.setTargetAtTime(0, A.ctx.currentTime, .15); if (L.live < -90) { try { L.src?.stop(); L.dr?.stop(); L.os?.forEach(o => o[0].stop()); } catch { } L.g.disconnect(); delete A.loops[k]; } } } }
-export const hush = () => { for (const k in A.loops) A.loops[k].live = 0; for (const h of Rec.live) if (h.long) h.stop(); };
+export const hush = () => { A.hushT = A.ctx ? A.ctx.currentTime : 0; for (const k in A.loops) A.loops[k].live = 0; for (const h of Rec.live) if (h.long) h.stop(); };
 
 // Almost nothing, held. Used after a world is gone.
 export const choir = (notes, dur = 8, vol = .12) => Orch.hymn?.(notes, dur, vol);

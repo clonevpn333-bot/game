@@ -1,6 +1,6 @@
 // The director: stages, bodies, camera, dialogue, HUD and the beat runner.
 import { powers } from './power.js';
-import { THREE, V, clamp, lerp, damp, smooth, wrap, rnd, TAU, $, Save, store, R, camera, I, A, S, loop, loopsTick, scoreTick, Score, hush, speak, ampOf, vdur, draw, pollInput, adapt } from './core.js';
+import { THREE, V, clamp, lerp, damp, smooth, wrap, rnd, TAU, $, Save, store, R, camera, I, A, S, loop, loopsTick, placeTick, scoreTick, Score, hush, speak, ampOf, vdur, draw, pollInput, adapt } from './core.js';
 import { sky } from './tex.js';
 import { make } from './cast.js';
 import { FX } from './fx.js';
@@ -34,7 +34,7 @@ export class Stage {
   kill() { this.empty(); this.scene.traverse(bin); }
 }
 // fourteen metres of machine putting a foot down
-function tread(a) { const g = G.hero ? Math.hypot(a.pos.x - G.hero.pos.x, a.pos.z - G.hero.pos.z) : 40, k = clamp(1.25 - g / 46), st = a.stage || G.stage, f = a.pos.clone().add(V(rnd(-1.6, 1.6), .1, rnd(-1.6, 1.6))); S.boom(a.pos, .22 + k * .2); if (k > .05) R.shake = Math.max(R.shake, k * .22); for (let i = 0; i < 3; i++) st.fx.dust(f, 2.6); }
+function tread(a) { const g = G.hero ? Math.hypot(a.pos.x - G.hero.pos.x, a.pos.z - G.hero.pos.z) : 40, k = clamp(1.25 - g / 46), st = a.stage || G.stage, f = a.pos.clone().add(V(rnd(-1.6, 1.6), .1, rnd(-1.6, 1.6))); S.giant(a.pos, .4 + k * .5); if (k > .05) R.shake = Math.max(R.shake, k * .22); for (let i = 0; i < 3; i++) st.fx.dust(f, 2.6); }
 export function body(a, dt) {
   const p = a.pos, s = a.stage || G.stage; if (a.kb) { p.x += a.kb.x * dt; p.z += a.kb.z * dt; a.kb.multiplyScalar(Math.exp(-7 * dt)); if (a.kb.lengthSq() < .05) a.kb = null; } p.x += a.vel.x * dt; p.z += a.vel.z * dt; if (!a.ghost) s.push(p, a.r); if (a.fly) { p.y += a.vy * dt; const g = s.h(p.x, p.z, p.y); const f0 = g + (a.seated ? 0 : .05); if (p.y < f0) p.y = f0; return; }
   const g = s.h(p.x, p.z, p.y); if (a.air) { a.vy -= (a.grav || 21) * dt; p.y += a.vy * dt; a.vel.y = a.vy; if (p.y <= g && a.vy <= 0) { p.y = g; a.air = false; if (a.vy < -7) { s.fx.dust(p, 1); S.thud(p, .3); } a.land && a.land(-a.vy); if (a.onLand) { const f = a.onLand; a.onLand = null; f(a); } a.vy = 0; a.vel.y = 0; } } else if (p.y > g + .45) { a.air = true; a.vy = 0; } else p.y = damp(p.y, g, 22, dt);
@@ -114,7 +114,7 @@ export function step(dt) {
   if (run) { if (G.beat.ext && I.held.use && (!G.auto || G.autoSkip)) { G.skipT = (G.skipT || 0) + dt; } else G.skipT = 0; if (G.beat.ext) { const e = E('skip'); e.style.opacity = 1; e.innerHTML = `Hold <b>${key('use')}</b> to skip this passage`; e.style.setProperty('--k', clamp(G.skipT / .9)); } else E('skip').style.opacity = 0; if (G.beat.ext && G.skipT > .9) { G.skipT = 0; run = null; api.done(G.beat, true); return; } }
   if (G.hero && G.control && !G.shot) G.control(d); else if (G.hero && G.shot) { G.hero.vel.set(0, 0, 0); }
   if (run) { const r = run.next(d); G.inBg = 1; for (const b of [...G.bg]) { if (b.next(d).done) G.bg.splice(G.bg.indexOf(b), 1); } G.inBg = 0; if (G.failing) { const w = G.failing; G.failing = null; run = null; api.failed(G.beat, w, G.ck); } else if (r.done) { run = null; api.done(G.beat); } }
-  G.pre && G.pre(d); if (G.stage) G.stage.tick(d); talkTick(d); camTick(d); hudTick(dt); loopsTick(); sensed(dt);
+  G.pre && G.pre(d); if (G.stage) G.stage.tick(d); talkTick(d); camTick(d); hudTick(dt); if (G.stage) placeTick(G.stage.key, G.stage.away); loopsTick(); sensed(dt);
 }
 // what the orchestra can feel: how many are close, how hard it is going, whether anybody is speaking
 let hot = 0, fc = 0; function sensed(dt) { const h = G.hero, n = Score.sense; hot = Math.max(0, hot - dt * .3); if (h) { if (h._shp !== undefined && h.hp < h._shp) hot = Math.min(1, hot + .5); h._shp = h.hp; } let c = 0, al = 0, lo = 1; for (const f of G.foes) if (f.hp > 0) { al++; if (h && f.pos.distanceToSquared(h.pos) < 100) c++; if (f.tele > 0) hot = Math.min(1, hot + dt * .5); lo = Math.min(lo, f.hp / (f.hpM || 1)); } if (al < fc) hot = Math.min(1, hot + .35); fc = al; n.near = c; n.foes = al; n.hot = hot; n.low = h && !G.kit?.calm && h.hp < h.hpM * .35; n.last = G.bossA && lo < .4; n.shot = !!G.shot; n.talk = talkQ.t > 0; n.slow = G.slow < .45; }
