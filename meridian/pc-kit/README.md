@@ -47,6 +47,8 @@ Acting directions, accents and pronunciation are in `tools/voice/cast.py`. Leave
 
 ## Sending it back
 
+Without git on the PC: zip the two folders below, with the same layout, and upload the zips to the game's session. Zips under about 100 MB each are easiest.
+
 Copy to the clone, on a branch of its own called `claude/meridian-audio`, and push:
 
 - `C:\Meridian\voice\takes` (only files named in `done.jsonl`), `done.jsonl` and `failures.jsonl` to `meridian/voice-pc/`

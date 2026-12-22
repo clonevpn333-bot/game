@@ -15,7 +15,7 @@ import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cast import *
 OUT = os.environ.get('VOICE_OUT', '/tmp/voice'); BZ = os.environ.get('BREEZE', '/tmp/breeze'); PORT = int(os.environ.get('VOICE_PORT', 8137)); SR = 24000
-MODEL = os.environ.get('BREEZE_MODEL', BZ + '/breeze-tts-2-f16.gguf'); BIN = os.environ.get('BREEZE_BIN', BZ + '/src/build-cpu/breeze-server'); ARGS = os.environ.get('BREEZE_ARGS', '--cpu --no-warmup').split(); MORE = int(os.environ.get('VOICE_MORE', 0))   # MORE: extra takes of every line; PUSH = os.environ.get('VOICE_PUSH', '')
+MODEL = os.environ.get('BREEZE_MODEL', BZ + '/breeze-tts-2-f16.gguf'); BIN = os.environ.get('BREEZE_BIN', BZ + '/src/build-cpu/breeze-server'); ARGS = os.environ.get('BREEZE_ARGS', '--cpu --no-warmup').split(); MORE = int(os.environ.get('VOICE_MORE', 0)); PUSH = os.environ.get('VOICE_PUSH', '')   # MORE: extra takes of every line
 for d in ('ref', 'takes', 'voices'): os.makedirs(f'{OUT}/{d}', exist_ok=True)
 LINES = json.load(open(os.environ.get('VOICE_LINES', OUT + '/lines.json')))
 for k in ('44.c', '44.d', '44.e'): LINES.setdefault(k, dict(who=QUOTE[k][0], text=QUOTE[k][1], tag='', emo='', audition=1))   # on the sheet, no longer in the scene
