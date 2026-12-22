@@ -74,7 +74,7 @@ export function draw(scene, t) {
   rpass.scene = scene; if (ao) { ao.enabled = scene.userData.ao !== false; } const u = final.material.uniforms;
   u.t.value = t % 10; u.fade.value = R.fade; u.flash.value = clamp(R.flash); u.radial.value = R.radial; u.desat.value = R.desat; u.expo.value = scene.userData.expo || 1;
   bloom.strength = scene.userData.bloom ?? .22; bloom.enabled = Save.set.quality > 0;
-  renderer.info.reset(); composer.render();
+  if (R.skip) return; renderer.info.reset(); composer.render();
 }
 
 /* ---------- input: six verbs ---------- */

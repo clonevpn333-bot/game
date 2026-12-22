@@ -49,3 +49,16 @@ export const bump = (o, k, to, r, dt) => o[k] = damp(o[k] || 0, to, r, dt);
 export const nudge = (s = 1) => ({ x: (I.lx * 9 + I.mx * .055) * s, y: (-I.ly * 9 + I.my * .055) * s });
 export const wander = (t, a = 1, s = 0) => (Math.sin(t * 1.13 * a + s) + Math.sin(t * 2.07 * a + s * 2.3) * .6 + Math.sin(t * .47 * a + s * 5.1) * .8) / 2.4;
 export function rumble(k, f = 48) { loop('rumble', { noise: 1, type: 'lowpass', f: f * 4, q: .7, vol: k * .5 }); loop('rumble2', { f, vol: k * .16, type: 'triangle', parts: [1, 1.5, 2.02] }); }
+/* ---------- staging ---------- */
+export const PI = Math.PI;
+// {id: [x, z, yaw, pose, options]}
+export function seat(st, L) { const o = {}; for (const [k, [x, z, y, p, q = {}]] of Object.entries(L)) { const a = o[k] = st.put(q.id || k, x, z, y ?? 0, { as: k, ...q }); if (p) a.pose(p); if (q.look) a.look = q.look; } return o; }
+export function setSize(a, k) { a.H0 ??= a.o.H; a.o.H = a.H0 * k; a.g.scale.setScalar(a.o.H); a.r = .34 * a.o.H; a.szK = k; }
+// a fixed view that still breathes, and gives a little when you push it
+export function holoCam(p, at, fov = 46, give = .5) { let x = 0, y = 0; const P = V(), L = V(); G.fly = (dt, n, jx, jy, snap) => { x = damp(x, clamp(-I.lx * 40, -1, 1) * give, 2, dt); y = damp(y, clamp(-I.ly * 40, -1, 1) * give, 2, dt); P.copy(typeof p === 'function' ? p() : p); L.copy(typeof at === 'function' ? at() : at); camera.position.set(P.x + n(.9, 1) * .02, P.y + n(1.1, 4) * .018 + y * .1, P.z); camera.lookAt(L); camera.translateX(x * .18); camera.rotateX(n(.8, 2) * .004 + jx); camera.rotateY(n(.7, 5) * .005 + jy); camera.rotateZ(n(.5, 3) * .003); if (Math.abs(camera.fov - fov) > .05) { camera.fov = snap ? fov : damp(camera.fov, fov, 5, dt); camera.updateProjectionMatrix(); } }; G.fly(0, () => 0, 0, 0, 1); }
+const cr = V(), cu = V(), iq = new THREE.Quaternion();
+// push one aim point of a model across the view
+export function pushAim(H, i, dt, k = 1.6) { const n = nudge(1); H.g.getWorldQuaternion(iq).invert(); cr.set(1, 0, 0).applyQuaternion(camera.quaternion).applyQuaternion(iq); cu.set(0, 1, 0).applyQuaternion(camera.quaternion).applyQuaternion(iq); const p = H.p[i]; p.addScaledVector(cr, n.x * k * .3).addScaledVector(cu, n.y * k * .3); if (p.length() > 1.9) p.setLength(1.9); }
+export const botPush = (b, H, i, to = null) => { const a = H.screen(H.p[i]), c = H.screen(to || H.pt.position), x = c.x - a.x, y = c.y - a.y; b.mx = clamp(x / 40, -1, 1); b.my = clamp(-y / 40, -1, 1); };
+export const COLS = ['#74d6c4', '#e0a83e', '#9fb8ff'];
+export function holoInk(H, o = {}) { return (g, w, h) => { for (const m of H.w) { if (!m.visible) continue; const q = H.screen(m.position); text(g, m.name, q.x, q.y + (o.dy || 62), C.bone, 13); } const c = H.screen(H.pt.position); H.p.forEach((p, i) => { if (H.on[i] < .02) return; const q = H.screen(p), cur = o.cur && o.cur() === i; ringAt(g, q.x, q.y, cur ? 13 : 8, COLS[i], cur ? 2.5 : 1.5); if (cur) { line(g, q.x, q.y, c.x, c.y, COLS[i] + '66', 1); } }); o.more && o.more(g, w, h, c); }; }
