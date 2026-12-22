@@ -1,0 +1,297 @@
+MERIDIAN • VOICE CASTING V2
+Use instead of the first casting sheet. Preserve existing takes. Direction only. Do not rewrite the dialogue or replace approved voices. These are proposed performances, not measurements of recorded actors.
+
+Breeze workflow
+Design one speaker at a time with the identity paragraph alone in --instruction. Use natural dry speech at ordinary conversational intensity for the reference. For a character who only shouts, make a separate calm test sentence for the reference. Save the selected WAV and its exact transcript. For the dialogue pass use --ref-audio and --ref-text plus the individual line direction in --instruction. Reuse saved speaker profiles where supported. Keep the identity fixed. Never send notes as spoken text. Add radio, hall and other effects once, after rendering. Use the chapter and line IDs, not JSON insertion order, to align takes.
+
+Audition Iris first with 9.s1, 39.e and 44.e. Listen back to back. She should be recognizable with your eyes closed in all three scenes. If a performance changes her identity, keep the reference and soften the direction. Compare Joss against Oren, Soren against Silas and Ellis against Liv before batch rendering. Prioritize the existing scene order for the game. Derive remaining line readings from context and the character arc. A channel is not an emotion.
+
+DISTANT   @Distant voice
+Female, late 30s, middle pitch. Plain American vowels, dry close sound with a thread of air under the notes. Careful radio diction that slips into ordinary speech.
+Trying to sound like a competent dispatcher. Awe turns to fear on people. The second call is closer and more urgent. Cut the last call mid-word.
+  0.a   “We’re still down here. Is anyone picking this up?”
+  Closer to the microphone. Keep the first sentence professional. Let fear leak through the question.
+  0.c   “There’s another world coming through our sky. It isn’t from anywhere near here. It’s got cities on it. It’s got people.”
+  Hear the scale dawning on her. Cities is an observation. People is the first time she pictures someone there.
+  0.b   “We’re still d—”
+  Begin a more desperate repeat. Render the whole phrase then cut the signal during down.
+
+JOSS   @Joss, jossflint
+Male, early 40s, higher middle pitch. Bright nasal ring over a clear North American tenor. Fast pickup, little upward flips, then a sudden flat landing. A smile audible through the vowels.
+He fills silence before fear can get in. Throw jokes away. Drop the smile when nobody answers.
+  1.n   “We landed. The other half of the plane kept going.”
+  Deliver the first sentence as good news. Almost no gap before the second, as though the wreck is a minor inconvenience.
+
+OREN   @Oren, orenvale
+Male, mid 50s. Low, dense, chest-heavy, dry gravel at the edges. Broad North American vowels. Starts a beat late, spends very little air and clips the last consonant.
+Save breath. Frustration lands on one word. When the cost becomes clear, speak plainly and gently.
+  1.d   “You handed it to me on fire.”
+  Mildly offended by the stupidity of the situation. Put the whole complaint on fire.
+
+ILAN   ilanpike
+Male, mid 30s. Light, slightly reedy American tenor. Gentle breath before a firm vowel. Takes a second to find the first word, then the rest tumbles out. Earnest, almost apologetic.
+Ask for cooperation right up to the instant hope fails. Effort shortens the phrases.
+  7.d   “It was off. I turned it off.”
+  First sentence to himself, second to somebody who might still fix it. Break the certainty on turned.
+
+CATO   @Cato, catolark
+Male, mid 30s. Mid-low, soft smoky grain with a faint Louisiana lilt. Join the vowels, relax the endings, then bring a name forward with surprising clarity.
+Keep people talking over the radio. The last unanswered call is quiet and personal.
+  1.m   “Okay. That’s okay. You’re busy.”
+  The second okay is an attempt to convince himself. Leave a beat as though a reply could still come.
+
+BRAM   @Bram, bramrook
+Male, late 70s. Low resonant English baritone, thin silvery air above the note. Long deliberate vowels, lightly rolled emphasis, precise final consonants. His authority survives a small breath.
+Convey the terrible cost through composure. Let the decision settle before the final verb.
+  26.k3   “No. I’ll look.”
+  A quiet refusal. Let the last word cost him something.
+
+TALLIS   @Tallis, tallisgrey
+Male, early 40s. Lean, high-set American baritone, focused forward tone, crisp attacks. Runs commands together on one controlled exhale. Under pressure his vowels narrow.
+Count people out. Use the last air to project a clear order without a victory yell.
+  26.j2   “I can’t see it. Are you clear?”
+  Say the first sentence through effort, then spend what breath remains getting the question across.
+
+ELIAS   @Elias, eliasorr
+Male, late 70s. Rounded cultivated English vowels, middle register, light reed vibration and gentle breath. Places the most important word late and gives it time.
+Address one person at a time. Leave room for an answer even in danger.
+  42.f   “Basil. Your name is Basil North.”
+  Say the name once to get his attention, then slowly offer him something solid to hold onto.
+
+SOREN   @Soren, sorenfenn
+Male, late 40s. Warm American middle baritone with a little sand in the low notes. Thoughtful hesitations, soft consonants, speeds up when an idea connects. Turns slightly upward to check the listener is following.
+Solve a problem aloud with a friend. At court keep that patient warmth and sound genuinely grateful.
+  44.c   “There was nothing. I’ve seen the figures. There was nothing at all, and he held out his hand and there was this. We owe him the ground we’re standing on.”
+  A scientist giving his most deeply felt public thanks. First nothing is a finding. Second nothing is wonder. No sinister undertone.
+
+IRIS   @Iris, irisfenn, irisfennnight
+Woman around 40. Natural American English, lower-middle mezzo with a dark velvety center and a fine breathy edge. Close and conversational. Lightly husky first syllable, very clear vowels, precise soft consonants. Often a brief upward inflection mid-thought, then a low, controlled finish. Warmth comes from a tiny smile. Power comes from slowing down.
+Ask direct questions. Anger makes her quieter. In the hall replace intimacy with formal distance.
+  9.s1   “Are you on your way in? You’ll want to see this.”
+  She knows Soren well enough to skip hello. Lift the first question lightly. On the next sentence let professional curiosity acquire a trace of worry.
+  9.q   “So neither of you could fire alone.”
+  Complete his thought. The logic has just clicked. Settle firmly on alone.
+  31.b   “He set the table once. Silas. Before all this. He put out one plate too many and nobody said a word.”
+  A domestic memory that still hurts. Pause after once. Say Silas like the name of a friend.
+  39.a   “You know all their names.”
+  Keep the sound close and remarkably steady. Give names the weight of an accusation.
+  39.c   “Then you know what comes next.”
+  A private warning. Slow down through the last three words.
+  39.e   “No. There isn’t.”
+  Almost no air. A small clean No, a long beat, then a flat confirmation. No shouting.
+  39.h   “Soren...”
+  Only enough breath for his name. Let the vowel carry the need for him.
+  44.e   “Have we met, sir? I’m sorry. I keep thinking we’ve met.”
+  Begin with immaculate formal courtesy. An involuntary little lift on met. Apologize sincerely, then let the familiar conversational Iris slip out on the final phrase. No overt recognition.
+
+SILAS   @Silas, silasveyr, silasveyrregent, silasveyrunmasked
+Male, early 50s. Mid-low baritone with a dry metallic edge and a very faint amused air through the nose. Crisp American consonants, unhurried starts, surprisingly fast conversational asides, measured downward endings. Intimate even in a large room.
+With Soren sound like a familiar colleague. Let family memories interrupt one breath. In victory speak with effortless courtesy.
+  9.t1   “You brought the calculations.”
+  He knows the old routine. A trace of fondness for an old colleague. Absolutely no threat.
+  39.d   “Iris. There’s no air in...”
+  Straining for breath. The first name is an appeal. Lose pressure midway through the thought.
+  44.d   “Thank you, Soren.”
+  A tiny gracious acknowledgment in a vast room. So relaxed he almost speaks under his breath.
+
+ARDEN   @Arden, ardenholt, ardenholtarena, ardenholtfield
+Male, early 40s. Clear broad American baritone, lightly textured lower notes, steady centered breath. Modest conversational volume, direct rhythm with a little hesitation around private feelings.
+At home speak easily. On duty speak to one teammate. In the arena let the same voice sound worn and privately defiant.
+  41.r   “He’s got a little girl. Did he tell you that? She’s six.”
+  Ask the question as if the answer might still make a difference. Let the anger drain into grief.
+
+MIRA   @Mira, miraholt
+Woman late 30s. Warm rounded alto, light southern English accent, smooth connected vowels and dry, exact consonants. A short breath precedes difficult truths.
+She knows when Arden is avoiding the point. Be affectionate and practical.
+  43.c   “Come here. Come here, baby. Look at me, not at that.”
+  First invitation urgent, second close and soothing. Make eye contact with one frightened child.
+
+LIO   @Lio, lioholt
+Young boy. Light clear high register, spontaneous rhythm, short clusters of words on one breath. Slight upward pitch on discoveries. Simple natural articulation.
+Curiosity comes first. Speak to a parent nearby. Avoid baby talk.
+  43.d   “It’s really big.”
+  Almost distracted by the sheer size of what he sees. Small voice.
+
+RURIK   rurik
+Male, early 40s. Large open resonant bass-baritone, broad rounded vowels, lightly theatrical English diction with a subtle Australian undertone. Full sustained notes and firm dental consonants. Private speech becomes soft and surprisingly tender.
+With his brother let the grand voice become intimate. Recognition interrupts the fight. Final words take effort but stay intelligible.
+  40.r3   “He was sitting down, Veyr! He was only sitting there!”
+  Start furious. On the repetition the voice opens and cracks because he can see his brother again.
+  40.r4   “She tied that on. So I’d bring it back.”
+  All the projection is gone. Talk about the small object like a father at home.
+  40.r5   “I said before the tooth came out.”
+  One shallow breath. The promise matters more than pain. Let the last word fade naturally.
+
+KELLAN   @Kellan, kellanfrost
+Male, early 40s. Warm steady baritone with a light southern US cadence, crisp projection and a wry rhythmic bounce. Draws a colleague close by dropping the volume.
+Read the room before leading it. Address people by name with familiarity.
+  28.h   “Pax would be halfway across that yard by now.”
+  Picture the missing teammate already halfway across the yard. Tiny smile dies before the last word.
+
+ANYA   @Anya, anyamarr
+Woman early 30s. Low smoky mezzo, lightly Eastern European English. Compact vowels, dry stops, small sudden pitch changes on a pointed question. Effortlessly blunt.
+Dry humor under pressure. Keep orders brief and protective.
+  26.j6   “Just fly it, Bram.”
+  Keep it short. She is helping Bram stay functional while she barely holds herself together.
+
+ARU   arutal
+Male, 40s. Dark smooth baritone, faint Spanish-influenced vowels, measured even weight on syllables. Long calm breath and a downward release. Speaks as someone used to being heard.
+He weighs every promise against the safety of his people.
+  22.h   “Your hands, Fenn.”
+  Quiet concern escaping through an observation, almost too personal to say.
+
+PAX   paxvenn
+Male, 30s. Gentle high tenor with a light German lilt, clear tongue-tip consonants and a soft airy release. Speeds up to reassure people, then needs a breath.
+Keep injured passengers calm. Let his breath run short when asking about Lyra.
+  25.w1   “Not the window. That’s Lyra’s.”
+  First a practical correction, then the reason becomes too personal. Name spoken gently.
+
+ASH   @Ash, ashcalder
+Male, late 20s. Bright youthful American tenor, clear quick attack, smiling vowels, casual upward hooks. Jokes come out in one easy breath.
+The jokes stop abruptly when somebody needs him.
+  35.a2   “No, no, no, no... Soren!”
+  Each no gets faster as control disappears. Call for Soren with sudden full force.
+
+HOLLIS   holliscrag
+Male, 50s. Low bass with coarse rumbling texture over rounded New York vowels. Relaxed tempo, big vowels, a kind soft landing. Natural human throat sound.
+Treat danger like hard physical work. Keep affection audible.
+  11.x11   “I don’t fit in a tunnel. I’ve tried tunnels.”
+  Mundane complaint offered entirely in earnest. Let the experience behind tried carry the humor.
+
+JIN   @Jin, jinrho
+Male, early 30s. Clear midrange, contemporary North American cadence. Light onset, connected vowels, quick half-laugh when uncertain. Quiet endings stay voiced.
+When repeating that the jet is clear, shift from excitement to pleading to disbelief.
+  26.j1   “We’re up! We’re clear! Tallis, get out of there!”
+  Start with the rush of making it out. The last instruction becomes alarm as he realizes somebody stayed.
+  26.j3   “I said we’re clear. We’re clear.”
+  Repeat the same information more slowly because no one is answering.
+  26.j5   “Tallis?”
+  A single name directed into dead air. Very little voice left.
+
+ZOLA   zolaekene
+Woman late 20s. Bright focused mezzo with a lilting southern African English rhythm. Clear separate syllables, fast precise changes of direction and deliberate emphasis.
+Make deductions quickly. Challenge authority without raising volume.
+  34.z1   “You let me win.”
+  Let realization arrive halfway through. Finish with offended certainty.
+
+ORSON   orsonmire
+Male, 60s. Deep polished American baritone with rounded theatrical vowels and a soft rasp beneath. Almost musical phrasing, very clear technical words.
+Quiet delight in a solution. Keep urgency articulate.
+  20.o6   “Kitchens. Then the boathouse. Then the river.”
+  Three locations given as a route someone must remember. Put a short breath between each.
+
+BASIL   basilnorth, basilnorthradiant
+Male, early 30s. Soft middle register, slightly hollow airy onset, hesitant American phrasing with uneven gaps. The underlying pitch stays steady when the breath steadies.
+As confidence grows, stabilize the breath and sustain vowels. Keep the same identity.
+  30.n1   “It’s too loud. I can’t. There’s too many of me.”
+  Overwhelmed by competing thoughts. Restart twice, as if trying to find a single voice.
+
+NICO   nicofinch
+Male, late 20s. Youthful clear tenor, light breath, clipped American consonants, quick runs with a little lift at the end.
+Focus on the next maneuver. Let exhilaration leak through.
+  31.d   “He banks left. Every time. I’ve told him.”
+  The last sentence is a private gripe with a colleague he likes.
+
+DAX   @Dax, daxharlow
+Male, 40s. Dry low American middle register, slight grain, almost level pitch, quick under-the-breath addenda after a complete thought.
+Deadpan humor is a way of checking whether teammates are listening.
+  28.j   “Nobody’s scared. Good. I’m also not, so that’s everybody.”
+  He is explaining too much because he is nervous. Keep the delivery determinedly casual.
+
+LYRA   lyraslate
+Woman, 40s. Smooth cool alto with very little air. Soft onset, deliberate tempo, compact final consonants. A sudden clean lift can carry across a room.
+Keep her thoughts private. Give warnings sharp clarity.
+  20.l3   “Save me the window!”
+  A bright familiar shout across a distance. No ominous farewell.
+
+KORO   @Koro
+Male, 30s. Forward chest resonance with a hard edge, broad vowels, short units of speech broken by measured breaths.
+Speak with physical effort and discipline.
+  13.p1   “The lamps are going down. All over the city.”
+  First report the failure. The scale of it catches up on the second sentence.
+
+GORAN   @Goran, goranmarr
+Male, 50s. Huge round bass, Eastern European English, broad vowels and an unruly low chuckle. Projection comes easily even when trying to speak softly.
+Affection sneaks into the loudest orders. Keep him human.
+  35.g3   “Grant. Stay over there. That’s an order.”
+  Start with a personal plea. Recover authority by making it an order.
+
+NOOR   noorbell
+Woman, early 30s. Low airy American register, close clipped phrasing, fine hiss on consonants, little pitch movement until fear breaks through.
+Stay alert and understated.
+  33.r1   “I’m not here. I’m not here, I’m not...”
+  Use the repetition to steady the breath. Lose the last few words.
+
+GRANT   grantmoss
+Male, late 30s. Dry middle baritone, brisk hard American consonants, compressed breath before bursts of projection.
+Speak as someone conserving energy.
+  35.r2   “Goran?”
+  A small upward question from someone who expected to see a teammate.
+
+SEDA   sedatal
+Woman, 30s. Dark centered mezzo, clear unhurried vowels, strong onset, falling pitch at the end of each report.
+State the danger directly.
+  13.a   “They have put it at the lip of the trench. One bad surge and it’s gone where we can’t follow.”
+  Give a precise position first. Let the risk sharpen the next phrase.
+
+ELLIS   ellisdray
+Male, late 40s. Friendly light American tenor, warm nasal buzz, quick self-corrections and an audible half-smile. Can sound reassuring even when improvising badly.
+On the call keep Liv comfortable. The effort to sound ordinary should become audible in the pauses.
+  23.u2   “Ash is on the radio. It’s not a big job.”
+  Offer a true detail first to make the next reassurance easier to believe.
+  23.u9   “Yeah. Leave it on.”
+  Hold the response for a beat. Let the first sound nearly fail, then steady it for Liv.
+
+LIV   @Liv
+Young adult woman. Clear middle-high American voice, slightly sleepy soft onset, relaxed vowels, lightly rough low notes. Breath catches before a question she fears asking.
+Speak to Dad as usual. Gradually realize why he called. Keep the hall-light promise small and steady.
+  23.u8   “I’ll leave the hall light on.”
+  A practical promise she can keep. Swallow the urge to ask him to come back. Finish very quietly.
+
+ARCHIVIST   archivist
+Male, 50s. Warm conversational midrange, faintly worn American drawl and a breath of amusement under rapid practical instructions.
+Make the apparent survivor reassuring. Do not foreshadow the deception.
+  18.a   “Quickly. Please. I’m the only one left on this floor.”
+  An exhausted survivor finally sees help. Convincing relief, no early hint of deception.
+
+CANTOR   cantor
+Adult woman. Low clear contralto, very still pitch, unhurried regular syllables and decisive stops. Clean and close.
+Quiet certainty. No monster processing.
+  39.g   “Enough, Fenn.”
+  A quiet command from someone certain she will be obeyed.
+
+TEMPEST   thetempest
+Woman, mid 30s. Intimate dusky mezzo with a light breathy rasp, subtle Eastern European coloring, slow vowels and a sudden focused edge when challenged.
+Underplay the threat. Genuine irritation that the opponent is still standing.
+  37.e   “You’re still standing. That’s annoying.”
+  A surprised observation, a beat, then genuine petty annoyance at an extraordinary opponent.
+
+FIELD   @Field crew
+Adult man. Bright forward practical tenor, rapid clipped speech, a small strain on held vowels. Clear under radio treatment.
+Relay instructions under pressure. Relief almost breaks the voice in 6.e.
+  6.e   “Say again? ... We heard you. Oh, we heard you. There’s people crying in here.”
+  Ask them to repeat it. Realize it worked. Let relief briefly interfere with speaking.
+
+GIRL   @Girl
+Young girl. Clear upper register, unforced rhythm, precise simple words, rising curiosity followed by confident stops.
+She is pointing out something obvious to an adult.
+  9.s5   “The bridge. You’re standing on it.”
+  Patiently explain the obvious to an adult.
+
+SHOPKEEPER   @Shopkeeper
+Woman in her 50s. Warm textured middle register, brisk everyday rhythm, friendly downward endings.
+Startled by the lamps, then return to the familiar routine of serving a neighbor.
+  9.n3   “Take the end of that. Good. Tell Iris I kept her a loaf.”
+  Direct the lifting, then remember an everyday kindness.
+
+NEIGHBOUR   @Neighbour
+Older man. Friendly low tenor, lightly grainy breath and a gentle questioning lilt.
+Concern disguised as casual conversation.
+  9.n1   “You’re walking fast. Is it the sky again?”
+  Familiar concern, as if checking on someone seen every day.
+
+HERALD   @Herald
+Adult man. Trained ringing baritone, long vowels, sharply released consonants. Formal public projection over a distant crowd.
+Public formality with a dismissive edge. Leave the echo to the game.
+  45.a   “He says there was another world. He says he had a son in it. Let him tell it to the wardens.”
+  Announce a familiar story with ceremonial boredom. Dismiss the prisoner casually.

@@ -9,4 +9,8 @@ const EXTRA = { silasveyrroof: { ...PEOPLE.silasveyr, stand: 'idle' }, survivor:
   town5: { ...PEOPLE.miraholt, name: '', H: .97, stand: 'idle', face: { ...PEOPLE.miraholt.face, skin: '#b98a68', hairC: '#0f0c0b', browC: '#14100e', lip: '#8f4a40', iris: '#2c1a10', squint: 0 }, hair: { style: 'long', c: '#15110f', t: .009, front: .01 }, loose: .8 },
   townkid2: { ...PEOPLE.lioholt, name: '', H: .55, face: { ...PEOPLE.lioholt.face, skin: '#c98f70', iris: '#4a3626', hairC: '#3a241a', freck: 0 }, hair: { style: 'bob', c: '#3a241a', t: .009, front: .014, long: .06 } },
   hollisfirst: { ...PEOPLE.holliscrag, face: { ...PEOPLE.holliscrag.face, skin: '#3b3e45' } }, irisfirst: { ...PEOPLE.irisfennnight }, cantorpale: { ...PEOPLE.cantor, stand: 'idle' } };
+// the same people in the clothes of the first morning
+for (const k of ['town1', 'town2', 'town3', 'town4', 'town5', 'townkid', 'townkid2']) EXTRA[k + 'w'] = EXTRA[k];
+EXTRA.sorenfennfirst = { ...PEOPLE.sorenfenn, stand: 'idle', loose: .5 }; EXTRA.ashcalderfirst = { ...PEOPLE.ashcalder, stand: 'idle' };
+Object.assign(EXTRA.irisfirst, { stand: 'proud', face: { ...PEOPLE.irisfennnight.face, skin: '#c8a08e', brow: .75, browA: .34, squint: .32, eye: 1.0, jaw: .68, cheek: 1.25, lip: '#5a1f28', hairC: '#8a6a3c', iris: '#7fa0b4' }, hair: { style: 'bun', c: '#b98f52', t: .007 } });
 export function make(id, stage) { const P = PEOPLE[id] || EXTRA[id]; if (!P) throw Error('cast ' + id); const a = new Actor(Object.assign({ id }, P)); a.stage = stage; return a; }

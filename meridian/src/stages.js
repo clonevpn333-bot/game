@@ -7,7 +7,7 @@ import { Solid, rng, circ } from './solid.js';
 import * as City from './city.js'; import * as P from './props.js'; import * as K from './kit.js';
 import * as Pl from './places.js'; import * as P2 from './places2.js'; import * as P3 from './places3.js';
 import { smoke } from './places3.js'; import { roofPlace } from './roof.js';
-import { hall as morningHall } from './morning.js'; import { cantoLane, veyraStudy } from './canto.js'; import { car } from './car.js'; import { waterWall, seaSun } from './sea.js';
+import { swing } from './home.js'; import { hall as morningHall } from './morning.js'; import { cantoLane, veyraStudy } from './canto.js'; import { car } from './car.js'; import { waterWall, seaSun } from './sea.js';
 const PI = Math.PI;
 let booted = null;
 export const boot = () => booted ||= (async () => { await loadTex(needs(allMats)); City.initSigns(); add('lane', P.lanes()); })();
@@ -59,7 +59,7 @@ export const radioRoom = () => { const p = P2.radio(); return p.S.mesh(M); };
 const space = o => ({ space: 1, sky: ['night', { bg: 0, env: .5, expo: 1.1, haze: 0, ...o }], floor: () => -1e4, sol: [], lim: null, u: {} });
 function flat(o) { return { S: o.S, sky: o.sky, floor: o.floor || (() => 0), sol: o.sol || [], lim: o.lim, u: o.u || {}, ...o }; }
 // the lane behind the Holts': Oris and Pelagos stand over the far roofs, and later only one of them does
-const homeSky = () => { const p = P2.house(), q = p.post; p.post = st => { q && q(st); st.sky9 = [world(st, 190, [-330, 400, 900], { seed: 1.2, sun: [.4, .5, -.6], night: 0, haze: .5, hazeC: '#c3ccd4' }), world(st, 160, [190, 330, 980], { seed: 5.2, sun: [.4, .5, -.6], night: 0, haze: .5, hazeC: '#c3ccd4' })]; }; return p; };
+const homeSky = () => { const p = P2.house(), q = p.post; p.post = st => { q && q(st); swing(st); st.sky9 = [world(st, 190, [-330, 400, 900], { seed: 1.2, sun: [.4, .5, -.6], night: 0, haze: .5, hazeC: '#c3ccd4' }), world(st, 160, [190, 330, 980], { seed: 5.2, sun: [.4, .5, -.6], night: 0, haze: .5, hazeC: '#c3ccd4' })]; }; return p; };
 const DEF = {
   space0: () => ({ ...space({ env: .7 }), post(st) { stars(st); st.dying = world(st, 620, [-180, -150, -1150], { hurt: .75, warm: 1, sun: [-.55, .28, -.78], seed: 9, spin: .01 }); st.sunL.color.set('#ff9a6a'); st.sunL.intensity = 3; st.sunL.dir.set(.4, .5, -.7).normalize(); } }),
   street: street, radio: () => { const p = P2.radio(); p.post = st => { world(st, 420, [-150, 330, -900], { seed: 3.4, sun: [.8, .2, .5], haze: .35, hazeC: '#9a7f80' }); }; return p; },

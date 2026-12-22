@@ -51,7 +51,6 @@ FEEL = {
  'smile': "Smiling as they speak, light and warm.", 'sad': "Quietly sad, resigned, the energy gone out of the voice.", 'shock': "Stunned; the words come out on a breath, barely believed.", 'anger': "Angry, tight and forceful, low rather than shouted.", 'strain': "Under great physical effort, through clenched teeth, breath catching.",
  'pain': "In real pain, breath short, forcing each word out.", 'rage': "Shouting in fury, voice tearing.", 'tired': "Exhausted, slow and slack.", 'closed': "Shut down and unreachable, giving nothing away.",
 }
-RADIO = "Speaking into a radio, projecting slightly, clear and quick."
 # lines that carry the story, directed one at a time. They are made first, and with the most takes
 DIRECT = {
  '27.a': "A father calling into a room where his child should be. Hopeful, very soft, already afraid of the silence. One small word.",
@@ -103,7 +102,28 @@ DIRECT = {
 SAY = {'Veyr': 'Vair', 'Lio': 'Leo', 'Rurik': 'Roorik', 'Seda': 'Sayda', 'Ilan': 'Eelan', 'Aru': 'Ahroo'}   # for the voice only, never on screen
 ALIAS = {'Unknown': 'Survivor', 'Joss': 'jossflint', 'Oren': 'orenvale', 'Cato': 'catolark', 'Iris': 'irisfenn', 'Ash': 'ashcalder', 'Goran': 'goranmarr', 'Tallis': 'tallisgrey', 'Soren': 'sorenfenn', 'Elias': 'eliasorr', 'Jin': 'jinrho', 'Bram': 'bramrook'}
 ALIAS.update({'Silas': 'silasveyr', 'Lio': 'lioholt', 'Mira': 'miraholt', 'Arden': 'ardenholt', 'Anya': 'anyamarr', 'Dax': 'daxharlow', 'Kellan': 'kellanfrost', 'ardenholtfield': 'ardenholt', 'ardenholtarena': 'ardenholt', 'irisfennnight': 'irisfenn', 'silasveyrunmasked': 'silasveyr', 'silasveyrregent': 'silasveyr', 'basilnorthradiant': 'basilnorth'})
-# a sound before the words, where the scene has one
-EVENT = {'44.s4': '(laugh) ', '6.d': '(laugh) ', '25.p1': '(sigh) ', '18.h': '(laugh) ', '40.r6': '(sigh) ', '26.q4': '(sigh) '}
-# which take of a voice a feeling is cloned from: the plain one, the one that has nearly lost its voice, or the one that is shouting
-SHADE = {'grief': 'raw', 'sad': 'raw', 'pain': 'raw', 'held': 'raw', 'tender': 'raw', 'tired': 'raw', 'rage': 'hard', 'anger': 'hard', 'strain': 'hard'}
+
+# ---- the casting sheet (CASTING_V2.txt) comes before anything above it. Parsed, never retyped
+import os, re
+SHEET = {}; FROM_SHEET = set()
+def _sheet():
+    b = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'CASTING_V2.txt'), encoding='utf8').read().split('\n'); i = next(n for n, l in enumerate(b) if l.startswith('DISTANT')); cur = None
+    while i < len(b):
+        l = b[i]; h = re.match(r'^([A-Z]+)   (\S.*)$', l); q = re.match(r'^  ([0-9x]+\.\w+)   “(.*)”$', l)
+        if h:
+            ids = [s.strip().lstrip('@') for s in h.group(2).split(',')]; ids = [ALIAS.get(s, s) for s in ids]; cur = ids[0]; VOICE[cur] = (b[i + 1].strip(), b[i + 2].strip()); SHEET[cur] = 1; i += 3
+            for s in ids[1:]:
+                if s != cur: ALIAS[s] = cur
+            continue
+        if q: DIRECT[q.group(1)] = b[i + 1].strip(); FROM_SHEET.add(q.group(1)); QUOTE[q.group(1)] = (cur, q.group(2)); i += 2; continue
+        i += 1
+QUOTE = {}; _sheet()
+# rendered whole, then cut off in the middle of a word: id: (words to say, word the signal dies in)
+CUTOFF = {'0.b': ('We’re still down here.', 'down')}
+DIRECT['0.b'] = 'A more desperate repeat, closer and more urgent.'
+
+# the speech in 44 was rewritten after the sheet: its direction for Soren there carries over, and the three lines it quotes from the older scene can still be auditioned
+DIRECT.update({
+ '44.s1': "Public thanks from a man who is not a speaker, begun by talking to one child. Patient, warm, a small smile at the memory.", '44.s2': "Remembering his father kindly. Unhurried, genuinely fond.", '44.s3': "Plain and light, a man telling people about his morning.",
+ '44.s4': "A finding that has turned into wonder. The first two words come out almost laughing at himself.", '44.s5': "Seeing it as he says it. Patient, full of quiet wonder.", '44.s6': "Gently amazed that anybody gets to expect a spring.", '44.s7': "He slows down and means it. Deeply grateful, completely sincere.",
+ '44.s8': "Says the name as the name of somebody he admires. Formal words, warm voice.", '44.s9': "The simplest thing he says all day. Quiet, sincere.", '44.s10': "Heartfelt public thanks. Take time over together.", '44.s11': "An invitation to neighbours. Easy, kind.", '44.s12': "Quiet and moved. Sincere gratitude all the way to the end, with nothing sinister in it."})

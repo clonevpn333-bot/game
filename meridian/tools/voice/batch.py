@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
 """Voice generation with Breeze TTS 2 (CPU). Nothing here touches the audio in the game.
 
-  python batch.py voices  [ids...]            invent the cast: one plain reference each, and raw/hard ones for the leads
-  python batch.py lines   [ids...] [--minutes 110] [--sync 20]
+  python batch.py voices  [ids...]            design the cast: candidates for each, and one clean reference kept
+  python batch.py keep    <id> <candidate>    choose a different candidate as that character's reference
+  python batch.py lines   <ids...>            make particular lines (auditions)
+  python batch.py lines   --all [--minutes 110] [--sync 20]     everything; refuses until $VOICE_OUT/APPROVED exists
   python batch.py status
 
-Everything lives in $VOICE_OUT. A finished line is written, then logged in done.jsonl, before the next one starts; run it again and it carries on.
-A line is made again only if its words, speaker, direction or voice have changed. Refusals and retries go to failures.jsonl."""
+A character has ONE reference, whatever they are wearing and whatever they are speaking through; the acting is a separate direction for every line.
+Nothing is ever written over. Takes are numbered takes/<line>/001.flac and up, references ref/<id>.v1.wav and up; done.jsonl says which one is chosen.
+A finished take is written and logged before the next one starts, so it can be stopped at any point and run again. Refusals and retries go to failures.jsonl."""
 import argparse, difflib, hashlib, json, os, re, subprocess, sys, time, urllib.request, urllib.parse, signal
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cast import *
 OUT = os.environ.get('VOICE_OUT', '/tmp/voice'); BZ = os.environ.get('BREEZE', '/tmp/breeze'); PORT = int(os.environ.get('VOICE_PORT', 8137)); SR = 24000
 MODEL = os.environ.get('BREEZE_MODEL', BZ + '/breeze-tts-2-f16.gguf'); BIN = BZ + '/src/build-cpu/breeze-server'; PUSH = os.environ.get('VOICE_PUSH', '')
-for d in ('ref', 'takes', 'line', 'voices'): os.makedirs(f'{OUT}/{d}', exist_ok=True)
+for d in ('ref', 'takes', 'voices'): os.makedirs(f'{OUT}/{d}', exist_ok=True)
 LINES = json.load(open(os.environ.get('VOICE_LINES', OUT + '/lines.json')))
+for k in ('44.c', '44.d', '44.e'): LINES.setdefault(k, dict(who=QUOTE[k][0], text=QUOTE[k][1], tag='', emo='', audition=1))   # on the sheet, no longer in the scene
 who = lambda l: ALIAS.get(l['who'].lstrip('@'), l['who'].lstrip('@'))
 log = lambda f, o: (lambda h: (h.write(json.dumps(o, ensure_ascii=False) + '\n'), h.flush(), os.fsync(h.fileno()), h.close()))(open(f'{OUT}/{f}', 'a'))
 def rows(f):
@@ -67,78 +71,89 @@ def trim(a):
     m = np.abs(a).max() if len(a) else 0
     if m < 1e-3: return a[:0]
     i = np.where(np.abs(a) > m * .015)[0]; return a[max(0, i[0] - int(.04 * SR)):i[-1] + int(.14 * SR)]
+def store(d, a, ext='flac', stem=''):   # next free number; 'x' refuses to open a file that is already there
+    os.makedirs(d, exist_ok=True); n = 1 + max([int(m.group(1)) for m in (re.match(re.escape(stem) + r'v?(\d+)\.' + ext + '$', f) for f in os.listdir(d)) if m] or [0])
+    while True:
+        p = f'{d}/{stem}{"v" if stem else ""}{n:0{1 if stem else 3}d}.{ext}'
+        try: h = open(p, 'xb')
+        except FileExistsError: n += 1; continue
+        with h: sf.write(h, a, SR, format=ext.upper()); h.flush(); os.fsync(h.fileno())
+        return p
 def judge(a, text, ref=None):
     if len(a) < .15 * SR: return dict(score=0, why='silent')
     t = heard(a); A, B = ''.join(norm(clean(text))), ''.join(norm(t)); words = difflib.SequenceMatcher(None, A, B, autojunk=False).ratio() if A else 1; d = len(a) / SR; rate = max(1, len(norm(text))) / d; same = float(voiceprint(a) @ ref) if ref is not None else 1
-    clip = float((np.abs(a) > .995).mean()); why = [n for n, b in (('words', words < .8), ('voice', ref is not None and d > 1.2 and same < .42), ('pace', rate < .55 or rate > 6.5), ('clipped', clip > .002)) if b]
+    clip = float((np.abs(a) > .995).mean()); why = [n for n, b in (('words', words < .8), ('voice', ref is not None and d > 1.2 and same < .42), ('pace', rate < .4 or rate > 6.5), ('clipped', clip > .002)) if b]
     return dict(score=round(words * .62 + min(1, max(0, same) / .75) * .38 - .25 * len(why), 3), words=round(words, 3), same=round(same, 3), sec=round(d, 2), heard=t, why=','.join(why))
 # ---- the cast
-REF = "I told them what I knew. It was late, and nobody else was going to say it. So I said it, and then I sat down, and I listened to the rain on the roof for a while."
-SHADES = {'raw': ("I looked for them. I went back, every single night, and I called their names. And nobody ever answered me.", "Grieving, low and close to the microphone, the voice raw and almost gone, breath shaking, slow."), 'hard': ("No! You knew! You stood there and you knew what it would do, and you let them walk in anyway!", "Shouting, furious and heartbroken, the voice tearing at the edges.")}
+REF = "The bus comes at ten past eight, so I usually walk. It is about twenty minutes if the weather is good. I stop for bread on the way, and I am home before it gets dark."   # calm, dry, ordinary: nobody is acting in a reference
 count = {}
 for l in LINES.values(): count[who(l)] = count.get(who(l), 0) + 1
-def best(tag, make, text, ref, n, seed0=11):
-    R = []
-    for i in range(n):
-        s = seed0 + i * 101; a = trim(make(s)); j = judge(a, text, ref); f = f'{OUT}/takes/{tag}.{s}.flac'
-        if len(a): sf.write(f, a, SR)
-        R.append((j['score'], s, a, j))
-    return max(R, key=lambda r: r[0])
-def voices(ids):
-    V = json.load(open(OUT + '/voices.json')) if os.path.exists(OUT + '/voices.json') else {}
-    for c in sorted(ids or count, key=lambda c: -count[c]):
-        v = VOICE[c]; sig = hashlib.sha1((v[0] + REF).encode()).hexdigest()[:10]
-        if V.get(c, {}).get('sig') != sig:
-            t0 = time.time(); sc, s, a, j = best('v_' + c, lambda s: speak(REF, v[0] + ' Speaking plainly, ' + v[1] + '.', None, 3.0, s), REF, None, 3 if count[c] >= 10 else 2)
-            if j['why']: log('failures.jsonl', dict(voice=c, **j))
-            sf.write(f'{OUT}/ref/{c}.wav', a, SR); save_voice(c, f'{OUT}/ref/{c}.wav', REF); V[c] = dict(sig=sig, seed=s, shades=[], **j); json.dump(V, open(OUT + '/voices.json', 'w')); print('voice', c, j['score'], j['sec'], round(time.time() - t0), flush=True)
-        if count[c] >= 14:
-            p = voiceprint(sf.read(f'{OUT}/ref/{c}.wav', dtype='float32')[0])
-            for sh, (txt, ins) in SHADES.items():
-                if sh in V[c]['shades']: continue
-                sc, s, a, j = best(f'v_{c}_{sh}', lambda s: speak(txt, ins, c, 2.0, s), txt, p, 2); print('  ', sh, j['score'], j['same'], j['why'], flush=True)
-                if j['why']: log('failures.jsonl', dict(voice=c, shade=sh, **j)); V[c]['shades'].append(sh + '?')
-                else: sf.write(f'{OUT}/ref/{c}_{sh}.wav', a, SR); save_voice(f'{c}_{sh}', f'{OUT}/ref/{c}_{sh}.wav', txt); V[c]['shades'].append(sh)
-                json.dump(V, open(OUT + '/voices.json', 'w'))
+def setref(V, c, r):   # a chosen candidate becomes the next version of the reference
+    a = sf.read(r['file'], dtype='float32')[0]; p = store(OUT + '/ref', a, 'wav', c + '.'); name = os.path.basename(p)[:-4].replace('.', '_'); save_voice(name, p, REF)
+    V[c] = dict(sig=voicesig(c), ref=p, voice=name, **r); tmp = OUT + '/voices.json.new'; json.dump(V, open(tmp, 'w'), indent=1); os.replace(tmp, OUT + '/voices.json')
+voicesig = lambda c: hashlib.sha1((VOICE[c][0] + REF).encode()).hexdigest()[:10]
+known = lambda: json.load(open(OUT + '/voices.json')) if os.path.exists(OUT + '/voices.json') else {}
+def pitch(a):   # median fundamental of the voiced frames
+    F = np.lib.stride_tricks.sliding_window_view(a, 1200)[::480] * np.hanning(1200); e = (F ** 2).sum(1); F = F[e > e.max() * .05]; f = np.fft.irfft(np.abs(np.fft.rfft(F, 2400)) ** 2)[:, :1200]; lo, hi = SR // 450, SR // 60; p = f[:, lo:hi].argmax(1) + lo; ok = f[np.arange(len(p)), p] > .45 * f[:, 0]; return float(np.median(SR / p[ok])) if ok.any() else 0
+def suits(c, hz):   # does the voice belong to the person described
+    d = VOICE[c][0].lower(); lo, hi = (180, 420) if re.match(r'(a )?young (boy|girl)', d) else (140, 290) if re.search(r'\b(woman|female)\b', d) else (65, 178); return max(0, lo - hz, hz - hi) / 60
+def voices(ids, redo=False):
+    V = known()
+    for c in sorted(ids or count, key=lambda c: -count.get(c, 0)):
+        if V.get(c, {}).get('sig') == voicesig(c) and not redo: continue
+        t0 = time.time(); have = [r for r in rows('candidates.jsonl') if r['voice'] == c and r['sig'] == voicesig(c)]
+        others = {o: voiceprint(sf.read(v['ref'], dtype='float32')[0]) for o, v in V.items() if o != c and o in SHEET and v['sig'] == voicesig(o)}
+        def weigh(r):   # nobody may sound like somebody else, or like somebody of the wrong age
+            x = sf.read(r['file'], dtype='float32')[0]; e = voiceprint(x); near = max(((float(e @ q), o) for o, q in others.items()), default=(0, '')); r['hz'] = round(pitch(x)); r['near'] = f'{near[1]} {near[0]:.2f}'; r['fit'] = r['score'] - suits(c, r['hz']) - max(0, near[0] - .5) * 1.5
+        for r in have: weigh(r)
+        for i in range(9):   # three or four to choose from, and more if none of them is right
+            s = 11 + 101 * i
+            if any(r['seed'] == s for r in have): continue
+            if i >= (4 if count.get(c, 0) >= 10 else 3) and max(r['fit'] for r in have) > .8: break
+            a = trim(speak(REF, VOICE[c][0], None, 3.0, s)); j = judge(a, REF)
+            if len(a): r = dict(voice=c, sig=voicesig(c), seed=s, file=store(f'{OUT}/takes/voice_{c}', a), **j); log('candidates.jsonl', r); weigh(r); have.append(r)
+        b = max(have, key=lambda r: r['fit']); print(c, [(r['seed'], r['hz'], r['near'], round(r['fit'], 2)) for r in have]); setref(V, c, {k: b[k] for k in ('file', 'seed', 'score', 'words', 'sec', 'why', 'hz', 'near')}); print('voice', c, b['score'], b['sec'], b['why'], round(time.time() - t0), flush=True)
+def keep(c, n):
+    r = [r for r in rows('candidates.jsonl') if r['voice'] == c and r['file'].endswith(f'/{int(n):03d}.flac')][-1]; setref(known(), c, {k: r[k] for k in ('file', 'seed', 'score', 'words', 'sec', 'why')}); print(c, 'now uses', r['file'])
 # ---- the lines
 def plan(k):
-    l = LINES[k]; c = who(l); f = DIRECT.get(k) or (VOICE[c][1][0].upper() + VOICE[c][1][1:] + '. ' + FEEL.get(l['emo'], '')).strip()
-    if l['tag'] in ('radio', 'broken'): f += ' ' + RADIO
-    return c, EVENT.get(k, '') + clean(l['text']), f, SHADE.get(l['emo'], ''), 2.0 if k in DIRECT or l['emo'] else 1.5
-RANK = {'grief': 1, 'rage': 1, 'pain': 1, 'tender': 1, 'sad': 1, 'shock': 2, 'anger': 2, 'strain': 2, 'held': 2, 'fear': 2, 'cold': 2, 'tired': 2}
+    l = LINES[k]; c = who(l); m = VOICE[c][1]; f = DIRECT.get(k) or ((m if c in SHEET else m[0].upper() + m[1:] + '.') + ' ' + FEEL.get(l['emo'], '')).strip()   # a radio is not an emotion: the channel is put on by the game
+    return c, clean(CUTOFF[k][0] if k in CUTOFF else l['text']), f, 2.0 if k in DIRECT or l['emo'] else 1.5
+def cutoff(k, a):   # the line goes dead inside a word
+    from scipy.signal import resample_poly
+    heard(a[:SR]); W = [w for s in _w.transcribe(resample_poly(a, 2, 3).astype(np.float32), word_timestamps=True, language='en')[0] for w in s.words]; w = [w for w in W if norm(w.word) == [CUTOFF[k][1]]][-1]; n = int((w.start + (w.end - w.start) * .55) * SR); a = a[:n].copy(); a[-60:] *= np.linspace(1, 0, 60); return a
 def lines(ids, minutes, sync):
-    V = json.load(open(OUT + '/voices.json')); done = {r['id']: r['sig'] for r in rows('done.jsonl')}; prints = {}; t0 = last = time.time(); n = 0
-    Q = sorted(ids or LINES, key=lambda k: (0 if k in DIRECT else RANK.get(LINES[k]['emo'], 3 if LINES[k]['emo'] else 4)))
+    V = known(); done = {r['id']: r['sig'] for r in rows('done.jsonl')}; prints = {}; t0 = last = time.time(); n = 0
+    num = lambda k: float(re.match(r'\d+', k).group()) + (.5 if 'x' in k.split('.')[0] else 0); Q = ids or sorted(LINES, key=lambda k: (0 if k in FROM_SHEET else 1, num(k)))   # the sheet, then the game in the order it is played
     for k in Q:
-        c, text, ins, sh, cfg = plan(k)
+        c, text, ins, cfg = plan(k)
         if c not in V: continue
-        voice = f'{c}_{sh}' if sh and sh in V[c]['shades'] else c; sig = hashlib.sha1('|'.join((text, ins, voice, V[c]['sig'], str(V[c]['seed']))).encode()).hexdigest()[:12]
-        if done.get(k) == sig and os.path.exists(f'{OUT}/line/{k}.flac'): continue
+        voice = V[c]['voice']; sig = hashlib.sha1('|'.join((text, ins, voice)).encode()).hexdigest()[:12]
+        if done.get(k) == sig: continue
         if minutes and (time.time() - t0) / 60 > minutes: print('time is up; run again to carry on'); break
-        if c not in prints: prints[c] = voiceprint(sf.read(f'{OUT}/ref/{c}.wav', dtype='float32')[0])
+        if c not in prints: prints[c] = voiceprint(sf.read(V[c]['ref'], dtype='float32')[0])
         want = 3 if k in DIRECT else 2 if LINES[k]['emo'] in RANK else 1; R = []; t1 = time.time(); base = int(hashlib.sha1(k.encode()).hexdigest()[:6], 16)
         for i in range(want + 3):
             if i >= want and any(not r[2]['why'] for r in R): break
             try:
-                a = trim(speak(text, ins, voice if i < want + 1 else c, cfg if i < want else 1.0, base + i * 977)); j = judge(a, LINES[k]['text'], prints[c])
-                if len(a): sf.write(f'{OUT}/takes/{k}.{i}.flac', a, SR); R.append((j['score'], a, j, i))
+                soft = i >= want and any('voice' in r[2]['why'] for r in R)   # when the acting starts to change who it is, the acting gives way
+                a = trim(speak(text, 'Quieter and more natural, underplayed. ' + ins if soft else ins, voice, cfg if i < want else 1.0, base + i * 977)); j = judge(a, text, prints[c])
+                if k in CUTOFF and not j['why']: a = cutoff(k, a)
+                if len(a): p = store(f'{OUT}/takes/{k}', a); log('takes.jsonl', dict(id=k, sig=sig, file=p, **j)); R.append((j['score'], a, j, p))
                 if j['why']: log('failures.jsonl', dict(id=k, take=i, **j))
             except Exception as e:
                 log('failures.jsonl', dict(id=k, take=i, error=repr(e)[:200])); time.sleep(2); serve()
         if not R: continue
-        s, a, j, i = max(R, key=lambda r: r[0]); tmp = f'{OUT}/line/.{k}.flac'; sf.write(tmp, a, SR); os.replace(tmp, f'{OUT}/line/{k}.flac'); log('done.jsonl', dict(id=k, sig=sig, who=c, voice=voice, take=i, takes=len(R), took=round(time.time() - t1), **j)); n += 1
+        s, a, j, p = max(R, key=lambda r: r[0]); log('done.jsonl', dict(id=k, sig=sig, who=c, voice=voice, file=p, takes=len(R), took=round(time.time() - t1), **j)); n += 1
         if sync and time.time() - last > sync * 60: push(n); last = time.time()
     if sync: push(n)
     status()
 def push(n):   # keep a copy that outlives this machine: opus at 64k, and the logs. $VOICE_PUSH is a folder in a git checkout
     if not PUSH: return
-    os.makedirs(PUSH + '/line', exist_ok=True); os.makedirs(PUSH + '/ref', exist_ok=True)
-    for d in ('line', 'ref'):
-        for f in os.listdir(f'{OUT}/{d}'):
-            if f[0] == '.': continue
-            s, t = f'{OUT}/{d}/{f}', f'{PUSH}/{d}/' + f.rsplit('.', 1)[0] + '.opus'
-            if not os.path.exists(t) or os.path.getmtime(t) < os.path.getmtime(s): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', s, '-c:a', 'libopus', '-b:a', '64k', t], check=True)
-    for f in ('done.jsonl', 'failures.jsonl', 'voices.json'):
+    for f in [r['file'] for r in rows('done.jsonl')] + [v['ref'] for v in known().values()]:
+        s = f'{PUSH}/{os.path.relpath(f, OUT).rsplit(".", 1)[0]}.opus'
+        if not os.path.exists(s): os.makedirs(os.path.dirname(s), exist_ok=True); subprocess.run(['ffmpeg', '-v', 'error', '-n', '-i', f, '-c:a', 'libopus', '-b:a', '64k', s], check=True)
+    for f in ('done.jsonl', 'failures.jsonl', 'voices.json', 'candidates.jsonl'):
         if os.path.exists(f'{OUT}/{f}'): open(f'{PUSH}/{f}', 'w').write(open(f'{OUT}/{f}').read())
     g = lambda *a: subprocess.run(['git', '-C', PUSH, *a], capture_output=True, text=True)
     g('add', '.'); r = g('commit', '-m', f'Voice staging: {len(rows("done.jsonl"))} lines saved\n\n' + os.environ.get('VOICE_TRAILER', ''), '--', '.'); b = g('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
@@ -150,9 +165,10 @@ def push(n):   # keep a copy that outlives this machine: opus at 64k, and the lo
 def status():
     d = {r['id']: r for r in rows('done.jsonl')}; f = rows('failures.jsonl'); s = sum(r.get('sec', 0) for r in d.values()); print(f'{len(d)}/{len(LINES)} lines, {s / 60:.1f} min of speech, {sum(r["took"] for r in d.values()) / 3600:.2f} h of work; {len(f)} rejected takes; still flagged: {[(k, r["why"]) for k, r in d.items() if r["why"]][:40]}')
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('what'); p.add_argument('ids', nargs='*'); p.add_argument('--minutes', type=float, default=0); p.add_argument('--sync', type=float, default=0); o = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('what'); p.add_argument('ids', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--redo', action='store_true'); p.add_argument('--minutes', type=float, default=0); p.add_argument('--sync', type=float, default=0); o = p.parse_args()
     if o.what == 'status': status(); sys.exit()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
-    try: serve(); voices(o.ids) if o.what == 'voices' else lines(o.ids, o.minutes, o.sync)
+    if o.what == 'lines' and not o.ids and not (o.all and os.path.exists(OUT + '/APPROVED')): sys.exit('bulk generation is locked: the cast has not been approved')
+    try: serve(); voices(o.ids, o.redo) if o.what == 'voices' else keep(*o.ids) if o.what == 'keep' else lines(o.ids, o.minutes, o.sync)
     finally:
         if srv and srv.poll() is None: srv.terminate()
