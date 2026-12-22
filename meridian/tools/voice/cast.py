@@ -146,3 +146,6 @@ NOTE = {   # added to every direction that character is given
  'ellisdray': "Friendly and slightly awkward, but not cheerful: something sad is being kept out of his voice."}
 DIRECT['23.u9'] = "Saying goodnight and knowing it is goodbye. Ordinary words, soft and a little too careful, the sadness hidden from her and not quite from us."
 PICK = {'orenvale': lambda q: (.8 - q['hnr']) * 1.6 + max(0, 105 - q['hz']) / 60}   # rough and low
+# Cato recast at the owner's word, passed on by the session that records on their PC: North Jersey in place of Louisiana
+VOICE['catolark'] = ("Male, mid 30s. White Italian-American guy born and raised in North Jersey, with an extremely thick, strong New Jersey accent, like a wise guy from Newark. Mid-low, slightly nasal, a bit of rasp. Rounded aw vowels, dropped r at the ends of words, hard d for th. Quick, blunt and warm.", "Keep people talking over the radio. The last unanswered call is quiet and personal.")
+NOTE['catolark'] = "Extremely thick North Jersey Italian-American accent on every word, blunt and streetwise, but played straight, never a comedy voice."
