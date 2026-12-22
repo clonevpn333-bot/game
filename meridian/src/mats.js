@@ -4,7 +4,7 @@ import { TEX } from '../tools/assets.mjs';
 const tl = new THREE.TextureLoader();
 export const src = f => window.PACK ? 'data:image/' + (f.endsWith('webp') ? 'webp' : 'avif') + ';base64,' + window.PACK[f] : '/assets/' + f;
 const T = {}; const load = f => tl.loadAsync(src(f));
-export const U = { wet: { value: 0 }, lit: { value: .25 }, room: { value: .5 }, time: { value: 0 }, ground: { value: 0 }, dust: { value: new THREE.Color('#8d8378') }, dusty: { value: .25 }, wind: { value: 1 }, caus: { value: 0 } };
+export const U = { wet: { value: 0 }, lit: { value: .25 }, room: { value: .5 }, time: { value: 0 }, ground: { value: 0 }, dust: { value: new THREE.Color('#8d8378') }, dusty: { value: .25 }, wind: { value: 1 }, caus: { value: 0 }, gl: { value: 1 }, glz: { value: -1e5 } };
 export async function loadTex(names) { await Promise.all(names.filter(n => TEX[n] && !T[n]).map(async n => { const [d, r, a] = await Promise.all(['d', 'n', 'a'].map(k => load(`t/${n}_${k}.avif`))); d.colorSpace = THREE.SRGBColorSpace; for (const t of [d, r, a]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.setScalar(1 / TEX[n][1]); } T[n] = { d, n: r, a }; })); }
 // name: [photo, options]. n = keep only the photo's light and dark and take colour from the model; g = ground (breaks tiling, takes puddles); dirt = streaks and splash-back
 const D = {
@@ -29,8 +29,8 @@ export function M(k) {
   if (cache[k]) return cache[k]; if (SPECIAL[k]) return cache[k] = SPECIAL[k](); const [ph, o] = D[k] || D.stone, t = T[ph]; if (!t) console.warn('material not loaded', k, ph);
   const m = new (o.coat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ map: t?.d, normalMap: o.flat ? null : t?.n, roughnessMap: t?.a, aoMap: o.flat ? null : t?.a, metalnessMap: null, vertexColors: true, roughness: o.rough ?? 1, metalness: o.metal ?? 0 }); if (o.coat) { m.clearcoat = 1; m.clearcoatRoughness = .06; }
   m.name = k; const f = v => Number(v || 0).toFixed(3);
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uWet: U.wet, uGr: U.ground, uDust: U.dust, uDusty: U.dusty, uCaus: U.caus, uT: U.time }); world(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW,vWN;uniform float uWet,uGr,uDusty,uCaus,uT;uniform vec3 uDust;float gPud=0.,gDirt=0.;${NOISE}`)
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uWet: U.wet, uGr: U.ground, uDust: U.dust, uDusty: U.dusty, uCaus: U.caus, uGl: U.gl, uGlz: U.glz, uT: U.time }); world(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW,vWN;uniform float uWet,uGr,uDusty,uCaus,uT,uGl,uGlz;uniform vec3 uDust;float gPud=0.,gDirt=0.;${NOISE}`)
       .replace('#include <map_fragment>', `vec2 q0=vMapUv;vec3 tc=texture2D(map,q0).rgb;const vec3 LU=vec3(.3,.59,.11);
  ${o.g ? 'vec2 q1=mat2(.8,.6,-.6,.8)*q0*.43+.37;float mk=smoothstep(.35,.65,vn3(vW*.55));tc=mix(tc,texture2D(map,q1).rgb,mk);' : ''}
  ${o.n ? 'vec3 mn=textureLod(map,q0,9.).rgb;float lm=dot(tc,LU)/max(.02,dot(mn,LU));tc=vec3(mix(lm,1.,' + f(o.flat ? .85 : .15) + '));' : ''} ${o.sat ? `tc=mix(vec3(dot(tc,LU)),tc,${f(o.sat)});` : ''}
@@ -42,7 +42,7 @@ export function M(k) {
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=roughness;{float rt=texture2D(roughnessMap,vRoughnessMapUv).g;roughnessFactor*=${o.flat ? `mix(.75,1.4,mid)` : 'rt'};roughnessFactor=mix(roughnessFactor,.95,gDirt*.7);${o.wet ? 'roughnessFactor=mix(roughnessFactor,.035,gPud);' : ''}roughnessFactor=clamp(roughnessFactor,.03,1.);}`)
       .replace('#include <normal_fragment_maps>', o.g || o.wet ? `#include <normal_fragment_maps>\n normal=normalize(mix(normal,nonPerturbedNormal,gPud));` : '#include <normal_fragment_maps>')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*(1.-gDirt*.8);')
-      .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n').replace('#include <emissivemap_fragment>', o.glow ? `totalEmissiveRadiance+=vColor.rgb*${f(o.glow)};` : `if(uCaus>0.){vec2 p=vW.xz*.55+vW.y*.2;float c=1.;for(int i=0;i<3;i++){p+=vec2(sin(p.y*1.7+uT*.7+float(i)),cos(p.x*1.6-uT*.6));c=min(c,abs(sin(p.x*1.1+p.y)*cos(p.y*1.2)));}totalEmissiveRadiance+=diffuseColor.rgb*vec3(.55,.95,1.)*pow(1.-c,9.)*uCaus*smoothstep(-.1,.8,normalize(vWN).y);}`); };
+      .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n').replace('#include <emissivemap_fragment>', o.glow ? `totalEmissiveRadiance+=vColor.rgb*${f(o.glow)}*(vW.z<uGlz?1.:uGl);` : `if(uCaus>0.){vec2 p=vW.xz*.55+vW.y*.2;float c=1.;for(int i=0;i<3;i++){p+=vec2(sin(p.y*1.7+uT*.7+float(i)),cos(p.x*1.6-uT*.6));c=min(c,abs(sin(p.x*1.1+p.y)*cos(p.y*1.2)));}totalEmissiveRadiance+=diffuseColor.rgb*vec3(.55,.95,1.)*pow(1.-c,9.)*uCaus*smoothstep(-.1,.8,normalize(vWN).y);}`); };
   m.customProgramCacheKey = () => 'w' + k; return cache[k] = m;
 }
 const ROOM = `uniform float uLit,uRoom,uGr;varying vec4 vRm;

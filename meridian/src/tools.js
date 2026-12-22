@@ -1,5 +1,5 @@
 // Shared pieces of staging: the painted overlay, the targeting model, words in the air, and what each person knows.
-import { THREE, V, clamp, lerp, damp, smooth, rnd, TAU, Save, store, R, camera, I, S, A, loop, tone, noise, $, G, say, until, wait, talking, key, prompt, meter } from './game.js';
+import { THREE, V, clamp, lerp, damp, smooth, rnd, TAU, Save, store, R, camera, I, S, A, loop, tone, noise, $, G, say, until, wait, talking, hushTalk, key, prompt, meter } from './game.js';
 import { planet, addMat, NOISE } from './tex.js'; import { Beam } from './fx.js';
 /* ---------- who knows what ---------- */
 // two separate books: what the player has been shown, and what each person has had the chance to learn
@@ -65,3 +65,6 @@ export function holoInk(H, o = {}) { return (g, w, h) => { for (const m of H.w) 
 
 /* ---------- the three lines on Soren's display. One goes out for each gun that is stopped ---------- */
 export function lines3(g, w, off, k = 1) { const x = w - 118, y = 74, P = [[-46, 30], [0, -44], [46, 30]], N = ['PELAGOS', 'CANTO', 'ORIS']; g.fillStyle = 'rgba(6,16,20,.5)'; g.fillRect(x - 84, y - 62, 168, 128); ringAt(g, x, y, 11, C.bone, 1.5); dot(g, x, y, 3, C.red); P.forEach(([a, b], i) => { const o = off[i] ?? 0, al = o === 2 ? k : o ? 0 : 1; ringAt(g, x + a * 1.2, y + b, 5, al ? COLS[[0, 1, 2][i]] : C.dim, 1.5); if (al > .02) { g.globalAlpha = al; g.setLineDash(o === 2 ? [4, 5] : []); line(g, x + a * 1.2, y + b, x, y, C.red, 2); g.setLineDash([]); g.globalAlpha = 1; } text(g, N[i], x + a * 1.2, y + b + (b < 0 ? -9 : 18), al ? C.bone : C.dim, 10); }); }
+
+// a passage with nothing to do in it. It can be left from its first frame, and leaving it changes nothing
+export function* cine(gen, after) { let k = 0, r, dt = 0; const e = $('#skip'); G.cine = 1; while (!(r = gen.next(dt)).done) { dt = yield; k = I.held.use ? k + dt : 0; e.style.opacity = 1; e.innerHTML = `Hold <b>${key('use')}</b> to skip`; e.style.setProperty('--k', clamp(k / .7)); if (k > .7) { hushTalk(); G.bg.length = 0; R.fade = 1; document.querySelector('#inter').classList.remove('on'); break; } } e.style.opacity = 0; G.cine = 0; hushTalk(); after && after(!r.done); return !r.done; }

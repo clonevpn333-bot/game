@@ -7,12 +7,12 @@ export const OUTCOMES = {
   '23': [['ellisdray', 'dead', 'Ellis Dray died disconnecting the gun on Canto. The leads had to come out while it was live.'], [null, 'gun', '', 1]],
   '25': [['lyraslate', 'missing', 'Lyra Slate never reached the jet. Pax looked for her and did not find her.'], ['paxvenn', 'dead', 'Pax Venn got five people aboard and died beside the ramp.'], ...['catolark', 'eliasorr', 'jinrho', 'kellanfrost', 'anyamarr'].map(a => [a, 'aboard', ''])],
   '26': [['tallisgrey', 'dead', 'Tallis Grey stayed behind so the jet could leave. Oris is gone.']],
-  '33': [['kellanfrost', 'taken', 'Kellan Frost went into the smoke over High Veyr and did not come out.', 3], ['nicofinch', 'taken', 'Nico Finch went in behind him.', 4], ['holliscrag', 'taken', 'Hollis Crag was gone from the courtyard.', 5], ['noorbell', 'taken', 'Noor Bell was gone from the courtyard.', 6], ['daxharlow', 'taken', 'Dax Harlow was gone from the courtyard.', 7]],
-  '34x': [['zolaekene', 'taken', 'Zola Ekene had beaten Silas once. The second time he was ready.', 8]],
-  '35x': [['sorenfenn', 'taken', 'Soren Fenn walked at him with his hands open.', 0], ['ashcalder', 'taken', 'Ash Calder ran, and the ground ran out.', 9], ['goranmarr', 'taken', 'Goran Marr was gone from the courtyard.', 10], ['grantmoss', 'taken', 'Grant Moss was gone from the courtyard.', 11]],
-  '39': [['irisfenn', 'taken', 'Iris Fenn is in the vault, in the place beside Soren.', 2]],
+  '33': [['kellanfrost', 'taken', 'Kellan Frost went into the smoke over High Veyr and did not come out.', 6], ['nicofinch', 'taken', 'Nico Finch went in behind him.', 7], ['holliscrag', 'taken', 'Hollis Crag was gone from the courtyard.', 8], ['noorbell', 'taken', 'Noor Bell was gone from the courtyard.', 9], ['daxharlow', 'taken', 'Dax Harlow was gone from the courtyard.', 11]],
+  '34x': [['zolaekene', 'taken', 'Zola Ekene had beaten Silas once. The second time he was ready.', 4]],
+  '35x': [['sorenfenn', 'taken', 'Soren Fenn walked at him with his hands open.', 10], ['ashcalder', 'taken', 'Ash Calder ran, and the ground ran out.', 5], ['goranmarr', 'taken', 'Goran Marr was gone from the courtyard.', 2], ['grantmoss', 'taken', 'Grant Moss was gone from the courtyard.', 3]],
+  '39': [['irisfenn', 'taken', 'Iris Fenn is in the vault, in the place beside Soren.', 12]],
   '40': [['rurik', 'dead', 'Rurik broke the mask, saw a dead friend’s face, and stopped. Silas killed him.']],
-  '43': [['lioholt', 'lost', 'Lio Holt was in Arden’s arms when the last two worlds met.'], [null, 'worlds', 'Canto and Pelagos are gone.']]
+  '43': [['lioholt', 'lost', 'Lio Holt was lost when the last two worlds met.'], [null, 'worlds', 'Canto and Pelagos are gone.']]
 };
 let ORDER = []; export const setOrder = l => ORDER = l;
 // everyone's state at the moment a chapter opens (or, with `after`, once it has closed)
@@ -26,3 +26,7 @@ const D = { kellanfrost: ['dive', 'the end of a banking turn'], nicofinch: ['cro
 export const taken = who => ({ act: D[who]?.[0], how: D[who]?.[1], ...(Save.cap?.[who] || {}) });
 export const STAGED = Object.keys(D);
 export function recap(id) { const L = []; for (const b of ORDER.slice(0, Math.max(0, ORDER.indexOf(id)))) for (const o of OUTCOMES[b] || []) if (o[2]) L.push([b, o[2]]); return L; }
+
+// who stands in which bay. Bays 0 and 1, by the door, are empty.
+export const BAYS = { 2: 'goranmarr', 3: 'grantmoss', 4: 'zolaekene', 5: 'ashcalder', 6: 'kellanfrost', 7: 'nicofinch', 8: 'holliscrag', 9: 'noorbell', 10: 'sorenfenn', 11: 'daxharlow', 12: 'irisfenn', 13: 'theheir', 14: 'jossflint', 15: 'orenvale', 16: 'thetempest' };
+export const PRESENT = ['jossflint', 'orenvale', 'theheir']; // no capture was ever shown, so none is claimed

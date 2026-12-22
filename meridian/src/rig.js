@@ -132,7 +132,7 @@ export class Actor {
   cape(o) { const c = new Cloth(this, o); this.cloth.push(c); return c; }
   play(n, o = {}) { const fr = Float32Array.from(this.cur); for (const i of [3, 4]) { while (fr[i] > 3.3) fr[i] -= TAU; while (fr[i] < -3.3) fr[i] += TAU; } const k = typeof n === 'string' ? CLIP[n] || POSE[n] && [[.12, POSE[n]], [.5, POSE[n]]] : n; if (!k) throw Error('clip ' + n); this.clip = { k, t: 0, s: o.speed || 1, up: o.upper, from: fr, hold: o.hold, n }; return k[k.length - 1][0] / (o.speed || 1); }
   get dur() { return this.clip ? this.clip.k[this.clip.k.length - 1][0] / this.clip.s : 0; }
-  pose(n) { this.base = typeof n === 'string' ? POSE[n] : n || P0; return this; }
+  pose(n) { this.base = (typeof n === 'string' ? POSE[n] : n) || P0; return this; }
   face(p, k = 1) { const a = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); let d = a - this.yaw; d = ((d + Math.PI) % TAU + TAU) % TAU - Math.PI; this.yaw += d * k; return Math.abs(d); }
   // animate one step. vx,vz: ground velocity in world units
   tick(dt) {
