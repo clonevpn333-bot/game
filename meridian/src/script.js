@@ -115,3 +115,15 @@ add({
   '23.w1': ['@Ash', 'Then put a line on it. Pull it from the door.', 'radio'], '23.w2': ['ellisdray', 'It’s melted every line I’ve put on it. It has to be a hand, Ash.', ''], '23.w3': ['@Goran', 'I am coming down there.', 'radio'], '23.w4': ['ellisdray', 'It’s four minutes from the door. I’ve got about one.', ''],
   '31.p1': ['ashcalder', 'I rang Ellis’s girl.', ''], '31.p2': ['sorenfenn', 'What did she say?', ''], '31.p3': ['ashcalder', 'She asked me if he did the voice.', ''], '31.p4': ['ashcalder', 'I said he did the voice.', '']
 });
+// Oris, before and after
+add({
+  '15.o1': ['orsonmire', 'You drop your left, Captain. I’ve been meaning to mention it.', ''], '15.o2': ['orsonmire', 'Three hundred and twelve people sleep in this building. Before anyone plugs anything into my lawn, I’d like to know how they get off it.', ''], '15.o3': ['kellanfrost', 'You’ve got a plan for that?', ''], '15.o4': ['orsonmire', 'I have nine. We’ve only ever needed two.', ''], '15.o5': ['orsonmire', 'I make everyone learn them. They hate it.', ''],
+  '15.p1': ['paxvenn', 'You’ve got grass in your hair.', ''], '15.p2': ['lyraslate', 'You’ve got grass in your teeth.', ''], '15.p3': ['paxvenn', 'I was aiming for heroic.', ''],
+  '20.l1': ['lyraslate', 'I’ve got the east wing. Pax, go.', ''], '20.l2': ['paxvenn', 'Meet me at the jet.', ''], '20.l3': ['lyraslate', 'Save me the window!', ''],
+  '20.o1': ['orsonmire', 'Cato, Jin, leave him to me. Route two. Take the little ones first.', ''], '20.o2': ['orsonmire', 'Good evening, Silas. I read your paper on the field. I took it for a cry for help.', ''], '20.o3': ['silasveyr', 'You’re the cleverest man here. Walk away.', ''], '20.o4': ['orsonmire', 'Ah. It all runs through the left arm, doesn’t it? How very...', ''], '20.o6': ['orsonmire', 'Kitchens. Then the boathouse. Then the river.', ''], '20.o5': ['paxvenn', 'Orson?', ''],
+  '25.o1': ['tallisgrey', 'The children. Which way did the children go?', ''], '25.o2': ['paxvenn', 'Route two. Kitchens, boathouse, river. He made me learn it.', ''], '25.o3': ['tallisgrey', 'Then they’re out. He got them out.', ''],
+  '25.w0': ['catolark', 'I’ll shove over. Take the window.', ''], '25.w1': ['paxvenn', 'Not the window. That’s Lyra’s.', ''], '25.r1': ['jinrho', 'Pax. Let one of us go.', ''],
+  '25.k1': ['anyamarr', 'Pax?', ''], '25.k2': ['@Tallis', 'Is he up? Anya, is he up?', ''], '25.k3': ['anyamarr', 'Get them inside.', ''],
+  '26.q1': ['tallisgrey', 'Come on. Come on, come on.', ''], '26.q2': ['tallisgrey', 'You don’t get this one!', ''], '26.q3': ['tallisgrey', 'Orson, how much sky do they need to...', ''], '26.q4': ['tallisgrey', 'No. All right.', ''],
+  '26.j1': ['@Jin', 'We’re up! We’re clear! Tallis, get out of there!', 'radio'], '26.j2': ['tallisgrey', 'I can’t see it. Are you clear?', ''], '26.j3': ['@Jin', 'I said we’re clear. We’re clear.', 'radio'], '26.j4': ['@Cato', 'She’s not coming. Bram, she’s not coming.', 'radio'], '26.j5': ['@Jin', 'Tallis?', 'radio'], '26.j6': ['@Anya', 'Just fly it, Bram.', 'radio']
+});
