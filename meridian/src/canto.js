@@ -1,5 +1,5 @@
 // Two quiet places, and chapter 9: an ordinary street on Canto, a working room in Veyra, and how four people's worth of thinking got done by two who no longer speak.
-import { THREE, V, clamp, lerp, damp, smooth, wrap, rnd, pick, TAU, Save, R, camera, I, S, Score, Orch, loop, tone, noise, G, say, talk, talking, hushTalk, wait, until, fade, shot, bg, grade, become, obj, prompt, place, meter, verbs, key, botGo } from './game.js';
+import { THREE, V, clamp, lerp, damp, smooth, wrap, rnd, pick, TAU, Save, R, camera, I, S, Score, Orch, loop, tone, noise, G, say, talk, talking, hushTalk, hear, wait, until, fade, shot, bg, grade, become, obj, prompt, place, meter, verbs, key, botGo } from './game.js';
 import { Solid, rect } from './solid.js'; import { M } from './mats.js'; import * as K from './kit.js'; import * as P from './props.js'; import * as C from './city.js'; import { tree, shrub } from './flora.js'; import { solidMesh, world } from './stages.js'; import { planet } from './tex.js'; import { glowMap } from './crash.js';
 import { walk, path, flat, turnTo } from './play.js'; import { CALM, spots } from './hands.js'; import { act, work, keep, stopAct } from './act.js';
 import { ink, proj, C as K2, ringAt, dot, line, text, Holo, wander, rumble, seat, holoCam, pushAim, botPush, holoInk, COLS, PI, nameOf, flag } from './tools.js';
@@ -54,7 +54,7 @@ function* street9(ck) {
   bg(spots([{ p: () => nb.pos, r: 1.9, t: 'Say good morning', f: chat(nb, ['9.n1', '9.n2']) }, { p: () => nc.pos, r: 1.9, t: 'Lend a hand', f: () => (function* () { prompt(null); nc.look = s; act(s, 'raise', { at: V(1.2, .5, 5.7), dur: 1.6 }); yield* talk('9.n3', '9.n4'); })() }]));
   const look9 = function* () { hushTalk(); G.ctl = false; s.vel.set(0, 0, 0); s.look = st.first; s.yaw = E; let e = 0; const o = s.pos.clone(); shot(() => V(o.x - 3.4, 1.15 + e * .05, o.z + 1.5), () => V(o.x + 20, lerp(5, 12.5, smooth(.3, 3, e)), -2.4), { fov: 62, sway: 1.1 }); Score.mode = 'awe'; while (e < 6.2) { const dt = yield; e += dt; st.first.position.y = damp(st.first.position.y, 640, .5, dt); if (e > 2 && (I.hit.use || I.hit.jump)) break; } st.first.position.y = Math.max(480, st.first.position.y); shot(null); s.look = null; G.ctl = true; };
   while (s.pos.x < 26.6) { const dt = yield; st.first.position.y = damp(st.first.position.y, lerp(-380, up9 ? 640 : 60, up9 || smooth(-27, -4, s.pos.x)), .5, dt); if (!up9 && s.pos.x > -5) { up9 = 1; yield* look9(); } }
-  obj(null); prompt(null); hushTalk(); ck.h9 = 1; yield* fade(1, .8); hop(ck, 1, 'The observatory', 'Canto');
+  obj(null); prompt(null); yield* hear(5); hushTalk(); ck.h9 = 1; yield* fade(1, .8); hop(ck, 1, 'The observatory', 'Canto');
 }
 /* ---------- the glass, the model, and two locks ---------- */
 // paper on a light table: one sky, three times

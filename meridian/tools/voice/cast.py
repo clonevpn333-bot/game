@@ -146,6 +146,14 @@ NOTE = {   # added to every direction that character is given
  'ellisdray': "Friendly and slightly awkward, but not cheerful: something sad is being kept out of his voice."}
 DIRECT['23.u9'] = "Saying goodnight and knowing it is goodbye. Ordinary words, soft and a little too careful, the sadness hidden from her and not quite from us."
 PICK = {'orenvale': lambda q: (.8 - q['hnr']) * 1.6 + max(0, 105 - q['hz']) / 60}   # rough and low
-# Cato recast at the owner's word, passed on by the session that records on their PC: North Jersey in place of Louisiana
+
+# Cato: the player heard the Louisiana voice and asked for a white guy with a very strong New Jersey accent (22 December)
 VOICE['catolark'] = ("Male, mid 30s. White Italian-American guy born and raised in North Jersey, with an extremely thick, strong New Jersey accent, like a wise guy from Newark. Mid-low, slightly nasal, a bit of rasp. Rounded aw vowels, dropped r at the ends of words, hard d for th. Quick, blunt and warm.", "Keep people talking over the radio. The last unanswered call is quiet and personal.")
 NOTE['catolark'] = "Extremely thick North Jersey Italian-American accent on every word, blunt and streetwise, but played straight, never a comedy voice."
+
+# Iris and Oren: the player found both flat. New voices from emotional samples (Iris 3: her own voice, from an emotional sample; Oren 2), new acting, and the livelier takes are preferred (22 December)
+VOICE['irisfenn'] = (VOICE['irisfenn'][0], 'Talking to somebody she loves and is frightened for. Her feelings are right there in her voice: the pitch rises and falls, some words rush out, others catch in her throat, and she leans hard on the word that matters. Warm, alive and worried, never flat, never reading aloud.')
+VOICE['orenvale'] = ('Male, mid 50s. Very deep, gravelly, growling voice, American. Highly expressive: his pitch swings up in anger and falls in tenderness, and emotion cracks through the gravel. A gruff man who feels everything.', 'Deep and growling, but full of feeling, and it shows. His pitch moves a lot: it jumps up when he is annoyed, angry or surprised, and it drops and cracks when he is hurt. Big stress on the word that matters. Expressive and human, never monotone.')
+NOTE['irisfenn'] = "Clearly emotional, with wide movement in the pitch."
+NOTE['orenvale'] = "Low and gravelly, clearly emotional, with wide movement in the pitch."
+LIVELY = {'irisfenn', 'orenvale'}

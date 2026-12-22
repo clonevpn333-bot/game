@@ -129,6 +129,11 @@ def keep(c, n):
 def plan(k):
     l = LINES[k]; c = who(l); m = VOICE[c][1]; f = DIRECT.get(k) or ((m if c in SHEET else m[0].upper() + m[1:] + '.') + ' ' + FEEL.get(l['emo'], '')).strip()   # a radio is not an emotion: the channel is put on by the game
     return c, clean(CUTOFF[k][0] if k in CUTOFF else l['text']), ' '.join(x for x in (f, None if k.split('.')[0] in NOT_YET.get(c, ()) else NOTE.get(c)) if x), 2.0 if k in DIRECT or l['emo'] else 1.5
+def move(a):   # how far the pitch travels, in semitones
+    if len(a) < 2400: return 0
+    F = np.lib.stride_tricks.sliding_window_view(a, 1200)[::240] * np.hanning(1200); e = (F ** 2).sum(1); F = F[e > e.max() * .03]; f = np.fft.irfft(np.abs(np.fft.rfft(F, 2400)) ** 2)[:, :1200]; lo, hi = SR // 450, SR // 55; p = f[:, lo:hi].argmax(1) + lo; ok = f[np.arange(len(p)), p] > .45 * f[:, 0]
+    if ok.sum() < 8: return 0
+    s = 12 * np.log2(SR / p[ok]); s = s[np.abs(s - np.median(s)) < 10]; return float(np.percentile(s, 90) - np.percentile(s, 10))
 def cutoff(k, a):   # the line goes dead inside a word
     from scipy.signal import resample_poly
     heard(a[:SR]); W = [w for s in _w.transcribe(resample_poly(a, 2, 3).astype(np.float32), word_timestamps=True, language='en')[0] for w in s.words]; w = [w for w in W if norm(w.word) == [CUTOFF[k][1]]][-1]; n = int((w.start + (w.end - w.start) * .55) * SR); a = a[:n].copy(); a[-60:] *= np.linspace(1, 0, 60); return a
@@ -136,7 +141,7 @@ def lines(ids, minutes, sync):
     V = known(); done = {r['id']: r['sig'] for r in rows('done.jsonl')}; prints = {}; t0 = last = time.time(); n = 0
     num = lambda k: float(re.match(r'\d+', k).group()) + (.5 if 'x' in k.split('.')[0] else 0); Q = ids or sorted(LINES, key=lambda k: ((who(LINES[k]) in o.last.split(','), 0 if k in FROM_SHEET else 1, num(k))))   # the sheet, then the game in the order it is played
     for k in Q:
-        c, text, ins, cfg = plan(k)
+        c, text, ins, cfg = plan(k); cfg = max(cfg, 2.5) if c in LIVELY else cfg
         if c not in V: continue
         voice = V[c]['voice']; sig = hashlib.sha1('|'.join((text, ins, voice)).encode()).hexdigest()[:12]
         if done.get(k) == sig: continue
@@ -154,7 +159,7 @@ def lines(ids, minutes, sync):
             except Exception as e:
                 log('failures.jsonl', dict(id=k, take=i, error=repr(e)[:200])); time.sleep(2); serve()
         if not R: continue
-        s, a, j, p = max(R, key=lambda r: r[0]); log('done.jsonl', dict(id=k, sig=sig, who=c, voice=voice, file=p, takes=len(R), took=round(time.time() - t1), **j)); n += 1
+        s, a, j, p = max(R, key=lambda r: r[0] + (.035 * min(move(r[1]), 14) - bool(r[2]['why']) if c in LIVELY else 0)); log('done.jsonl', dict(id=k, sig=sig, who=c, voice=voice, file=p, takes=len(R), took=round(time.time() - t1), **j)); n += 1
         if sync and time.time() - last > sync * 60: push(n); last = time.time()
     if sync: push(n)
     status()

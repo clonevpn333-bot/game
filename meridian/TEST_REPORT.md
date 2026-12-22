@@ -5,7 +5,16 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Latest pass: the sky, High Veyr, the throne hall, the arena and the making of the world
+## Newest pass: the first 314 of the new voices
+
+- 314 lines recorded with Breeze TTS 2 are in: all of Iris, Oren and Cato, and part of Soren, Arden, Joss, Ilan, Lio, Silas, Mira and a few others. 551 lines still use the first computer voices, so some people have two voices for now. Nine lines in chapter 11 have no recording at all.
+- Every one of the 865 recordings and 179 instrument samples was decoded by a browser: right length, none silent. **Nobody has listened to them in the game.**
+- New lines and the instruments are stored as Opus. The file went from 24.6 MB to 23.0 MB. Safari older than 18.4 may not play them.
+- **Speech now takes turns.** Two conversations could run at once and cut each other off, which dropped whole lines (four of them in chapter 2). A new line now waits for the one being said, and a conversation that is interrupted ends. An automatic player that never skips speech played all 49 entries to check this. All 49 finished with no failure. A few short lines are still trimmed or skipped when the player moves fast, in chapters 2, 3, 25, 31x, 32, 33, 35x and 36.
+- In chapter 8 the bomb now takes as long to arm as Bram takes to say why he is doing it.
+- Speech recognition misheard one line, 2.o2 ("Three hundred people asleep"), as "300". Probably a false alarm; needs an ear.
+
+## The pass before: the sky, High Veyr, the throne hall, the arena and the making of the world
 
 - **Checked again on this build:** all 49 entries played to their hand-off by the automatic player, no failure. Chapter 45 was played again after the crowd was rebuilt. The built file decodes all 318 assets and asks the network for nothing.
 - **Not repeated on this build:** the campaign run with real hand-overs, the mouse-and-keyboard run, reloads at each checkpoint, retries, and the timing table further down. That table describes the build before this pass.
@@ -106,7 +115,7 @@ Each cell is before → after. "Before" is commit 6990679. Measured in Chromium 
 
 ## Still missing
 
-- Final voices. The game still carries the first computer voices. Replacements are being auditioned one character at a time; none is in the game yet. The new lines in 9, 10 and 11 have subtitles only.
+- Final voices. The game still carries the first computer voices. Replacements are arriving in batches; 314 lines are in. The new lines in 9, 10 and 11 have subtitles only.
 - An uninterrupted recording of a new game through chapter 11, with sound. Not made.
 - A first-time player's answers about who lost a world and what the keys do. Nobody has been asked.
 - Interference from the cantors at the cannons (point 15 of the clarifications) was not added.
