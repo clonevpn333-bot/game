@@ -23,7 +23,7 @@ export const $ = q => document.querySelector(q);
 /* ---------- save ---------- */
 const KEY = 'meridian-r8';
 export const Save = Object.assign({ beat: 0, best: 0, grades: {}, done: {}, set: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-Save.set = Object.assign({ sens: 1, vol: .9, voice: 1, music: .7, subs: 1, shake: 1, ext: 1, invert: 0, quality: 1, easy: 0, flash: 0, assist: 0 }, Save.set);
+Save.set = Object.assign({ sens: 1, vol: .9, voice: 1, music: .7, subs: 1, shake: 1, ext: 1, invert: 0, quality: 1, easy: 0, flash: 0, assist: 0, auto: 0 }, Save.set);
 export const store = () => { try { localStorage.setItem(KEY, JSON.stringify(Save)); } catch { } };
 
 /* ---------- renderer ---------- */

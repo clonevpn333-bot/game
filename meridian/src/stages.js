@@ -51,10 +51,11 @@ function street() {
       // rubble walls Oren can cut
       st.walls = WALLS.map(([x, k], i) => { const g = solidMesh(200 + i, S => { for (let q = 0; q < 34; q++) S.at(S.r(-.6, .6), S.r(0, 1.7) * (1 - Math.abs(q / 34 - .5) * .5), -4.4 + 8.8 * q / 33, () => S.tint(S.pick(['#8a8a86', '#7a5a48', '#6b655c', '#a08a74']), () => S.box(S.pick(['stone', 'brick', 'wood', 'rust']), 0, 0, 0, S.r(.5, 1.5), S.r(.3, .9), S.r(.5, 1.5), .03)), S.r(6), S.r(-.5, .5), S.r(-.5, .5)); S.tint('#8a5a3a', () => { for (let q = 0; q < 7; q++) S.tube('rust', [[S.r(-.8, .8), 0, S.r(-4, 4)], [S.r(-1.2, 1.2), S.r(1.6, 2.7), S.r(-4, 4)]], .04, 5); }); }); g.position.set(x, 0, 0); st.add(g); const s = st.solid(x, 0, .7, 4.5, 2.1); return { g, s, hp: 2, x, i, pos: V(x, 1, 0), break() { this.gone = 1; g.visible = false; s.off = 1; } }; });
       const b = st.bomb = bombMesh(); b.position.set(19.6, .05, 0); st.add(b); st.bombAt = V(19.6, .9, 0);
-      st.other = world(st, 900, [1500, 1050, -700], { seed: 3.4, sun: [-.6, .35, -.5], haze: .42, hazeC: '#c9a88e', hurt: .25, night: .3 });
+      st.other = world(st, 900, [1500, 1050, -700], { seed: 1.2, sun: [-.6, .35, -.5], haze: .42, hazeC: '#c9a88e', hurt: .14, night: .3 });
       st.ticks.push(dt => { st.fl = (st.fl || 0) - dt; if (st.fl < 0) { st.fl = rnd(5, 11); const p = V(rnd(-80, 80), 12, (rnd() < .5 ? -1 : 1) * rnd(40, 90)); st.fx.light(p, '#ffb070', 300, .5, 90); SFX.boom(p.clone().multiplyScalar(2.2), .35); } });
     } };
 }
+export const radioRoom = () => { const p = P2.radio(); return p.S.mesh(M); };
 const space = o => ({ space: 1, sky: ['night', { bg: 0, env: .5, expo: 1.1, haze: 0, ...o }], floor: () => -1e4, sol: [], lim: null, u: {} });
 function flat(o) { return { S: o.S, sky: o.sky, floor: o.floor || (() => 0), sol: o.sol || [], lim: o.lim, u: o.u || {}, ...o }; }
 const DEF = {
