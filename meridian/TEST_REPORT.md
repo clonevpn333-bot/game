@@ -5,7 +5,24 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Results for this build
+## Latest pass: the sky, High Veyr, the throne hall, the arena and the making of the world
+
+- **Checked again on this build:** all 49 entries played to their hand-off by the automatic player, no failure. Chapter 45 was played again after the crowd was rebuilt. The built file decodes all 318 assets and asks the network for nothing.
+- **Not repeated on this build:** the campaign run with real hand-overs, the mouse-and-keyboard run, reloads at each checkpoint, retries, and the timing table further down. That table describes the build before this pass.
+- **Looked at as pictures:** the throne hall and its new opening, the arena, the making of the world and the finished world.
+- **Not heard by anyone:** the new score for chapters 42 and 43. It was only measured: it grows about 9 dB from start to end, peaks at 0.82 and does not clip.
+- **Silent until their recordings arrive:** the new effects written for 40, 43 and 45.
+
+| Place | Draw calls | Triangles, thousands |
+|---|---|---|
+| Throne hall, four fixed views | 112 to 123 | 701 to 705 |
+| Arena, six fixed views | 226 to 402 | 766 to 1340 |
+| Arena, same views, before the far crowd became pictures | 262 to 723 | 900 to 2600 |
+| Finished world | about 60 | 290 |
+
+Some places cost more than in the table below because of the worlds now in the sky: the school lawn is at 498 calls and 1,510 thousand triangles.
+
+## Results for the build before that
 
 | Check | Result |
 |---|---|
@@ -14,7 +31,7 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 | One continuous campaign with real hand-overs: 0 to 3, 3 to 6, 5 to 12, and 43 to the ending | Pass |
 | Extended passages off: 11 goes to 12, 18 to 19 to 20 | Pass |
 | Real mouse and keyboard on the real page: new game, pause, story so far, resume, hold E to skip, reload, Continue, chapter list, walking in 9, reload in 9 | Pass. Drawing was switched off for this one |
-| Built file: every asset decodes, no network requests | Pass, 302 assets |
+| Built file: every asset decodes, no network requests | Pass, 318 assets, 24.6 MB |
 | Title menu fits at 960x540, 1366x640 and 900x700 | Pass (Controls used to be cut off at 960x540) |
 | Viewed as pictures in this pass | 0, 7, 8, 9 (one shot), 10, 11 (opening), 27, 44, 45 (arena), Canto's street, Copper Lane with its residents |
 
