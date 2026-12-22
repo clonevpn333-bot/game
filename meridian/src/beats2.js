@@ -246,9 +246,9 @@ function* corridor(ck) {
 
 // what Bram once did to somebody else's world, from the same distance
 function* oris(st) {
-  const jet = st.jet, jp = jet && [jet.position.clone(), jet.rotation.clone()]; let n = 0, said = 0; st.fx.clear?.(); yield* above(st, { keep: jet ? [jet] : [], lead: 2.4, tail: 4.5, out: 2, r: 640, pos: V(-150, 30, -1750), chord: [98, 146.8, 196, 293.7], world: { seed: 1.2, at: V(.36, .22, .9), time: 17, heat: '#7ad07a', hurt: .5, sun: [.62, .5, .6] }, hole: { ca: '#e6ffd8', cb: '#4fae5a' }, other: { r: 700, seed: 5.2, pos: V(1150, -620, -1300) },
+  const jet = st.jet, jp = jet && [jet.position.clone(), jet.rotation.clone()]; let n = 0, said = 0; st.fx.clear?.(); yield* above(st, { keep: jet ? [jet] : [], lead: 2.4, tail: 4.5, out: 2, r: 640, pos: V(-150, 30, -1750), chord: [98, 146.8, 196, 293.7], world: { seed: 1.2, time: 17, axis: V(-.4, 1, .2), hurt: .5, sun: [.62, .5, .6] }, other: { r: 700, seed: 5.2, pos: V(1150, -620, -1300) },
     begin(O) { shot(() => O.clone().add(V(Math.sin(n * .5) * 3, Math.sin(n * .4) * 2.4, 0)), () => O.clone().add(V(-20, -10, -1700)), { fov: 48, sway: 1.1 }); R.shake = 0; bg(fade(0, 1.4)); if (jet) { jet.visible = true; const l = new THREE.PointLight('#dfe8ff', 2600, 160, 1.6), l2 = new THREE.PointLight('#9dffb0', 1500, 160, 1.6); l.position.set(20, 24, 10).add(O).add(V(0, -6, -60)); l2.position.set(-26, 6, -30).add(O).add(V(0, -6, -80)); st.add(l); st.add(l2); st.mem.jl = [l, l2]; } },
-    tick(dt, w, g, O) { n = w; if (jet) { jet.position.copy(O).add(V(lerp(-6, 17, w / 26), -9 + Math.sin(w * .6) * .4, lerp(-88, -62, w / 26))); jet.rotation.set(.04, PI * .5 + .32, -.08 + Math.sin(w * .5) * .04); } if (w > 5 && !said) { said = 1; bg(talk('26.k1', 1, '26.k2', .5, '26.k3')); } } }); if (jet) { jet.position.copy(jp[0]); jet.rotation.copy(jp[1]); st.mem.jl?.forEach(l => l.removeFromParent()); } R.lens.w = 0;
+    tick(dt, w, g, O) { n = w; if (jet) { jet.position.copy(O).add(V(lerp(-6, 17, w / 26), -9 + Math.sin(w * .6) * .4, lerp(-88, -62, w / 26))); jet.rotation.set(.04, PI * .5 + .32, -.08 + Math.sin(w * .5) * .04); } if (w > 5 && !said) { said = 1; bg(talk('26.k1', 1, '26.k2', .5, '26.k3')); } } }); if (jet) { jet.position.copy(jp[0]); jet.rotation.copy(jp[1]); st.mem.jl?.forEach(l => l.removeFromParent()); }
 }
 
 /* ---------- 27: the house, again ---------- */

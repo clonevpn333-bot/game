@@ -27,17 +27,16 @@ Save.set = Object.assign({ sens: 1, vol: .9, voice: 1, music: .7, subs: 1, shake
 export const store = () => { try { localStorage.setItem(KEY, JSON.stringify(Save)); } catch { } };
 
 /* ---------- renderer ---------- */
-export const R = { shake: 0, fade: 1, fadeTo: 0, fadeRate: 1.2, flash: 0, flashCol: new THREE.Color('#fff'), radial: 0, desat: 0, tint: new THREE.Color(1, 1, 1), lift: 0, lens: new THREE.Vector4() };
+export const R = { shake: 0, fade: 1, fadeTo: 0, fadeRate: 1.2, flash: 0, flashCol: new THREE.Color('#fff'), radial: 0, desat: 0, tint: new THREE.Color(1, 1, 1), lift: 0 };
 const Final = {
-  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, fc: { value: R.flashCol }, radial: { value: 0 }, desat: { value: 0 }, tint: { value: R.tint }, expo: { value: 1 }, vig: { value: 1 }, lens: { value: R.lens }, asp: { value: 1.78 } },
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, fc: { value: R.flashCol }, radial: { value: 0 }, desat: { value: 0 }, tint: { value: R.tint }, expo: { value: 1 }, vig: { value: 1 } },
   vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float t,fade,flash,radial,desat,expo,vig;uniform vec3 fc,tint;uniform vec4 lens;uniform float asp;
+  fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float t,fade,flash,radial,desat,expo,vig;uniform vec3 fc,tint;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}
-  void main(){vec2 d=u-.5;vec3 c=vec3(0.);float ca=.0005+radial*.006;vec2 u0=u;
-   if(lens.w>0.){vec2 q=(u-lens.xy)*vec2(asp,1.);float L=length(q),E=lens.z,x=E/max(L,1e-4);float a=lens.w*1.5*exp(-L/(E*1.5+.001))*smoothstep(0.,.4,L/E);float m=1.-min(x*x,2.2)*exp(-max(0.,L-E*3.)/(E*3.));q*=m;float s=sin(a),k=cos(a);q=vec2(q.x*k-q.y*s,q.x*s+q.y*k);u0=clamp(lens.xy+q/vec2(asp,1.),.002,.998);}
+  void main(){vec2 d=u-.5;vec3 c=vec3(0.);float ca=.0005+radial*.006;
    if(radial>.01){for(int i=0;i<8;i++){float k=1.-float(i)*radial*.018;c+=texture2D(tDiffuse,.5+d*k).rgb;}c/=8.;}
-   else{c.r=texture2D(tDiffuse,u0+d*ca).r;c.g=texture2D(tDiffuse,u0).g;c.b=texture2D(tDiffuse,u0-d*ca).b;}
+   else{c.r=texture2D(tDiffuse,u+d*ca).r;c.g=texture2D(tDiffuse,u).g;c.b=texture2D(tDiffuse,u-d*ca).b;}
    c*=expo*tint;c=aces(c);float l=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(l),desat);
    c=mix(c,c*c*(3.-2.*c),.18);
    c*=1.-vig*smoothstep(.25,.95,dot(d,d)*2.2)*.42;c=mix(c,fc,flash);c*=1.-fade;
@@ -73,7 +72,7 @@ export function adapt(ms) { // step the resolution down on slow machines
 }
 export function draw(scene, t) {
   rpass.scene = scene; if (ao) { ao.enabled = scene.userData.ao !== false; } const u = final.material.uniforms;
-  u.t.value = t % 10; u.fade.value = R.fade; u.flash.value = Math.min(Save.set.flash ? .05 : .42, clamp(R.flash) * .6); u.radial.value = R.radial; u.asp.value = camera.aspect; u.desat.value = R.desat; u.expo.value = scene.userData.expo || 1;
+  u.t.value = t % 10; u.fade.value = R.fade; u.flash.value = Math.min(Save.set.flash ? .05 : .42, clamp(R.flash) * .6); u.radial.value = R.radial; u.desat.value = R.desat; u.expo.value = scene.userData.expo || 1;
   bloom.strength = scene.userData.bloom ?? .22; bloom.enabled = Save.set.quality > 0;
   if (R.skip) return; renderer.info.reset(); composer.render();
 }
