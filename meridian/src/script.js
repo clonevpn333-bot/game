@@ -2,6 +2,11 @@
 export const LINES = {};
 const add = o => Object.assign(LINES, o);
 /* ---------- Prologue ---------- */
+// a channel nobody was supposed to be on
+add({
+  '0.a': ['@Unknown', 'Hello? Is anybody... please, is anybody on this channel?', 'broken'], '0.b': ['@Unknown', 'They’re touching. I can see streets up there. I can see streets in the sky.', 'broken'],
+  '0.c': ['@Unknown', 'There was one seat. There was only one seat.', 'broken'], '0.d': ['@Unknown', 'Please. Somebody say something.', 'broken'], '0.e': ['@Unknown', 'Come on. Come on, come on, come on...', 'broken'], '0.f': ['@Unknown', 'If there’s anyone out there. Anyone at all.', 'broken'], '1.s': ['@Unknown', '...anyone at all...', 'broken'], '1.t': ['catolark', 'That’s not them. Who is that?', '']
+});
 add({
   '1.0': ['catolark', 'Signal desk to Joss and Oren. Thirty-six minutes until that world hits ours.', ''], '1.01': ['catolark', 'You land the bomb over there, or there’s no over here. Tell me you landed.', ''], '1.02': ['catolark', 'You two have never once been quiet. Don’t start now.', ''],
   '1.a': ['@Joss', '...because you kicked it, that’s why it’s...', 'radio'], '1.b': ['catolark', 'There. That’s them. Come on.', ''],

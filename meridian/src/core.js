@@ -148,41 +148,43 @@ export function initAudio() {
   if (A.ctx) { A.ctx.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = A.ctx = new C();
   master = c.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 5; const g = A.g = c.createGain(); g.gain.value = Save.set.vol; master.connect(g); g.connect(c.destination);
-  busS = c.createGain(); busV = c.createGain(); busM = c.createGain(); busS.gain.value = .8; busV.gain.value = 1.5 * Save.set.voice; busM.gain.value = .5 * Save.set.music; busS.connect(master); busV.connect(master); busM.connect(master); A.busM = busM; A.busS = busS; A.busV = busV;
-  noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  verb = c.createConvolver(); const ir = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3.2); } verb.buffer = ir; const vg = A.vg = c.createGain(); vg.gain.value = .16; verb.connect(vg); vg.connect(master); busS.connect(verb); busM.connect(verb);
+  busS = c.createGain(); busV = c.createGain(); busM = c.createGain(); busS.gain.value = .8; busV.gain.value = 1.5 * Save.set.voice; busM.gain.value = .85 * Save.set.music; busS.connect(master); busV.connect(master); busM.connect(master); A.busM = busM; A.busS = busS; A.busV = busV;
+  Orch.noise = noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  verb = c.createConvolver(); const ir = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3.2); } verb.buffer = ir; const vg = A.vg = c.createGain(); vg.gain.value = .16; verb.connect(vg); vg.connect(master); busS.connect(verb); setTimeout(() => Orch.load && Orch.load(), 0);
 }
-export const setVol = () => { if (!A.ctx) return; A.g.gain.value = Save.set.vol; busV.gain.value = 1.5 * Save.set.voice; busM.gain.value = .5 * Save.set.music; };
-const spat = (pos, vol = 1, out = busS) => { const g = A.ctx.createGain(); let v = vol, pan = 0; if (pos) { const d = pos.distanceTo(A.list); v = vol / (1 + d * d * .0022 + d * .03); const r = V().subVectors(pos, A.list).normalize(); pan = clamp(r.dot(A.right) * .8, -1, 1); } g.gain.value = v; if (A.ctx.createStereoPanner) { const p = A.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(out); } else g.connect(out); return g; };
+export const setVol = () => { if (!A.ctx) return; A.g.gain.value = Save.set.vol; busV.gain.value = 1.5 * Save.set.voice; busM.gain.value = .85 * Save.set.music; };
+export const Orch = { ready: false };
+export const Score = { get mode() { return this._m; }, set mode(v) { this._m = v; this._ov = null; }, _m: '', _ov: null, beat: '', sense: {} };
+const spat = Orch.spat = (pos, vol = 1, out = busS) => { const g = A.ctx.createGain(); let v = vol, pan = 0; if (pos) { const d = pos.distanceTo(A.list); v = vol / (1 + d * d * .0022 + d * .03); const r = V().subVectors(pos, A.list).normalize(); pan = clamp(r.dot(A.right) * .8, -1, 1); } g.gain.value = v; if (A.ctx.createStereoPanner) { const p = A.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(out); } else g.connect(out); return g; };
 export function noise({ f = 800, f2 = f, q = 1, dur = .2, vol = .5, type = 'bandpass', at, atk = .005 }) {
   const c = A.ctx; if (!c || A.sims) return; const t = c.currentTime, s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(Math.max(20, f), t); fl.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
   const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(g); g.connect(spat(at)); s.start(t, Math.random()); s.stop(t + dur + .05);
 }
 export function tone({ f = 220, f2 = f, dur = .2, vol = .3, type = 'sine', at, atk = .005, delay = 0, out }) {
-  const c = A.ctx; if (!c || A.sims) return; const t = c.currentTime + delay, o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(10, f2), t + dur); const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(spat(at, 1, out || busS)); o.start(t); o.stop(t + dur + .05);
+  const c = A.ctx; if (!c || A.sims) return; if (Orch.ready && f < 3000) { const m = 69 + 12 * Math.log2(f / 440); if (f < 130) Orch.foley('bd', null, vol * 1.5, at, { x: vol > .3 ? 'hit' : 'soft', rate: clamp(f / 75, .55, 1.6), delay, dur: Math.max(dur, .35) }); else if (type === 'sawtooth' || type === 'square') Orch.foley('sp', clamp(m, 40, 84), vol * .8, at, { delay, snap: 1 }); else if (dur > .6) Orch.foley(m > 76 ? 'gl' : 'hp', clamp(m, 30, 100), vol * 1.6, at, { delay, snap: 1 }); else Orch.foley(m > 60 ? 'vz' : 'cz', clamp(m, 40, 88), vol * 1.3, at, { delay, snap: 1 }); return; } const t = c.currentTime + delay, o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(10, f2), t + dur); const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(spat(at, 1, out || busS)); o.start(t); o.stop(t + dur + .05);
 }
 export const S = {
   whoosh: (at, v = .4) => noise({ f: 500, f2: 1800, q: 1.2, dur: .18, vol: v, at, atk: .05 }),
   heavy: (at, v = .5) => noise({ f: 260, f2: 900, q: 1, dur: .3, vol: v, at, atk: .1 }),
-  hit: (at, v = .7) => { const p = .85 + Math.random() * .3; noise({ f: 1100 * p, f2: 150, q: .7, dur: .13, vol: v * 1.1, at }); noise({ f: 5200 * p, f2: 1800, q: .6, dur: .035, vol: v * .8, at, atk: .001 }); tone({ f: 170 * p, f2: 42, dur: .2, vol: v, at, atk: .002 }); if (v > .55) tone({ f: 78, f2: 28, dur: .34, vol: v * .9, at }); },
+  hit: (at, v = .7) => { const p = .85 + Math.random() * .3; noise({ f: 1100 * p, f2: 150, q: .7, dur: .13, vol: v * 1.1, at }); noise({ f: 5200 * p, f2: 1800, q: .6, dur: .035, vol: v * .8, at, atk: .001 }); tone({ f: 100 * p, f2: 42, dur: .3, vol: v * .8, at, atk: .002 }); if (v > .55) Orch.foley?.('sn', null, v * .16, at, { x: 'hit', rate: .7 }); },
   thud: (at, v = .8) => { tone({ f: 95, f2: 34, dur: .35, vol: v, at }); noise({ f: 300, f2: 90, q: .7, dur: .25, vol: v * .5, at }); },
-  clang: (at, v = .35) => { for (const f of [523, 811, 1340, 2110]) tone({ f: f * (.96 + Math.random() * .08), f2: f * .99, dur: .5, vol: v * .35, type: 'triangle', at }); noise({ f: 4000, f2: 2500, dur: .06, vol: v, at }); },
-  claw: at => { noise({ f: 5200, f2: 2600, q: 3, dur: .16, vol: .32, at }); tone({ f: 2900, f2: 3300, dur: .2, vol: .04, at, type: 'triangle' }); },
+  clang: (at, v = .35) => { const r = .3 + Math.random() * .1; if (!Orch.foley?.('tg', null, v * 1.1, at, { rate: r, dur: .9 })) tone({ f: 811, dur: .4, vol: v * .4, type: 'triangle', at }); Orch.foley?.('tg', null, v * .6, at, { rate: r * 1.58, dur: .5 }); noise({ f: 4000, f2: 2500, dur: .06, vol: v, at }); },
+  claw: at => { noise({ f: 5200, f2: 2600, q: 3, dur: .16, vol: .32, at }); Orch.foley?.('tg', null, .05, at, { rate: .9, dur: .25 }); },
   step: (at, s = 1) => { noise({ f: 340 * s, f2: 120, q: .8, dur: .08, vol: .13, at }); },
-  web: at => { noise({ f: 2400, f2: 5200, q: 2, dur: .13, vol: .3, at }); tone({ f: 900, f2: 240, dur: .16, vol: .08, at, type: 'triangle' }); },
-  snap: at => { noise({ f: 3800, f2: 900, q: 2, dur: .09, vol: .45, at }); tone({ f: 500, f2: 90, dur: .12, vol: .22, at }); },
-  shot: at => { noise({ f: 1600, f2: 260, q: .6, dur: .16, vol: .55, at, type: 'lowpass' }); tone({ f: 190, f2: 50, dur: .1, vol: .45, at, type: 'square' }); },
-  zap: at => { tone({ f: 1300, f2: 180, dur: .2, vol: .16, type: 'sawtooth', at }); noise({ f: 3000, f2: 800, dur: .14, vol: .22, at }); },
-  boom: (at, v = 1) => { noise({ f: 420, f2: 40, q: .5, dur: 1.5, vol: v, at, type: 'lowpass' }); tone({ f: 70, f2: 24, dur: 1.2, vol: v, at }); noise({ f: 2600, f2: 500, dur: .3, vol: v * .4, at }); },
-  magic: (at, f = 330) => { for (const k of [1, 1.5, 2.02, 2.99]) tone({ f: f * k, f2: f * k * 1.06, dur: .7, vol: .055, at, atk: .08 }); noise({ f: f * 6, f2: f * 9, q: 6, dur: .5, vol: .1, at, atk: .1 }); },
-  bamf: at => { noise({ f: 200, f2: 1300, q: .7, dur: .16, vol: .7, at, type: 'lowpass' }); tone({ f: 60, f2: 200, dur: .1, vol: .5, at }); },
-  portal: at => { tone({ f: 80, f2: 240, dur: .8, vol: .22, type: 'sawtooth', at, atk: .1 }); noise({ f: 300, f2: 1800, q: 4, dur: .8, vol: .25, at, atk: .2 }); },
-  card: at => { tone({ f: 700, f2: 2100, dur: .18, vol: .1, at, type: 'triangle' }); noise({ f: 3000, f2: 6000, dur: .12, vol: .15, at }); },
-  ring: at => { for (const f of [392, 588, 987]) tone({ f, f2: f * 1.01, dur: .9, vol: .07, at }); },
-  groan: (at, v = .5) => { tone({ f: 62, f2: 44, dur: 1.4, vol: v, type: 'sawtooth', at, atk: .3 }); noise({ f: 210, f2: 120, q: 7, dur: 1.2, vol: v, at, atk: .2 }); },
-  tick: () => tone({ f: 1500, f2: 1400, dur: .04, vol: .06 }), ok: () => { tone({ f: 523, dur: .35, vol: .08 }); tone({ f: 784, dur: .6, vol: .07, delay: .08 }); },
-  breath: (v = 1, out) => noise({ f: out ? 620 : 1150, f2: out ? 380 : 1500, q: 1.1, dur: out ? .62 : .42, vol: .1 * v, type: 'bandpass', atk: .16 }), heart: (v = 1) => { tone({ f: 58, f2: 40, dur: .12, vol: .3 * v }); tone({ f: 52, f2: 36, dur: .16, vol: .22 * v, delay: .2 }); }, ear: (k = 1) => { tone({ f: 3900, f2: 3820, dur: 1.7 * k, vol: .028, atk: .02 }); if (A.g) { const g = A.g.gain, n = A.g.context.currentTime, v0 = Save.set.vol; g.cancelScheduledValues(n); g.setValueAtTime(v0 * .42, n); g.linearRampToValueAtTime(v0, n + 1.5 * k); } },
-  soft: () => tone({ f: 330, f2: 328, dur: .8, vol: .07, atk: .1 }), warn: at => tone({ f: 880, f2: 1240, dur: .16, vol: .1, type: 'triangle', at }),
+  web: at => { noise({ f: 2400, f2: 5200, q: 2, dur: .13, vol: .3, at }); Orch.foley?.('vz', 70, .2, at, { to: .6 }); },
+  snap: at => { noise({ f: 3800, f2: 900, q: 2, dur: .09, vol: .45, at }); Orch.foley?.('cz', 44, .4, at, { to: .7, dur: .4 }); },
+  shot: at => { noise({ f: 1600, f2: 260, q: .6, dur: .16, vol: .55, at, type: 'lowpass' }); tone({ f: 120, f2: 50, dur: .3, vol: .35, at }); },
+  zap: at => { noise({ f: 7000, f2: 1400, q: 5, dur: .1, vol: .2, at, atk: .001 }); noise({ f: 3000, f2: 800, dur: .14, vol: .22, at }); },
+  boom: (at, v = 1) => { noise({ f: 420, f2: 40, q: .5, dur: 1.5, vol: v, at, type: 'lowpass' }); tone({ f: 60, f2: 24, dur: 1.6, vol: v, at }); Orch.foley?.('ti', 41, v * .5, at, { rate: .8 }); noise({ f: 2600, f2: 500, dur: .3, vol: v * .4, at }); },
+  magic: (at, f = 330) => { const m = 69 + 12 * Math.log2(f / 440); [0, 7, 12, 16].forEach((k, i) => Orch.foley?.('hp', m + k, .22, at, { delay: i * .045, snap: 1 })); noise({ f: f * 6, f2: f * 9, q: 6, dur: .5, vol: .1, at, atk: .1 }); },
+  bamf: at => { noise({ f: 200, f2: 1300, q: .7, dur: .16, vol: .7, at, type: 'lowpass' }); tone({ f: 80, dur: .3, vol: .3, at }); },
+  portal: at => { Orch.foley?.('cy', null, .3, at, { x: 'soft', rate: .7, dur: 1.4, a: .3 }); noise({ f: 300, f2: 1800, q: 4, dur: .8, vol: .25, at, atk: .2 }); },
+  card: at => { Orch.foley?.('vz', 79, .2, at, { to: 1.4, dur: .25 }); noise({ f: 3000, f2: 6000, dur: .12, vol: .15, at }); },
+  ring: at => { for (const m of [79, 86]) Orch.foley?.('gl', m, .12, at, { snap: 1, dur: 1.6 }); },
+  groan: (at, v = .5) => { Orch.foley?.('tu', 34, v * .55, at, { to: .75, dur: 1.5, a: .3 }); Orch.foley?.('cb', 30, v * .6, at, { to: .7, dur: 1.5, a: .3 }); noise({ f: 210, f2: 120, q: 7, dur: 1.2, vol: v, at, atk: .2 }); },
+  tick: () => Orch.foley?.('wb', null, .1, null, { x: 'hit', rate: 1.3 }), ok: () => { Orch.foley?.('hp', 67, .3, null, { snap: 1 }); Orch.foley?.('hp', 74, .28, null, { snap: 1, delay: .1 }); },
+  breath: (v = 1, out) => noise({ f: out ? 620 : 1150, f2: out ? 380 : 1500, q: 1.1, dur: out ? .62 : .42, vol: .1 * v, type: 'bandpass', atk: .16 }), heart: (v = 1) => { tone({ f: 58, f2: 40, dur: .35, vol: .26 * v }); tone({ f: 50, f2: 36, dur: .4, vol: .2 * v, delay: .2 }); }, ear: (k = 1) => { tone({ f: 3900, f2: 3820, dur: 1.7 * k, vol: .028, atk: .02 }); if (A.g) { const g = A.g.gain, n = A.g.context.currentTime, v0 = Save.set.vol; g.cancelScheduledValues(n); g.setValueAtTime(v0 * .42, n); g.linearRampToValueAtTime(v0, n + 1.5 * k); } },
+  soft: () => Orch.foley?.('hp', 62, .22, null, { snap: 1 }), warn: at => { Orch.foley?.('vz', 81, .34, at, { snap: 1 }); Orch.foley?.('vz', 82, .2, at, { delay: .05 }); },
   thunder: (at, v = 1) => { noise({ f: 6000, f2: 300, q: .4, dur: .25, vol: v * .8, at, type: 'lowpass' }); noise({ f: 200, f2: 50, q: .5, dur: 2.4, vol: v, at, type: 'lowpass', atk: .06 }); },
 };
 // Sustained sounds. loop(name, {f, vol, ...}) each frame; loops not refreshed fade out.
@@ -191,41 +193,24 @@ export function loop(name, o) {
   if (!L) {
     L = A.loops[name] = { g: c.createGain() }; L.g.gain.value = 0;
     if (o.noise) { const s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true; L.f = c.createBiquadFilter(); L.f.type = o.type || 'bandpass'; L.f.Q.value = o.q ?? 1; s.connect(L.f); L.f.connect(L.g); s.start(0, Math.random()); L.src = s; }
+    else if (Orch.ready) { L.dr = Orch.drone(o); L.dr.out.connect(L.g); }
     else { L.os = (o.parts || [1]).map((k, i) => { const x = c.createOscillator(); x.type = o.type || 'sine'; x.frequency.value = o.f * k; x.detune.value = i * 4; const h = c.createGain(); h.gain.value = 1 / (o.parts?.length || 1); x.connect(h); h.connect(L.g); x.start(); return [x, k]; }); }
     L.p = c.createStereoPanner ? c.createStereoPanner() : null; if (L.p) { L.g.connect(L.p); L.p.connect(o.music ? busM : busS); } else L.g.connect(o.music ? busM : busS);
   }
   const t = c.currentTime; let v = o.vol; if (o.at) { const d = o.at.distanceTo(A.list); v /= 1 + d * d * .002 + d * .03; if (L.p) L.p.pan.setTargetAtTime(clamp(V().subVectors(o.at, A.list).normalize().dot(A.right) * .8, -1, 1), t, .05); }
-  L.g.gain.setTargetAtTime(v, t, o.glide || .08); if (L.f) L.f.frequency.setTargetAtTime(Math.max(20, o.f), t, .06); else L.os.forEach(([x, k]) => x.frequency.setTargetAtTime(o.f * k, t, .06)); L.live = 3;
+  L.g.gain.setTargetAtTime(v, t, o.glide || .08); if (L.f) L.f.frequency.setTargetAtTime(Math.max(20, o.f), t, .06); else if (L.dr) L.dr.set(o.f); else L.os.forEach(([x, k]) => x.frequency.setTargetAtTime(o.f * k, t, .06)); L.live = 3;
 }
-export function loopsTick() { for (const k in A.loops) { const L = A.loops[k]; if (L.live-- < 0) { L.g.gain.setTargetAtTime(0, A.ctx.currentTime, .15); if (L.live < -90) { try { L.src?.stop(); L.os?.forEach(o => o[0].stop()); } catch { } L.g.disconnect(); delete A.loops[k]; } } } }
+export function loopsTick() { for (const k in A.loops) { const L = A.loops[k]; if (L.live-- < 0) { L.g.gain.setTargetAtTime(0, A.ctx.currentTime, .15); if (L.live < -90) { try { L.src?.stop(); L.dr?.stop(); L.os?.forEach(o => o[0].stop()); } catch { } L.g.disconnect(); delete A.loops[k]; } } } }
 export const hush = () => { for (const k in A.loops) A.loops[k].live = 0; };
 
-// The vocal texture: formant voices over almost nothing. Used after a world is gone.
-export function choir(notes, dur = 8, vol = .12) {
-  const c = A.ctx; if (!c || A.sims) return; const t = c.currentTime;
-  notes.forEach((f, i) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const lf = c.createOscillator(), lg = c.createGain(); lf.frequency.value = 4.6 + i * .3; lg.gain.value = f * .008; lf.connect(lg); lg.connect(o.frequency); const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol / notes.length, t + dur * .35 + i * .6); g.gain.linearRampToValueAtTime(0, t + dur); for (const [ff, q, a] of [[600, 9, 1], [1040, 11, .5], [2500, 14, .18]]) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = ff; b.Q.value = q; const h = c.createGain(); h.gain.value = a; o.connect(b); b.connect(h); h.connect(g); } g.connect(busM); g.connect(verb); o.start(t); lf.start(t); o.stop(t + dur + .1); lf.stop(t + dur + .1); });
-}
-// Score: slow pads plus a pulse whose density follows the scene.
-export const Score = { mode: '', next: 0, i: 0 };
-const MODES = {
-  dread: { ch: [[55, 82.4, 98], [51.9, 77.8, 98], [49, 73.4, 92.5], [55, 82.4, 110]], beat: 0, vol: .13 }, chase: { ch: [[55, 82.4, 110], [58.3, 87.3, 110], [49, 73.4, 98], [51.9, 77.8, 103.8]], beat: .29, vol: .12 },
-  warm: { ch: [[65.4, 98, 164.8], [58.3, 87.3, 146.8], [73.4, 110, 174.6], [49, 98, 146.8]], beat: 0, vol: .1 }, awe: { ch: [[73.4, 110, 220], [65.4, 98, 246.9], [58.3, 116.5, 220], [55, 110, 164.8]], beat: 0, vol: .12 },
-  siege: { ch: [[43.6, 65.4, 87.3], [46.2, 69.3, 87.3], [41.2, 61.7, 82.4], [43.6, 65.4, 98]], beat: .25, vol: .13 }, silasveyr: { ch: [[36.7, 73.4, 110], [36.7, 77.8, 116.5], [34.6, 69.3, 103.8], [36.7, 73.4, 98]], beat: .5, vol: .14 }, off: null
-};
-export function scoreTick() {
-  const c = A.ctx, m = MODES[Score.mode]; if (!c || !m || A.sims) return; const t = c.currentTime; if (Score.next < t - 3) Score.next = t;
-  if (t > Score.next - .3) {
-    const ch = m.ch[Score.i++ % m.ch.length], L = 6.4, t0 = Math.max(t, Score.next);
-    ch.forEach((f, i) => { for (const dt of [-5, 5]) { const o = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter(); o.type = i ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = dt; fl.type = 'lowpass'; fl.frequency.setValueAtTime(180, t0); fl.frequency.linearRampToValueAtTime(m.beat ? 620 : 420, t0 + L * .5); fl.frequency.linearRampToValueAtTime(160, t0 + L); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(m.vol, t0 + 1.6); g.gain.linearRampToValueAtTime(0, t0 + L + 1.2); o.connect(fl); fl.connect(g); g.connect(busM); o.start(t0); o.stop(t0 + L + 1.3); } });
-    if (m.beat) for (let k = 0; k < L / m.beat; k++) { const tt = t0 + k * m.beat, acc = k % 4 === 0; const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(acc ? 100 : 72, tt); o.frequency.exponentialRampToValueAtTime(34, tt + .16); g.gain.setValueAtTime(acc ? .32 : .13, tt); g.gain.exponentialRampToValueAtTime(.001, tt + .2); o.connect(g); g.connect(busM); o.start(tt); o.stop(tt + .22); if (k % 2) { const p = c.createOscillator(), h = c.createGain(); p.type = 'triangle'; p.frequency.value = ch[k % 3] * 4; h.gain.setValueAtTime(.035, tt); h.gain.exponentialRampToValueAtTime(.001, tt + .2); p.connect(h); h.connect(busM); p.start(tt); p.stop(tt + .22); } }
-    Score.next = t0 + L;
-  }
-}
+// Almost nothing, held. Used after a world is gone.
+export const choir = (notes, dur = 8, vol = .12) => Orch.hymn?.(notes, dur, vol);
+export const scoreTick = () => Orch.tick?.();
 
 /* ---------- voices: one packed string of small mp3s ---------- */
 export const Voice = { idx: {}, bytes: null, cache: new Map(), live: [] };
-export function initVoice() {
-  const P = window.VOICE_PACK; if (!P) return; Voice.idx = P.idx; const s = atob(P.b64), n = s.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = s.charCodeAt(i); Voice.bytes = u; P.b64 = null;
+export async function initVoice() {
+  if (Voice.want) return Voice.want; return Voice.want = (async () => { try { const P = window.PACK, dec = k => { const s = atob(P[k]), n = s.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = s.charCodeAt(i); P[k] = null; return u; }; const j = P ? new TextDecoder().decode(dec('v/index.json')) : await (await fetch('/assets/v/index.json')).text(); Voice.bytes = P ? dec('v/voices.bin') : new Uint8Array(await (await fetch('/assets/v/voices.bin')).arrayBuffer()); Voice.idx = JSON.parse(j); } catch (e) { console.warn('voices', e.message); } })();
 }
 export const vdur = (id, text) => Voice.idx[id] ? Voice.idx[id][2] : .7 + (text || '').length * .058;
 export async function vbuf(id) { const e = Voice.idx[id]; if (!e || !A.ctx) return null; if (Voice.cache.has(id)) return Voice.cache.get(id); const p = A.ctx.decodeAudioData(Voice.bytes.slice(e[0], e[0] + e[1]).buffer).catch(() => null); Voice.cache.set(id, p); if (Voice.cache.size > 60) Voice.cache.delete(Voice.cache.keys().next().value); return p; }
@@ -233,6 +218,7 @@ export function speak(id, o = {}) {
   if (!A.ctx || A.sims) return { stop() { } }; const h = { dead: false, stop() { h.dead = true; try { h.g.gain.setTargetAtTime(0, A.ctx.currentTime, .04); h.s.stop(A.ctx.currentTime + .2); } catch { } } };
   vbuf(id).then(b => {
     if (!b || h.dead) return; const c = A.ctx, s = c.createBufferSource(); s.buffer = b; const g = h.g = c.createGain(); h.s = s; g.gain.value = o.vol ?? 1; let n = s;
+    if (o.fx === 'broken') { const h = c.createBiquadFilter(), l = c.createBiquadFilter(), w = c.createWaveShaper(), d = c.createGain(), t = c.currentTime; h.type = 'highpass'; h.frequency.value = 520; l.type = 'lowpass'; l.frequency.value = 2500; w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 5)); let q = .3; while (q < b.duration) { const z = .03 + Math.random() * .09; d.gain.setValueAtTime(.06, t + q); d.gain.setValueAtTime(1, t + q + z); q += z + .18 + Math.random() * .8; } n.connect(h); h.connect(l); l.connect(w); w.connect(d); n = d; g.gain.value *= .7; }
     if (o.fx === 'radio') { const a = c.createBiquadFilter(); a.type = 'bandpass'; a.frequency.value = 1500; a.Q.value = .9; const w = c.createWaveShaper(); w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 3.2)); n.connect(a); a.connect(w); n = w; g.gain.value *= .8; }
     if (o.fx === 'mask') { const a = c.createBiquadFilter(); a.type = 'peaking'; a.frequency.value = 420; a.gain.value = 9; a.Q.value = 2; const d = c.createDelay(); d.delayTime.value = .011; const f = c.createGain(); f.gain.value = .45; n.connect(a); a.connect(d); d.connect(f); f.connect(d); const m = c.createGain(); a.connect(m); f.connect(m); n = m; }
     if (o.fx === 'mind') { const a = c.createBiquadFilter(); a.type = 'lowpass'; a.frequency.value = 2400; n.connect(a); n = a; const w = c.createGain(); w.gain.value = 1.6; a.connect(w); w.connect(verb); }
