@@ -12,6 +12,7 @@ export * from './core.js';
 export const G = { t: 0, stage: null, hero: null, kit: null, foes: [], cam: { yaw: 0, pitch: .12, dist: 3.6, h: 1.55, side: .5, fov: 56, k: 0 }, shot: null, goal: null, bg: [], paused: false, hits: 0, auto: false, slow: 1, stop: 0, taken: 0, ctl: true };
 const v1 = V(), v2 = V(), v3 = V(), v4 = V();
 /* ---------- stage ---------- */
+const bin = o => { o.geometry?.dispose(); o.skeleton?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) if (m.map?.isCanvasTexture) m.map.dispose(); };
 export class Stage {
   constructor(key) { this.key = key; this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = true; this.cam = camera; this.solids = []; this.actors = {}; this.list = []; this.ticks = []; this.floor = () => 0; this.wind = .4; this.fx = new FX(this); this.lim = null; this.fresh = true; }
   light(o) { const sc = this.scene; if (o.sky) { this.sky = sky(o.sky); sc.add(this.sky); } else sc.background = new THREE.Color(o.bg || '#0a0b0f'); if (o.fog) sc.fog = new THREE.FogExp2(o.fog[0], o.fog[1]); const h = this.hemi = new THREE.HemisphereLight(o.hemi?.[0] || '#b8cce0', o.hemi?.[1] || '#5a4a38', o.hemi?.[2] ?? 1.2); sc.add(h); const d = this.sun = new THREE.DirectionalLight(o.col || '#ffe4bc', o.int ?? 3.2); this.sd = V(...(o.sun || [-.6, .8, .5])).normalize(); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); const r = this.sr = o.r || 20; Object.assign(d.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 120 }); d.shadow.bias = -.0004; d.shadow.normalBias = .04; sc.add(d, d.target); if (o.rim) { const q = new THREE.DirectionalLight(o.rim[0], o.rim[1]); q.position.set(...o.rim[2]); sc.add(q); } sc.userData.expo = o.expo || 1; sc.userData.bloom = o.bloom ?? .42; this.dustCol = o.dust; return this; }
@@ -27,7 +28,10 @@ export class Stage {
   hide(...ids) { for (const i of ids) { const a = this.actors[i]; if (a) { a.g.visible = false; a.cloth.forEach(c => c.m.visible = false); } } }
   show(...ids) { for (const i of ids) { const a = this.actors[i]; if (a) { a.g.visible = true; a.cloth.forEach(c => { c.m.visible = true; c.init = false; }); } } }
   tick(dt) { for (const f of [...this.ticks]) if (f(dt) === false) this.ticks.splice(this.ticks.indexOf(f), 1); for (const a of this.list) { if (!a.g.visible) continue; a.inv = Math.max(0, a.inv - dt); a.cd = Math.max(0, a.cd - dt); a.hot = Math.max(0, (a.hot || 0) - dt); a.think && a.think(a, dt); if (!a.still) body(a, dt); a.tick(dt); a.anim2 && a.anim2(G.t, dt); a.g.updateMatrixWorld(true); a.clothTick(dt); } powers(this, dt); this.fx.tick(dt); if (this.sky) { this.sky.position.copy(camera.position); this.sky.userData.u.t.value += dt; } const c = G.hero && !this.sunAt ? G.hero.pos : this.sunAt || v1.set(0, 0, 0); if (this.sun) { const q = this.sr / 12; this.sun.target.position.set(Math.round(c.x / q) * q, c.y, Math.round(c.z / q) * q); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sd, 60); } }
-  kill() { this.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose?.(); } }); }
+  // what a chapter brought on is handed back when it ends or starts again. Anything shared is simply sent to the card once more when it is next drawn
+  watch() { this.made = new Set(); this.scene.addEventListener('childadded', e => this.made.add(e.child)); }
+  empty() { if (!this.made) return; for (const o of this.made) if (!this.base.has(o)) o.traverse(bin); this.made.clear(); }
+  kill() { this.empty(); this.scene.traverse(bin); }
 }
 // fourteen metres of machine putting a foot down
 function tread(a) { const g = G.hero ? Math.hypot(a.pos.x - G.hero.pos.x, a.pos.z - G.hero.pos.z) : 40, k = clamp(1.25 - g / 46), st = a.stage || G.stage, f = a.pos.clone().add(V(rnd(-1.6, 1.6), .1, rnd(-1.6, 1.6))); S.boom(a.pos, .22 + k * .2); if (k > .05) R.shake = Math.max(R.shake, k * .22); for (let i = 0; i < 3; i++) st.fx.dust(f, 2.6); }

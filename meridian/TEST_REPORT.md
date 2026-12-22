@@ -54,11 +54,31 @@ Carried over from earlier builds today and **not repeated on this one**: optiona
 
 ## Performance
 
-The before and after measurements for this build are still being taken. This table is filled in when they finish.
+Each cell is before → after. "Before" is commit 6990679. Measured in Chromium on a server **without a graphics card**: everything is drawn by the processor (SwiftShader), at 640×360. The drawing times are therefore useful only for comparing one column with the other. They say nothing about frames per second on a real computer, and nobody has measured this build on one.
+
+| Scene | Game step, median ms | 95% | 99% | Worst step | Drawn frame, median ms (software) | First drawn frame, s (software) | Draw calls | Triangles, thousands | Texture memory, MB | Sounds at once |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Street, ch 2 | 0.3 → 0.3 | 0.6 → 1.1 | 1.3 → 4.8 | 20.8 → 42.7 | 1652 → 1303 | 18.1 → 17.6 | 523 → 532 | 2871 → 2862 | 345 → 297 | 5 → 8 |
+| Collision, ch 0 | 0.1 → 0 | 0.2 → 0.1 | 0.5 → 0.3 | 20.1 → 18.5 | 274 → 392 | 4.7 → 3.8 | 69 → 51 | 175 → 164 | 142 → 94 | 7 → 20 |
+| Launch, ch 7 | 0.1 → 0.3 | 0.5 → 0.6 | 1.7 → 1.5 | 5 → 3 | 1365 → 920 | 15.8 → 18.6 | 338 → 348 | 2199 → 1482 | 345 → 303 | 4 → 5 |
+| Explosion, ch 8 * | 0.1 → 0.2 | 0.3 → 0.6 | 1.5 → 1.3 | 7.9 → 3.3 | 185 → 1311 | 6.3 → 18.3 | 124 → 286 | 62 → 1161 | 135 → 303 | 0 → 7 |
+| Observatory, ch 9 | 0.1 → 0.1 | 0.5 → 0.3 | 1.1 → 1.3 | 13.7 → 3.7 | 486 → 409 | 9.4 → 8.6 | 97 → 53 | 384 → 192 | 183 → 130 | 0 → 3 |
+| School lawn, ch 14 | 0.6 → 0.5 | 1.1 → 1.6 | 2.5 → 3.8 | 8.2 → 5.7 | 2581 → 1489 | 9.5 → 11.6 | 342 → 373 | 2982 → 1794 | 258 → 210 | 0 → 16 |
+| Evacuation, ch 25 * | 1 → 0.8 | 1.4 → 1.6 | 2.9 → 3.1 | 4.3 → 5.2 | 4221 → 2483 | 8.5 → 7.9 | 315 → 280 | 2677 → 1813 | 258 → 210 | 4 → 4 |
+| Fortress smoke, ch 33 | 0.4 → 0.4 | 1 → 1.1 | 2.4 → 2.2 | 164.3 → 135.9 | 778 → 740 | 14 → 13.8 | 238 → 117 | 401 → 193 | 231 → 183 | 3 → 4 |
+| Full vault, ch 37 | 0.3 → 0.2 | 2.1 → 1.2 | 6.7 → 4.1 | 18.3 → 15.1 | 766 → 691 | 10.6 → 8.6 | 114 → 114 | 763 → 758 | 238 → 190 | 5 → 5 |
+| Arena, ch 45 | 0.2 → 0.3 | 0.4 → 0.9 | 1.4 → 1.5 | 3.4 → 2.7 | 768 → 823 | 8.7 → 10.9 | 139 → 204 | 864 → 893 | 243 → 195 | 3 → 5 |
+
+\* Not like for like. At the same second, chapter 8 used to show empty space and now shows the street being pulled in; chapter 25 now has an attack in view.
+
+- The first drawn frame is the cold cost of a place: building shaders and sending pictures to the card. In the game it happens behind the loading card. Warm times and the hand-over between two places were not measured separately.
+- The street breaking apart in chapter 8 used to be moved on the processor: 8.8 ms median, 14.5 ms at 95%. The graphics card does it now: 0.2 and 0.6 ms.
+- The arena now has about 1,900 real people instead of simple pegs, for about the same drawing time.
+- Entering the same chapter six times (five retries): before the fix each retry left behind 2 to 13 meshes and 3 to 12 MB. Now chapters 2 and 14 stay level (289 meshes and 344 MB; 211 and 270 MB). Chapter 33 rises by 2 MB in the first three entries and then stays level at 136 MB.
 
 ## Still missing
 
-- Final voices. The game still carries the first computer voices. Replacements are being auditioned one character at a time; none is in the game yet. The new lines in 9, 10 and 11 have subtitles only.
+- Final voices. The game still carries the first computer voices. Replacements are being auditioned one character at a time; none is in the game yet. The same goes for a first set of replacement sound effects. The new lines in 9, 10 and 11 have subtitles only.
 - An uninterrupted recording of a new game through chapter 11, with sound. Not made.
 - A first-time player's answers about who lost a world and what the keys do. Nobody has been asked.
 - Interference from the cantors at the cannons (point 15 of the clarifications) was not added.

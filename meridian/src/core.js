@@ -89,6 +89,9 @@ export async function prewarm(scene) {
   for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; }
 }
 
+// build the shaders for something that is about to be needed, in the background, under this place's own light
+export function ready(o, scene) { if (R.skip || !renderer) return; try { renderer.setRenderTarget(composer.readBuffer); renderer.compileAsync(o, camera, scene).catch(() => 0); } catch (e) { console.warn('ready', e.message); } renderer.setRenderTarget(null); }
+
 /* ---------- input: six verbs ---------- */
 export const I = {
   mx: 0, my: 0, lx: 0, ly: 0, held: {}, hit: {}, up: {}, any: false, locked: false, touch: false, pad: false, bot: null, _k: {}, _dx: 0, _dy: 0, _press: new Set(), _rel: new Set(), enabled: false
