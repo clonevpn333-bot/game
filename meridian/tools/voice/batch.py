@@ -140,7 +140,7 @@ def lines(ids, minutes, sync):
         if done.get(k) == sig: continue
         if minutes and (time.time() - t0) / 60 > minutes: print('time is up; run again to carry on'); break
         if c not in prints: prints[c] = voiceprint(sf.read(V[c]['ref'], dtype='float32')[0])
-        want = 3 if k in DIRECT else 2 if LINES[k]['emo'] in RANK else 1; R = []; t1 = time.time(); base = int(hashlib.sha1(k.encode()).hexdigest()[:6], 16)
+        want = 3 if k in DIRECT else 2 if LINES[k]['emo'] else 1; R = []; t1 = time.time(); base = int(hashlib.sha1(k.encode()).hexdigest()[:6], 16)
         for i in range(want + 3):
             if i >= want and any(not r[2]['why'] for r in R): break
             try:
