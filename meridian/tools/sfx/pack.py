@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts the chosen takes into the small files the game loads: python pack.py   ($SFX_OUT = the takes; needs numpy, soundfile, ffmpeg)
 
-assets/x/<name>.mp3 and assets/x/index.json. A loop is written with its beginning repeated after its end, and the index says between which two seconds to go round."""
+assets/x/<name>.ogg (Opus) and assets/x/index.json. A loop is written with its beginning repeated after its end, and the index says between which two seconds to go round."""
 import json, os, subprocess, tempfile
 import numpy as np, soundfile as sf
 SRC = os.environ['SFX_OUT']; DST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/x'); os.makedirs(DST, exist_ok=True); SR = 48000
@@ -20,7 +20,8 @@ MANY = {'steps_stone': (6, .42, -15), 'steps_grass': (6, .42, -15), 'steps_metal
 ONE = {'blast': (4.5, -11), 'farblast': (6, -14), 'thunderclap': (6, -12), 'shieldup': (2.6, -16), 'splash': (3.5, -14), 'ice_ring': (3.5, -18), 'world_shut': (5, -11), 'sun_birth': (7, -14), 'sea_fill': (7, -15), 'plates_lock': (4, -12), 'arena_petals': (5, -18), 'throne_shift': (3, -17), 'heart_wake': (6, -12)}
 # what goes on and on: level
 ON = {k: -16 for k in ('wind_open wind_soft city panic sea deep hall forest storm murmur applause whispers fire static cabin machine grinder rushing scrape chain boiling jets beam live_wire vent strain_rope valve worlds_near star_burn debris_wheel world_haul world_wind chasm sails brazier candles').split()}
-take = lambda n: next((f'{n}/{i:03d}' for i in PICK.get(n, (1,)) if os.path.exists(f'{SRC}/{n}/{i:03d}.flac')), None); PICK = {}
+take = lambda n: next((f'{n}/{i:03d}' for i in PICK.get(n, (1,)) if os.path.exists(f'{SRC}/{n}/{i:03d}.flac')), None); # which take was chosen; one take is the first. Above 100: made again more gently
+PICK = {'chasm': (1,), 'star_burn': (3,), 'world_haul': (3,), 'world_throw': (3,), 'debris_wheel': (4,), 'plate_slam': (4,), 'heart_wake': (4,), 'world_shut': (103,), 'world_grab': (104,), **{k: (2,) for k in 'worlds_near effort plates_lock sun_birth sea_fill world_wind arena_petals sails brazier candles throne_shift'.split()}}
 def pieces(x, most, longest):   # where it starts being loud after being quiet
     h = SR // 200; e = np.array([np.sqrt((x[i:i + h * 2] ** 2).mean()) for i in range(0, len(x) - h * 2, h)]) + 1e-6; d = 20 * np.log10(e); top = np.percentile(d, 99); on = []; low = True; quiet = 0
     for i, v in enumerate(d):
@@ -37,10 +38,10 @@ for n, (longest, lv) in ONE.items(): CUT[n] = (take(n), 0, 99, lv, ('many', 1, l
 for n, lv in ON.items(): CUT[n] = (take(n), .15, 99, lv, 'loop')
 CUT['tinker_l'] = (take('tinker'), .15, 99, -20, 'loop'); CUT['creaks'] = (take('strain_rope'), 0, 99, -17, ('many', 4, 1.0))
 index = {}; total = 0
-def save(n, x, rate='64k', hz='44100'):
+def save(n, x, rate='48k'):
     global total
-    with tempfile.TemporaryDirectory() as d: sf.write(d + '/x.wav', x, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d + '/x.wav', '-ar', hz, '-ac', '1', '-b:a', rate, '-write_xing', '0', '-id3v2_version', '0', f'{DST}/{n}.mp3'], check=True)
-    total += os.path.getsize(f'{DST}/{n}.mp3')
+    with tempfile.TemporaryDirectory() as d: sf.write(d + '/x.wav', x, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d + '/x.wav', '-ar', '48000', '-ac', '1', '-c:a', 'libopus', '-b:a', rate, '-page_duration', '1000000', '-map_metadata', '-1', '-fflags', '+bitexact', f'{DST}/{n}.ogg'], check=True)
+    total += os.path.getsize(f'{DST}/{n}.ogg')
 def level(x, lv):
     w = min(len(x), SR // 2); loud = max(np.sqrt((x[i:i + w] ** 2).mean()) for i in range(0, len(x) - w + 1, max(1, w // 4))); x = x * 10 ** (lv / 20) / (loud + 1e-9); k = np.abs(x) > .7; x[k] = np.sign(x[k]) * (.7 + .28 * np.tanh((np.abs(x[k]) - .7) / .28)); return x
 def ends(x, i=.003, o=.06): x = x.copy(); i, o = int(i * SR), min(len(x) // 3, int(o * SR)); x[:i] *= np.linspace(0, 1, i); x[-o:] *= np.linspace(1, 0, o); return x
@@ -63,6 +64,6 @@ for n, (f, a, b, lv, how) in CUT.items():
     else:
         i, o = int(.004 * SR), int((.03 if how == 'back' else .12) * SR); x[:i] *= np.linspace(0, 1, i); x[-o:] *= np.linspace(1, 0, o)
     k = np.abs(x) > .7; x[k] = np.sign(x[k]) * (.7 + .28 * np.tanh((np.abs(x[k]) - .7) / .28))
-    save(n, x, *(('48k', '32000') if how == 'loop' else ('64k', '44100'))); index[n] = meta; print(f'{n:14} {len(x) / SR:5.2f} s  peak {np.abs(x).max():.2f}', meta)
+    save(n, x, '36k' if how == 'loop' else '48k'); index[n] = meta; print(f'{n:14} {len(x) / SR:5.2f} s  peak {np.abs(x).max():.2f}', meta)
 json.dump(index, open(DST + '/index.json', 'w'))
 print(f'{len(os.listdir(DST))} files, {total / 1e6:.2f} MB')

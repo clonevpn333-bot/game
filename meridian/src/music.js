@@ -1,6 +1,6 @@
 // The orchestra. Every note here is a recording of a real instrument (Versilian Studios Chamber Orchestra 2 CE, public domain), played from themes written for this story.
 // A cue is a theme, a way of playing it, and how hard. Bars are laid down one at a time, so the music can change its mind at the next beat without starting again.
-import { A, Score, Orch, Save, clamp, lerp } from './core.js';
+import { A, mend, Score, Orch, Save, clamp, lerp } from './core.js';
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 
 /* ---------- the players ---------- */
@@ -8,8 +8,6 @@ export const Kit = { idx: null, buf: new Map(), ch: {}, live: 0, want: 0, have: 
 const bytes = async f => { if (window.PACK) return window.PACK('m/' + f).buffer; const r = await fetch('/assets/m/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); };
 // seating: [left to right, level, how much of the hall]
 const SEAT = { vn: [-.55, .92, .5], va: [.12, .9, .5], vc: [.42, 1, .45], cb: [.6, 1.05, .4], sp: [-.15, .95, .4], vz: [-.45, .8, .45], cz: [.4, 1, .45], hn: [-.35, 1.02, .62], tp: [.25, .72, .55], tb: [.35, .85, .55], tu: [.5, .85, .5], fl: [-.12, .8, .55], ob: [.08, .72, .5], cl: [-.2, .8, .5], bn: [.18, .85, .5], hp: [-.7, 1, .5], pn: [.02, 1.3, .42], ti: [.15, 1.05, .55], tr: [.15, .8, .55], gl: [.45, .4, .6], cy: [.5, .55, .55], bd: [-.1, 1.1, .5], sn: [.3, .55, .5], sr: [.3, .45, .5], tg: [.5, .35, .6], wb: [.3, .5, .5] };
-// a held note goes round and round; its last few thousandths are led into its first so nobody hears where
-function mend(b, l) { if (!l) return b; const x = b.getChannelData(0), s = Math.round(l[0] * b.sampleRate), e = Math.min(x.length, Math.round(l[1] * b.sampleRate)), n = Math.min(s, Math.round(.012 * b.sampleRate)); for (let i = 1; i <= n; i++) { const k = i / n; x[e - n + i - 1] = x[e - n + i - 1] * (1 - k) + x[s - n + i - 1] * k; } return b; }
 export async function loadKit(ctx = A.ctx) {
   if (Kit.want) return Kit.done; Kit.want = 1; return Kit.done = (async () => {
     const I = Kit.idx = JSON.parse(new TextDecoder().decode(await bytes('index.json'))); const first = ['pn', 'vc', 'va', 'vn', 'cb', 'hn', 'sp', 'ti', 'hp', 'bd', 'cy']; const lp = {}; for (const k in I) for (const q of I[k].s) lp[q.f] = q.l; const all = [...first, ...Object.keys(I).filter(k => !first.includes(k))].flatMap(k => I[k].s.map(s => s.f)); Kit.n = all.length; let i = 0;
