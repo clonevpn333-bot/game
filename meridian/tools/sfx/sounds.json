@@ -86,7 +86,7 @@
  "sea_fill": {"sec": 8, "say": "An ocean pouring into an empty basin, colossal waterfalls and surging water filling a deep canyon, vast and distant"},
  "world_wind": {"sec": 10, "say": "The first wind across an empty new land at dawn, wide soft wind over grass, faint and lonely, continuous, no birds, no music"},
  "effort": {"sec": 6, "say": "One man straining with his whole body to pull something impossibly heavy, five separate short exertions, clenched breath, low growling effort, no words, close microphone"},
- "arena_petals": {"sec": 8, "say": "A huge open-air stone amphitheatre crowd of thousands cheering and stamping in ceremony, banners snapping in the wind, brass-free, no music, no announcer"},
+ "arena_petals": {"sec": 8, "say": "A huge open-air stone amphitheatre crowd of thousands cheering and stamping in ceremony, banners snapping in the wind, no music, no announcer"},
  "sails": {"sec": 10, "say": "Large canvas awnings on ropes snapping and billowing in a warm wind high above, wood masts creaking, continuous"},
  "brazier": {"sec": 10, "say": "A large bronze fire bowl burning steadily outdoors, deep soft flame flutter and occasional crackle, close, continuous"},
  "candles": {"sec": 10, "say": "A vast silent stone throne hall at night, hundreds of candles faintly fluttering, a low cold draught through high windows, far soft echo, continuous, no music"},
