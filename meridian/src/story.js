@@ -1,10 +1,10 @@
 // The story in plain sentences, one for each chapter, for the pause menu, for anyone who skips, and for anyone coming back after a week.
 // `t` is what has happened once the chapter is over. `n` is what somebody is trying to do next.
 export const STORY = {
-  '0': { t: 'Two worlds collided. One small craft got clear, and nobody saw who was in it.' },
-  '1': { t: 'On another pair of worlds, Oris sent Joss and Oren to Ilan’s world with a bomb. If neither world is destroyed in thirty-six minutes, both will be.' },
+  '0': { t: 'Two worlds that belong to different realities were forced into the same sky. There were people on both. One small craft got clear, and nobody saw who was in it.' },
+  '1': { t: 'On another pair of worlds, Tallis sent Joss and Oren from Oris to Ilan’s world with a bomb. If neither world is destroyed in thirty-six minutes, both will be.' },
   '2': { t: 'Joss and Oren survived the landing. The bomb came down with the other half of their plane, in the middle of a city.' },
-  '3': { t: 'Ilan lives there. He was promised time to find another way, and he is holding both men off the bomb to get it.' },
+  '3': { t: 'Ilan lives there. He believed he had been promised time to find another way, and he is holding both men off the bomb to get it.' },
   '4': { t: 'Oren had to fight a friend, and lost.' }, '5': { t: 'Joss got Ilan down. Nobody enjoyed it.' },
   '6': { t: 'Ilan reached the bomb and switched it off. The two worlds are still falling towards each other.' },
   '7': { t: 'Bram Rook, of Oris, lifted the dead bomb out of the street. Ilan could not reach it, and fell.' },
@@ -34,5 +34,5 @@ export const STORY = {
   '40': { t: 'Rurik broke the mask. Underneath was the face of a friend he had buried. He stopped, and Silas killed him.' },
   '41': { t: 'Arden offered himself in place of his family. Silas refused.' }, '42': { t: 'Jin, Aru and Basil could not hold the last two worlds any longer.' },
   '43': { t: 'Canto and Pelagos met. Lio was lost. Silas built one world out of the pieces.' }, '44': { t: 'The people of the Joined Lands believe Silas saved them from nothing at all. None of them remember what came before.' },
-  '45': { t: 'Arden is the only one who remembers. And something from before all this has just come down.' }
+  '45': { t: 'Arden is the only one who remembers. And the escape craft that got clear of the very first collision has just come down.' }
 };
