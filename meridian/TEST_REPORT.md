@@ -5,7 +5,18 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: every voice replaced
+## Newest pass: when people speak, and Silas's voice
+
+- **Silas is heard as he was recorded.** The game had been adding a boxy boost at 420 Hz and an 11 ms echo to every masked line, and a hall echo to his unmasked and unseen ones. All of it is gone. Only 16.r2, which really is a radio, keeps an effect. His recordings themselves are still darker than most: about 15 dB less above 4 kHz than the middle of the cast.
+- **Nobody is stopped in the middle of a sentence** when a scene moves on. They finish, and the next line waits. Short remarks can still be interrupted.
+- **Subtitles follow the recording's own clock.** Measured with sound running: the words leave 0.10 s after the voice ends, and 0.35 s after it when the game is in slow motion.
+- **Pausing stops the voice** and going on continues it from the same place. Before, it kept talking behind the menu. Restarting from a checkpoint three times in a row leaves no old voice behind.
+- Automatic dialogue moves on when a line has been said, not after a guess at reading speed.
+- Chapters 33 to 35: the way each person is taken now lasts as long as their last words. Chapter 32: the smoke lets you in once Kellan and Nico have spoken. Chapter 25: Pax's line about Lyra's seat is always said.
+- All 49 entries were played to the end by the automatic player, none failed. Chapters 25, 33 and 35 were played again after the last small change. What is still trimmed: 33.w by a moment, and 25.c2 when Pax calls out twice quickly. In 9 and 34 the test player skips lines by holding the button down.
+- **Nobody has listened to it.**
+
+## The pass before that: every voice replaced
 
 - All 874 lines are now recorded with Breeze TTS 2 (42 minutes of speech). None of the first computer voices is left, everybody has one voice throughout, and no line is without a recording.
 - Every line and all 179 instrument samples were decoded by a browser: right length, none silent. **Nobody has listened to them in the game.**

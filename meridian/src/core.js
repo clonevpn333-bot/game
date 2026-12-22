@@ -249,18 +249,21 @@ export const Voice = { idx: {}, bytes: null, cache: new Map(), live: [] };
 export async function initVoice() {
   if (Voice.want) return Voice.want; return Voice.want = (async () => { try { const P = window.PACK, dec = k => P(k); const j = P ? new TextDecoder().decode(dec('v/index.json')) : await (await fetch('/assets/v/index.json')).text(); Voice.bytes = P ? dec('v/voices.bin') : new Uint8Array(await (await fetch('/assets/v/voices.bin')).arrayBuffer()); Voice.idx = JSON.parse(j); } catch (e) { console.warn('voices', e.message); } })();
 }
+export const vlen = id => Voice.idx[id]?.[2] || 0;
 export const vdur = (id, text) => Voice.idx[id] ? Voice.idx[id][2] : .7 + (text || '').length * .058;
 export async function vbuf(id) { const e = Voice.idx[id]; if (!e || !A.ctx) return null; if (Voice.cache.has(id)) return Voice.cache.get(id); const p = A.ctx.decodeAudioData(Voice.bytes.slice(e[0], e[0] + e[1]).buffer).catch(() => null); Voice.cache.set(id, p); if (Voice.cache.size > 60) Voice.cache.delete(Voice.cache.keys().next().value); return p; }
 export function speak(id, o = {}) {
-  if (!A.ctx || A.sims) return { stop() { } }; const h = { dead: false, stop() { h.dead = true; try { h.g.gain.setTargetAtTime(0, A.ctx.currentTime, .04); h.s.stop(A.ctx.currentTime + .2); } catch { } } };
+  if (!A.ctx || A.sims) return { stop() { } }; const h = { dead: false, stop() { h.dead = true; try { h.g.gain.setTargetAtTime(0, A.ctx.currentTime, .04); h.s.stop(A.ctx.currentTime + .2); } catch { } },
+    left() { if (!h.b || h.off !== undefined || A.ctx.state !== 'running') return null; const x = h.b.duration - (A.ctx.currentTime - h.t0); return x > 0 ? x : null; },   // by the sound card's own clock
+    hold() { h.held = 1; if (h.b && h.off === undefined) { h.off = Math.max(0, A.ctx.currentTime - h.t0); try { h.s.stop(); } catch { } } },
+    go() { if (!h.held) return; h.held = 0; if (h.dead || h.off === undefined) return; const o = h.off; h.off = undefined; if (o < h.b.duration) h.play(Math.max(0, o - .12)); } };
   vbuf(id).then(b => {
-    if (!b || h.dead) return; const c = A.ctx, s = c.createBufferSource(); s.buffer = b; const g = h.g = c.createGain(); h.s = s; g.gain.value = o.vol ?? 1; let n = s;
+    if (!b || h.dead) return; const c = A.ctx, s = c.createGain(), g = h.g = c.createGain(); g.gain.value = o.vol ?? 1; let n = s; h.b = b; h.play = f => { const q = h.s = c.createBufferSource(); q.buffer = b; q.connect(s); h.t0 = c.currentTime - f; q.start(0, f); };
     if (o.fx === 'broken') { const h = c.createBiquadFilter(), l = c.createBiquadFilter(), w = c.createWaveShaper(), d = c.createGain(), t = c.currentTime; h.type = 'highpass'; h.frequency.value = 520; l.type = 'lowpass'; l.frequency.value = 2500; w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 5)); let q = .3; while (q < b.duration) { const z = .03 + Math.random() * .09; d.gain.setValueAtTime(.06, t + q); d.gain.setValueAtTime(1, t + q + z); q += z + .18 + Math.random() * .8; } n.connect(h); h.connect(l); l.connect(w); w.connect(d); n = d; g.gain.value *= .7; }
     if (o.fx === 'radio') { const a = c.createBiquadFilter(); a.type = 'bandpass'; a.frequency.value = 1500; a.Q.value = .9; const w = c.createWaveShaper(); w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 3.2)); n.connect(a); a.connect(w); n = w; g.gain.value *= .8; }
-    if (o.fx === 'mask') { const a = c.createBiquadFilter(); a.type = 'peaking'; a.frequency.value = 420; a.gain.value = 9; a.Q.value = 2; const d = c.createDelay(); d.delayTime.value = .011; const f = c.createGain(); f.gain.value = .45; n.connect(a); a.connect(d); d.connect(f); f.connect(d); const m = c.createGain(); a.connect(m); f.connect(m); n = m; }
     if (o.fx === 'mind') { const a = c.createBiquadFilter(); a.type = 'lowpass'; a.frequency.value = 2400; n.connect(a); n = a; const w = c.createGain(); w.gain.value = 1.6; a.connect(w); w.connect(verb); }
     if (o.fx === 'hall') { const w = c.createGain(); w.gain.value = .9; n.connect(w); w.connect(verb); }
-    n.connect(g); g.connect(o.at ? spat(o.at(), 1.5, busV) : busV); s.start(); if (o.bus) o.bus(g);
+    n.connect(g); g.connect(o.at ? spat(o.at(), 1.5, busV) : busV); if (h.held) h.off = 0; else h.play(0); if (o.bus) o.bus(g);
     h.an = null; if (o.onAmp && c.createAnalyser) { const an = c.createAnalyser(); an.fftSize = 256; g.connect(an); h.an = an; h.ab = new Uint8Array(128); }
   }); return h;
 }
