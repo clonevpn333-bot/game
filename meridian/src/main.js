@@ -21,24 +21,26 @@ export function restore(s) {
   for (const [as, t, pts] of s.pins || []) st.actors[as] && pin(st.actors[as], t, pts);
   for (const q of s.proj) shoot(st, { p: V(...q.p), v: V(...q.v), kind: q.kind, by: st.actors[q.by], dmg: q.dmg, col: q.col, life: q.life, r: q.r, tag: q.tag }); if (s.hero && st.actors[s.hero]) G.hero = st.actors[s.hero];
 }
-export const saveCk = () => { if (cur < 0 || !BEATS[cur]) return; Save.ck = { id: BEATS[cur].id, ck: JSON.parse(JSON.stringify(G.ck || {})), snap, flight: Save.flight || null }; Save.best = Math.max(Save.best || 0, cur); store(); };
+export const saveCk = () => { if (cur < 0 || !BEATS[cur] || visit) return; Save.ck = { id: BEATS[cur].id, ck: JSON.parse(JSON.stringify(G.ck || {})), snap, flight: Save.flight || null }; Save.best = Math.max(Save.best || 0, cur); store(); };
 G.save = saveCk;
 
 /* ---------- running order ---------- */
+const stageOf = (b, ck) => typeof b.stage === 'function' ? b.stage(ck) : b.stage, lookId = (b, ck) => b.look ? b.look(ck) : b.id;
+let visit = 0; // looking back at a chapter without touching the save
 async function enter(i, o = {}) {
-  if (i >= BEATS.length) { ending(); return; } const b = BEATS[i]; cur = i; const live = o.live && b.live && G.stage && G.stage.key === b.stage;
+  if (i >= BEATS.length) { ending(); return; } const b = BEATS[i]; cur = i; const key = stageOf(b, o.ck), live = o.live && b.live && G.stage && G.stage.key === key;
   if (live) { for (const a of G.stage.list) if (!a.w && !a.corpse) carryIn(a, b.id); snap = snapshot(); applyLook(b.id, G.stage, true); start(b, { keep: true, ck: {} }); saveCk(); return; }
-  busy = true; G.frozen = true; stopRun(); document.body.classList.remove('menu'); ink(null); const same = G.stage && G.stage.key === b.stage && !G.stage.gone; if (!same || o.show) { $('#ltitle').textContent = b.place || b.name; $('#lsub').textContent = (G.told ? G.told + ' ' : '') + (b.link || b.who); G.told = ''; load.classList.add('on'); o.t0 = performance.now(); await new Promise(r => setTimeout(r, G.fast ? 0 : 420)); }
-  if (!same) Orch.tick?.(7); try { if (same) clean(G.stage); else await loadStage(b.stage); } catch (e) { console.error('stage', b.stage, e); $('#ltitle').textContent = 'This place failed to load'; $('#lsub').textContent = String(e.message || e); busy = false; return; }
-  applyLook(b.id, G.stage); snap = o.snap && o.snap.key === b.stage ? o.snap : null; if (snap) restore(snap); start(b, { keep: true, ck: o.ck || {} }); R.fade = 1; saveCk(); if (!same) { for (let k = 0; k < 2; k++) step(1 / 60); }
-  if (o.t0 && !G.fast) { const w = Math.max(b.link ? 3000 : 900, $('#lsub').textContent.split(' ').length * 260) - (performance.now() - o.t0); if (w > 0) await new Promise(r => setTimeout(r, w)); }
+  busy = true; G.frozen = true; stopRun(); document.body.classList.remove('menu'); ink(null); const same = G.stage && G.stage.key === key && !G.stage.gone; if (!same || o.show) { $('#ltitle').textContent = o.hop?.t || b.place || b.name; $('#lsub').textContent = o.hop ? o.hop.s : (G.told ? G.told + ' ' : '') + (b.link || b.who); G.told = ''; load.classList.add('on'); o.t0 = performance.now(); await new Promise(r => setTimeout(r, G.fast ? 0 : 420)); }
+  if (!same) Orch.tick?.(7); try { if (same) clean(G.stage); else await loadStage(key); } catch (e) { console.error('stage', key, e); $('#ltitle').textContent = 'This place failed to load'; $('#lsub').textContent = String(e.message || e); busy = false; return; }
+  applyLook(lookId(b, o.ck), G.stage); snap = o.snap && o.snap.key === key ? o.snap : null; if (snap) restore(snap); start(b, { keep: true, ck: o.ck || {} }); R.fade = 1; saveCk(); if (!same) { for (let k = 0; k < 2; k++) step(1 / 60); }
+  if (o.t0 && !G.fast) { const w = Math.max(b.link && !o.hop ? 3000 : 900, $('#lsub').textContent.split(' ').length * 260) - (performance.now() - o.t0); if (w > 0) await new Promise(r => setTimeout(r, w)); }
   busy = false; G.paused = false; I.enabled = true; playing = true; load.classList.remove('on'); G.frozen = false; setTimeout(() => load.classList.remove('on'), 50);
 }
 const nextOf = i => { let n = i + 1; while (n < BEATS.length && BEATS[n].ext && !Save.set.ext) { learn(BEATS[n].id); n++; } return n; };
 setRunner({
   done(b, skipped) {
-    if (b.id === '_') { const f = after; after = null; f && f(); return; } if (!b.id || b.id[0] === '_') return; if (G.onDone) G.onDone(b.id, skipped); learn(b.id); Save.done[b.id] = skipped ? 2 : 1; const n = nextOf(cur); store(); if (G.solo) { G.solo(b.id); return; }
-    if (n < BEATS.length && BEATS[n].live && G.stage.key === BEATS[n].stage && !skipped) { enter(n, { live: true }); return; } if (skipped) G.told = STORY[b.id]?.t; after = () => enter(n, skipped ? { show: 1 } : {}); start({ id: '_', gen: function* () { yield* fade(1, .7); } }, { keep: true });
+    if (b.id === '_') { const f = after; after = null; f && f(); return; } if (!b.id || b.id[0] === '_') return; const hop = G.ck?.hop; if (hop && !skipped) { after = () => enter(cur, { ck: { part: hop.part }, hop }); start({ id: '_', gen: function* () { yield* wait(.1); } }, { keep: true }); return; } if (visit) { visit = 0; Save.v9 = 1; store(); after = home; start({ id: '_', gen: function* () { yield* fade(1, .7); } }, { keep: true }); return; } if (G.onDone) G.onDone(b.id, skipped); learn(b.id); Save.done[b.id] = skipped ? 2 : 1; const n = nextOf(cur); store(); if (G.solo) { G.solo(b.id); return; }
+    if (n < BEATS.length && BEATS[n].live && G.stage.key === stageOf(BEATS[n]) && !skipped) { enter(n, { live: true }); return; } if (skipped) G.told = STORY[b.id]?.t; after = () => enter(n, skipped ? { show: 1 } : {}); start({ id: '_', gen: function* () { yield* fade(1, .7); } }, { keep: true });
   },
   failed(b, why, ck) { G.fails = (G.fails || 0) + 1; ck.tries = (ck.tries || 0) + 1; S.thud(null, .5); hushTalk(); after = () => enter(cur, { snap, ck, retry: true }); start({ id: '_', gen: function* () { R.desat = 1; G.slow = .4; yield* fade(1, .55); G.slow = 1; } }, { keep: true }); }
 });
@@ -72,5 +74,5 @@ window.addEventListener('error', e => console.log('PAGEERR', e.message)); $('#tp
 initRenderer($('#gl')); paintInit(); initInput($('#gl'), pause); addEventListener('pointerdown', () => { if (!G.auto) initAudio(); }, { capture: true });
 const q = new URLSearchParams(location.search);
 // the test bench: run any sequence with the built-in pilot, faster than real time and without drawing
-window.T = { fates, guns, recap, record, taken, STAGED, G, Save, BEATS, I, R, camera, A, facts, knows, accused, snapshot, restore, enter, at, loadStage, step, stage: () => G.stage, async load(id, o = {}) { G.fast = 1; A.sims = true; factsUpTo(BEATS.slice(0, at(id)).map(b => b.id)); await enter(at(id), o); }, sim(sec) { G.auto = true; I.enabled = true; const n = sec * 60; let i = 0; G.tdone = null; const s0 = G.solo; G.solo = id => { G.tdone = id; stopRun(); }; try { for (; i < n && !G.tdone; i++) step(1 / 60); } finally { G.solo = s0; } return { done: G.tdone, t: +(i / 60).toFixed(1), fails: G.fails || 0, hp: G.hero?.hp | 0, obj: $('#obj').textContent, foes: G.foes.length }; }, freeze(v) { G.frozen = v; } };
+window.T = { fates, guns, recap, record, taken, STAGED, G, Save, BEATS, I, R, camera, A, facts, knows, accused, snapshot, restore, enter, at, loadStage, step, stage: () => G.stage, async load(id, o = {}) { G.fast = 1; A.sims = true; factsUpTo(BEATS.slice(0, at(id)).map(b => b.id)); await enter(at(id), o); }, async sim(sec) { G.auto = true; I.enabled = true; const n = sec * 60; let i = 0; G.tdone = null; const s0 = G.solo; G.solo = id => { G.tdone = id; stopRun(); }; try { for (; i < n && !G.tdone; i++) { while (busy) await new Promise(r => setTimeout(r, 30)); step(1 / 60); } } finally { G.solo = s0; } return { done: G.tdone, t: +(i / 60).toFixed(1), fails: G.fails || 0, hp: G.hero?.hp | 0, obj: $('#obj').textContent, foes: G.foes.length }; }, freeze(v) { G.frozen = v; } };
 (async () => { load.classList.add('on'); $('#ltitle').textContent = 'The Last Meridian'; await initVoice(); if (q.has('test')) { await boot(); load.classList.remove('on'); G.frozen = true; go(); window.ready = 1; return; } go(); await home(); window.ready = 1; })();

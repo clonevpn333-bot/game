@@ -10,7 +10,7 @@ const SUN = { };
 export const LOOKS = {
   '0': { flashes: 1 }, '1': { lamps: [['#ffb066', 5.5], ['#8fb6c8', 1.3], ['#b9c9dc', 1.6]], fog: '#59656f', env: .34, tint: '#c9d6e6' },
   '2': { ecl: { n: [1, .12], from: 74, to: 31, T: 26, soft: 5, min: .06 }, expo: 1.12, haze: .0048 }, '3': { as: '2', hold: 1 }, '4': { as: '2', hold: 1 }, '5': { as: '2', hold: 1 }, '6': { as: '2', hold: 1 }, '7': { as: '2', hold: 1 },
-  '8': { as: '2', hold: 1 }, '9': { expo: .92, haze: .0016, env: .42 }, '10': { warm: 1, ivory: ['#ffeed4', .5, .5] }, '11': { lamps: [['#ffb46a', 34], ['#ffb46a', 34], ['#8fdfff', 9]], expo: 1.12, env: .6 }, '11x': { as: '11' },
+  '8': { as: '2', hold: 1 }, '9c': {}, '9v': {}, '9': { expo: .92, haze: .0016, env: .42 }, '10': { warm: 1, ivory: ['#ffeed4', .5, .5] }, '11': { lamps: [['#ffb46a', 34], ['#ffb46a', 34], ['#8fdfff', 9]], expo: 1.12, env: .6 }, '11x': { as: '11' },
   '12': { sun: { dir: -.92, el: 36, c: '#ffe9c4', i: 4.6 }, ivory: ['#f2e6cf', .75, .92], fog: '#e2d6c0', haze: .0024, env: 1.15, expo: .98, dust: ['#e8d6b4', 26, .1] },
   '13': { fog: '#0c4a56', gold: 1, expo: 1.3 }, '22': { as: '13' },
   '14': { sun: { dir: 1.0, el: 34, c: '#dfe3e6', i: 1.5 }, ivory: ['#8f979d', .55, .55], fog: '#8b9297', haze: .0062, env: .85, expo: 1.06, tint: '#c3cad0' }, '15': { as: '14' }, '20': { as: '14' }, '21': { as: '14' },
