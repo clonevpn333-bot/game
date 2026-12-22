@@ -132,7 +132,7 @@ def cutoff(k, a):   # the line goes dead inside a word
     heard(a[:SR]); W = [w for s in _w.transcribe(resample_poly(a, 2, 3).astype(np.float32), word_timestamps=True, language='en')[0] for w in s.words]; w = [w for w in W if norm(w.word) == [CUTOFF[k][1]]][-1]; n = int((w.start + (w.end - w.start) * .55) * SR); a = a[:n].copy(); a[-60:] *= np.linspace(1, 0, 60); return a
 def lines(ids, minutes, sync):
     V = known(); done = {r['id']: r['sig'] for r in rows('done.jsonl')}; prints = {}; t0 = last = time.time(); n = 0
-    num = lambda k: float(re.match(r'\d+', k).group()) + (.5 if 'x' in k.split('.')[0] else 0); Q = ids or sorted(LINES, key=lambda k: (0 if k in FROM_SHEET else 1, num(k)))   # the sheet, then the game in the order it is played
+    num = lambda k: float(re.match(r'\d+', k).group()) + (.5 if 'x' in k.split('.')[0] else 0); Q = ids or sorted(LINES, key=lambda k: ((who(LINES[k]) in o.last.split(','), 0 if k in FROM_SHEET else 1, num(k))))   # the sheet, then the game in the order it is played
     for k in Q:
         c, text, ins, cfg = plan(k)
         if c not in V: continue
@@ -173,7 +173,7 @@ def push(n):   # keep a copy that outlives this machine: opus at 64k, and the lo
 def status():
     d = {r['id']: r for r in rows('done.jsonl')}; f = rows('failures.jsonl'); s = sum(r.get('sec', 0) for r in d.values()); print(f'{len(d)}/{len(LINES)} lines, {s / 60:.1f} min of speech, {sum(r["took"] for r in d.values()) / 3600:.2f} h of work; {len(f)} rejected takes; still flagged: {[(k, r["why"]) for k, r in d.items() if r["why"]][:40]}')
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('what'); p.add_argument('ids', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--redo', action='store_true'); p.add_argument('--minutes', type=float, default=0); p.add_argument('--sync', type=float, default=0); o = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('what'); p.add_argument('ids', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--redo', action='store_true'); p.add_argument('--last', default='', help='characters to leave until everybody else is done, comma separated'); p.add_argument('--minutes', type=float, default=0); p.add_argument('--sync', type=float, default=0); o = p.parse_args()
     if o.what == 'status': status(); sys.exit()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     if o.what == 'lines' and not o.ids and not (o.all and os.path.exists(OUT + '/APPROVED')): sys.exit('bulk generation is locked: the cast has not been approved')

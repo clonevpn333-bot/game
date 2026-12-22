@@ -131,14 +131,18 @@ DIRECT.update({
 # ---- after the first auditions (22 December). Iris and Liv are approved as they are: nobody designs them again. Joss, Ellis and Soren keep their voices and act differently
 APPROVED = {'irisfenn', 'Liv'}; KEEP = APPROVED | {'jossflint', 'ellisdray', 'sorenfenn'}
 VOICE['orenvale'] = ("Male, mid 50s. Very low, dense and chest-heavy, hoarse, with heavy dry gravel all the way through and a low growl underneath ordinary words. Weathered, exhausted. Broad North American vowels. Spends very little air and clips the last consonant.", VOICE['orenvale'][1])   # the sheet's Oren, rougher
-# Silas: the old film sound is wanted; the crisp American consonants are not. He comes from Veyra, so he sounds like it. The first voice stays on file as silasveyr.v2.wav
-VOICE['silasveyr'] = ("Male, early 50s. Native speaker of an Eastern European language, with a heavy, aristocratic Eastern European accent somewhere between Romanian, Hungarian and Serbian: rolled r, hard consonants, long dark vowels, w close to v. Low baritone with a dry metallic edge. Unhurried, precise, regal. Sounds like a recording from an old film.", VOICE['silasveyr'][1])
+# Silas: the old film sound is wanted; the crisp American consonants are not. He comes from Veyra, so he sounds like it, but only a little: the heavy accent of v3 was too much, and he was not frightening enough. The first voice stays on file as silasveyr.v2.wav
+VOICE['silasveyr'] = ("Male, early 50s. A dark, low, menacing baritone, cold and quietly threatening, close to the microphone, with a dry metallic edge. A slight Eastern European accent: a lightly tapped r and careful vowels, otherwise clear educated English. Unhurried, precise, regal, a man who has already decided what happens to you. Sounds like a recording from an old film.", VOICE['silasveyr'][1])
+# Grant: the sheet's voice came out flat and mechanical
+VOICE['grantmoss'] = ("Male, late 30s. A warm, rough-edged American baritone, hot-blooded and big-hearted. Talks like a real person in the middle of something: uneven, breathy, lively, with every feeling audible.", "Full of feeling, spontaneous, never flat.")
+DIRECT['35.gr1'] = "Bellowing at the top of his lungs as he charges, furious and reckless, the voice tearing."
+DIRECT['35.r2'] = "He turns round to look for his friend and there is nobody there. Starts as a call and ends afraid, the voice cracking."
 LIKE = {'silasveyr': 'silasveyr.v2.wav'}   # stay as close as possible to this one
 NOTE = {   # added to every direction that character is given
  'orenvale': "Hoarse and worn out, a growl under the words, holding his temper down. Brisk, not slow.",
- 'silasveyr': "Heavy Eastern European accent throughout. Quiet menace: total confidence, every word placed, never loud.",
+ 'silasveyr': "Menacing: low in the chest, soft, cold and completely in control, a threat underneath even the kind words. Every word placed, never loud. Only a slight Eastern European accent.",
  'sorenfenn': "Conversational, said to one person across a table, with the small unevenness of real talk. Not narrating.",
  'jossflint': "A little more sarcastic.",
  'ellisdray': "Friendly and slightly awkward, but not cheerful: something sad is being kept out of his voice."}
 DIRECT['23.u9'] = "Saying goodnight and knowing it is goodbye. Ordinary words, soft and a little too careful, the sadness hidden from her and not quite from us."
-PICK = {'silasveyr': lambda q: (q['like'] - .3) * 1.2 + max(0, min(.2, (60 - q['snr']) / 100)), 'orenvale': lambda q: (.8 - q['hnr']) * 1.6 + max(0, 105 - q['hz']) / 60}   # rough and low
+PICK = {'silasveyr': lambda q: (q['like'] - .3) * .8 + max(0, 125 - q['hz']) / 80 + max(0, min(.2, (60 - q['snr']) / 100)), 'orenvale': lambda q: (.8 - q['hnr']) * 1.6 + max(0, 105 - q['hz']) / 60}   # rough and low

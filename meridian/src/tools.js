@@ -1,5 +1,5 @@
 // Shared pieces of staging: the painted overlay, the targeting model, words in the air, and what each person knows.
-import { THREE, V, clamp, lerp, damp, smooth, rnd, TAU, Save, store, R, camera, I, S, A, loop, tone, noise, $, G, say, until, wait, talking, hushTalk, key, prompt, meter } from './game.js';
+import { THREE, V, clamp, lerp, damp, smooth, rnd, TAU, Save, store, R, camera, I, S, A, Rec, loop, tone, noise, $, G, say, until, wait, talking, hushTalk, key, prompt, meter } from './game.js';
 import { planet, addMat, NOISE } from './tex.js'; import { Beam } from './fx.js';
 /* ---------- who knows what ---------- */
 // two separate books: what the player has been shown, and what each person has had the chance to learn
@@ -48,7 +48,7 @@ export const bump = (o, k, to, r, dt) => o[k] = damp(o[k] || 0, to, r, dt);
 // mouse or stick movement as one steady push, for anything held rather than aimed
 export const nudge = (s = 1) => ({ x: (I.lx * 9 + I.mx * .055) * s, y: (-I.ly * 9 + I.my * .055) * s });
 export const wander = (t, a = 1, s = 0) => (Math.sin(t * 1.13 * a + s) + Math.sin(t * 2.07 * a + s * 2.3) * .6 + Math.sin(t * .47 * a + s * 5.1) * .8) / 2.4;
-export function rumble(k, f = 48) { loop('rumble', { noise: 1, type: 'lowpass', f: f * 4, q: .7, vol: k * .5 }); loop('rumble2', { f, vol: k * .16, type: 'triangle', parts: [1, 1.5, 2.02] }); }
+export function rumble(k, f = 48) { loop('rumble', { noise: 1, type: 'lowpass', f: f * 4, q: .7, vol: k * .5 }); loop('rumble2', { f, vol: k * .16, type: 'triangle', parts: [1, 1.5, 2.02] }); if (Rec.buf.contact) loop('rumble3', { smp: 'contact', vol: k * .55, rate: clamp(f / 46, .7, 1.2) }); }
 /* ---------- staging ---------- */
 export const PI = Math.PI;
 // {id: [x, z, yaw, pose, options]}

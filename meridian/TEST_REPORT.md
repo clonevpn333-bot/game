@@ -81,11 +81,12 @@ Each cell is before → after. "Before" is commit 6990679. Measured in Chromium 
 
 ## Still missing
 
-- Final voices. The game still carries the first computer voices. Replacements are being auditioned one character at a time; none is in the game yet. The same goes for a first set of replacement sound effects. The new lines in 9, 10 and 11 have subtitles only.
+- Final voices. The game still carries the first computer voices. Replacements are being auditioned one character at a time; none is in the game yet. The new lines in 9, 10 and 11 have subtitles only.
 - An uninterrupted recording of a new game through chapter 11, with sound. Not made.
 - A first-time player's answers about who lost a world and what the keys do. Nobody has been asked.
 - Interference from the cantors at the cannons (point 15 of the clarifications) was not added.
 - The music is real recorded instruments (VSCO 2 Community Edition, CC0) arranged by code; some effects are synthesised.
+- Ten effects made with MOSS-SoundEffect 2.0 are in the game: the street breaking, the glass, the collapse, worlds grinding, the hull, the arena crowd, Goran's shield, blows, the garden swing and the bomb arming. An automated run confirmed that each starts at its moment. How they sound against the voices and the music has not been judged by ear.
 - The reference stills named in the brief (Peggy, Ensemble, Wakanda, Gambit-ShangChi, Scott-Cassie, Cyclops) were never supplied, so nothing was matched to them.
 - A full human playthrough on a real graphics card, with sound, on keyboard, gamepad and touch.
 - No entry exists only on paper: all 49 are playable.
