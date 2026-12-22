@@ -38,7 +38,7 @@ def serve():
     if alive(): return
     if srv and srv.poll() is None: srv.kill()
     srv = subprocess.Popen([BIN, MODEL, '--cpu', '--port', str(PORT), '--ws-port', '-1', '--voices-dir', OUT + '/voices', '--no-warmup'], stdout=open(OUT + '/server.log', 'a'), stderr=subprocess.STDOUT)
-    for _ in range(90):
+    for _ in range(400):
         time.sleep(1)
         if alive(): return
     raise RuntimeError('server did not start: see server.log')
@@ -95,30 +95,33 @@ voicesig = lambda c: hashlib.sha1((VOICE[c][0] + REF).encode()).hexdigest()[:10]
 known = lambda: json.load(open(OUT + '/voices.json')) if os.path.exists(OUT + '/voices.json') else {}
 def pitch(a):   # median fundamental of the voiced frames
     F = np.lib.stride_tricks.sliding_window_view(a, 1200)[::480] * np.hanning(1200); e = (F ** 2).sum(1); F = F[e > e.max() * .05]; f = np.fft.irfft(np.abs(np.fft.rfft(F, 2400)) ** 2)[:, :1200]; lo, hi = SR // 450, SR // 60; p = f[:, lo:hi].argmax(1) + lo; ok = f[np.arange(len(p)), p] > .45 * f[:, 0]; return float(np.median(SR / p[ok])) if ok.any() else 0
+def texture(a):   # how rough the voice is, how quiet the room is, and how much air there is above 5 kHz
+    F = np.lib.stride_tricks.sliding_window_view(a, 1200)[::480] * np.hanning(1200); e = (F ** 2).sum(1); d = 10 * np.log10(e + 1e-9); V = F[e > e.max() * .05]; f = np.fft.irfft(np.abs(np.fft.rfft(V, 2400)) ** 2)[:, :1200]; w = np.fft.irfft(np.abs(np.fft.rfft(np.hanning(1200), 2400)) ** 2)[:1200]; f = f / f[:, :1] / (w / w[0] + 1e-3)
+    S = (np.abs(np.fft.rfft(V, 2400)) ** 2).mean(0); return dict(hnr=round(float(np.median(f[:, SR // 300:SR // 60].max(1))), 3), snr=round(float(np.percentile(d, 95) - np.percentile(d, 3)), 1), air=round(float(10 * np.log10(S[500:1100].sum() / S[30:500].sum())), 1))
 def suits(c, hz):   # does the voice belong to the person described
     d = VOICE[c][0].lower(); lo, hi = (180, 420) if re.match(r'(a )?young (boy|girl)', d) else (140, 290) if re.search(r'\b(woman|female)\b', d) else (65, 178); return max(0, lo - hz, hz - hi) / 60
 def voices(ids, redo=False):
     V = known()
     for c in sorted(ids or count, key=lambda c: -count.get(c, 0)):
-        if V.get(c, {}).get('sig') == voicesig(c) and not redo: continue
+        if c in V and (c in KEEP or V[c]['sig'] == voicesig(c) and not redo): continue
         t0 = time.time(); have = [r for r in rows('candidates.jsonl') if r['voice'] == c and r['sig'] == voicesig(c)]
-        others = {o: voiceprint(sf.read(v['ref'], dtype='float32')[0]) for o, v in V.items() if o != c and o in SHEET and v['sig'] == voicesig(o)}
+        others = {o: voiceprint(sf.read(v['ref'], dtype='float32')[0]) for o, v in V.items() if o != c and o in SHEET and (o in KEEP or v['sig'] == voicesig(o))}
         def weigh(r):   # nobody may sound like somebody else, or like somebody of the wrong age
-            x = sf.read(r['file'], dtype='float32')[0]; e = voiceprint(x); near = max(((float(e @ q), o) for o, q in others.items()), default=(0, '')); r['hz'] = round(pitch(x)); r['near'] = f'{near[1]} {near[0]:.2f}'; r['fit'] = r['score'] - suits(c, r['hz']) - max(0, near[0] - .5) * 1.5
+            x = sf.read(r['file'], dtype='float32')[0]; e = voiceprint(x); near = max(((float(e @ q), o) for o, q in others.items()), default=(0, '')); r['hz'] = round(pitch(x)); r['near'] = f'{near[1]} {near[0]:.2f}'; r['fit'] = r['score'] - suits(c, r['hz']) - max(0, near[0] - .5) * 1.5; r.update(texture(x)); r['fit'] += PICK[c](r) if c in PICK else 0
         for r in have: weigh(r)
         for i in range(9):   # three or four to choose from, and more if none of them is right
             s = 11 + 101 * i
             if any(r['seed'] == s for r in have): continue
-            if i >= (4 if count.get(c, 0) >= 10 else 3) and max(r['fit'] for r in have) > .8: break
+            if i >= (7 if c in PICK else 4 if count.get(c, 0) >= 10 else 3) and max(r['fit'] for r in have) > .8: break
             a = trim(speak(REF, VOICE[c][0], None, 3.0, s)); j = judge(a, REF)
             if len(a): r = dict(voice=c, sig=voicesig(c), seed=s, file=store(f'{OUT}/takes/voice_{c}', a), **j); log('candidates.jsonl', r); weigh(r); have.append(r)
-        b = max(have, key=lambda r: r['fit']); print(c, [(r['seed'], r['hz'], r['near'], round(r['fit'], 2)) for r in have]); setref(V, c, {k: b[k] for k in ('file', 'seed', 'score', 'words', 'sec', 'why', 'hz', 'near')}); print('voice', c, b['score'], b['sec'], b['why'], round(time.time() - t0), flush=True)
+        b = max(have, key=lambda r: r['fit']); print(c, [(r['seed'], r['hz'], r['near'], round(r['fit'], 2), r['hnr'], r['snr'], r['air']) for r in have]); setref(V, c, {k: b[k] for k in ('file', 'seed', 'score', 'words', 'sec', 'why', 'hz', 'near')}); print('voice', c, b['score'], b['sec'], b['why'], round(time.time() - t0), flush=True)
 def keep(c, n):
     r = [r for r in rows('candidates.jsonl') if r['voice'] == c and r['file'].endswith(f'/{int(n):03d}.flac')][-1]; setref(known(), c, {k: r[k] for k in ('file', 'seed', 'score', 'words', 'sec', 'why')}); print(c, 'now uses', r['file'])
 # ---- the lines
 def plan(k):
     l = LINES[k]; c = who(l); m = VOICE[c][1]; f = DIRECT.get(k) or ((m if c in SHEET else m[0].upper() + m[1:] + '.') + ' ' + FEEL.get(l['emo'], '')).strip()   # a radio is not an emotion: the channel is put on by the game
-    return c, clean(CUTOFF[k][0] if k in CUTOFF else l['text']), f, 2.0 if k in DIRECT or l['emo'] else 1.5
+    return c, clean(CUTOFF[k][0] if k in CUTOFF else l['text']), ' '.join(x for x in (f, NOTE.get(c)) if x), 2.0 if k in DIRECT or l['emo'] else 1.5
 def cutoff(k, a):   # the line goes dead inside a word
     from scipy.signal import resample_poly
     heard(a[:SR]); W = [w for s in _w.transcribe(resample_poly(a, 2, 3).astype(np.float32), word_timestamps=True, language='en')[0] for w in s.words]; w = [w for w in W if norm(w.word) == [CUTOFF[k][1]]][-1]; n = int((w.start + (w.end - w.start) * .55) * SR); a = a[:n].copy(); a[-60:] *= np.linspace(1, 0, 60); return a
