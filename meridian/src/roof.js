@@ -12,10 +12,10 @@ function paintSky() {
   void main(){float a=(u.x-.5)*6.2831853,e=(u.y-.5)*3.14159265;vec3 n=vec3(cos(e)*cos(a),sin(e),cos(e)*sin(a));vec3 s=normalize(vec3(.62,.2,-.76));
   vec3 p=n/(.42+max(0.,n.y)*.9);p.y*=1.7;float c=cl(p*1.25),c2=cl(p*2.6+5.),l=cl(p*1.25+s*.16);
   float sd=max(0.,dot(n,s)),h=clamp(n.y,0.,1.);
-  vec3 air=mix(vec3(.62,.34,.36),vec3(.27,.22,.42),smoothstep(0.,.55,h));air=mix(air,vec3(1.5,.94,.66),pow(sd,6.)*.8);
+  vec3 air=mix(vec3(.62,.34,.36),vec3(.27,.22,.42),smoothstep(0.,.55,h));air=mix(air,vec3(1.5,.94,.66),pow(abs(sd),6.)*.8);
   float d=smoothstep(.36,.6,c*.72+c2*.34),lit=clamp((c-l)*5.+.42,0.,1.);
   vec3 dark=mix(vec3(.17,.075,.10),vec3(.10,.08,.15),h),mid=vec3(.42,.2,.26),hi=vec3(1.08,.68,.62);vec3 k=mix(dark,mid,smoothstep(.0,.55,lit));k=mix(k,hi,smoothstep(.5,1.,lit));
-  k=mix(k,vec3(.62,.09,.09),smoothstep(.42,.8,c2)*(1.-lit)*.6*smoothstep(.8,.08,h));k+=vec3(1.2,.6,.4)*pow(sd,7.)*(1.-d)*.8;
+  k=mix(k,vec3(.62,.09,.09),smoothstep(.42,.8,c2)*(1.-lit)*.6*smoothstep(.8,.08,h));k+=vec3(1.2,.6,.4)*pow(max(sd,0.),7.)*(1.-d)*.8;
   vec3 o=mix(air,k,d*.92);float hz=smoothstep(.2,-.02,n.y);o=mix(o,mix(vec3(.44,.27,.31),vec3(.95,.58,.44),sd*sd),hz*.75);if(n.y<0.)o=mix(o,vec3(.2,.13,.16),smoothstep(0.,-.5,n.y));gl_FragColor=vec4(o,1.);}` }));
   const sc = new THREE.Scene(); sc.add(q); renderer.setRenderTarget(rt); renderer.render(sc, new THREE.Camera()); renderer.setRenderTarget(null); q.geometry.dispose(); q.material.dispose(); return rt;
 }

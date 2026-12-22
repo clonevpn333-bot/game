@@ -23,24 +23,27 @@ export const $ = q => document.querySelector(q);
 /* ---------- save ---------- */
 const KEY = 'meridian-r8';
 export const Save = Object.assign({ beat: 0, best: 0, grades: {}, done: {}, set: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-Save.set = Object.assign({ sens: 1, vol: .9, voice: 1, music: .7, subs: 1, shake: 1, ext: 1, invert: 0, quality: 1, easy: 0, flash: 0, assist: 0, auto: 0 }, Save.set);
+Save.set = Object.assign({ sens: 1, vol: .9, voice: 1, music: .7, subs: 1, shake: 1, ext: 1, invert: 0, quality: 1, easy: 0, flash: 0, assist: 0, auto: 0, cool: 0 }, Save.set);
 export const store = () => { try { localStorage.setItem(KEY, JSON.stringify(Save)); } catch { } };
 
 /* ---------- renderer ---------- */
 export const R = { shake: 0, fade: 1, fadeTo: 0, fadeRate: 1.2, flash: 0, flashCol: new THREE.Color('#fff'), radial: 0, desat: 0, tint: new THREE.Color(1, 1, 1), lift: 0 };
+// A pixel a shader could not work out must never reach the bloom: blurred, one of them is a black box over half the picture.
+export const SOUND = (n, t) => `vec3 ${n}(vec2 q){vec3 c=texture2D(${t},q).rgb;return vec3(c.r>0.?min(c.r,2e4):0.,c.g>0.?min(c.g,2e4):0.,c.b>0.?min(c.b,2e4):0.);}`;
 const Final = {
   uniforms: { tDiffuse: { value: null }, t: { value: 0 }, fade: { value: 0 }, flash: { value: 0 }, fc: { value: R.flashCol }, radial: { value: 0 }, desat: { value: 0 }, tint: { value: R.tint }, expo: { value: 1 }, vig: { value: 1 } },
   vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float t,fade,flash,radial,desat,expo,vig;uniform vec3 fc,tint;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t)*43758.5453);}
+  ${SOUND('G','tDiffuse')}
   void main(){vec2 d=u-.5;vec3 c=vec3(0.);float ca=.0005+radial*.006;
-   if(radial>.01){for(int i=0;i<8;i++){float k=1.-float(i)*radial*.018;c+=texture2D(tDiffuse,.5+d*k).rgb;}c/=8.;}
-   else{c.r=texture2D(tDiffuse,u+d*ca).r;c.g=texture2D(tDiffuse,u).g;c.b=texture2D(tDiffuse,u-d*ca).b;}
+   if(radial>.01){for(int i=0;i<8;i++){float k=1.-float(i)*radial*.018;c+=G(.5+d*k);}c/=8.;}
+   else{c.r=G(u+d*ca).r;c.g=G(u).g;c.b=G(u-d*ca).b;}
    c*=expo*tint;c=aces(c);float l=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(l),desat);
    c=mix(c,c*c*(3.-2.*c),.18);
    c*=1.-vig*smoothstep(.25,.95,dot(d,d)*2.2)*.42;c=mix(c,fc,flash);c*=1.-fade;
-   c=pow(c,vec3(1./2.2));c+=(h(u*vec2(1920.,1080.))-.5)*.028;gl_FragColor=vec4(c,1.);}`
+   c=pow(max(c,0.),vec3(1./2.2));c+=(h(u*vec2(1920.,1080.))-.5)*.028;gl_FragColor=vec4(c,1.);}`
 };
 export let renderer, composer, bloom, final, ao;
 export const camera = new THREE.PerspectiveCamera(58, 1, .06, 9000);
@@ -50,31 +53,32 @@ export function initRenderer(canvas) {
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.info.autoReset = false;
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Save.set.quality ? 4 : 0, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: [0, 2, 4][Save.set.quality | 0], depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
   composer = new EffectComposer(renderer, rt);
   rpass = new RenderPass(new THREE.Scene(), camera); composer.addPass(rpass);
-  if (Save.set.quality) { ao = new AO(camera, Save.set.quality > 1 ? 20 : 14); composer.addPass(ao); }
-  bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .5, .7, 1.0); composer.addPass(bloom);
+  if (Save.set.quality) { ao = new AO(camera, Save.set.quality > 1 ? 20 : 14, Save.set.quality < 2); composer.addPass(ao); }
+  bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .5, .7, 1.0); composer.addPass(bloom); { const m = bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace('void main() {', SOUND('G', 'tDiffuse') + 'void main() {').replace('texture2D( tDiffuse, vUv )', 'vec4( G( vUv ), 1.0 )'); m.needsUpdate = true; }
   final = new ShaderPass(Final); final.material.uniforms.fc.value = R.flashCol; final.material.uniforms.tint.value = R.tint; composer.addPass(final);
   resize(); addEventListener('resize', resize);
 }
 export let ratio = 1;
 export function resize() {
   const w = innerWidth, h = innerHeight; if (!w || !h) return;
-  ratio = Math.min(devicePixelRatio || 1, [1, 1.5, 2][Save.set.quality | 0]) * R_scale;
+  // a budget of pixels, not a multiple of the screen: a laptop with a very fine screen should not have to draw four times the picture
+  const q = Save.set.quality | 0; ratio = Math.min(devicePixelRatio || 1, [1, 1.5, 2][q], Math.sqrt([.95e6, 1.75e6, 3.4e6][q] / (w * h))) * R_scale;
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 let R_scale = 1, slow = 0, frames = 0;
 export function adapt(ms) { // step the resolution down on slow machines
-  if (++frames < 60) return; slow = lerp(slow, ms, .03);
-  if (slow > 30 && R_scale > .5) { R_scale -= .12; frames = 0; slow = 16; resize(); }
+  if (++frames < 60) return; slow = lerp(slow, Math.min(ms, 60), .03);
+  if (slow > (Save.set.cool ? 40 : 21) && R_scale > .55) { R_scale -= .12; frames = 0; slow = 16; resize(); }
 }
 export function draw(scene, t) {
   rpass.scene = scene; if (ao) { ao.enabled = scene.userData.ao !== false; } const u = final.material.uniforms;
   u.t.value = t % 10; u.fade.value = R.fade; u.flash.value = Math.min(Save.set.flash ? .05 : .42, clamp(R.flash) * .6); u.radial.value = R.radial; u.desat.value = R.desat; u.expo.value = scene.userData.expo || 1;
   bloom.strength = scene.userData.bloom ?? .22; bloom.enabled = Save.set.quality > 0;
-  if (R.skip) return; renderer.info.reset(); composer.render();
+  if (R.skip) return; renderer.info.reset(); const sm = renderer.shadowMap; sm.autoUpdate = false; if (sm.last !== scene || Save.set.quality > 1 || (sm.odd = !sm.odd)) { sm.needsUpdate = true; sm.last = scene; } composer.render();
 }
 
 // Draw everything a place holds once while the loading card is up, hidden things and things behind the camera included,
