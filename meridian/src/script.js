@@ -142,5 +142,6 @@ add({
   '5.h': ['jossflint', 'You could have said it was too heavy. The job.', ''], '5.i': ['orenvale', 'Cut the line, Joss.', ''],
   '7.d': ['ilanpike', 'It was off. I’d turned it off.', ''],
   '22.h': ['arutal', 'Your hands, Fenn.', ''], '22.i': ['irisfenn', 'They do that after. Never during.', ''],
+  '28.h': ['kellanfrost', 'Pax would be halfway across that yard by now.', ''], '28.i': ['nicofinch', 'So we’ll go quick.', ''], '28.j': ['daxharlow', 'Nobody’s scared. Good. I’m also not, so that’s everybody.', ''],
   '29.h': ['bramrook', 'Orson could have told us how long that gives us. To the minute.', ''], '29.i': ['jinrho', 'He’d have told us twice.', '']
 });
