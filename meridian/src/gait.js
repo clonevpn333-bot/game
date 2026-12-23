@@ -15,7 +15,7 @@ export const GAIT = {
   kellanfrost: { ln: -.03, arm: 1.05, tw: 1.1 }, goranmarr: { ...BIG, ln: -.08, st: .9, sw: 1.8 }, anyamarr: { ...SOFT, sw: 1.05, arm: 1.05 }, rurik: { ...BIG, sw: 1.25, arm: 1, st: 1.06 }, vesper: { bo: .7, arm: .7 }, koro: BIG, bato: BIG, orsonmire: BIG, arutal: { ln: -.05, wd: 1.2, out: .1, bo: .8 }, zolaekene: { ...SOFT, sw: 1.2, arm: 1 }, eliasorr: G0, paxvenn: { bo: 1.4, st: 1.05, hu: .1, ln: .05, wd: .7 }, ellisdray: { bo: 1.15, el: .1, hu: .03, arm: 1.05 }, livdray: { ...SOFT, bo: 1.3 }, archivist: { ...SOFT, st: .84, arm: .5, hu: .05 }, sedatal: SOFT, wrenhale: SOFT, inashah: SOFT, noorbell: { ...SOFT, bo: .5, arm: .6 }, lyraslate: SOFT, thetempest: { ...SOFT, bo: .5 }, colossus: { st: .82, bo: .9, sw: 1.7, arm: .5, wd: 1.7, out: .22, tw: 1.5 }, warden: { ...BIG, sw: 1.1 }, exile: { hu: .2, ln: .08, arm: .6, st: .92, wd: 1.1 }, grantmoss: { ...BIG, sw: 1.1, ln: .03 }, basilnorth: { arm: .7, hu: .08, st: .92 }
 };
 const wr = a => ((a + PI) % TAU + TAU) % TAU - PI;
-const foot = () => ({ x: 0, y: .085, z: 0, p: 0, yaw: 0, toe: 0, mode: 0, ox: 0, oy: 0, oz: 0, op: 0, oyaw: 0, wx: 0, wz: 0, wy: 0, wyaw: 0, lock: 0, sx: 0, sy: 0, sz: 0, sp: 0, s: -1, dur: .24, fx: 0, fz: 0, fyaw: 0 });
+const foot = () => ({ x: 0, y: .085, z: 0, p: 0, yaw: 0, toe: 0, mode: 0, ox: 0, oy: 0, oz: 0, op: 0, oyaw: 0, wx: 0, wz: 0, wy: 0, wyaw: 0, lock: 0, sx: 0, sy: 0, sz: 0, sp: 0, syaw: 0, rx: 0, rz: 0, s: -1, dur: .24, fx: 0, fz: 0, fyaw: 0 });
 // ankle for a sole standing at (x, y, z), heel raised by p (or toes, when p < 0), facing yaw
 const ank = (F, x, y, z, p, yaw) => { let ay, az; if (p >= 0) { ay = .085 * Math.cos(p) + .115 * Math.sin(p); az = .115 - .115 * Math.cos(p) + .085 * Math.sin(p); } else { const q = -p; ay = .085 * Math.cos(q) + .065 * Math.sin(q); az = -.065 + .065 * Math.cos(q) - .085 * Math.sin(q); } F.x = x + Math.sin(yaw) * az; F.y = y + ay; F.z = z - .01 + Math.cos(yaw) * az; F.p = p; F.yaw = yaw; F.toe = Math.max(0, p); };
 export class Gait {
@@ -27,7 +27,7 @@ export class Gait {
   set(F, mode) { if (F.mode !== mode) { F.chg = 1; F.mode = mode; } }
   // T is this frame's pose; hips and upper body are edited in place, feet come back in this.R / this.L
   step(T, lx, lz, sp, dt, free) {
-    const a = this.a, S = this.sty, base = a.base, big = a.o.H > 1.6; if (!dt) dt = 1e-4; const loco = !free && sp > (this.on ? .12 : .22); const pv = [this.R, this.L].map(F => [F.x, F.y, F.z, F.p, F.yaw, F.toe]);
+    const a = this.a, S = this.sty, base = a.base, big = a.o.H > 1.6; if (!dt) dt = 1e-4; for (const F of [this.R, this.L]) if (!(Math.abs(F.x + F.y + F.z + F.p + F.yaw + F.toe + F.wx + F.wz + F.wy) < 1e6)) Object.assign(F, foot()); const loco = !free && sp > (this.on ? .12 : .22); const pv = [this.R, this.L].map(F => [F.x, F.y, F.z, F.p, F.yaw, F.toe]);
     this.run = damp(this.run, smooth(2.35, 3.5, sp), 9, dt); const run = this.run, spr = smooth(5.2, 8.5, sp); this.w = damp(this.w, loco ? 1 : 0, loco ? 16 : 11, dt); if (this.w < .002) this.w = 0;
     if (loco) {
       let m = Math.atan2(lx, lz); const bk = this.rev ? Math.abs(m) > 1.45 : Math.abs(m) > 1.95; this.rev = bk; if (bk) m = wr(m + PI); this.hy = damp(this.hy, clamp(m, -1.15, 1.15) * .82, 10, dt);

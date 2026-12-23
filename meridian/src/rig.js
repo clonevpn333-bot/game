@@ -139,9 +139,14 @@ export class Actor {
   get dur() { return this.clip ? this.clip.k[this.clip.k.length - 1][0] / this.clip.s : 0; }
   pose(n) { this.base = (typeof n === 'string' ? POSE[n] : n) || P0; return this; }
   face(p, k = 1) { const a = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); let d = a - this.yaw; d = ((d + Math.PI) % TAU + TAU) % TAU - Math.PI; this.yaw += d * k; return Math.abs(d); }
+  // how much of the speed asked for is really being made: up against a wall, a table or somebody else, the legs stop with the body
+  ground(wx, wz, dt) {
+    const g = this.gd ||= { x: this.pos.x, z: this.pos.z, a: 0, w: 0 }, d = dt || 1e-3; let vx = (this.pos.x - g.x) / d, vz = (this.pos.z - g.z) / d; g.x = this.pos.x; g.z = this.pos.z; const l = Math.hypot(wx, wz); if (l < .05) { g.a *= Math.exp(-14 * d); g.w *= Math.exp(-14 * d); return 1; }
+    const v = Math.hypot(vx, vz); if (v > 40) return 1; const k = 1 - Math.exp(-9 * d); g.a += (Math.min(v, l * 1.2) - g.a) * k; g.w += (l - g.w) * k; const r = g.a / (g.w || 1); return r > .8 ? 1 : r < .22 ? 0 : (r - .22) / .58;
+  }
   // animate one step. vx,vz: ground velocity in world units
   tick(dt) {
-    const dg = this.doing; if (dg) dg.move(dt); this.T += dt; if (this.long) { this.long.visible = !(dg && (!dg.k.mv || dg.kind === 'bear') && dg.w > .25); const L = this.long, q = L._u = damp(L._u ?? 1, this.clip || this.guard || this.o.stand === 'folded' ? 0 : 1, 9, dt); L.rotation.x = -1.53 * q; L.position.y = -.09 + .19 * q; } const s = this.o.H, cs = Math.cos(this.yaw), sn = Math.sin(this.yaw), wx = this.vel.x + (dg ? dg.mx : 0), wz = this.vel.z + (dg ? dg.mz : 0), lx = (wx * cs - wz * sn) / s, lz = (wx * sn + wz * cs) / s, sp = Math.hypot(lx, lz); const T = TMP; let k = 13;
+    const dg = this.doing; if (dg) dg.move(dt); this.T += dt; if (this.long) { this.long.visible = !(dg && (!dg.k.mv || dg.kind === 'bear') && dg.w > .25); const L = this.long, q = L._u = damp(L._u ?? 1, this.clip || this.guard || this.o.stand === 'folded' ? 0 : 1, 9, dt); L.rotation.x = -1.53 * q; L.position.y = -.09 + .19 * q; } const s = this.o.H, cs = Math.cos(this.yaw), sn = Math.sin(this.yaw), wx = this.vel.x + (dg ? dg.mx : 0), wz = this.vel.z + (dg ? dg.mz : 0), go = this.ground(wx, wz, dt), lx = (wx * cs - wz * sn) / s * go, lz = (wx * sn + wz * cs) / s * go, sp = Math.hypot(lx, lz); const T = TMP; let k = 13;
     if (this.air) { T.set(this.air === true ? (this.vel.y > 0 ? POSE.jump : POSE.fall) : POSE[this.air] || this.air); k = 9; }
     else {
         T.set(this.base); if (sp <= .15 && this.breath) { const b = Math.sin(this.T * 1.6 * this.breath) * .012 * this.breath; T[9] -= b * 1.6; T[1] += b * .3; T[17] += b; T[21] += b; if (this.guard) { const q = this.T * 5.4 + this.ph * 6, e = Math.sin(q), f = Math.sin(q * .5 + 1); T[1] += -.02 + Math.abs(e) * .035; T[0] += f * .035; T[4] += f * .09; T[10] -= f * .07; T[15] += e * .07; T[19] -= e * .07; T[18] += f * .1; T[22] -= f * .1; T[11] += f * .03; } else { const f = Math.sin(this.T * .7 + this.ph * 9); T[0] += f * .012; T[5] += f * .012; T[10] += f * .03; T[13] += Math.sin(this.T * .43 + this.ph * 5) * .12; } }

@@ -5,7 +5,17 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: chapter 15 says what to do
+## Newest pass: legs, running on the spot, the Colossi, the mask, the glass ball
+
+- **Missing legs.** Anyone who began walking without standing still first could lose a leg for good. 1,999 of 2,040 test first steps lost one before the fix, 0 of 2,040 after, across every character.
+- **Running on the spot.** Legs now move only as fast as the ground really passes, and people walk round what blocks them.
+- **The archivist** has both legs, and her six lines were reshaped from the recorded takes to a woman's voice. The words were checked by transcription. **Nobody has listened to them.**
+- **Chapters 20 and 21:** the team now attacks Silas, blocks his way and breaks the Colossi while he wakes them. The camera no longer sits inside a Colossus.
+- **The mask:** one key against the pull, no clicking. Real key presses: reacting in about half a second or 0.8 seconds wins in 12 seconds; doing nothing loses it in 6. It gets gentler after each loss.
+- **Chapter 22 rebuilt.** Swapping between two people, a water bar and rings on the screen are gone. Iris closes tears by looking at them; Aru brings the sea in front of the barrel. The scene changes hands by itself. The button is only shown to somebody who has done nothing for 13 seconds.
+- **Fights are harder** everywhere except on the Easier setting: enemies attack faster, sometimes hold a blow back, and come one more at a time.
+
+## The pass before that: chapter 15 says what to do
 
 - The only instruction in Elias's chapter was a riddle. It now names the person to go to, marks them, counts to four, and says when to point and when to hold. The right words are large and gold, the stray ones small and grey, and the right ones are easier to point at.
 - Tested with real key presses and no mouse: finished in 39 seconds.
