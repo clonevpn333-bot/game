@@ -14,7 +14,7 @@ export class Vehicle {
     this.x = this.y = this.z = this.h = 0; this.vx = this.vy = this.vz = 0; this.r = 0;
     this.pitch = this.roll = this.vp = this.vr = 0; this.susp = [0, 0, 0, 0]; this.wy = [0, 0, 0, 0]; this.spin = [0, 0]; this.steer = 0;
     this.pid = 0; this.s = 0; this.lat = 0; this.lap = 0; this.prog = 0; this.ground = 4; this.air = 0; this.u = 0; this.w = 0; this.slip = 0;
-    this.charge = opt.charge ?? .6; this.boostT = 0; this.braceT = 0; this.boostK = 1; this.cue = 0; this.drift = 0; this.driftT = 0; this.driftQ = 0; this.driftDir = 0; this.hitT = 9; this.wallT = 9;
+    this.charge = opt.charge ?? .6; this.boostT = 0; this.braceT = 0; this.boostK = 1; this.cue = 0; this.drift = 0; this.driftT = 0; this.driftQ = 0; this.driftDir = 0; this.tier = 0; this.flipT = 0; this.miniT = 0; this.hitT = 9; this.wallT = 9;
     this.gear = 1; this.rpm = .15; this.shiftT = 0; this.ghostT = 0; this.stuckT = 0; this.surf = 0; this.fin = 0; this.finTime = 0; this.passMem = new Map(); this.draft = 0; this.cleanT = 0; this.sector = 0; this.heat = 0; this.bump = 0; this.wrong = 0; this.valid = true; this.scrape = 0;
     this.prev = {}; this.fx = { sR: 0, sF: 0, lock: 0 }; this.ax = 0; this.ay = 0; this.lastLegal = { pid: 0, s: 0 }; this.stats = { top: 0, drift: 0, passes: 0, hits: 0, boosts: 0, air: 0 };
     this.lapTimes = []; this.lapStart = 0; this.maxProg = 0; this.assist = opt.assist ?? 1; this.edge = this.in; this.lastIn = { boost: 0, brace: 0, sw: 0, recover: 0, hand: 0 };
@@ -50,7 +50,7 @@ export class Vehicle {
       if (ps) sim.trySwitch(this);
       if (pc) this.recover('key');
     }
-    this.boostT = Math.max(0, this.boostT - dt); this.braceT = Math.max(0, this.braceT - dt);
+    this.boostT = Math.max(0, this.boostT - dt); this.braceT = Math.max(0, this.braceT - dt); this.miniT = Math.max(0, this.miniT - dt); this.flipT = Math.max(0, this.flipT - dt);
     const brace = this.braceT > 0 ? 1 : 0;
 
     // --- plan frame
@@ -74,8 +74,8 @@ export class Vehicle {
     if (u < 1.5 && brk > .1 && thr < .1) { rev = brk; brk = 0; }
     if (u < -0.5 && thr > .1) { brk = Math.max(brk, thr); thr = 0; }
     if (this.fin) { const cap = 30; if (u > cap) thr = 0; }
-    let boostA = this.boostT > 0 ? 15 * this.boostK * sat(this.boostT * 4) * (1 - wet * .12) : 0;
-    const vcap = c.vmax * (this.boostT > 0 ? 1.17 : 1) * (1 + this.draft * .045) * (1 - brace * .03);
+    let boostA = this.miniT > 0 ? 9 : this.boostT > 0 ? 19 * this.boostK * sat(this.boostT * 4) * (1 - wet * .12) : 0;
+    const vcap = c.vmax * (this.boostT > 0 ? 1.22 : this.miniT > 0 ? 1.10 : 1) * (1 + this.draft * .045) * (1 - brace * .03);
     const cd = c.power / (c.vmax ** 3);
     let drive = thr * Math.min(c.accel, c.power / Math.max(8, au)) * (this.shiftT > 0 ? .35 : 1) + boostA;
     if (rev) drive = u > -11 ? -rev * 7.5 : 0;
@@ -85,15 +85,17 @@ export class Vehicle {
     drive -= S.d * lerp(1, .4, (c.rough - .55) / .4) * sat(au / 12) * Math.sign(u);
     let brakeA = brk * c.brake * mu * (1 + brace * .1);
     const handHeld = I.hand && speed > 3;
-    if (handHeld && !this.drift) brakeA += 4.5;
+    if (handHeld && !this.drift) brakeA += Math.abs(I.steer) > .2 ? 1 : 4.5;
 
     // --- drift state: a tap of the handbrake at speed with steering steps the rear out
-    if (on && ph && !this.drift && u > 13 && Math.abs(I.steer) > .22 && !this.fin) { this.drift = 1; this.driftT = 0; this.driftQ = 0; this.driftDir = Math.sign(I.steer); this.r += this.driftDir * .55 * c.yaw; sim.emit('drift', { car: this }); }
+    if (on && I.hand && !this.drift && u > 11 && Math.abs(I.steer) > .24 && !this.fin && this.hitT > .3) { this.drift = 1; this.driftT = 0; this.driftQ = 0; this.tier = 0; this.driftDir = Math.sign(I.steer); this.r += this.driftDir * .95 * c.yaw; sim.emit('drift', { car: this }); }
     if (this.drift) {
+      // Throw the wheel the other way with the handbrake held and the slide swings across without letting go
+      if (on && I.hand && I.steer * this.driftDir < -.5 && this.flipT <= 0 && this.driftT > .2) { this.driftDir *= -1; this.flipT = .7; this.r += this.driftDir * 1.1 * c.yaw; sim.emit('flick', { car: this }); }
       this.driftT += dt; const inward = I.steer * this.driftDir; const ang = -beta * this.driftDir; // + = nose inside travel
-      if (on && ang > .13) this.driftQ += dt * sat((ang - .1) / .3) * (speed > 15 ? 1 : 0) * (this.driftT < 3.2 ? 1 : .1);
-      const over = this.driftT > .35 && (ang < .075 || inward < -.75 && ang < .22);
-      if (over || u < 9 || this.hitT < .05 || this.air > .25) this.endDrift(over && u > 11 && this.hitT > .5, inward);
+      if (on && ang > .13) { this.driftQ += dt * sat((ang - .1) / .3) * (speed > 13 ? 1 : 0); const t = this.driftQ > 2.5 ? 3 : this.driftQ > 1.4 ? 2 : this.driftQ > .6 ? 1 : 0; if (t > this.tier) { this.tier = t; sim.emit('tier', { car: this, tier: t }); } }
+      const over = this.flipT <= 0 && this.driftT > .35 && (ang < .075 || inward < -.75 && ang < .24 || !I.hand && inward < .12 && ang < .34);
+      if (over || u < 8 || this.hitT < .05 || this.air > .35) this.endDrift(over && u > 10 && this.hitT > .5, inward);
     }
 
     // --- tyres
@@ -118,11 +120,11 @@ export class Vehicle {
       ar -= this.r * lerp(1.2, 3.4, sat(speed / 50)) * (this.drift ? .5 : 1);
       if (this.drift) {
         // Slide angle is steered, not scripted: hold in to deepen, neutral to hold, counter to straighten
-        const inward = I.steer * this.driftDir, tgt = this.driftDir * clamp(.40 + (c.driftA || 0) + inward * .24 + (handHeld ? .10 : 0) + (thr - .6) * .07, .03, .72) * lerp(1, .85, sat((speed - 40) / 25));
+        const inward = I.steer * this.driftDir, tgt = this.driftDir * clamp(.44 + (c.driftA || 0) + inward * .27 + (handHeld ? .10 : -.05) + (thr - .6) * .07, .03, .86) * lerp(1, .80, sat((speed - 42) / 28));
         const err = tgt + beta, pathR = speed > 5 ? (aw * Math.cos(beta) - ax * Math.sin(beta)) / speed : 0;
-        ar = err * 34 * c.yaw - (this.r - pathR) * 9.5;
-        ax -= sat((Math.abs(beta) - .5) * 2) * 5 + sat(this.driftT - 2.4) * 4; // overlong slides scrub speed
-        ax += thr * sat(1 - Math.abs(beta)) * 3.0;
+        const st = this.flipT > 0 ? 46 : 40; ar = err * st * c.yaw - (this.r - pathR) * 10.5;
+        ax -= sat((Math.abs(beta) - .66) * 2) * 5 + sat((this.driftT - 5) * .5) * 4; // overlong slides scrub speed
+        ax += thr * sat(1.15 - Math.abs(beta)) * 4.6;
       } else if (this.assist > 0 && Math.abs(beta) > .16) { ar += (beta * 6 * this.assist - this.r * 2.4) * sat((Math.abs(beta) - .16) * 5); }
       // gravity along the road
       ax -= G * .62 * (this.gradU || 0); aw += G * .8 * (this.gradW || 0);
@@ -153,8 +155,8 @@ export class Vehicle {
     this.gains(dt, u, thr);
   }
   endDrift(good, inward) {
-    const q = this.driftQ; this.drift = 0;
-    if (good && q > .35) { const k = sat((q - .3) / 1.5); const sh = Math.sin(this.h), ch = Math.cos(this.h), kick = 1.4 + 3.2 * k; this.vx += sh * kick; this.vz += ch * kick; this.addCharge(.18 + .55 * k, 'slide'); this.stats.drift += q; this.sim.emit('driftEnd', { car: this, q: k }); this.wasCorner = .95; }
+    const q = this.driftQ, tier = this.tier; this.drift = 0; this.tier = 0;
+    if (good && q > .35) { const k = sat((q - .3) / 1.5); const sh = Math.sin(this.h), ch = Math.cos(this.h), kick = 1.4 + 1.9 * tier; this.miniT = tier * .42; this.vx += sh * kick; this.vz += ch * kick; this.addCharge(.18 + .55 * k, 'slide'); this.stats.drift += q; this.sim.emit('driftEnd', { car: this, q: k, tier }); this.wasCorner = .95; }
   }
   addCharge(v, why) { if (this.fin || this.sim.state !== 'race') return; const a = this.charge; this.charge = clamp(this.charge + v, 0, 3); if (Math.floor(this.charge) > Math.floor(a)) this.sim.emit('cell', { car: this, why }); if (v > .1) this.sim.emit('gain', { car: this, v, why }); }
   gains(dt, u, thr) {
@@ -236,7 +238,7 @@ export class Vehicle {
         const loss = Math.min(.5, (vn / Math.max(8, spd)) * .62 + (this.wallT < .1 ? dt * .5 : .006)) * (this.braceT > 0 ? .5 : 1); this.vx *= 1 - loss; this.vz *= 1 - loss;
         // nose is steered back along the barrier
         const along = Math.atan2(o.tx, o.tz), da = wrapAng(along - this.h); if (Math.abs(da) < 1.4) { this.r -= clamp(da * 4.5, -2, 2) * sat(vn / 5) * .8; }
-        if (vn > 1.2) { if (this.wallT > .25) { sim.emit('wall', { car: this, v: vn, side: sg }); if (vn > 5) { this.stats.hits++; this.driftQ = 0; } } if (vn > 4) this.hitT = 0; }
+        if (vn > 1.2) { if (this.wallT > .25) { sim.emit('wall', { car: this, v: vn, side: sg, nx, nz }); if (vn > 5) { this.stats.hits++; this.driftQ = 0; } } if (vn > 4) this.hitT = 0; }
         this.wallT = 0; if (this.drift && vn > 3) this.drift = 0; this.scrape = Math.min(1, this.scrape + .4); this.scrapeSide = sg;
       }
     }

@@ -6,7 +6,14 @@ export const crc32 = (seed, a) => { let c = ~0; for (const b of [...seed, ...a])
 export const TR = {
   off: () => [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   resist(from, k) { k = Math.round(k); if (k < 1) return TR.off(); let z = 0, f = 0; for (let i = from; i < 10; i++) { z |= 1 << i; f += (Math.min(8, k) - 1) * 2 ** (3 * i); } return [0x21, z & 255, z >> 8, f % 256, (f / 256 | 0) & 255, Math.floor(f / 65536) & 255, Math.floor(f / 16777216) & 255, 0, 0, 0, 0]; },
+  // Separate clicks along the pull with nothing in between: {zone: strength}
+  steps(o) { let z = 0, f = 0; for (const i in o) { const k = clamp(Math.round(o[i]), 0, 8); if (!k) continue; z |= 1 << i; f += (k - 1) * 2 ** (3 * i); } if (!z) return TR.off(); return [0x21, z & 255, z >> 8, f % 256, Math.floor(f / 256) & 255, Math.floor(f / 65536) & 255, Math.floor(f / 16777216) & 255, 0, 0, 0, 0]; },
   buzz(from, k, hz) { k = Math.round(k); if (k < 1) return TR.off(); const r = TR.resist(from, k); r[0] = 0x26; r[9] = clamp(Math.round(hz), 1, 255); return r; }
+};
+// Body patterns as [milliseconds, heavy motor, sharp motor]. Hard edges and real gaps are what make them read as crisp
+export const PAT = {
+  tick: [[16, 0, .55]], shift: [[18, .12, .75]], pop: [[26, .75, 1], [34, 0, 0], [18, .15, .85]], burble: [[18, .2, .8], [42, 0, 0], [16, 0, .6], [30, 0, 0], [16, .1, .7]],
+  boost: [[60, 1, 1], [28, 0, 0], [30, .7, .9], [30, 0, 0], [26, .45, .7], [34, 0, 0], [22, .2, .5]], tier: [[20, 0, .8], [30, 0, 0], [20, .3, 1]], land: [[46, .9, .35], [30, 0, 0], [18, .2, .3]], hit: [[52, 1, .8], [26, 0, 0], [26, .5, .6]], go: [[70, .8, 1]]
 };
 export const isSony = p => !!p && /054c|dualsense|dualshock|wireless controller/i.test(p.id); const isDS = p => !!p && /0ce6|0df2|dualsense/i.test(p.id);
 class Haptics {
@@ -20,17 +27,20 @@ class Haptics {
   static wrap(block, seq) { const p = new Uint8Array(77); p[0] = (seq & 15) << 4; p[1] = 0x10; p.set(block, 2); const c = crc32([0xa2, 0x31], p.subarray(0, 73)); p[73] = c & 255; p[74] = c >>> 8 & 255; p[75] = c >>> 16 & 255; p[76] = c >>> 24; return p; }
   send(d, st) { if (d.busy) return; d.busy = true; const b = Haptics.block(st); (d.usb ? d.dev.sendReport(2, b) : d.dev.sendReport(0x31, Haptics.wrap(b, d.seq++))).catch(() => { }).finally(() => d.busy = false); }
   hidFor(pad) { if (!isDS(pad)) return null; const i = input.pads().filter(isDS).findIndex(p => p.index === pad.index); return this.devs[i] || null; }
-  chan(i) { let c = this.ch.get(i); if (!c) this.ch.set(i, c = { s: 0, w: 0, bs: 0, bw: 0, kick: 0, kickHz: 0, rgb: [30, 30, 40], on: false }); return c; }
-  hit(i, k, sharp = .6) { if (i == null) return; const c = this.chan(i); c.s = Math.max(c.s, sat(k)); c.w = Math.max(c.w, sat(k * sharp)); }
+  chan(i) { let c = this.ch.get(i); if (!c) this.ch.set(i, c = { q: [], bs: 0, bw: 0, kick: 0, kickHz: 0, rgb: [30, 30, 40], on: false, last: '' }); return c; }
+  // Play a pattern now, k scales its strength
+  play(i, pat, k = 1) { if (i == null) return; const c = this.chan(i); if (c.q.length > 5) c.q.shift(); c.q.push({ p: PAT[pat] || pat, n: 0, t: 0, k }); }
+  hit(i, k, sharp = .6) { this.play(i, [[28 + k * 34, sat(k), sat(k * sharp)]]); }
   kick(i, k, hz = 28, t = .09) { if (i == null) return; const c = this.chan(i); c.kick = t; c.kickK = k; c.kickHz = hz; }
   // Steady state for this frame: base rumble, trigger programs, light
   feel(i, o) { if (i != null) Object.assign(this.chan(i), o, { on: true }); }
   tick(dt) {
-    this.acc += dt; const due = this.acc >= .034; for (const [i, c] of this.ch) { c.s *= Math.exp(-7 * dt); c.w *= Math.exp(-10 * dt); c.kick = Math.max(0, c.kick - dt); if (!due) continue; const pad = input.pads().find(p => p.index === i); if (!pad) { this.ch.delete(i); continue; } const R = settings.rumble ? 1 : 0, s = sat(c.s + (c.on ? c.bs : 0)) * R, w = sat(c.w + (c.on ? c.bw : 0)) * R, d = this.hidFor(pad);
-      if (d) { const T = settings.triggers && c.on; this.send(d, { s, w, r2: !T ? TR.off() : c.kick > 0 ? TR.buzz(0, c.kickK, c.kickHz) : c.r2 || TR.off(), l2: T && c.l2 || TR.off(), rgb: c.rgb }); }
-      else { const v = pad.vibrationActuator; if (v?.playEffect && (s > .02 || w > .02 || c.live)) { c.live = s > .02 || w > .02; v.playEffect(v.type || 'dual-rumble', { duration: c.live ? 90 : 0, startDelay: 0, strongMagnitude: s, weakMagnitude: w }).catch?.(() => { }); } }
-      if (!c.on && s < .02 && w < .02) this.ch.delete(i); c.on = false; }
-    if (due) this.acc = 0;
+    for (const [i, c] of this.ch) {
+      let s = c.on ? c.bs : 0, w = c.on ? c.bw : 0; c.q = c.q.filter(e => { const p = e.p[e.n]; if (!p) return false; s = Math.max(s, p[1] * e.k); w = Math.max(w, p[2] * e.k); e.t += dt * 1000; if (e.t >= p[0] - 6) { e.t = 0; e.n++; } return true; }); c.kick = Math.max(0, c.kick - dt); c.gap = (c.gap || 0) + dt;
+      const pad = input.pads().find(p => p.index === i); if (!pad) { this.ch.delete(i); continue; } const R = settings.rumble ? 1 : 0; s = sat(s) * R; w = sat(w) * R; const d = this.hidFor(pad);
+      if (d) { const T = settings.triggers && c.on, r2 = !T ? TR.off() : c.kick > 0 ? TR.buzz(0, c.kickK, c.kickHz) : c.r2 || TR.off(), l2 = T && c.l2 || TR.off(), a = (s * 40 | 0) + ',' + (w * 40 | 0) + r2 + l2, key = a + c.rgb; if (!d.busy && (a !== c.last || key !== c.lastK && c.gap > .06 || c.gap > .4)) { c.last = a; c.lastK = key; c.gap = 0; this.send(d, { s, w, r2, l2, rgb: c.rgb }); } }
+      else { const v = pad.vibrationActuator, a = (s * 20 | 0) + ',' + (w * 20 | 0); if (v?.playEffect && (a !== c.last || a !== '0,0' && c.gap > .06)) { c.last = a; c.gap = 0; v.playEffect(v.type || 'dual-rumble', { duration: s || w ? 90 : 0, startDelay: 0, strongMagnitude: s, weakMagnitude: w }).catch?.(() => { }); } }
+      if (!c.on && !c.q.length && c.last.startsWith('0,0')) this.ch.delete(i); c.on = false; }
   }
   quiet() { for (const d of this.devs) { d.busy = false; this.send(d, { rgb: [20, 20, 28] }); } for (const p of input.pads()) p.vibrationActuator?.reset?.()?.catch?.(() => { }); this.ch.clear(); }
 }

@@ -19,6 +19,8 @@ export const CARS = [
     mass: 1330, L: 2.72, W: 2.00, len: 4.62, ht: 1.12, cg: .40, fwd: .42, accel: 11.6, power: 300, vmax: 67.5, grip: 21.2, aero: .00105, brake: 25, steer: .90, yaw: .86, slide: .85, drive: 'r', rear: 1, rough: .55, bars: [9, 7, 6, 9], recover: .7,
     engine: { cyl: 12, idle: 1000, red: 9200, tone: 1.32, rasp: .7, growl: .2, whine: .3, off: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } }
 ];
+// Everything is quicker than its stat card says: hard launches, long pulls
+for (const c of CARS) { c.accel *= 1.16; c.power *= 1.36; c.vmax *= 1.12; }
 export const carById = id => CARS.find(c => c.id === id) || CARS[0];
 export const PAINTS = [null, '#0f6e74', '#f5c400', '#4a1c4f', '#e9e7e0', '#aab0b8', '#d9250f', '#123a8c', '#f07818', '#2c7a3a', '#15161a', '#f28fb0', '#7ed0e8'];
 export const WHEELS = [null, '#a9743a', '#f2f0ea', '#c9ccd1', '#26272b', '#d8b24a', '#c23a22'];

@@ -86,7 +86,7 @@ export class RaceSim {
       const ma = a.spec.mass * (a.braceT > 0 ? 2.6 : 1), mb = b.spec.mass * (b.braceT > 0 ? 2.6 : 1), t = ma + mb; a.x -= nx * best * mb / t; a.z -= nz * best * mb / t; b.x += nx * best * ma / t; b.z += nz * best * ma / t;
       const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (rv >= 0) continue; const J = -rv * 1.25 * ma * mb / t; a.vx -= nx * J / ma; a.vz -= nz * J / ma; b.vx += nx * J / mb; b.vz += nz * J / mb;
       const yaw = (c, sx) => { const arm = (px - c.x) * Math.sin(c.h) + (pz - c.z) * Math.cos(c.h), lat = -(nx * -Math.cos(c.h) + nz * Math.sin(c.h)) * sx; c.r += clamp(arm * lat * J / c.spec.mass * .14, -.7, .7) * (c.braceT > 0 ? .15 : 1); };
-      yaw(a, 1); yaw(b, -1); const v = -rv; if (v > 1) { if (v > 2.5) { if (!(a.braceT > 0)) a.hitT = 0; if (!(b.braceT > 0)) b.hitT = 0; } if (!a._hit || this.time - a._hit > .2) { a._hit = b._hit = this.time; this.emit('hit', { a, b, v, x: px, y: a.y + .5, z: pz }); } }
+      yaw(a, 1); yaw(b, -1); const v = -rv; if (v > 1) { if (v > 2.5) { if (!(a.braceT > 0)) a.hitT = 0; if (!(b.braceT > 0)) b.hitT = 0; } if (!a._hit || this.time - a._hit > .2) { a._hit = b._hit = this.time; this.emit('hit', { a, b, v, x: px, y: a.y + .5, z: pz, nx, nz }); } }
     }
   }
   draft(dt) {
