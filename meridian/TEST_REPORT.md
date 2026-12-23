@@ -5,7 +5,15 @@ The game has 50 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: how Rurik, Ellis and Tallis die
+## Newest pass: the two tunnels
+
+- **24, through the rock:** measured with a test player that reacts 0.35 s late and steers with keys: 5 deaths in 150 s and never through. The rocks to dodge were the same stone as the walls, lit from behind, and about a second apart. Now they are pale stone columns that leave more than half the tunnel open, only walls with glowing cracks need a punch, the ride is roughly a third slower, a clean stretch restores health and there are three checkpoints. Test players reacting 0.35, 0.5 and 0.7 s late all get through without dying; one who does nothing still dies.
+- **23, inside the gun:** holding the pull button never counted, and tapping kept resetting the charge, so the leads could not be pulled. Both now work.
+- **16 and 23:** the wave has one clear gap along the walkway, more warning, and no longer throws Ellis back down the tunnel.
+- **26:** tapping instead of holding could never burn the rock in time. The beam now carries across taps.
+- **No person has played these versions yet.**
+
+## The pass before that: how Rurik, Ellis and Tallis die
 
 | Chapter | What happens now |
 | --- | --- |
@@ -21,7 +29,7 @@ New lines with no recording yet show as captions only: 27z.a to 27z.h, 40.s1, 40
 
 Also fixed: arms bending wrongly on radio calls, Rurik's axe going into his face when his arms are crossed, and the doors between worlds have been redrawn.
 
-## The pass before that: bigger set pieces, and holes in the story
+## Before that: bigger set pieces, and holes in the story
 
 **Set pieces, all made in code (no new picture files).**
 
