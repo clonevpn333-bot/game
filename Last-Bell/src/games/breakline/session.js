@@ -1,5 +1,5 @@
 // One loaded race: simulation, cars, cameras, sound and HUD. Rematch reuses the loaded place.
-import * as THREE from 'three';
+import { haptics, TR } from '../../core/haptics.js'; import * as THREE from 'three';
 import { clamp, lerp, mod, sat, wrapAng } from '../../core/math.js'; import { settings } from '../../core/save.js'; import { audio, music, SONGS } from '../../core/audio.js'; import { input, Seat } from '../../core/input.js';
 import { RaceSim, DT, VERSION } from './sim/race.js'; import { SURF } from './sim/vehicle.js'; import { CarMesh } from './render/carmesh.js'; import { FX, Flames, Rain } from './render/fx.js'; import { U } from './render/gfx.js'; import { ChaseCam, CAMS } from './render/camera.js'; import { EngineVoice } from './audio/engine.js'; import { Hud, fmt } from './ui/hud.js';
 const lerpA = (a, b, t) => a + wrapAng(b - a) * t; const hexc = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -17,8 +17,8 @@ export class Session {
   hush() { this.eng?.forEach(e => e.stop()); this.eng = null; if (this.lp) for (const k in this.lp) this.lp[k]?.stop(); this.lp = null; }
   setGhost(g) { this.ghostM?.dispose(); this.ghost = g; const m = this.ghostM = new CarMesh({ id: g.car, mods: g.mods, q: 0, world: true }); m.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material = new THREE.MeshBasicMaterial({ color: '#9fdcff', transparent: true, opacity: .28, depthWrite: false }); } }); this.stage.scene.add(m.g); }
   clear() { this.hush(); this.cars?.forEach(m => { m.fl.m.dispose(); m.dispose(); }); this.cars = null; this.views?.forEach(v => v.hud.dispose()); this.line?.remove(); this.line = null; if (this.ghostM) { this.ghostM.dispose(); this.ghostM = null; } this.ghost = null; }
-  dispose() { this.clear(); this.fx.mesh.removeFromParent(); this.fx.skid.removeFromParent(); this.fx.g.dispose(); this.fx.m.dispose(); this.fx.smat.dispose(); this.fx.map.dispose(); this.rain?.mesh.removeFromParent(); audio.duck(false); }
-  pause(p) { this.paused = p; audio.duck(p); if (p && this.eng) { this.eng.forEach(e => e.set(.12, 0, 0)); for (const k in this.lp) this.lp[k]?.set(0); } }
+  dispose() { haptics.quiet(); this.clear(); this.fx.mesh.removeFromParent(); this.fx.skid.removeFromParent(); this.fx.g.dispose(); this.fx.m.dispose(); this.fx.smat.dispose(); this.fx.map.dispose(); this.rain?.mesh.removeFromParent(); audio.duck(false); }
+  pause(p) { this.paused = p; if (p) haptics.quiet(); audio.duck(p); if (p && this.eng) { this.eng.forEach(e => e.set(.12, 0, 0)); for (const k in this.lp) this.lp[k]?.set(0); } }
   frame(dt) {
     dt = Math.min(dt, .1); if (!this.paused) this.advance(dt); this.draw(this.paused ? 0 : dt);
   }
@@ -28,13 +28,20 @@ export class Session {
     const { sim } = this; this.time += dt; this.tempo(); if (audio.ready && !this.eng) this.sound();
     for (const v of this.views) { const c = v.car; if (c.auto) continue; const s = v.seat.read(dt, Math.abs(c.u), settings.auto || !!this.o.players[c.player - 1].auto), I = c.in; if (c.fin) { continue; } I.steer = s.steer; I.throttle = s.throttle; I.brake = s.brake; I.hand = s.drift; I.boost = s.boost; I.beat = this.onBeat && this.o.mode !== 'trial'; I.brace = s.brace; I.sw = s.sw; I.recover = s.recover; c.assist = settings.assist; if (v.seat.edge.cam) { v.mode = (v.mode + 1) % CAMS.length; v.hud.gain(CAMS[v.mode].n.toUpperCase()); } v.back = !!s.look; if (v.seat.edge.horn) { const k = c.mods?.horn || 'horn'; audio.play({ stock: 'horn', horn: 'horn', ferry: 'ferry', bell: 'school', truck: 'truck', clown: 'clown', tune: 'tune' }[k] || 'horn', { vol: .7, rev: .2 }); } if (v.seat.padLost && !this.lostTold) { this.lostTold = 1; this.o.onPadLost?.(c.player); } }
     this.acc += dt; let k = 0; while (this.acc >= DT && k++ < 14) { sim.step(DT); this.acc -= DT; if (this.o.mode === 'trial') this.record(); } if (k >= 14) this.acc = 0; for (const e of sim.drain()) this.event(e);
-    this.stage.place.update(sim, this.time, dt); this.o.tick?.(this, dt);
+    this.stage.place.update(sim, this.time, dt); this.o.tick?.(this, dt); for (const v of this.views) if (!v.car.fin && v.seat?.usingPad) this.touch(v);
+  }
+  // What the hands feel: tyres, surface, engine and brakes, sent to the pad in this seat
+  touch(v) {
+    const c = v.car, i = v.seat.pad, sp = Math.abs(c.u), S = SURF[c.surf], g = c.ground > 1 ? 1 : 0, rough = { dirt: .16, sand: .20, cobble: .22, snow: .10, deck: .08 }[S.n] || 0, slide = Math.max(c.fx.sR, c.fx.sF * .7) * g, run = sat(sp / 30), bst = c.boostT > 0 ? 1 : 0, jit = .7 + .3 * Math.sin(this.time * 47 + c.s), lock = c.in.brake > .5 && sp > 8 && (c.fx.sF > .3 || c.fx.sR > .3);
+    const col = this.cars[c.idx].bar || (this.cars[c.idx].bar = new THREE.Color(this.cars[c.idx].col || '#2fb5b0').convertLinearToSRGB()), p = .35 + .65 * U.uBeat.value.y; haptics.feel(i, { bs: rough * run * jit * g + slide * .16 + bst * .22, bw: rough * run * .9 * g + slide * .34 * jit + bst * .30 + Math.max(0, c.rpm - .93) * 1.2,
+      r2: !g && sp > 8 ? TR.off() : bst ? TR.buzz(1, 5, 38) : slide > .45 ? TR.buzz(2, 2 + slide * 2, 22 + sp * .3) : TR.resist(2, 1.6 + c.rpm * 1.6), l2: lock ? TR.buzz(3, 6, 17) : TR.resist(2, 3 + sat(sp / 55) * 4.4), rgb: [col.r, col.g, col.b].map(x => Math.round(sat(x) * 255 * (bst ? 1 : p))) });
   }
   record() { const c = this.sim.humans[0]; if (this.sim.state !== 'race') return; this.recT -= DT; if (this.recT <= 0) { this.recT += 1 / 12; this.rec.push(c.x, c.y, c.z, c.h, c.pitch, c.roll); } }
   near(x, y, z) { let b = 1e9, V = null; for (const v of this.views) { const p = v.cam.cam.position, d = Math.hypot(x - p.x, y - p.y, z - p.z); if (d < b) { b = d; V = v; } } return [b, V]; }
   sfx(n, x, y, z, vol, opt = {}) { const [d, V] = this.near(x, y, z); if (!V || d > 90) return; const cam = V.cam.cam, e = cam.matrixWorld.elements, pan = ((x - cam.position.x) * e[0] + (z - cam.position.z) * e[2]) / Math.max(4, d) * .7; audio.play(n, { vol: vol * Math.min(1, 9 / Math.max(6, d)), pan, rev: this.tun ? .5 : .06, ...opt }); }
   event(e) {
     const { sim, fx } = this, me = c => this.views.find(v => v.car === c); this.views.forEach(v => v.hud.event(e)); const v = e.car && me(e.car), c = e.car;
+    const pad = q => q?.seat?.usingPad ? q.seat.pad : null; if (v) { const i = pad(v); if (e.type === 'boost') { haptics.hit(i, e.beat ? 1 : .75, .9); haptics.kick(i, 8, 45, .16); } else if (e.type === 'shift') { haptics.kick(i, e.up ? 6 : 4, 30, .07); haptics.hit(i, .18, 1); } else if (e.type === 'wall') haptics.hit(i, .3 + sat(e.v / 14) * .7, .8); else if (e.type === 'land' && e.air > .15) haptics.hit(i, .25 + sat(e.imp / 13) * .75, .5); else if (e.type === 'brace') haptics.hit(i, .4, .6); else if (e.type === 'cell' || e.type === 'gain') haptics.hit(i, .06, 4); } if (e.type === 'hit') for (const q of [e.a, e.b]) haptics.hit(pad(me(q)), .25 + sat(e.v / 10) * .75, .7); if (e.type === 'count' || e.type === 'go') this.views.forEach(q => haptics.hit(pad(q), e.type === 'go' ? .7 : .25, 1));
     switch (e.type) {
       case 'count': this.views.forEach(q => q.hud.big(e.n)); audio.play('beep', { vol: .8 }); break;
       case 'go': this.views.forEach(q => q.hud.big('GO')); audio.play('go', { vol: .8 }); if (sim.layout.id === 'harbor') setTimeout(() => audio.play('ferry', { vol: .5, rev: .5, pan: .5 }), 250); music.level(2); break;

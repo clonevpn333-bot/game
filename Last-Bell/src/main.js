@@ -1,3 +1,4 @@
+import { haptics } from './core/haptics.js';
 import css1 from './games/breakline/ui/style.css'; import css2 from './hub/hub.css'; import css3 from './games/breakline/ui/garage.css';
 import { Stage } from './games/breakline/render/stage.js'; import { Hub } from './hub/hub.js'; import { input } from './core/input.js'; import { audio, music } from './core/audio.js'; import { settings, onSetting, Store } from './core/save.js'; import { el } from './core/ui.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${css1}${css2}${css3}</style>`);
@@ -16,7 +17,7 @@ class App {
   leaveHub() { this.hub?.dispose(); this.hub = null; }
   launch(g, intent) { this.game?.dispose(); this.game = g.mount(this, intent); }
   loop = (now) => {
-    requestAnimationFrame(this.loop); if (this.lost) return; const raw = (now - this.last) / 1000; this.last = now; const dt = Math.min(.1, Math.max(0, raw)); input.poll(dt); if (this.game) this.game.frame(dt); if (this.hub && !this.game?.covers) this.hub.frame(dt); input.endFrame(); if (this.game?.S && !this.game.S.paused && !this.busy) this.watch(raw);
+    requestAnimationFrame(this.loop); if (this.lost) return; const raw = (now - this.last) / 1000; this.last = now; const dt = Math.min(.1, Math.max(0, raw)); input.poll(dt); if (this.game) this.game.frame(dt); if (this.hub && !this.game?.covers) this.hub.frame(dt); haptics.tick(dt); input.endFrame(); if (this.game?.S && !this.game.S.paused && !this.busy) this.watch(raw);
   };
   // Auto quality: first trade resolution, then remember a lighter or richer preset for the next load
   watch(dt) { if (dt > .25 || settings.quality !== 'auto') return; const f = this.ft; f.push(dt); if (f.length < 90) return; const s = f.slice().sort((a, b) => a - b), med = s[45]; f.length = 0; const st = this.stage; if (med > .0215 && st.dyn > .62) { st.dyn = Math.max(.6, st.dyn - .14); st.resize(st.w, st.h); this.slow = (this.slow || 0) + 1; if (this.slow >= 2 && this.autoQ !== 'low') { this.autoQ = this.autoQ === 'high' ? 'standard' : 'low'; this.store.set('autoq', this.autoQ); this.slow = 0; } } else if (med < .0125 && st.dyn < 1) { st.dyn = Math.min(1, st.dyn + .07); st.resize(st.w, st.h); } }
