@@ -1,11 +1,20 @@
-# Test report, 22 December 2026
+# Test report, 23 December 2026
 
 The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 and 38 exist only as optional passages), plus 7 optional passages (11x, 19x, 23x, 31x, 34x, 35x, 38x). The brief lists 48 with six optional passages; this build has one more optional passage.
 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: legs, running on the spot, the Colossi, the mask, the glass ball
+## Newest pass: directed cutscenes, and the big fights at full size
+
+- **Cutscene cameras.** Lines spoken in front of a camera in 20 chapters now have their own shot, chosen for what is being said: from below when somebody has the power, over a shoulder when one person has to hear it, whipped onto whoever interrupts, slow and close when it matters, far away when they are alone with it. Scenes that already had their own specially made shots kept them. Frames of the new shots were looked at, and the poor ones (backs of heads, shields and hammers across faces) were redone; one of those, the hammer shot of Rurik in chapter 11, was not photographed again.
+- **The place takes part in the fight.** In chapters 4 to 8, 20, 21, 25, 26, 28, 34x and 35x the ground outside the fight tears loose in pieces with trees, lamps and walls still standing on them, and rises further as the fight goes on. Over the school and the castle another world comes lower. The pieces were first made as simple cones, looked bad, and were rebuilt as broken plates of the real street, lawn and paving.
+- **Wide moments.** When a giant wakes, when the gates crack, and on the run for the jet, the camera steps back for about two and a half seconds. The player cannot be hurt during them and gets their view back where it was.
+- **Retrying.** Failing and restarting puts the land and the worlds back exactly, checked by comparing the scene before and after.
+- **Every entry was played to its end by the automatic player:** 49 of 49 finished with no failures, no line cut short, nobody running on the spot and no missing limbs. The chapters changed after that run were run again.
+- **Cost:** about 20 to 25 extra draw calls in those fights. **This was not measured on a real graphics card.**
+
+## The pass before that: legs, running on the spot, the Colossi, the mask, the glass ball
 
 - **Missing legs.** Anyone who began walking without standing still first could lose a leg for good. 1,999 of 2,040 test first steps lost one before the fix, 0 of 2,040 after, across every character.
 - **Running on the spot.** Legs now move only as fast as the ground really passes, and people walk round what blocks them.
@@ -15,7 +24,7 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 - **Chapter 22 rebuilt.** Swapping between two people, a water bar and rings on the screen are gone. Iris closes tears by looking at them; Aru brings the sea in front of the barrel. The scene changes hands by itself. The button is only shown to somebody who has done nothing for 13 seconds.
 - **Fights are harder** everywhere except on the Easier setting: enemies attack faster, sometimes hold a blow back, and come one more at a time.
 
-## The pass before that: chapter 15 says what to do
+## Before that: chapter 15 says what to do
 
 - The only instruction in Elias's chapter was a riddle. It now names the person to go to, marks them, counts to four, and says when to point and when to hold. The right words are large and gold, the stray ones small and grey, and the right ones are easier to point at.
 - Tested with real key presses and no mouse: finished in 39 seconds.
