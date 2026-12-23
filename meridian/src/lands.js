@@ -19,6 +19,7 @@ export const LANDS = {
   castle: { seed: 71, kinds: ['pine'], y: null, rects: [[-59, -19, 59, 73], [-27, -78, 27, -18]], lvl: () => -9, ease: 90, pal: 'high', fk: .8, fc: .84, flat: 70, hills: 60, mts: [230, 760], snow: [70, 90], houses: 34, hr: [80, 260], night: 1, lamps: 40, trees: 420, tr: [60, 420], woods: 420, wood: -.08, hc: ['#c9b79a', '#b7a58c', '#d0c3a6'], lit: .5 },
   arena: { seed: 81, kinds: ['cypress', 'oak', 'cypress'], at: -10.3, rect: [-34, -34, 34, 34], ease: 30, pal: 'dry', fk: .8, fc: .74, flat: 420, hills: 110, mts: [1500, 420], towns: [[0, 0, 460, 170, 34, ['#e2d6bd', '#d8c8a8', '#c4b596', '#efe6d2']], [-900, 600, 300, 60, 120]], gap: 24, trees: 300, tr: [60, 600], woods: 220, spires: [[-160, 90, 40], [190, -120, 40]], balloons: [[-150, 90, -260, 30, '#d8694a'], [240, 120, 180, 34, '#f0e4c8']] }
 };
+LANDS.study = { ...LANDS.castle, seed: 74, y: undefined, at: -46, rects: [[-24, -60, 24, 70]], ease: 60, night: 0, lamps: 0, lit: .3, snow: [-70, 70], flat: 40, hills: 80, mts: [420, 560], trees: 460, tr: [40, 460], houses: 26, hr: [90, 260], fk: .45, fc: .74 };
 LANDS.houseEmpty = LANDS.house; LANDS.gap = { ...LANDS.shore, mills: LANDS.shore.mills.slice(0, 3), night: .4, lit: .5 }; LANDS.court = LANDS.castle;
 function lerpz(z) { const t = (z + 10) / 30; return -16 + 22 * t * t * (3 - 2 * t); }
 // two headlands reaching out on either side of the bay

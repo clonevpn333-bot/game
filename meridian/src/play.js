@@ -154,7 +154,7 @@ export const segDist = (p, a, b) => { t1.subVectors(b, a); const l = t1.lengthSq
 
 /* ---------- common hands ---------- */
 export const COMBO = {
-  blades: [{ clip: 'slashR', dmg: 11, col: '#e8eef4', reach: 2.2 }, { clip: 'slashL', dmg: 11, col: '#e8eef4', reach: 2.2, speed: 1.3 }, { clip: 'rise', dmg: 14, col: '#ffffff', reach: 2.2, at: .21, up: 5.5 }, { clip: 'spin', dmg: 22, col: '#ffffff', reach: 2.6, arc: -1, at: .3, kb: 10 }],
+  blades: [{ clip: 'slashR', dmg: 11, snd: 'blade', col: '#e8eef4', reach: 2.2 }, { clip: 'slashL', dmg: 11, snd: 'blade', col: '#e8eef4', reach: 2.2, speed: 1.3 }, { clip: 'rise', dmg: 14, snd: 'blade', col: '#ffffff', reach: 2.2, at: .21, up: 5.5 }, { clip: 'spin', dmg: 22, snd: 'blade', col: '#ffffff', reach: 2.6, arc: -1, at: .3, kb: 10 }],
   hooks: [{ clip: 'slashR', dmg: 12, snd: 'claw', col: '#dfe8f2', lunge: 6.5 }, { clip: 'slashL', dmg: 12, snd: 'claw', col: '#dfe8f2', lunge: 6.5, speed: 1.3 }, { clip: 'upper', dmg: 15, snd: 'claw', col: '#dfe8f2', at: .22, up: 6 }, { clip: 'smash', dmg: 28, at: .35, snd: 'claw', kb: 9, col: '#fff', slam: 1, reach: 2.5 }],
   fists: [{ clip: 'jab', dmg: 8, at: .13, col: '#ffe9c4' }, { clip: 'cross', dmg: 11, at: .19, col: '#ffe9c4' }, { clip: 'hook', dmg: 12, at: .19, col: '#ffe9c4' }, { clip: 'spinkick', dmg: 22, at: .3, kb: 11, col: '#ffe9c4', reach: 2.4 }],
   maul: [{ clip: 'sweep', dmg: 20, at: .32, kb: 7, col: '#bfe0ff', reach: 2.6, speed: 1.1, arc: -.1 }, { clip: 'rise', dmg: 21, at: .21, col: '#bfe0ff', reach: 2.5, speed: .95, up: 7 }, { clip: 'smash', dmg: 36, at: .35, kb: 12, col: '#e8f4ff', reach: 3, arc: -.2, slam: 1 }],

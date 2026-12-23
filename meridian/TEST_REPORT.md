@@ -5,7 +5,16 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: corrected voices and the finale's sounds
+## Newest pass: the terrace at High Veyr, and the rest of the sounds
+
+- **Chapter 9, the walk to Silas's study, is a new set.** It used to be a grey wall with box battlements, street lamps and blank white hills. It is now built from the same parts as High Veyr: a gabled front with a rose window and a stepped doorway, needle towers, pierced railings with pinnacles, two stone watchers, green fires, a gold star in the floor, a gate, and a snowy range with pine woods. The route, the door and the study are where they were.
+- It costs more to draw: 147 to 174 draw calls and 0.68 to 0.82 million triangles, against 75 to 99 and 0.15 to 0.27 million before. High Veyr itself is 356 to 442 and 1.3 million. Frame rate was not measured on a real graphics card.
+- **The last 63 sound effects are in** (MOSS-SoundEffect 2.0): steps on stone, grass, metal, wood and grit, weapons, blows, claws, doors, tools, machines, weather, crowds. Chapter 9's places now have footsteps of their own. In automatic runs of chapters 2, 9, 11 and 13 the new steps, weapons, blows and bells were seen to start; the other chapters were not logged sound by sound.
+- To make room, the surface photos were compressed again, 7.2 MB to 5.8 MB. The street and the school grounds were compared before and after and look the same.
+- All 49 entries were played to the end by the automatic player and none failed. Chapters 2, 9, 13 and 28 were played again after the last small changes.
+- **Nobody has listened to it in the game.**
+
+## The pass before: corrected voices and the finale's sounds
 
 - 61 lines replaced: 37 of Rurik's, all 11 of Hollis's, twelve of Ellis's in chapter 23, and 40.a. Ten of Rurik's lines and the rest of Ellis's are still the earlier delivery.
 - 20 new sound effects (MOSS-SoundEffect 2.0) in chapters 40, 43 and 45: candles, brazier, cloak and boots; worlds grinding, being seized, hauled, thrown, slammed and locked; the star, the debris, the chasm, the Heart, the sun, the sea, the wind; the roof cloth and the petals. All were seen to start at their moments in an automatic run.
@@ -134,7 +143,6 @@ Each cell is before → after. "Before" is commit 6990679. Measured in Chromium 
 
 ## Still missing
 
-- 74 more sound effects are being made: steps on other ground, weapons, doors, tools, weather. Until then those moments use the older sounds.
 - An uninterrupted recording of a new game through chapter 11, with sound. Not made.
 - A first-time player's answers about who lost a world and what the keys do. Nobody has been asked.
 - Interference from the cantors at the cannons (point 15 of the clarifications) was not added.
