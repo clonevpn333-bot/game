@@ -38,3 +38,5 @@ b.k,#prompt b,#verbs b,#skip b{display:inline-block;min-width:26px;padding:1px 7
 
 .sofar{max-width:44em;margin:18px 0 26px}.sofar p{margin:0 0 12px;font-size:18px;line-height:1.45}.sofar b{color:var(--brass);margin-right:6px}
 body:has(#card.on) #place { transform: translateY(-104px); }
+/* while two hands are full, the words stay out of the way of the picture */
+body.high #prompt{top:17%;font-size:20px;text-shadow:0 1px 3px #000,0 0 14px rgba(0,0,0,.85)}body.high #meter{bottom:auto;top:24%}

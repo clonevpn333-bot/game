@@ -96,7 +96,7 @@ export function ready(o, scene) { if (R.skip || !renderer) return; try { rendere
 export const I = {
   mx: 0, my: 0, lx: 0, ly: 0, held: {}, hit: {}, up: {}, any: false, locked: false, touch: false, pad: false, bot: null, _k: {}, _dx: 0, _dy: 0, _press: new Set(), _rel: new Set(), enabled: false
 };
-const MAP = { Space: 'jump', ShiftLeft: 'run', ShiftRight: 'run', KeyE: 'use', KeyF: 'use', KeyQ: 'swap', Tab: 'swap', KeyJ: 'fire', KeyK: 'alt' };
+const MAP = { Space: 'jump', ShiftLeft: 'run', ShiftRight: 'run', KeyE: 'use', KeyF: 'fire', KeyC: 'alt', KeyQ: 'swap', Tab: 'swap', KeyJ: 'fire', KeyK: 'alt' };
 const dn = v => { if (!I._k[v]) I._press.add(v); I._k[v] = 1; }, upv = v => { if (I._k[v]) I._rel.add(v); I._k[v] = 0; };
 export function initInput(canvas, onPause) {
   addEventListener('keydown', e => {
@@ -141,9 +141,11 @@ const PADB = ['jump', 'use', 'swap', 'swap', '', 'run', 'alt', 'fire'];
 let padPrev = [];
 export function pollInput(dt) {
   if (I.bot) { const b = I.bot; I.mx = b.mx || 0; I.my = b.my || 0; I.lx = b.lx || 0; I.ly = b.ly || 0; const ph = I.held; I.held = Object.assign({}, b.held); I.hit = {}; I.up = {}; for (const k of ['fire', 'alt', 'jump', 'run', 'use', 'swap']) { if (I.held[k] && !ph[k]) I.hit[k] = true; if (!I.held[k] && ph[k]) I.up[k] = true; } return; }
-  const k = I._k; let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), my = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
+  const k = I._k; let mx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), my = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0);
   if (I._tx || I._ty) { mx = I._tx; my = I._ty; }
   let lx = I._dx * .0022 * Save.set.sens + (I._edge || 0) * dt * 2, ly = I._dy * .0022 * Save.set.sens; I._dx = I._dy = 0;
+  // a laptop has no mouse: the arrows look and aim, gently at first and then faster
+  { const ax = (k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), ay = (k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0); I._ar = ax || ay ? Math.min(1, (I._ar || 0) + dt * 2.2) : 0; const v = (.35 + .65 * I._ar) * dt * Save.set.sens; lx += ax * v * 2.5; ly += ay * v * 1.5; }
   const gp = (navigator.getGamepads?.() || [])[0];
   if (gp) {
     const dz = v => Math.abs(v) < .16 ? 0 : v; const a = gp.axes; const gx = dz(a[0]), gy = dz(a[1]), rx = dz(a[2] || 0), ry = dz(a[3] || 0);

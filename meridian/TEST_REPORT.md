@@ -5,7 +5,22 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: the terrace at High Veyr, and the rest of the sounds
+## Newest pass: chapter 13 rebuilt, and the game on a laptop keyboard
+
+- **Chapter 13 is a new scene.** Pushing the gun needed a held click, a second held button and a mouse drag at once, and the camera sat inside a rock. Aru now stands on the seabed and hauls the barrel round by a chain in three pulls, then gets under it and lifts it. One key: hold W (or click) to pull, let go when the current comes. Each finished pull is kept and saved. It cannot be failed; being caught by the current costs a little ground and some of the grade.
+- Tested with real key presses and nothing else, no mouse: somebody who lets go when told and somebody who never does both finish, in about 35 seconds.
+- **Every control now has a key:** F is left click, C is right click, the arrow keys look and aim. The arrow keys used to move, and F used to be a second E. J and K still work as the two clicks.
+- The keys were tested for turning, firing, aiming and walking in chapter 2. **The rest of the game has not been played through on a keyboard alone.**
+
+## The pass before: conversations are no longer dropped
+
+- **The cause:** when the player reached the next event early, the person speaking finished their sentence but the rest of the conversation was thrown away. A chapter could also hand over in the middle of a line, and any click or jump in a cutscene skipped the line being said.
+- **Now:** a conversation that has begun is said to the end and the next one waits. A short one waiting behind it is said too. A chapter waits up to 14 seconds for the last words. Clicks and jumps only go on once the voice has finished; E still skips. Short remarks in a fight can still be interrupted, and so can everything on a restart, a skip, or the planned cut-off in chapter 0.
+- **Tested with a fast player:** the automatic player was made to run 1.6 times faster and hit three times harder, never skipping speech. Before, it lost lines in chapters 9, 33 and 34x. Now all 49 entries finish and no line is cut or dropped.
+- At normal pace: all 49 entries finish and no line is cut or dropped.
+- With sound running at real speed, subtitles still leave 0.1 s after the voice, and pausing and restarting still stop it.
+
+## The pass before: the terrace at High Veyr, and the rest of the sounds
 
 - **Chapter 9, the walk to Silas's study, is a new set.** It used to be a grey wall with box battlements, street lamps and blank white hills. It is now built from the same parts as High Veyr: a gabled front with a rose window and a stepped doorway, needle towers, pierced railings with pinnacles, two stone watchers, green fires, a gold star in the floor, a gate, and a snowy range with pine woods. The route, the door and the study are where they were.
 - It costs more to draw: 147 to 174 draw calls and 0.68 to 0.82 million triangles, against 75 to 99 and 0.15 to 0.27 million before. High Veyr itself is 356 to 442 and 1.3 million. Frame rate was not measured on a real graphics card.
