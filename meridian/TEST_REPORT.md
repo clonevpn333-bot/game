@@ -5,14 +5,21 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: chapter 13 rebuilt, and the game on a laptop keyboard
+## Newest pass: incursions and rockets have their own sounds
+
+- 16 new recordings (MOSS-SoundEffect 2.0). Incursions: the sky straining and tearing, air going in, the street lifting, land breaking, two worlds touching, a world swallowed. Rockets: ignition, burn, cabin, flying past, failing, landing, re-entry, and Kellan's boots.
+- They play in chapters 0, 8, 25/26, 29, 30, 32, 42, 43 and 45. Each one was seen to start at its moment with real sound decoding on. **Nobody has listened to the mix**; levels were set by measurement.
+- Six of them were nearly all deep bass, so the bottom was turned down to let small speakers carry the rest.
+- The old `jets` loop is gone; everything that used it has a better one.
+
+## The pass before: chapter 13 rebuilt, and the game on a laptop keyboard
 
 - **Chapter 13 is a new scene.** Pushing the gun needed a held click, a second held button and a mouse drag at once, and the camera sat inside a rock. Aru now stands on the seabed and hauls the barrel round by a chain in three pulls, then gets under it and lifts it. One key: hold W (or click) to pull, let go when the current comes. Each finished pull is kept and saved. It cannot be failed; being caught by the current costs a little ground and some of the grade.
 - Tested with real key presses and nothing else, no mouse: somebody who lets go when told and somebody who never does both finish, in about 35 seconds.
 - **Every control now has a key:** F is left click, C is right click, the arrow keys look and aim. The arrow keys used to move, and F used to be a second E. J and K still work as the two clicks.
 - The keys were tested for turning, firing, aiming and walking in chapter 2. **The rest of the game has not been played through on a keyboard alone.**
 
-## The pass before: conversations are no longer dropped
+## Before that: conversations are no longer dropped
 
 - **The cause:** when the player reached the next event early, the person speaking finished their sentence but the rest of the conversation was thrown away. A chapter could also hand over in the middle of a line, and any click or jump in a cutscene skipped the line being said.
 - **Now:** a conversation that has begun is said to the end and the next one waits. A short one waiting behind it is said too. A chapter waits up to 14 seconds for the last words. Clicks and jumps only go on once the voice has finished; E still skips. Short remarks in a fight can still be interrupted, and so can everything on a restart, a skip, or the planned cut-off in chapter 0.

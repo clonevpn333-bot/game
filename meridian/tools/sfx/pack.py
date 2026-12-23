@@ -19,7 +19,7 @@ MANY = {'steps_stone': (6, .42, -15), 'steps_grass': (6, .42, -15), 'steps_metal
 # one thing that happens once: longest, level
 ONE = {'blast': (4.5, -11), 'farblast': (6, -14), 'thunderclap': (6, -12), 'shieldup': (2.6, -16), 'splash': (3.5, -14), 'ice_ring': (3.5, -18), 'world_shut': (5, -11), 'plates_lock': (4, -12), 'arena_petals': (5, -18), 'throne_shift': (3, -17), 'heart_wake': (6, -12)}
 # what goes on and on: level
-ON = {k: -16 for k in ('wind_open wind_soft city panic sea deep hall forest storm murmur applause whispers fire static cabin machine grinder rushing scrape chain boiling jets beam live_wire vent strain_rope valve worlds_near star_burn debris_wheel world_haul world_wind chasm sails brazier candles').split()}
+ON = {k: -16 for k in ('wind_open wind_soft city panic sea deep hall forest storm murmur applause whispers fire static cabin machine grinder rushing scrape chain boiling beam live_wire vent strain_rope valve worlds_near star_burn debris_wheel world_haul world_wind chasm sails brazier candles').split()}
 take = lambda n: next((f'{n}/{i:03d}' for i in PICK.get(n, (1,)) if os.path.exists(f'{SRC}/{n}/{i:03d}.flac')), None); # which take was chosen; one take is the first. Above 100: made again more gently
 PICK = {'chasm': (1,), 'star_burn': (3,), 'world_haul': (3,), 'world_throw': (3,), 'debris_wheel': (4,), 'plate_slam': (4,), 'heart_wake': (4,), 'world_shut': (103,), 'world_grab': (104,), **{k: (2,) for k in 'worlds_near effort plates_lock sun_birth sea_fill world_wind arena_petals sails brazier candles throne_shift'.split()},
         **{k: (2,) for k in 'steps_metal blades clangs tear thunderclap steps_giant farblast breaths sea latches shieldup splash whispers static murmur chain ice_ring city forest'.split()}, **{k: (3,) for k in 'steps_grass steps_grit heavy_whooshes cloth gunshots zaps line claws fire wind_open hall levers rubble scrape reload wind_soft gate valve'.split()}, **{k: (101,) for k in 'rushing grinder'.split()}, **{k: (103,) for k in 'blast machine'.split()}}
@@ -43,6 +43,13 @@ CUT['world_haul'] = (take('world_haul'), .15, 5, -16, 'loop')   # it nearly stop
 for n, lv in (('sun_birth', -14), ('sea_fill', -15)): CUT[n] = (take(n), 0, 99, lv, 'swell')   # from the first quiet moment, and let go slowly
 DEEP = 'worlds_near star_burn debris_wheel world_grab world_haul world_throw plate_slam plates_lock world_shut heart_wake chasm sun_birth world_wind brazier candles throne_shift'.split()   # below 40 there is only a loudspeaker working for nothing
 CUT['tinker_l'] = (take('tinker'), .15, 99, -20, 'loop'); CUT['creaks'] = (take('strain_rope'), 0, 99, -17, ('many', 4, 1.0))
+# skies coming apart, and things that burn. 'fade' lets go in just under a second, 'dead' stops at once
+CUT |= {'sky_tear': ('sky_tear/004', 0, 7, -12, 'fade'), 'sky_strain': ('sky_strain/002', .15, 99, -16, 'loop'), 'air_pull': ('air_pull/001', .15, 99, -16, 'loop'), 'city_lift': ('city_lift/004', 0, 6, -13, 'fade'), 'land_break': ('land_break/002', 0, 8, -11, 'fade'),
+ 'worlds_touch': ('worlds_touch/004', 0, 5.6, -11, 'fade'), 'worlds_touch2': ('worlds_touch/102', 0, 3, -13, 'fade'), 'swallow': ('swallow/001', 0, 6.5, -12, 'dead'),
+ 'rocket_ignite': ('rocket_ignite/001', 0, 6, -13, 'swell'), 'rocket_burn': ('rocket_burn/001', .02, 5.5, -16, 'loop'), 'rocket_cabin': ('rocket_cabin/001', .15, 99, -16, 'loop'), 'rocket_pass': ('rocket_pass/001', 0, 6, -13, 'fade'), 'rocket_pass2': ('rocket_pass/003', 0, 3.3, -13, 'fade'), 'rocket_land': ('rocket_land/001', 0, 6.4, -13, 'fade'), 'rocket_fail': ('rocket_fail/001', 0, 6.3, -13, 'fade'),
+ 'boot_jets': ('boot_jets/001', .02, 7, -16, 'loop'), 'boot_burst': ('boot_burst/003', 0, 6, -13, ('many', 3, 1.8)), 'reentry': ('reentry/002', .02, 6, -16, 'loop')}
+# nearly everything in these is lower than a small speaker can play. The bottom is let down so that the rest of it can come up
+LOW = 'worlds_touch worlds_touch2 land_break sky_tear sky_strain reentry'.split()
 index = {}; total = 0
 def save(n, x, rate='44k'):
     global total
@@ -56,6 +63,7 @@ for n, (f, a, b, lv, how) in CUT.items():
     if not f: print('not made yet:', n); continue
     x, r = sf.read(f'{SRC}/{f}.flac', dtype='float32'); x = x if x.ndim == 1 else x.mean(1); assert r == SR; x = x[int(a * SR):int(b * SR)].copy(); x -= x.mean();
     if n in DEEP: F = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / SR); x = np.fft.irfft(F * (q ** 2 / (q ** 2 + 40 ** 2)), len(x)).astype('float32')
+    if n in LOW: F = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / SR); x = np.fft.irfft(F * (q ** 2 / (q ** 2 + 35 ** 2)) * (.28 + .72 * q ** 2 / (q ** 2 + 160 ** 2)), len(x)).astype('float32')
     if isinstance(how, tuple):
         P = pieces(x, how[1], how[2]); P = [ends(level(p, lv)) for p in P]
         if how[1] == 1: save(n, P[0]); index[n] = {}
@@ -69,7 +77,7 @@ for n, (f, a, b, lv, how) in CUT.items():
     if how == 'loop':
         c = int(1.2 * SR); t = np.linspace(0, 1, c, dtype='float32'); y = x[:-c].copy(); y[:c] = y[:c] * np.sin(t * np.pi / 2) + x[-c:] * np.cos(t * np.pi / 2); T = len(y); p = SR // 5; x = np.concatenate([y, y[:2 * p]]); meta = dict(loop=[p / SR, (p + T) / SR])
     else:
-        i, o = int(.004 * SR), int((.03 if how == 'back' else 1.6 if how == 'swell' else .12) * SR); x[:i] *= np.linspace(0, 1, i); x[-o:] *= np.linspace(1, 0, o)
+        i, o = int(.004 * SR), int(({'back': .03, 'dead': .03, 'fade': .8}[how] if how in ('back', 'dead', 'fade') else 1.6 if how == 'swell' else .12) * SR); x[:i] *= np.linspace(0, 1, i); x[-o:] *= np.linspace(1, 0, o)
     k = np.abs(x) > .7; x[k] = np.sign(x[k]) * (.7 + .28 * np.tanh((np.abs(x[k]) - .7) / .28))
     save(n, x, '26k' if how == 'loop' else '44k'); index[n] = meta; print(f'{n:14} {len(x) / SR:5.2f} s  peak {np.abs(x).max():.2f}', meta)
 json.dump(index, open(DST + '/index.json', 'w'))
