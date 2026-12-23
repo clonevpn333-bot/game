@@ -63,7 +63,7 @@ export class Vehicle {
     const gripMax = (c.grip + (c.aero || 0) * speed * speed) * mu * (1 + brace * .34) * (this.hitT < .5 ? lerp(.86, 1, c.recover * .5 + this.hitT) : 1);
 
     // --- steering: speed-limited road wheel angle, eased
-    const maxLat = Math.atan(c.L * gripMax * 1.12 / Math.max(40, u * u)) + .085 * this.assist * 0 + .05, dMax = Math.min(.62, maxLat) * c.steer;
+    const maxLat = Math.atan(c.L * gripMax * 1.12 / Math.max(40, u * u)) + .05, dMax = Math.min(.62, maxLat) * c.steer;
     let want = I.steer * dMax;
     const beta = speed > 4 ? Math.atan2(w, au) : 0; // + sliding toward car's right
     if (this.drift > 0 || Math.abs(beta) > .12) want = clamp(I.steer * .5 + beta * (.55 + .35 * this.assist), -.62, .62); // front wheels follow the slide, driver trims
@@ -118,12 +118,12 @@ export class Vehicle {
       ar -= this.r * lerp(1.2, 3.4, sat(speed / 50)) * (this.drift ? .5 : 1);
       if (this.drift) {
         // Slide angle is steered, not scripted: hold in to deepen, neutral to hold, counter to straighten
-        const inward = I.steer * this.driftDir, tgt = this.driftDir * clamp(.40 + inward * .24 + (handHeld ? .10 : 0) + (thr - .6) * .07, .03, .72) * lerp(1, .85, sat((speed - 40) / 25));
+        const inward = I.steer * this.driftDir, tgt = this.driftDir * clamp(.40 + (c.driftA || 0) + inward * .24 + (handHeld ? .10 : 0) + (thr - .6) * .07, .03, .72) * lerp(1, .85, sat((speed - 40) / 25));
         const err = tgt + beta, pathR = speed > 5 ? (aw * Math.cos(beta) - ax * Math.sin(beta)) / speed : 0;
         ar = err * 34 * c.yaw - (this.r - pathR) * 9.5;
         ax -= sat((Math.abs(beta) - .5) * 2) * 5 + sat(this.driftT - 2.4) * 4; // overlong slides scrub speed
         ax += thr * sat(1 - Math.abs(beta)) * 3.0;
-      } else if (this.assist > 0 && Math.abs(beta) > .16) { ar += (beta * -0 - this.r * 2.4 - beta * -6 * this.assist) * sat((Math.abs(beta) - .16) * 5); }
+      } else if (this.assist > 0 && Math.abs(beta) > .16) { ar += (beta * 6 * this.assist - this.r * 2.4) * sat((Math.abs(beta) - .16) * 5); }
       // gravity along the road
       ax -= G * .62 * (this.gradU || 0); aw += G * .8 * (this.gradW || 0);
     } else { ar = -this.r * .9 + I.steer * .5 * sat(speed / 20); ax = -cd * u * au * .5; }
@@ -147,7 +147,7 @@ export class Vehicle {
     if (this.shiftT <= 0) { const g = this.gear; if (g < 6 && vr > gears[g] * .985) { this.gear++; this.shiftT = .13; sim.emit('shift', { car: this, up: 1 }); } else if (g > 1 && vr < gears[g - 1] * .80) { this.gear--; this.shiftT = .1; sim.emit('shift', { car: this, up: 0 }); } }
     let rp = clamp(vr / gears[this.gear], .12, 1.03); if (u < 6 && thr) rp = Math.max(rp, .30 + .3 * thr * (1 - u / 6)); if (!on && thr) rp = Math.min(1.05, rp + .15); if (sim.state === 'grid') rp = .12 + I.throttle * .55;
     this.rpm += (rp - this.rpm) * (1 - Math.exp(-(this.shiftT > 0 ? 26 : 13) * dt));
-    this.spin[0] += (u + (handHeld ? 0 : 0)) / .32 * dt; this.spin[1] += (handHeld ? 0 : u + (this.drift ? 7 * thr : 0)) / .32 * dt;
+    this.spin[0] += u / .32 * dt; this.spin[1] += (handHeld ? 0 : u + (this.drift ? 7 * thr : 0)) / .32 * dt;
     this.heat = clamp(this.heat + (brakeA > 6 && speed > 12 ? speed * .022 * dt : -.35 * dt), 0, 1);
     this.stats.top = Math.max(this.stats.top, u);
     this.gains(dt, u, thr);
@@ -176,7 +176,7 @@ export class Vehicle {
       if (!this.surfaceAt(wx, wz, r) || base < r.y - 1.0) { this.susp[i] += (-.10 - this.susp[i]) * (1 - Math.exp(-12 * dt)); this.wy[i] = -.10; continue; }
       const pen = r.y - base; // + = compressed
       if (pen > -rest) {
-        const vBody = this.vy - this.vp * lz * Math.cos(this.pitch) - this.vr * lx, vRoad = r.vy || (this.vx * sh + this.vz * ch) * r.g + (this.vx * -ch + this.vz * sh) * -r.b * 0, rel = vRoad - vBody;
+        const vBody = this.vy - this.vp * lz * Math.cos(this.pitch) - this.vr * lx, vRoad = r.vy || (this.vx * sh + this.vz * ch) * r.g, rel = vRoad - vBody;
         let f = (pen + rest) * k / 4 * (G * 4 / (118 * rest)) * (118 * rest / (G * 4)) + rel * d / 4; f = Math.max(0, f); fy += f; tp -= f * lz; tr -= f * lx;
         n++; gy += r.y; gu += r.g; gwv += r.b; this.surf = r.surf; maxPen = Math.max(maxPen, pen);
       }

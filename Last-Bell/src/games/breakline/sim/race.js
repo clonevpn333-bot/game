@@ -3,6 +3,7 @@ import { Network } from '../track/path.js';
 import { Vehicle } from './vehicle.js';
 import { AI, DRIVERS } from './ai.js';
 import { carById } from '../cars/specs.js';
+import { tuned } from '../cars/mods.js';
 
 export const DT = 1 / 120, VERSION = 3, SWITCH_COST = 2, SWITCH_TIME = 11;
 const nets = new Map();
@@ -19,9 +20,9 @@ export class RaceSim {
     const grid = shuf.reverse(); players.forEach((p, i) => grid.splice(Math.min(grid.length, slot + i), 0, { player: p, pi: i }));
     const m = this.net.main, s0 = m.nearest(...layout.start).s; this.startS = s0;
     grid.forEach((g, i) => {
-      const spec = carById(g.player ? g.player.car : g.driver.car), car = new Vehicle(this, i, spec, { ai: !g.player, assist: g.player?.assist ?? 1, charge: mode === 'trial' ? 1 : .6 });
+      const mods = g.player ? g.player.mods : g.driver.mods, spec = tuned(carById(g.player ? g.player.car : g.driver.car), mods), car = new Vehicle(this, i, spec, { ai: !g.player, assist: g.player?.assist ?? 1, charge: mode === 'trial' ? 1 : .6 });
       car.place(0, m.wrap(s0 - 8 - i * 7.5 - (this.mode === 'trial' ? 60 : 0)), (i & 1 ? 1 : -1) * Math.min(2.7, m.HL[m.idx(s0)] * .36));
-      car.name = g.player ? g.player.name : g.driver.name; car.driver = g.driver; car.player = g.player ? g.pi + 1 : 0; car.paint = g.player ? g.player.paint : g.driver.paint; car.num = g.player?.num ?? g.driver?.num; car.wheel = g.player?.wheel; car.stripe = g.player?.stripe;
+      car.name = g.player ? g.player.name : g.driver.name; car.driver = g.driver; car.player = g.player ? g.pi + 1 : 0; car.paint = g.player ? g.player.paint : g.driver.paint; car.num = g.player?.num ?? g.driver?.num; car.mods = mods;
       this.cars.push(car); if (g.driver) this.ais.push(new AI(car, g.driver, rng(seed * 101 + i * 17), level));
     });
     // Laps are counted from the start line, so shift the lap origin there
@@ -101,9 +102,11 @@ export class RaceSim {
     }
   }
   onLap(car, lap) {
-    if (car.fin || this.state !== 'race') return; if (lap >= 1) { const t = this.raceTime - car.lapStart; car.lapTimes.push(t); car.lapStart = this.raceTime; car.lapValid = car.valid; car.valid = true; }
+    if (car.fin || this.state !== 'race') return; if (lap === 0 && this.mode === 'trial') { car.lapStart = this.raceTime; car.valid = true; } if (lap >= 1) { const t = this.raceTime - car.lapStart; car.lapTimes.push(t); car.lapStart = this.raceTime; car.lapValid = car.valid; car.valid = true; }
     this.emit('lap', { car, lap, time: car.lapTimes[car.lapTimes.length - 1] });
     if (lap >= this.laps) { car.fin = ++this.finishers; car.finTime = this.raceTime; this.emit('finish', { car, place: car.fin }); }
   }
+  // The car keeps rolling after the flag, driven by the same AI as everyone else
+  autopilot(car) { if (car.auto) return; car.auto = true; car.opt.ai = true; this.ais.push(new AI(car, DRIVERS[4], rng(this.seed + car.idx), this.level)); }
   get humansDone() { return this.humans.length > 0 && this.humans.every(h => h.fin); }
 }

@@ -1,13 +1,13 @@
 // Rivals drive with the same inputs, tyres and Charge as the player. They only see the road, the cars and the boards.
 import { clamp, lerp, mod, sat, wrapAng } from '../../../core/math.js';
 export const DRIVERS = [
-  { id: 'ines', name: 'INES', car: 'kestrel', tag: 'patient drafter', skill: .965, draft: 1, risk: .35, block: .1, fork: { alt: .5, sw: .3 }, num: 31, paint: null },
-  { id: 'rook', name: 'ROOK', car: 'marshal', tag: 'shortcut hunter', skill: .945, draft: .3, risk: 1, block: .2, fork: { alt: .3, sw: 1 }, num: 66, paint: null },
-  { id: 'odile', name: 'ODILE', car: 'vela', tag: 'never lets go', skill: .985, draft: .3, risk: .3, block: 1, fork: { alt: .25, sw: .25 }, num: 4, paint: null },
-  { id: 'taz', name: 'TAZ', car: 'pip', tag: 'market kid', skill: .955, draft: .5, risk: .7, block: .2, fork: { alt: .95, sw: .35 }, num: 88, paint: null },
-  { id: 'bram', name: 'BRAM', car: 'alder', tag: 'steady hands', skill: .935, draft: .6, risk: .2, block: .3, fork: { alt: .4, sw: .15 }, num: 19, paint: '#d9250f' },
-  { id: 'juno', name: 'JUNO', car: 'comet', tag: 'flat out', skill: .975, draft: .2, risk: .6, block: .4, fork: { alt: .15, sw: .4 }, num: 1, paint: '#123a8c' },
-  { id: 'fitz', name: 'FITZ', car: 'pip', tag: 'bumper cars', skill: .915, draft: .5, risk: .9, block: .5, fork: { alt: .6, sw: .5 }, num: 12, paint: '#f07818' }
+  { id: 'ines', name: 'INES', car: 'kestrel', tag: 'patient drafter', skill: .965, draft: 1, risk: .35, block: .1, fork: { alt: .5, sw: .3 }, num: 31, paint: null, mods: { livery: 'stock', roof: 'bar', rim: 'rally', tint: 'dark' } },
+  { id: 'rook', name: 'ROOK', car: 'marshal', tag: 'shortcut hunter', skill: .945, draft: .3, risk: 1, block: .2, fork: { alt: .3, sw: 1 }, num: 66, paint: null, mods: { hood: 'blower', livery: 'twin', livCol: '#f4efe2', skirts: 'pipes', rim: 'deepdish', rake: .6 } },
+  { id: 'odile', name: 'ODILE', car: 'vela', tag: 'never lets go', skill: .985, draft: .3, risk: .3, block: 1, fork: { alt: .25, sw: .25 }, num: 4, paint: null, mods: { wing: 'swan', rear: 'race', paint: '#e9e4da', livery: 'waves', livCol: '#2f62b8', rim: 'turbofan' } },
+  { id: 'taz', name: 'TAZ', car: 'pip', tag: 'market kid', skill: .955, draft: .5, risk: .7, block: .2, fork: { alt: .95, sw: .35 }, num: 88, paint: null, mods: { livery: 'splat', livCol: '#e8391f', wing: 'street', rim: 'touge6', front: 'tow', smoke: '#ffd21a' } },
+  { id: 'bram', name: 'BRAM', car: 'alder', tag: 'steady hands', skill: .935, draft: .6, risk: .2, block: .3, fork: { alt: .4, sw: .15 }, num: 19, paint: '#d9250f', mods: { livery: 'offset', livCol: '#f4efe2', wing: 'lip', front: 'lip', rim: 'classic5' } },
+  { id: 'juno', name: 'JUNO', car: 'comet', tag: 'flat out', skill: .975, draft: .2, risk: .6, block: .4, fork: { alt: .15, sw: .4 }, num: 1, paint: '#123a8c', mods: { livery: 'hex', livCol: '#ffd21a', roof: 'fin', rim: 'swirl', under: '#2f8fff' } },
+  { id: 'fitz', name: 'FITZ', car: 'pip', tag: 'bumper cars', skill: .915, draft: .5, risk: .9, block: .5, fork: { alt: .6, sw: .5 }, num: 12, paint: '#f07818', mods: { livery: 'camo', livCol: '#15161a', roof: 'duck', front: 'bull', rim: 'rally', ride: .8 } }
 ];
 
 export class AI {
@@ -69,7 +69,7 @@ export class AI {
     const T = p.pose(A.s, clamp(baseO + this.off, -hl, hr), this._t || (this._t = {})), dx = T.x - c.x, dz = T.z - c.z, dist = Math.hypot(dx, dz) || 1;
     const beta = c.u > 8 ? c.slip : 0, al = wrapAng(c.h - Math.atan2(dx, dz)); // + = target to the right
     const kap = 2 * Math.sin(al) / dist, uu = Math.max(40, c.u * c.u), gm = c.spec.grip, dMax = Math.min(.62, Math.atan(c.spec.L * gm * 1.12 / uu) + .05) * c.spec.steer;
-    let st = (Math.atan(c.spec.L * kap) * (1 + u * u * .00028) + (kap * u - c.r) * .035) / dMax; if (c.drift) st = clamp(-(c.slip + clamp(kap * 9, -.5, .5)) * 0 + kap * 22, -1, 1);
+    let st = (Math.atan(c.spec.L * kap) * (1 + u * u * .00028) + (kap * u - c.r) * .035) / dMax; if (c.drift) st = clamp(kap * 22, -1, 1);
     I.steer = clamp(st, -1, 1);
     // speed
     const pace = this.d.skill * this.level * (this.late || 1) * (sim.pace ? sim.pace(c) : 1); let vt = 90;

@@ -1,0 +1,12 @@
+// Two local drivers. Each keeps a garage of six builds plus named slots.
+import { Store } from '../../core/save.js'; import { CARS, carById } from './cars/specs.js'; import { SHOP } from './cars/mods.js';
+export const store = new Store('breakline'); const blank = i => ({ name: 'P' + (i + 1), car: i ? 'pip' : 'alder', builds: {}, slots: {} }); let P = store.get('profiles', null); if (!Array.isArray(P) || P.length < 2) P = [blank(0), blank(1)]; let active = store.get('active', 0) ? 1 : 0;
+const save = () => store.set('profiles', P);
+export const profiles = {
+  get active() { return active; }, set active(i) { active = i ? 1 : 0; store.set('active', active); }, get(i = active) { return P[i]; }, car(i = active) { return carById(P[i].car).id; }, setCar(id, i = active) { P[i].car = id; save(); }, mods(i = active, id = P[i].car) { return P[i].builds[id] || {}; }, setMods(m, i = active, id = P[i].car) { const o = {}; for (const k in m) if (m[k] !== undefined && m[k] !== 'stock' && m[k] !== '' && m[k] !== 0) o[k] = m[k]; P[i].builds[id] = o; save(); return o; }, slots(i = active, id = P[i].car) { return P[i].slots[id] || (P[i].slots[id] = []); }, setSlot(n, m, i = active, id = P[i].car) { this.slots(i, id)[n] = m; save(); }, rename(n, i = active) { P[i].name = n || 'P' + (i + 1); save(); },
+  player(i, src, extra) { return { car: this.car(i), mods: this.mods(i), name: P[i].name, src, ...extra }; }
+};
+// Build codes: only known keys and values survive a paste, so a code from a friend can never break the garage
+const G = {}; for (const s of SHOP) for (const g of s.groups) G[g.k] = g; const hex = /^#[0-9a-f]{6}$/;
+export function clean(m) { const o = {}; if (m && typeof m === 'object') for (const k in G) { const g = G[k], v = m[k]; if (v === undefined || v === null) continue; if (g.opts ? g.opts.some(x => x.id === v) : g.color ? hex.test(v) : g.range ? typeof v === 'number' && isFinite(v) && (o[k] = Math.max(-1, Math.min(1, v)), false) : g.number ? Number.isInteger(+v) && +v >= 0 && +v < 100 : g.text ? typeof v === 'string' && (o[k] = v.toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, g.text), false) : false) o[k] = v; } return o; }
+export const encode = (car, m) => 'BL1.' + btoa(JSON.stringify([car, m])).replace(/=+$/, ''); export const decode = s => { try { const [c, m] = JSON.parse(atob(String(s).trim().replace(/^BL1\./, ''))); if (!CARS.some(x => x.id === c)) return null; return { car: c, mods: clean(m) }; } catch { return null; } };

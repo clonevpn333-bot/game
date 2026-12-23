@@ -70,7 +70,7 @@ function interior(S, d) {
 function mirror(S, x, y, z, col, s = 1, o = {}) { const { bag } = S; const P = (col === 'paint' ? bag.paint : bag.trim), c = col === 'paint' ? '#ffffff' : col; P.add(rbox(x + .10 * s, y, z, .095 * s, .062 * s, .055 * s, .045 * s, { ry: -.18 }), c, col === CHR ? 1 : 0, col === CHR ? .12 : .35); bag.trim.add(rbox(x + .10 * s, y, z - .052 * s, .082 * s, .048 * s, .008, .006, { ry: -.18 }), '#aab4be', 1, .04); bag.trim.add(rbox(x + .005, y - .035 * s, z + .01, .05 * s, .018, .03, .012), PLA, 0, .5); }
 const pipe = (bag, x, y, z, r, len, both = true, col = CHR) => { bag.trim.add(torus(x, y, z, r, r * .16, 'z', 22, 8), col, 1, .16, 0, both); const m = lathe([[r, 0], [r, len]], 20).map((a, b, c) => [x + c, y + b, z + a]).normals(1e-4); const f = m.clone().flip(); bag.trim.add(m, col, 1, .22, 0, both); bag.trim.add(f, '#101010', .4, .7, 0, both); bag.trim.add(lathe([[0, 0], [r, 0]], 18).map((a, b, c) => [x + c, y + b, z + .05]).normals(), '#020202', 0, 1, 0, both); bag.trim.add(lathe([[0, 0], [r, 0]], 18).map((a, b, c) => [x + c, y + b, z + .051]).normals().flip(), '#020202', 0, 1, 0, both); };
 const grid = (S, x0, x1, y0, y1, z, nx, ny, w = .004, col = '#25272b', arcY = 0) => { if (S.lod) return; const m = new M(); for (let i = 0; i <= ny; i++) { const y = lerp(y0, y1, i / ny); m.add(rbox((x0 + x1) / 2, y, z, (x1 - x0) / 2, w, .006, .002, { seg: 1 })); } for (let i = 1; i < nx; i++) { const x = lerp(x0, x1, i / nx); m.add(rbox(x, (y0 + y1) / 2, z, w, (y1 - y0) / 2, .006, .002, { seg: 1 })); } S.bag.trim.add(m, col, .4, .5, 0, false); };
-const plate = (S, y, z, rear, txt) => { S.bag.trim.add(rbox(0, y, z, .235, .055, .006, .005), '#ece9df', 0, .5, 0, false); if (!S.lod) for (let i = 0; i < 6; i++) S.bag.trim.add(rbox(-.15 + i * .06, y, z + (rear ? -.0065 : .0065), .018, .028, .001, .001, { seg: 1 }), '#1b2a4a', 0, .6, 0, false); };
+const plate = (S, y, z, rear, txt) => { if (rear) S.plateAt = [y, z]; S.bag.trim.add(rbox(0, y, z, .235, .055, .006, .005), '#ece9df', 0, .5, 0, false); if (!S.lod) for (let i = 0; i < 6; i++) S.bag.trim.add(rbox(-.15 + i * .06, y, z + (rear ? -.0065 : .0065), .018, .028, .001, .001, { seg: 1 }), '#1b2a4a', 0, .6, 0, false); };
 
 // ------------------------------------------------------------------ bodies
 const B = {};
@@ -280,7 +280,7 @@ B.comet = q => {
   if (stk('exhaust')) { pipe(bag, .085, .60, -2.20, .052, .2); } return fin(S, d, { exhaust: [[.085, .60, -2.26], [-.085, .60, -2.26]] });
 };
 
-function fin(S, d, meta) { const { bag } = S, A = d.wheel; S.id = CARID; addMods(S, d, MODS, meta); // floor pan keeps daylight out
+function fin(S, d, meta) { if (meta) meta.plate = S.plateAt; const { bag } = S, A = d.wheel; S.id = CARID; addMods(S, d, MODS, meta); // floor pan keeps daylight out
   bag.trim.add(rbox(0, .24, 0, .60, .06, (S.L ? 1.9 : 1.9), .04), '#060607', 0, 1, 0, false); return { bag, wheel: A, meta }; }
 
 // ------------------------------------------------------------------ wheels (one geometry each; instanced per corner)
