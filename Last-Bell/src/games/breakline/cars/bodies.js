@@ -1,6 +1,7 @@
 // The six bodies. Every number is metres: x = left, y = up, z = forward, wheels centred on the origin.
 import { M, ringShell, cabinShell, wall, seam, rbox, ellipsoid, lathe, extrudeX, airfoil, ringStrip, sdPoly, sdBox, sdCirc, union, catmullPts } from './kit.js';
 import { clamp, lerp, smooth } from '../../../core/math.js';
+import { addMods } from './mods.js';
 
 const hex = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return [f(n >> 16), f(n >> 8 & 255), f(n & 255)]; };
 export class Bag { // merged vertices with per-vertex colour + (metal, rough, alpha|lamp id)
@@ -9,7 +10,10 @@ export class Bag { // merged vertices with per-vertex colour + (metal, rough, al
 }
 const BLK = '#0b0c0e', RUB = '#141517', PLA = '#1b1c1f', CHR = '#d8dbe0', CAR = '#17181b';
 
+let MODS = {}, CARID = 'alder';
+const stk = k => !MODS[k] || MODS[k] === 'stock';
 function buildShell(d, q) {
+  d = Object.assign(d, { body: { ...d.body } }); if (MODS.arches === 'wide' || MODS.arches === 'bolt' || MODS.arches === 'race') { const e = { wide: .050, bolt: .012, race: .075 }[MODS.arches]; d.flareF = (d.flareF ?? .02) + e; d.flareR = (d.flareR ?? .02) + e * 1.15; d.wheel.track += { wide: .042, bolt: .045, race: .068 }[MODS.arches]; }
   const bag = { paint: new Bag(), trim: new Bag(), glass: new Bag(), lamp: new Bag() }, A = d.wheel, hq = q > 1, lod = q === 0;
   const flare = [{ z: A.zf, y: A.r, r: A.arch, h: d.flareF ?? .02, w: d.flareW ?? .09 }, { z: A.zr, y: A.r, r: A.archR ?? A.arch, h: d.flareR ?? .02, w: d.flareW ?? .09 }];
   let body = ringShell({ ...d.body, flare, nA: lod ? 56 : hq ? 170 : 104, sub: lod ? 1 : 3, nQ: lod ? 6 : 14 }); const Lr = body.L, S = {};
@@ -54,7 +58,7 @@ function cabin(S, d, q) { // glasshouse with real openings
 }
 
 function interior(S, d) {
-  const { bag, lod } = S, I = d.interior; if (lod) { bag.trim.add(rbox(0, I.y + .28, I.z, .5, .22, .55, .06), '#0c0d0f', 0, .9, 0, false); return; } const c1 = I.col || '#1d1e22', c2 = I.accent || '#2a2b30';
+  const { bag, lod } = S, I = d.interior; if (MODS.seat) I.col = I.accent = MODS.seat; if (MODS.helmet) I.helmet = MODS.helmet; if (MODS.suit) I.suit = MODS.suit; if (lod) { bag.trim.add(rbox(0, I.y + .28, I.z, .5, .22, .55, .06), '#0c0d0f', 0, .9, 0, false); return; } const c1 = I.col || '#1d1e22', c2 = I.accent || '#2a2b30';
   const seat = (x, z, w = .23) => { bag.trim.add(rbox(x, I.y + .13, z + .06, w, .075, .25, .05, { rx: -.1 }), c1, 0, .85, 0, false); bag.trim.add(rbox(x, I.y + .42, z - .20, w * .96, .27, .065, .055, { rx: -.24, tx: .84 }), c1, 0, .85, 0, false); bag.trim.add(rbox(x, I.y + .42, z - .185, w * .5, .22, .058, .03, { rx: -.24 }), c2, 0, .85, 0, false); bag.trim.add(rbox(x, I.y + .755, z - .30, w * .52, .075, .045, .04, { rx: -.2 }), c1, 0, .85, 0, false); };
   for (const x of [-.36, .36]) seat(x * (I.w || 1), I.z); if (I.rear) bag.trim.add(rbox(0, I.y + .36, I.rear, .56, .26, .07, .05, { rx: -.25 }), c1, 0, .9, 0, false).add(rbox(0, I.y + .1, I.rear + .25, .56, .08, .24, .05), c1, 0, .9, 0, false);
   bag.trim.add(rbox(0, I.y + .43, I.dash, .64 * (I.w || 1), .11, .20, .06), '#15161a', 0, .8, 0, false); bag.trim.add(rbox(.36 * (I.w || 1), I.y + .54, I.dash - .06, .17, .045, .09, .03), '#101114', 0, .7, 0, false);
@@ -109,10 +113,10 @@ B.alder = q => {
   }
   bag.paint.add(b, '#ffffff'); cabin(S, d, q); interior(S, d); mirror(S, .80, .965, .60, 'paint');
   // rear wing on short uprights, as on the poster
-  const w = airfoil(-1.93, 1.150, .25, .052, .10); bag.paint.add(extrudeX(w, -.70, .70, { bow: .014, sweep: .03 }), '#ffffff', 0, 0, 0, false); bag.paint.add(extrudeX([[-1.92, 1.165], [-2.02, 1.195], [-2.20, 1.20], [-2.215, 1.17], [-2.16, 1.085], [-1.97, 1.10]], .692, .712), '#ffffff'); bag.paint.add(rbox(.66, 1.035, -2.03, .030, .095, .10, .026, { rx: -.22, tz: .8 }), '#ffffff'); bag.lamp.add(rbox(0, 1.128, -2.192, .16, .008, .006, .003), '#e01010', 0, .3, 1, false);
+  if (stk('wing')) { const w = airfoil(-1.93, 1.150, .25, .052, .10); bag.paint.add(extrudeX(w, -.70, .70, { bow: .014, sweep: .03 }), '#ffffff', 0, 0, 0, false); bag.paint.add(extrudeX([[-1.92, 1.165], [-2.02, 1.195], [-2.20, 1.20], [-2.215, 1.17], [-2.16, 1.085], [-1.97, 1.10]], .692, .712), '#ffffff'); bag.paint.add(rbox(.66, 1.035, -2.03, .030, .095, .10, .026, { rx: -.22, tz: .8 }), '#ffffff'); bag.lamp.add(rbox(0, 1.128, -2.192, .16, .008, .006, .003), '#e01010', 0, .3, 1, false); }
   // side skirts, lip, wipers, antenna, twin pipes
-  bag.paint.add(rbox(.845, .185, .02, .03, .035, .86, .02), '#ffffff'); bag.trim.add(ringStrip(d.body.plan, [[-.10, .150], [.050, .150], [.058, .158], [.05, .166], [-.10, .170]], 0, 1.05), PLA, 0, .5); if (!S.lod) for (const x of [-.32, .22]) bag.trim.add(rbox(x, .955, .97, .27, .006, .008, .004, { rz: .03, ry: -.12 }), BLK, 0, .6, 0, false);
-  for (const x of [.50, .615]) pipe(bag, x, .235, -2.30, .040, .20, false); bag.trim.add(rbox(0, .23, -1.75, .55, .07, .35, .05), '#0c0d0e', 0, .9, 0, false);
+  if (stk('skirts')) { bag.paint.add(rbox(.845, .185, .02, .03, .035, .86, .02), '#ffffff'); } if (stk('front')) { bag.trim.add(ringStrip(d.body.plan, [[-.10, .150], [.050, .150], [.058, .158], [.05, .166], [-.10, .170]], 0, 1.05), PLA, 0, .5); } if (!S.lod) for (const x of [-.32, .22]) bag.trim.add(rbox(x, .955, .97, .27, .006, .008, .004, { rz: .03, ry: -.12 }), BLK, 0, .6, 0, false);
+  if (stk('exhaust')) { for (const x of [.50, .615]) pipe(bag, x, .235, -2.30, .040, .20, false); } bag.trim.add(rbox(0, .23, -1.75, .55, .07, .35, .05), '#0c0d0e', 0, .9, 0, false);
   return fin(S, d, { exhaust: [[.50, .235, -2.33], [.615, .235, -2.33]], heads: [[.56, .60, 2.12]], tails: [[.62, .70, -2.25]], livery: 'alder' });
 };
 
@@ -142,9 +146,9 @@ B.pip = q => {
   let b = S.body(); if (!S.lod) { const side = f => (x, y, z, u, v, nx) => nx < .3 || v > 2 ? .2 : f(z, y), add = f => bag.trim.add(seam(b, f, .006, .0015, S.hq ? 1 : 0), '#0a0a08', 0, .8); add(side(sdPoly([[.80, .25], [.56, .26], [.62, .94], [.60, 1.2], [-.52, 1.2], [-.54, .30], [-.48, .25]], .012))); add((x, y, z, u, v) => v < 2 ? .2 : Math.max(Math.abs(x) - .64, z - 1.76, .80 - z)); add((x, y, z, u, v, nx, ny, nz) => nz > -.3 || v > 2 ? .2 : Math.max(.44 - y, Math.abs(x) - .575));
     bag.paint.add(rbox(S.sideX(.86, -.36) + .010, .86, -.36, .012, .014, .085, .010), '#ffffff'); bag.trim.add(rbox(S.sideX(.50, .1) + .004, .50, .02, .010, .018, .62, .008), '#e8b900', 0, .35); }
   bag.paint.add(b, '#ffffff'); cabin(S, d, q); interior(S, d); mirror(S, .765, 1.03, .50, 'paint');
-  bag.paint.add(extrudeX(airfoil(-1.36, 1.372, .26, .05, -.05), -.56, .56, { bow: .035, sweep: .03 }), '#ffffff', 0, 0, 0, false); bag.lamp.add(rbox(0, 1.352, -1.612, .10, .008, .006, .003), '#e01010', 0, .3, 1, false);
-  bag.trim.add(ringStrip(d.body.plan, [[-.10, .165], [.04, .165], [.048, .174], [.04, .182], [-.10, .185]], 0, .98), PLA, 0, .5); bag.paint.add(rbox(.812, .19, 0, .026, .032, .74, .02), '#ffffff'); if (!S.lod) { for (const x of [-.30, .20]) bag.trim.add(rbox(x, .985, .89, .25, .006, .008, .004, { rz: .03, ry: -.12 }), BLK, 0, .6, 0, false); bag.trim.add(rbox(-.22, 1.52, -.02, .004, .13, .004, .003, { rx: -.5 }), BLK, 0, .5, 0, false); }
-  pipe(bag, .42, .235, -1.93, .042, .2, false); return fin(S, d, { exhaust: [[.42, .235, -1.96]] });
+  if (stk('wing')) { bag.paint.add(extrudeX(airfoil(-1.36, 1.372, .26, .05, -.05), -.56, .56, { bow: .035, sweep: .03 }), '#ffffff', 0, 0, 0, false); bag.lamp.add(rbox(0, 1.352, -1.612, .10, .008, .006, .003), '#e01010', 0, .3, 1, false); }
+  if (stk('front')) { bag.trim.add(ringStrip(d.body.plan, [[-.10, .165], [.04, .165], [.048, .174], [.04, .182], [-.10, .185]], 0, .98), PLA, 0, .5); } if (stk('skirts')) { bag.paint.add(rbox(.812, .19, 0, .026, .032, .74, .02), '#ffffff'); } if (!S.lod) { for (const x of [-.30, .20]) bag.trim.add(rbox(x, .985, .89, .25, .006, .008, .004, { rz: .03, ry: -.12 }), BLK, 0, .6, 0, false); bag.trim.add(rbox(-.22, 1.52, -.02, .004, .13, .004, .003, { rx: -.5 }), BLK, 0, .5, 0, false); }
+  if (stk('exhaust')) { pipe(bag, .42, .235, -1.93, .042, .2, false); } return fin(S, d, { exhaust: [[.42, .235, -1.96]] });
 };
 B.marshal = q => {
   const d = { wheel: { zf: 1.47, zr: -1.39, r: .330, rr: .345, arch: .392, archR: .400, track: .775, w: .225, wr: .285 }, flareF: .020, flareR: .040, flareW: .12,
@@ -173,9 +177,9 @@ B.marshal = q => {
   let b = S.body(); if (!S.lod) { const side = f => (x, y, z, u, v, nx) => nx < .3 || v > 2 ? .2 : f(z, y), add = f => bag.trim.add(seam(b, f, .006, .0015, S.hq ? 1 : 0), '#08040a', 0, .8); add(side(sdPoly([[.68, .26], [.55, .27], [.58, 1.2], [-.54, 1.2], [-.56, .30], [-.50, .26]], .012))); add((x, y, z, u, v) => v < 2 ? .2 : Math.max(Math.abs(x) - .74, z - 2.28, .82 - z)); add((x, y, z, u, v) => v < 2 ? .2 : Math.max(Math.abs(x) - .70, -2.33 - z, z + 1.98));
     for (const z of [.80, .88, .96]) bag.trim.add(rbox(S.sideX(.60, z) + .004, .60, z, .006, .075, .014, .005), CHR, 1, .15); bag.trim.add(rbox(S.sideX(.76, -.40) + .012, .76, -.40, .010, .010, .075, .008), CHR, 1, .12);
     for (const x of [.24]) { bag.trim.add(rbox(x, .905, 1.62, .115, .020, .012, .01), '#060607', 0, .9); } }
-  bag.paint.add(b, '#ffffff'); cabin(S, d, q); interior(S, d); mirror(S, .78, .965, .46, CHR); bag.trim.add(rbox(.892, .205, .02, .020, .022, .92, .012), CHR, 1, .15); 
-  bag.paint.add(extrudeX([[-2.24, .930], [-2.33, .955], [-2.42, .985], [-2.44, .975], [-2.40, .905], [-2.30, .900]], -.72, .72, { bow: .02 }), '#ffffff', 0, 0, 0, false); if (!S.lod) for (const x of [-.32, .24]) bag.trim.add(rbox(x, .935, .74, .27, .006, .008, .004, { rz: .02, ry: -.10 }), CHR, .8, .3, 0, false);
-  pipe(bag, .56, .245, -2.52, .044, .25); return fin(S, d, { exhaust: [[.56, .245, -2.55], [-.56, .245, -2.55]] });
+  bag.paint.add(b, '#ffffff'); cabin(S, d, q); interior(S, d); mirror(S, .78, .965, .46, CHR); if (stk('skirts')) { bag.trim.add(rbox(.892, .205, .02, .020, .022, .92, .012), CHR, 1, .15); } 
+  if (stk('wing')) { bag.paint.add(extrudeX([[-2.24, .930], [-2.33, .955], [-2.42, .985], [-2.44, .975], [-2.40, .905], [-2.30, .900]], -.72, .72, { bow: .02 }), '#ffffff', 0, 0, 0, false); } if (!S.lod) for (const x of [-.32, .24]) bag.trim.add(rbox(x, .935, .74, .27, .006, .008, .004, { rz: .02, ry: -.10 }), CHR, .8, .3, 0, false);
+  if (stk('exhaust')) { pipe(bag, .56, .245, -2.52, .044, .25); } return fin(S, d, { exhaust: [[.56, .245, -2.55], [-.56, .245, -2.55]] });
 };
 B.kestrel = q => {
   const d = { wheel: { zf: 1.32, zr: -1.36, r: .340, arch: .400, track: .775, w: .230 }, flareF: .035, flareR: .040, archTrim: .055,
@@ -204,11 +208,11 @@ B.kestrel = q => {
     for (const x of [.40]) { bag.trim.add(rbox(x, .957, 1.30, .11, .010, .085, .008, { rx: .10 }), '#0a0a0b', 0, .8); for (const o of [-.03, 0, .03]) bag.trim.add(rbox(x, .966, 1.30 + o, .10, .004, .006, .002, { rx: .5 }), '#2a2b2e', 0, .6); } bag.trim.add(rbox(0, .985, 1.36, .20, .014, .10, .012, { rx: .1 }), '#0a0a0b', 0, .8, 0, false); bag.paint.add(rbox(0, 1.006, 1.33, .21, .014, .10, .012, { rx: .07 }), '#ffffff', 0, 0, 0, false); }
   bag.paint.add(b, '#ffffff'); cabin(S, d, q); interior(S, d); mirror(S, .805, 1.06, .58, PLA, 1.1);
   // roof intake, rails, lip, cladding, mud flaps
-  bag.paint.add(rbox(0, 1.522, -.16, .20, .040, .19, .035, { tx: .86, tz: .7 }), '#ffffff', 0, 0, 0, false); bag.trim.add(rbox(0, 1.518, .022, .155, .020, .012, .01), '#050506', 0, .9, 0, false); if (!S.lod) bag.trim.add(rbox(0, 1.518, .030, .004, .022, .012, .003), PLA, 0, .6, 0, false);
-  bag.trim.add(rbox(.555, 1.500, -1.08, .016, .013, .66, .012), '#16171a', .2, .4); for (const z of [-.46, -1.08, -1.70]) bag.trim.add(rbox(.555, 1.475, z, .014, .026, .035, .010), '#16171a', .2, .4);
-  bag.paint.add(extrudeX(airfoil(-1.80, 1.452, .25, .045, -.04), -.58, .58, { bow: .03 }), '#ffffff', 0, 0, 0, false); const clad = [[-.06, .215], [.030, .220], [.040, .25], [.036, .295], [-.02, .30]]; bag.trim.add(ringStrip(d.body.plan, clad, 0, 1.16, { n: 40 }), PLA, 0, .6); bag.trim.add(ringStrip(d.body.plan, clad, 0, 1.05, { n: 40, rear: true, y: .03 }), PLA, 0, .6); bag.trim.add(rbox(.868, .262, -.02, .030, .050, .90, .02), PLA, 0, .6);
+  if (stk('roof')) { bag.paint.add(rbox(0, 1.522, -.16, .20, .040, .19, .035, { tx: .86, tz: .7 }), '#ffffff', 0, 0, 0, false); bag.trim.add(rbox(0, 1.518, .022, .155, .020, .012, .01), '#050506', 0, .9, 0, false); if (!S.lod) bag.trim.add(rbox(0, 1.518, .030, .004, .022, .012, .003), PLA, 0, .6, 0, false); }
+  if (stk('roof')) { bag.trim.add(rbox(.555, 1.500, -1.08, .016, .013, .66, .012), '#16171a', .2, .4); for (const z of [-.46, -1.08, -1.70]) bag.trim.add(rbox(.555, 1.475, z, .014, .026, .035, .010), '#16171a', .2, .4); }
+  if (stk('wing')) { bag.paint.add(extrudeX(airfoil(-1.80, 1.452, .25, .045, -.04), -.58, .58, { bow: .03 }), '#ffffff', 0, 0, 0, false); } const clad = [[-.06, .215], [.030, .220], [.040, .25], [.036, .295], [-.02, .30]]; bag.trim.add(ringStrip(d.body.plan, clad, 0, 1.16, { n: 40 }), PLA, 0, .6); bag.trim.add(ringStrip(d.body.plan, clad, 0, 1.05, { n: 40, rear: true, y: .03 }), PLA, 0, .6); bag.trim.add(rbox(.868, .262, -.02, .030, .050, .90, .02), PLA, 0, .6);
   for (const z of [-1.80]) bag.trim.add(rbox(.795, .225, z, .115, .115, .006, .005), '#101113', 0, .8); bag.trim.add(rbox(.795, .235, .87, .10, .10, .006, .005), '#101113', 0, .8); if (!S.lod) for (const x of [-.32, .22]) bag.trim.add(rbox(x, 1.03, .955, .27, .006, .008, .004, { rz: .03, ry: -.12 }), BLK, 0, .6, 0, false);
-  pipe(bag, .54, .315, -2.33, .050, .2, false); return fin(S, d, { exhaust: [[.54, .315, -2.36]] });
+  if (stk('exhaust')) { pipe(bag, .54, .315, -2.33, .050, .2, false); } return fin(S, d, { exhaust: [[.54, .315, -2.36]] });
 };
 B.vela = q => {
   const d = { wheel: { zf: 1.30, zr: -1.30, r: .325, rr: .340, arch: .378, archR: .395, track: .795, w: .225, wr: .275 }, flareF: .018, flareR: .024, flareW: .14,
@@ -238,8 +242,8 @@ B.vela = q => {
   let b = S.body(); if (!S.lod) { const side = f => (x, y, z, u, v, nx) => nx < .25 || v > 2 ? .2 : f(z, y), add = f => bag.trim.add(seam(b, f, .005, .0015, S.hq ? 1 : 0), '#111216', 0, .8); add(side(sdPoly([[.78, .22], [.56, .22], [.60, 1.0], [-.36, 1.0], [-.40, .60], [-.32, .45], [-.38, .22]], .012))); add((x, y, z, u, v) => v < 2 ? .2 : Math.max(Math.abs(x) - lerp(.34, .56, clamp((1.7 - z) / .7, 0, 1)), z - 1.66, 1.05 - z)); add((x, y, z, u, v) => v < 2 ? .2 : Math.max(Math.abs(x) - .60, -1.98 - z, z + .80)); bag.trim.add(rbox(S.sideX(.70, -.28) + .004, .70, -.28, .006, .008, .06, .005), '#2a2c30', .5, .3); }
   bag.paint.add(b, '#ffffff'); cabin(S, d, q); interior(S, d); mirror(S, .765, .90, .56, 'paint', .9);
   if (!S.lod) for (let i = 0; i < 5; i++) bag.trim.add(rbox(0, .925 - i * .012, -1.18 - i * .13, .40 - i * .025, .006, .045, .004, { rx: -.22 }), '#14151a', .3, .5, 0, false);
-  const lip = [[-.14, .105], [.045, .105], [.052, .114], [.045, .122], [-.14, .128]]; bag.trim.add(ringStrip(d.body.plan, lip, 0, 1.22, { n: 40 }), CAR, .3, .35); bag.trim.add(rbox(.885, .128, -.02, .055, .014, .86, .012), CAR, .3, .35); for (const x of [0, .18, .36, .52]) bag.trim.add(rbox(x, .185, -2.00, .008, .06, .17, .006), CAR, .3, .4, 0, x > 0);
-  bag.paint.add(extrudeX(airfoil(-2.00, .872, .20, .030, -.22), -.62, .62, { bow: .03, sweep: -.05 }), '#ffffff', 0, 0, 0, false); for (const x of [.07, .19]) pipe(bag, x, .30, -2.17, .048, .2); return fin(S, d, { exhaust: [[.13, .30, -2.22], [-.13, .30, -2.22]] });
+  const lip = [[-.14, .105], [.045, .105], [.052, .114], [.045, .122], [-.14, .128]]; if (stk('front')) { bag.trim.add(ringStrip(d.body.plan, lip, 0, 1.22, { n: 40 }), CAR, .3, .35); } if (stk('skirts')) { bag.trim.add(rbox(.885, .128, -.02, .055, .014, .86, .012), CAR, .3, .35); } if (stk('rear')) { for (const x of [0, .18, .36, .52]) bag.trim.add(rbox(x, .185, -2.00, .008, .06, .17, .006), CAR, .3, .4, 0, x > 0); }
+  if (stk('wing')) { bag.paint.add(extrudeX(airfoil(-2.00, .872, .20, .030, -.22), -.62, .62, { bow: .03, sweep: -.05 }), '#ffffff', 0, 0, 0, false); } if (stk('exhaust')) { for (const x of [.07, .19]) pipe(bag, x, .30, -2.17, .048, .2); } return fin(S, d, { exhaust: [[.13, .30, -2.22], [-.13, .30, -2.22]] });
 };
 B.comet = q => {
   const d = { wheel: { zf: 1.36, zr: -1.36, r: .335, rr: .350, arch: .388, archR: .405, track: .835, w: .245, wr: .305 }, flareF: .022, flareR: .026, flareW: .13,
@@ -270,13 +274,13 @@ B.comet = q => {
   // flying buttresses, spine fin, wing on swan necks, splitter, blades, diffuser
   const but = new M(); { const A = catmullPts([[.46, 1.045, -.44], [.56, 1.00, -.85], [.66, .945, -1.30], [.74, .90, -1.78]], 8), n = A.length; const g = A.map(([x, y, z], i) => { const w = lerp(.030, .055, i / n), h = lerp(.020, .045, i / n); return [[x - w, y, z], [x - w * .6, y + h * .6, z], [x + w * .6, y + h * .5, z], [x + w, y - h * .3, z], [x + w * .5, y - h, z], [x - w * .7, y - h, z]]; }); for (let i = 0; i < n - 1; i++) for (let j = 0; j < 6; j++) { const k = (j + 1) % 6; but.quad(but.v(...g[i][j]), but.v(...g[i][k]), but.v(...g[i + 1][k]), but.v(...g[i + 1][j])); } but.normals(1e-4); let s = 0; for (let k = 0; k < but.nv; k++) s += but.n[k * 3 + 1] * (but.p[k * 3 + 1] - lerp(1.045, .90, (-.44 - but.p[k * 3 + 2]) / 1.34)); if (s < 0) but.flip(); } bag.paint.add(but, '#ffffff');
   bag.paint.add(extrudeX([[-.62, 1.085], [-1.0, 1.10], [-1.55, 1.24], [-1.86, 1.26], [-1.80, .86], [-1.0, .84]], -.014, .014), '#ffffff', 0, 0, 0, false);
-  bag.trim.add(extrudeX(airfoil(-1.90, 1.275, .34, .042, .14), -.92, .92, { bow: -.05, sweep: .03 }), CAR, .25, .3, 0, false); bag.trim.add(extrudeX([[-1.86, 1.30], [-1.98, 1.345], [-2.27, 1.40], [-2.30, 1.36], [-2.22, 1.17], [-2.0, 1.20]], .915, .932), CAR, .25, .3); for (const x of [.46]) bag.trim.add(rbox(x, 1.09, -1.98, .014, .20, .085, .012, { rx: -.22 }), CAR, .25, .3);
-  const lip = [[-.30, .085], [.085, .085], [.094, .096], [.085, .104], [-.30, .112]]; bag.trim.add(ringStrip(d.body.plan, lip, 0, 1.30, { n: 44 }), CAR, .3, .35); bag.trim.add(rbox(.925, .105, -.05, .070, .013, .82, .011), CAR, .3, .35); for (const [x, z, y] of [[.935, 1.80, .30], [.962, 1.72, .20]]) bag.trim.add(rbox(x, y, z, .045, .006, .10, .005, { rz: .25, rx: -.25 }), CAR, .3, .35); for (const x of [0, .2, .4, .6]) bag.trim.add(rbox(x, .195, -2.02, .008, .075, .22, .006), CAR, .3, .4, 0, x > 0);
+  if (stk('wing')) { bag.trim.add(extrudeX(airfoil(-1.90, 1.275, .34, .042, .14), -.92, .92, { bow: -.05, sweep: .03 }), CAR, .25, .3, 0, false); bag.trim.add(extrudeX([[-1.86, 1.30], [-1.98, 1.345], [-2.27, 1.40], [-2.30, 1.36], [-2.22, 1.17], [-2.0, 1.20]], .915, .932), CAR, .25, .3); for (const x of [.46]) bag.trim.add(rbox(x, 1.09, -1.98, .014, .20, .085, .012, { rx: -.22 }), CAR, .25, .3); }
+  const lip = [[-.30, .085], [.085, .085], [.094, .096], [.085, .104], [-.30, .112]]; if (stk('front')) { bag.trim.add(ringStrip(d.body.plan, lip, 0, 1.30, { n: 44 }), CAR, .3, .35); } if (stk('skirts')) { bag.trim.add(rbox(.925, .105, -.05, .070, .013, .82, .011), CAR, .3, .35); } for (const [x, z, y] of [[.935, 1.80, .30], [.962, 1.72, .20]]) bag.trim.add(rbox(x, y, z, .045, .006, .10, .005, { rz: .25, rx: -.25 }), CAR, .3, .35); if (stk('rear')) { for (const x of [0, .2, .4, .6]) bag.trim.add(rbox(x, .195, -2.02, .008, .075, .22, .006), CAR, .3, .4, 0, x > 0); }
   if (!S.lod) for (let i = 0; i < 6; i++) bag.trim.add(rbox(.20, .99 - i * .030, -.92 - i * .10, .15, .006, .040, .004, { rx: -.3 }), CAR, .3, .4);
-  pipe(bag, .085, .60, -2.20, .052, .2); return fin(S, d, { exhaust: [[.085, .60, -2.26], [-.085, .60, -2.26]] });
+  if (stk('exhaust')) { pipe(bag, .085, .60, -2.20, .052, .2); } return fin(S, d, { exhaust: [[.085, .60, -2.26], [-.085, .60, -2.26]] });
 };
 
-function fin(S, d, meta) { const { bag } = S, A = d.wheel; // floor pan keeps daylight out
+function fin(S, d, meta) { const { bag } = S, A = d.wheel; S.id = CARID; addMods(S, d, MODS, meta); // floor pan keeps daylight out
   bag.trim.add(rbox(0, .24, 0, .60, .06, (S.L ? 1.9 : 1.9), .04), '#060607', 0, 1, 0, false); return { bag, wheel: A, meta }; }
 
 // ------------------------------------------------------------------ wheels (one geometry each; instanced per corner)
@@ -288,7 +292,7 @@ export function buildWheel(style, r, w, lod) {
   b.add(orient(lathe([[rr - .002, hw * .86], [rr - .006, hw * .97], [rr - .022, hw * .96], [rr - .030, hw * .80], [rr - .036, -hw * .2], [rr - .02, -hw * .9]], seg), true), style.lip || col, mt, ro * .8, 0, false);
   const face = hw * (style.face ?? .62), hub = r * .20, n = style.n, sp = new M();
   const spoke = (a, w0, w1, off0 = 0, off1 = 0, th = .022) => { const N = lod ? 2 : 5, rows = []; for (let k = 0; k <= N; k++) { const t = k / N, q = lerp(hub * .7, rr - .012, t), ww = lerp(w0, w1, t), an = a + lerp(off0, off1, t), dx = face + (style.dish ?? -.02) * (1 - t) ** 1.5 * 1 + (style.conc ?? 0) * Math.sin(Math.PI * t); const c = Math.cos(an), s = Math.sin(an), P = (o, x) => [x, c * q - s * o, s * q + c * o]; rows.push([P(-ww, dx - th * 1.6), P(-ww * .86, dx - .004), P(-ww * .55, dx + .003), P(ww * .55, dx + .003), P(ww * .86, dx - .004), P(ww, dx - th * 1.6)]); } for (let k = 0; k < N; k++) for (let j = 0; j < 5; j++) sp.quad(sp.v(...rows[k][j]), sp.v(...rows[k + 1][j]), sp.v(...rows[k + 1][j + 1]), sp.v(...rows[k][j + 1])); };
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if (style.type === 'y') { spoke(a, .026, .012, 0, .20); spoke(a, .026, .012, 0, -.20); } else if (style.type === 'twin') { spoke(a, .014, .015, .085, .12); spoke(a, .014, .015, -.085, -.12); } else spoke(a, style.w0 ?? .024, style.w1 ?? .020); }
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; if (style.type === 'y') { spoke(a, .026, .012, 0, .20); spoke(a, .026, .012, 0, -.20); } else if (style.type === 'swirl') spoke(a, .030, .022, 0, .55); else if (style.type === 'fan') { spoke(a, .055, .040, 0, .22, .012); } else if (style.type === 'disc') { spoke(a, .070, r * .36, 0, 0, .010); } else if (style.type === 'mesh') { spoke(a, .010, .010, 0, .42, .014); spoke(a, .010, .010, 0, -.42, .014); } else if (style.type === 'split') { spoke(a, .012, .010, .055, .055); spoke(a, .012, .010, -.055, -.055); } else if (style.type === 'twin') { spoke(a, .014, .015, .085, .12); spoke(a, .014, .015, -.085, -.12); } else spoke(a, style.w0 ?? .024, style.w1 ?? .020); }
   sp.normals(); if (sp.n[0] + sp.n[3] + sp.n[6] < 0) sp.flip(); let sx = 0; for (let k = 0; k < sp.n.length; k += 3) sx += sp.n[k]; if (sx < 0) sp.flip(); b.add(sp, style.spokeCol || col, mt, ro, 0, false);
   b.add(orient(lathe([[hub, face - .045], [hub, face - .004], [hub * .8, face + .004], [hub * .45, face + .004], [hub * .42, face + .012], [0.001, face + .014]], lod ? 10 : 24)), style.hubCol || col, mt, ro, 0, false);
   if (!lod) for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + .3; b.add(orient(lathe([[.0105, 0], [.0105, .012], [.001, .014]], 6)).map((x, y, z) => [x + face + .002, y + Math.cos(a) * hub * .63, z + Math.sin(a) * hub * .63]), '#7d8288', 1, .3, 0, false); }
@@ -307,6 +311,10 @@ export const WHEEL_STYLE = {
   vela: { n: 5, rim: .765, col: '#4b4e54', metal: .9, rough: .24, type: 'twin', face: .72, dish: -.028 },
   comet: { n: 7, rim: .775, col: '#1b1c20', metal: .8, rough: .26, type: 'y', face: .72, dish: -.03 }
 };
+// Aftermarket wheels: any style on any car
+Object.assign(WHEEL_STYLE, {
+  classic5: { n: 5, rim: .72, col: '#c9ccd1', metal: .95, rough: .18, w0: .040, w1: .030, face: .55, dish: -.01 }, touge6: { n: 6, rim: .74, col: '#efeee9', metal: .1, rough: .3, w0: .028, w1: .018, face: .66, dish: -.03 }, mesh: { n: 10, rim: .73, col: '#d8b24a', metal: .85, rough: .25, type: 'mesh', face: .55, dish: .0 }, deepdish: { n: 5, rim: .75, col: '#d9dce1', metal: 1, rough: .12, w0: .034, w1: .026, face: .12, dish: 0, lip: '#f2f4f8' }, turbofan: { n: 14, rim: .76, col: '#efeee9', metal: .2, rough: .35, type: 'fan', face: .82, dish: -.01 }, swirl: { n: 7, rim: .75, col: '#4b4e54', metal: .9, rough: .24, type: 'swirl', face: .68, dish: -.025 }, disc: { n: 9, rim: .77, col: '#1b1c20', metal: .6, rough: .35, type: 'disc', face: .84, dish: 0 }, split5: { n: 5, rim: .77, col: '#26272b', metal: .8, rough: .25, type: 'split', face: .72, dish: -.03 }, multi: { n: 16, rim: .75, col: '#8a5a2b', metal: .8, rough: .28, w0: .009, w1: .008, face: .68, dish: -.03 }, rally: { n: 8, rim: .66, col: '#f2f0ea', metal: .05, rough: .35, w0: .034, w1: .036, face: .58, dish: .0 }, tri: { n: 3, rim: .74, col: '#e9e7e0', metal: .1, rough: .3, w0: .050, w1: .046, face: .64, dish: -.01 }, yblade: { n: 6, rim: .78, col: '#4b4e54', metal: .9, rough: .22, type: 'y', face: .74, dish: -.035 }
+});
 export const CALIPER = { alder: '#c8261c', pip: '#c8261c', marshal: '#3a3b3f', kestrel: '#c8261c', vela: '#f0b400', comet: '#e23a1c' };
-export const buildBody = (id, q) => (B[id] || B.alder)(q);
-export { B, buildShell, cabin, interior, mirror, pipe, grid, plate, fin, BLK, RUB, PLA, CHR, CAR };
+export const buildBody = (id, q, mods) => { MODS = mods || {}; CARID = id; const r = (B[id] || B.alder)(q); MODS = {}; return r; };
+export { hex, torus as ring, B, buildShell, cabin, interior, mirror, pipe, grid, plate, fin, BLK, RUB, PLA, CHR, CAR };

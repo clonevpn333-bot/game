@@ -33,7 +33,7 @@ export function W(m, { brush = .22, scale = .22, fog = true, extraV = '', extraF
     f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + out + (fog ? '\n gl_FragColor.rgb = applyFog(gl_FragColor.rgb, vWP);' : '')).replace('#include <fog_fragment>', '');
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'W' + brush + scale + fog + far + key + (prev ? prev.toString().length : ''); return m;
+  m.customProgramCacheKey = () => 'W' + brush + scale + fog + far + key + (prev ? prev.toString().length + m.type : ''); return m;
 }
 
 // ------------------------------------------------------------------ post
