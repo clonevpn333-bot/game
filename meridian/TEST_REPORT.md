@@ -5,13 +5,42 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: chapter 22 is a fight now
+## Newest pass: no more filling bars from chapter 16 on
+
+Every part from chapter 16 on that asked the player to line something up or hold a button to fill a bar was replaced. Each new version uses the movement keys and one button, and none needs careful aiming.
+
+| Chapter | What you do now |
+| --- | --- |
+| 16 | Go small, get under the core, grow, and knock it home with an uppercut |
+| 19x | Walk down the middle of the crowd. They kneel as Silas passes, except one man |
+| 20 | Heave the three guns round; strike the Colossi awake while they sweep the lawn; get dragged in by the mask, dodge the scrap, hit Bram |
+| 21 | In the fist, bring down bigger and bigger pieces of metal |
+| 22 | The charge gauge only shows when the gun is about to fire |
+| 23x | Get in front of burning wreckage coming down the street, left, middle or right |
+| 24 | Fly the shot through the middle of the planet: steer, punch through rock, and get past Rurik |
+| 26 | Rocks that are blasted fly back into the Colossus that threw them |
+| 29 | Much wider aim help |
+| 30 | Shove one world, then the other |
+| 33 | The way opens ahead of people by itself. Only the timing is yours |
+| 37 | Tear pieces of her power out when she opens, then throw them back into her beams |
+| 38x | Walk up to the Heart between its beats. Moving on a beat throws you back |
+| 39 | Silas comes back through one of three doors. Slam glass over the right one, four times, then close it round him |
+| 42 | A few big blows, each weaker than the last |
+| 43 | Haul the two worlds together, then turn the new world and throw each piece in wherever you like |
+
+- **Played by the automatic player:** all 49 entries finished, with no line cut short, nobody running on the spot and no missing limbs. It failed only in chapter 20, twice, at waking the first Colossus. It never blocks or dodges there. After that the robots were made to need about a third fewer hits, a robot waking gives Silas some health back, and the automatic player was taught to walk up to them. Four more runs of the chapter gave no failures.
+- **Losing:** a player who does nothing loses chapters 20, 21, 23x, 24 and 39, and the retry works. The first version of 39 could not be lost, because Silas's shots were broken; that is fixed.
+- **Drawing cost of the tunnel in 24:** 48 draw calls and 152,000 triangles. **Not measured on a real graphics card.**
+- **No person has played these on a trackpad yet.** Difficulty is a guess tuned with the automatic player.
+- No recorded line was removed.
+
+## The pass before: chapter 22 is a fight now
 
 - **The glass and water puzzle is gone.** You are Aru. The gun on the sea floor is charging through three glowing power lines. Break them with the normal attack while the gun strikes back and Silas's guards come through. Closing the glass and filling it with water is now a short scene at the end that plays by itself.
 - Played by the automatic player from the start and from both checkpoints: finished each time, no failures. Losing on purpose was also tried.
 - Two old lines (22.x, 22.y) are no longer heard.
 
-## The pass before: directed cutscenes, and the big fights at full size
+## Before that: directed cutscenes, and the big fights at full size
 
 - **Cutscene cameras.** Lines spoken in front of a camera in 20 chapters now have their own shot, chosen for what is being said: from below when somebody has the power, over a shoulder when one person has to hear it, whipped onto whoever interrupts, slow and close when it matters, far away when they are alone with it. Scenes that already had their own specially made shots kept them. Frames of the new shots were looked at, and the poor ones (backs of heads, shields and hammers across faces) were redone; one of those, the hammer shot of Rurik in chapter 11, was not photographed again.
 - **The place takes part in the fight.** In chapters 4 to 8, 20, 21, 25, 26, 28, 34x and 35x the ground outside the fight tears loose in pieces with trees, lamps and walls still standing on them, and rises further as the fight goes on. Over the school and the castle another world comes lower. The pieces were first made as simple cones, looked bad, and were rebuilt as broken plates of the real street, lawn and paving.
