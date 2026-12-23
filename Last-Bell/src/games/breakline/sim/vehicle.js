@@ -44,7 +44,7 @@ export class Vehicle {
     const live = sim.state === 'race' && !this.fin || this.fin && sim.state === 'race';
     const pb = press('boost'), pr = press('brace'), ps = press('sw'), pc = press('recover'), ph = press('hand');
     if (live && !this.fin) {
-      if (pb && this.charge >= 1 && this.boostT <= .15) { this.charge -= 1; this.boostT = 1.25; this.boostK = 1 + .25 * this.cue; this.stats.boosts++; sim.emit('boost', { car: this, cue: this.cue }); }
+      if (pb && this.charge >= 1 && this.boostT <= .15) { this.charge -= 1; this.boostT = 1.25; this.boostK = 1 + .25 * this.cue + (I.beat ? .22 : 0); this.stats.boosts++; sim.emit('boost', { car: this, cue: this.cue, beat: !!I.beat }); }
       else if (pb && this.charge < 1) sim.emit('deny', { car: this });
       if (pr && this.charge >= 1 && this.braceT <= 0) { this.charge -= 1; this.braceT = 1.15; sim.emit('brace', { car: this }); }
       if (ps) sim.trySwitch(this);

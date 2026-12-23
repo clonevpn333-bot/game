@@ -1,0 +1,1 @@
+(()=>{const S=LB.game.S,s=S.sim,c=s.humans[0];let n=0,K=[];s.autopilot(c);while(!c.fin&&n++<120*200){s.step(1/120);if(n%60==0||c.fin)K.push(...s.drain().filter(e=>e.type=='finish'||e.type=='lap'));}s.events=K;return [c.fin,c.finTime,s.humansDone]})()
