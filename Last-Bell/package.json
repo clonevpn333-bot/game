@@ -1,0 +1,18 @@
+{
+  "name": "last-bell",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LAST BELL - an offline arcade hub. Cartridge 01: BREAKLINE.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/sim.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/bowlby-one-sc": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
