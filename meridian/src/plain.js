@@ -1,0 +1,68 @@
+// The same story, said straight. These lines used to hint at things a first-time player has no way of knowing.
+// Each one takes over from the old line, words and sound together, as soon as its recording (packed under the id plus "~2") is there, so a subtitle never disagrees with a voice.
+export const PLAIN = {
+  '4.d': 'I know I did. I’m sorry.',
+  '8.a': 'He switched it off. I can switch it back on from up here.',
+  '8.a2': 'If I do, everybody in that city dies. I know that.',
+  '8.b': 'If I don’t, both worlds go. And everyone I’ve got is on Oris.',
+  '9.n': 'Then the worlds hit each other. I’ve run it all night, and I can’t get the aim right on my own.',
+  '9.o': 'You and Silas have hardly spoken since his wife and son died. Are you sure you want to ask him?',
+  '9.t7': 'Then nobody has to destroy somebody else’s world to save their own.',
+  '9.t8': 'Take my key. You can’t fire without it.',
+  '10.k4': 'Pelagos. We left when Lio was a baby. A friend called Vesper opened a way between the worlds for us.',
+  '11.r3': 'I want my brother, Vesper. He guards the Green Heart. It’s what keeps every world in its place. Now the worlds are moving, and he’s stopped answering me.',
+  '11.r4': 'Vesper got my family out. I’ll come with you.',
+  '15.a': 'Everybody thinks they’re being attacked. Let me listen to what they really want.',
+  '15.v': 'I can’t read this one. All I can feel is grief.',
+  '17.d': 'These roots hold the worlds apart. They shouldn’t be moving.',
+  '17.e': 'So why are they?',
+  '17.f': 'My brother sits up there with the Green Heart. As long as he has it, every world stays where it is.',
+  '17.i': 'The Heart’s gone. Somebody killed him and took it.',
+  '17.j': 'Then that’s why the worlds are falling. Nothing’s holding them.',
+  '17.k': 'And whoever took it knows that.',
+  '17.l3': 'The Bureau of Hours writes down everything that happens between the worlds. They’ll have seen who did this. We go there.',
+  '18.c': 'We saw who took the Heart. So he sent somebody to make sure we couldn’t tell anyone.',
+  '18.e': 'Yes. This way. He left a recording in the vault. It’s for you.',
+  '18.f': 'Stand close to it. It’ll start by itself.',
+  '18.s2': 'When Vesper opened the way for you, it went through my laboratory. My wife was in there. So was my son. It killed them both.',
+  '18.s5': 'When two worlds collide, they both break up. Whoever holds the Heart can build one new world out of the pieces, any way he likes.',
+  '18.s6': 'I am going to build one where my wife and son are alive.',
+  '18.l': 'And now your own wife and son are alone in that house, Mr. Holt.',
+  '19.c': 'There. So that’s what you really look like.',
+  '19.d': 'We only needed him to hear it.',
+  '19.f': 'She works for Silas. She was only dressed as somebody who worked here.',
+  '19.j': 'Then we go there now. Hold on to me.',
+  '20.b': 'Yes. I needed your key, Soren. Now I have it.',
+  '20.x2': 'I need them to. When the last two worlds collide, the Heart can make one new world out of both.',
+  '20.x3': 'And my wife and son will be alive in it.',
+  '22.z': 'That was only the first of it. Here comes the rest.',
+  '23.e2': 'Wait for it to fire. Then pull.',
+  '24.a': 'One gun is enough.',
+  '24.c': 'Oris did this to somebody else’s world. They dropped a bomb on it, and they called it saving their own.',
+  '27.e': 'Silas has them. So they’re alive, and I know where to look.',
+  '27.f': 'Then we go to High Veyr and we get them back.',
+  '27.g': 'And the Heart. It goes back to the Tree, or none of this stops.',
+  '31.b': 'Silas came to dinner with us once, after they died. He laid a place for each of them.',
+  '31.j': 'I keep thinking I should have seen it. I handed him my key.',
+  '31.l': 'And Oris is gone because of it.',
+  '38.z1': 'There are two more people I want in the new world. My wife, and my son.',
+  '38.z2': 'I can still hear her voice.',
+  '38.z3': 'I can’t remember his face.',
+  '38.h': 'Vesper had this in his hands the whole time, and all he ever did with it was hold things still.',
+  '39.c': 'Then you know I can take the air out of this room.',
+  '39.f': 'I was only going to put you... next to him.',
+  '41.e': 'You always got to go home to them. I want you to know what it’s like when you can’t.',
+  '43.p1': 'You wanted to push them apart, Soren. I only ever needed them to meet.',
+  '43.p2': 'And now they will.'
+};
+// lines that are new. [who, words, how it reaches us]
+export const FRESH = {
+  '11.r5': ['ardenholtfield', 'How do we get there? No ship goes that far.', ''],
+  '11.r6': ['rurik', 'We don’t need a ship. I’ve got a hammer. Hold on to me, and don’t look down.', ''],
+  '19.m1': ['ardenholtfield', 'That ring on the floor. There was one just like it next to Vesper.', ''],
+  '19.m2': ['rurik', 'Then that’s how they come and go. Silas’s doors.', ''],
+  '27.h': ['rurik', 'That ring again. The same as the one beside my brother.', '']
+};
+const heard = new Set(); export const fresh = (...ids) => ids.filter(id => heard.has(id));
+// called once the recordings are open
+export function plain(LINES, idx) { let n = 0; for (const [id, t] of Object.entries(PLAIN)) if (idx[id + '~2'] && LINES[id]) { idx[id] = idx[id + '~2']; LINES[id] = [LINES[id][0], t, LINES[id][2]]; n++; } for (const [id, l] of Object.entries(FRESH)) if (idx[id]) { LINES[id] = l; heard.add(id); n++; } return n; }

@@ -6,6 +6,10 @@ const AT = {
   school: { kind: 'school', c: [-6, 14], r: [50, 100], H: [11, 50], n: 18, s: [1, 2.7], glow: '#ff7a30', up: .8, side: '#6e5a46', sky: ['near', [-380, 280, -560]], arc: '#ffb07a' },
   castle: { kind: 'veyr', c: [0, -6], r: [34, 84], H: [19, 52], n: 18, s: [1, 2.4], glow: '#4affa4', up: .3, side: '#7c8494', arc: '#a8d8ff', w: [560, [980, 860, -1500], [760, 560, -1300]] },
   court: { kind: 'veyr', c: [0, -38], r: [36, 74], H: [30, 58], n: 15, s: [1, 2.2], glow: '#4affa4', up: .3, side: '#7c8494', arc: '#8affc0', w: [620, [700, 760, -1300], [420, 520, -1150]] },
+  // the city round her, turning with the rest of it
+  rubble: { kind: 'burnt', c: [0, -8], r: [25, 74], H: [7, 38], n: 21, s: [.8, 2], glow: '#ff3a1c', up: .7, side: '#5c4a42', arc: '#ffb0a0', orbit: .055 },
+  // what is left of a floor
+  abstract: { kind: 'veyr', c: [0, 0], r: [15, 52], H: [3, 28], y: -13, n: 16, s: [.45, 1.5], glow: '#3affa0', up: .45, side: '#5c6f6a', arc: '#8affc0', orbit: -.02 },
   street: { kind: 'street', c: [0, 0], r: [36, 96], H: [28, 58], n: 15, s: [1, 2.1], glow: '#ff8a4a', up: .6, side: '#8a7a6a', arc: '#ffc08a' },
 };
 class Grand {
@@ -25,7 +29,7 @@ class Grand {
     const o = this.o, st = this.st, { M, Q, E } = this; if (this.dead) return false; if (st.away) return; this.t += dt; this.k = damp(this.k, this.to, .55, dt); const k = this.k, on = k > .01; if (on !== this.on) { this.on = on; for (const q of this.sets) for (const m of q.m) m.visible = on; this.gm.visible = on && this.gm.count > 0; } if (!on) return; const P = V(), Z = V(); let n = 0;
     for (const L of this.L) {
       const u = clamp((k - L.at * .8) / .24); if (u > 0 && !L.up) { L.up = 1; if (L.big && this.t > 1 && o.y === undefined) { const p = V(L.x, L.y0 + .3, L.z); st.fx.dust(p, 3 + L.s); st.fx.burst(p, { kind: 'shard', n: 10, col: [o.side], speed: 11, up: 11, size: .5, life: 1.7 }); if ((this.q || 0) < this.t) { this.q = this.t + 1.1; rec('land_break', { at: p, vol: .5, rate: rnd(.8, 1.1) }) || S.boom(p, .4); R.shake = Math.max(R.shake, .16); } } }
-      const e = u * u * (3 - 2 * u), y = L.y0 - (1 - e) * L.s * 1 + e * (L.H + Math.sin(this.t * .35 + L.ph) * .6); E.set(L.ax * e + Math.sin(this.t * .21 + L.ph) * .05 * e, L.ry + this.t * .03 * (L.sp || 1) * e * (L.ax > 0 ? 1 : -1), L.az * e); Q.setFromEuler(E); P.set(L.x, y, L.z); Z.setScalar(u > 0 ? L.s : .0001); M.compose(P, Q, Z); for (const m of L.q.m) m.setMatrixAt(L.i, M);
+      const e = u * u * (3 - 2 * u), y = L.y0 - (1 - e) * L.s * 1 + e * (L.H + Math.sin(this.t * .35 + L.ph) * .6); E.set(L.ax * e + Math.sin(this.t * .21 + L.ph) * .05 * e, L.ry + this.t * .03 * (L.sp || 1) * e * (L.ax > 0 ? 1 : -1), L.az * e); Q.setFromEuler(E); P.set(L.x, y, L.z); if (o.orbit) { const w = this.t * o.orbit * (.5 + k) * e, cs = Math.cos(w), sn = Math.sin(w), dx = L.x - o.c[0], dz = L.z - o.c[1]; P.x = o.c[0] + dx * cs - dz * sn; P.z = o.c[1] + dx * sn + dz * cs; } Z.setScalar(u > 0 ? L.s : .0001); M.compose(P, Q, Z); for (const m of L.q.m) m.setMatrixAt(L.i, M);
       if (L.big && o.y === undefined) { P.y = L.y0 + .06; Z.setScalar(L.s * 15 * Math.min(1, e * 3)); M.makeScale(Math.max(.001, Z.x), 1, Math.max(.001, Z.x)).setPosition(P); this.gm.setMatrixAt(n++, M); }
     }
     for (const q of this.sets) for (const m of q.m) m.instanceMatrix.needsUpdate = true; this.gm.instanceMatrix.needsUpdate = true; this.gm.material.opacity = .55 + Math.sin(this.t * 2.2) * .12;

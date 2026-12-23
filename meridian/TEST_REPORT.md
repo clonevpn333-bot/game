@@ -5,7 +5,62 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: no more filling bars from chapter 16 on
+## Newest pass: bigger set pieces, and holes in the story
+
+**Set pieces, all made in code (no new picture files).**
+
+| Chapter | What is there now |
+| --- | --- |
+| 37 | The whole sky is a storm turning round a lit eye, with a giant funnel under it carrying floors of buildings, and torn streets circling her. The ground splits and glows. Her aura shows her state: full when she is about to fire, nearly out when she can be hurt. Her beam breaks round the shield. Each piece of power torn out of her dims the storm |
+| 38x | The Heart is a burning core under twenty stone and gold lids that open on each beat, with three rings turning round it. Behind it is a galaxy that ripples on the beat. The two worlds he means to join are pulled closer as he walks |
+| 16 | Reactor cores with coils, cages and moving light, and a surge down the barrel when one goes home |
+| 20, 21 | The metal thrown is lamp posts, benches, railings, girders, bins and cars, not plain slabs |
+| Everywhere | Flying debris is textured broken stone, not flat triangles |
+
+**The story, read from the start as somebody who has never seen it.** No recorded line was changed or removed. These were the gaps, and what fills them:
+
+| Gap | Now |
+| --- | --- |
+| Why shoot Oris, if he needs two worlds to hit? (20) | The map plays it out while they argue: Oris falls in, and the push throws the other two together |
+| Who took Arden's family? (27) | A burned ring lies on their path. The same ring is beside Vesper's body (17) and where the cantor falls (19) |
+| "I held it once" about the hammer (41) had never been seen | In 17 Arden picks it up to hand it back, without thinking, and Rurik notices |
+| Arden and Rurik vanished from the yard during the smoke (32 to 40) | They are seen leaving for the side stairs |
+| The garden, "the night before the gates", came after the gates, in daylight | It now comes before them (between 27 and 28), at night. It also introduces the people who are taken later |
+| 23x is at three in the morning, and was in daylight | Night |
+| Did Silas get his family back? (44) | Two empty chairs beside the throne, his son's boat on the small one |
+
+**How people get from place to place.** Three ways, each belonging to somebody, and all of them now shown:
+
+| Way | Who | Where it is seen |
+| --- | --- | --- |
+| A ship | Everybody else | Silas's ship from Canto to Pelagos (11) and on to Oris (14), where it is parked on the lawn behind them. After 26, the school's jet |
+| Lightning | Rurik, and whoever holds on to him | Landing at the Crown Tree (17) and the Bureau (18), leaving it (19), landing on the lawn on Oris (20) |
+| A door that leaves a burned ring | Silas and his cantors | He walks into one at the end of 19x and is on Oris in 20. The rings in 17, 19 and 27 are the same thing, and so are the ones left in the courtyard by everyone he takes (33 to 35x) |
+
+Fourteen chapters also open with one line saying where this is and how they got there (`src/ways.js`).
+
+**Lines that hinted instead of saying.** 53 of them have a plain version, and 5 are new (`src/plain.js`). They are **not in the game yet**: each one needs recording. When a recording is packed, its words and its sound change over together, so no subtitle ever disagrees with a voice.
+
+The text between chapters and "Story so far" say these things in plain words as well.
+
+**Left alone on purpose:** whose face is under the mask (the brief says not to explain it), and who is in the craft at the end.
+
+**A bug found on the way:** the line saying where a scene is was hidden whenever a conversation was waiting for a key, which is how most scenes open. It now sits at the top left during scenes and stays up long enough to read.
+
+**Checked.** All 49 chapters played to their end by the test player after the visual and story work; the 30 that the travel, caption and chair work touches were then played again. None got stuck, no limb or walking faults, no line cut off. One fight in 20 was lost once and won on the retry in the first run, and was won first time in the second. A player who does nothing in 37 loses in 13 seconds. Photographs were looked at for the new scenes. The switch to the new recordings was tested with stand-in entries (58 of 58 change over; with none, nothing changes).
+
+**Speed, on this machine, which has no graphics card, so only the comparison means anything:**
+
+| Scene | Time per frame before | After | Draw calls before | After |
+| --- | --- | --- | --- | --- |
+| 37, the storm | 868 ms | 1104 ms | 130 | 176 |
+| 38x, the Heart | 354 ms | 633 ms | 40 | 81 |
+
+Both are heavier than they were. The game lowers its own resolution when frames run long, and "Run cooler" in Settings halves the frame rate. No other chapter was measured in this pass.
+
+**Not checked:** no person has played it, it has not run on a real graphics card, and nobody has listened to how the scenes sound.
+
+## The pass before that: no more filling bars from chapter 16 on
 
 Every part from chapter 16 on that asked the player to line something up or hold a button to fill a bar was replaced. Each new version uses the movement keys and one button, and none needs careful aiming.
 
@@ -34,7 +89,7 @@ Every part from chapter 16 on that asked the player to line something up or hold
 - **No person has played these on a trackpad yet.** Difficulty is a guess tuned with the automatic player.
 - No recorded line was removed.
 
-## The pass before: chapter 22 is a fight now
+## Before that: chapter 22 is a fight now
 
 - **The glass and water puzzle is gone.** You are Aru. The gun on the sea floor is charging through three glowing power lines. Break them with the normal attack while the gun strikes back and Silas's guards come through. Closing the glass and filling it with water is now a short scene at the end that plays by itself.
 - Played by the automatic player from the start and from both checkpoints: finished each time, no failures. Losing on purpose was also tried.

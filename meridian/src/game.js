@@ -48,7 +48,7 @@ let vb = null; export function verbs(o) { vb = o; const pads = document.querySel
 export function obj(t, at) { G.goal = at || null; const e = E('obj'); if (e.textContent !== (t || '')) { e.textContent = t || ''; e.classList.remove('in'); void e.offsetWidth; if (t) { e.classList.add('in'); } } }
 let nameT = 0; export function card(a, sub) { const n = typeof a === 'string' ? a : a.hud || NAMES[a.id] || a.name; E('name').textContent = n; E('sub').textContent = sub || ''; E('card').classList.add('on'); nameT = 3.2; E('tag').textContent = n; }
 export function title(t, sub) { E('title').innerHTML = `<h2>${t}</h2><p>${sub || ''}</p>`; E('title').classList.add('on'); clearTimeout(G._tt); G._tt = setTimeout(() => E('title').classList.remove('on'), 3600); }
-export function place(t, sub = '') { const e = E('place'); e.innerHTML = `<b>${t}</b>${sub ? `<span>${sub}</span>` : ''}`; e.classList.add('on'); clearTimeout(G._pl); G._pl = setTimeout(() => e.classList.remove('on'), 5200); }
+export function place(t, sub = '') { const e = E('place'); e.innerHTML = `<b>${t}</b>${sub ? `<span>${sub}</span>` : ''}`; e.classList.add('on'); clearTimeout(G._pl); G._pl = setTimeout(() => e.classList.remove('on'), 3600 + (t + sub).length * 42); }
 export function prompt(t) { const e = E('prompt'); if (G._pr === t) return; G._pr = t; e.innerHTML = t || ''; e.style.opacity = t ? 1 : 0; }
 export function meter(l, v, col) { const e = E('meter'); if (l === null) { e.style.display = 'none'; return; } e.style.display = ''; if (G._ml !== l) { G._ml = l; E('mlabel').textContent = l; } E('mfill').style.transform = `scaleX(${clamp(v)})`; E('mfill').style.background = col || ''; }
 export function boss(a) { G.bossA = a || null; }
