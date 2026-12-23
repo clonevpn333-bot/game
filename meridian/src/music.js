@@ -45,12 +45,16 @@ export const TH = {
   holt: T(55, 3, 'I|V|vi|IVM7|I|iii|ii|Vs4', '4:1.5 5:.5 7:1|2:3|0:1.5 2:.5 4:1|5:2 4:1|7:1.5 9:.5 12:1|11:2 7:1|9:1 5:1 2:1|_:3'),
   holtF: T(55, 3, 'I|V|vi|IVM7|I|iii|ii|V7|I|I', '4:1.5 5:.5 7:1|2:3|0:1.5 2:.5 4:1|5:2 4:1|7:1.5 9:.5 12:1|11:2 7:1|9:1 5:1 2:1|2:2 -1:1|0:3|0:3'),
   holtm: T(52, 3, 'i|v|bVI|iv|i|bIII|iio|V', '3:1.5 5:.5 7:1|2:3|0:1.5 2:.5 3:1|5:2 3:1|7:1.5 8:.5 12:1|10:2 7:1|8:1 5:1 2:1|_:3'),
+  holtmF: T(52, 3, 'i|v|bVI|iv|i|bIII|iio|V|i|i', '3:1.5 5:.5 7:1|2:3|0:1.5 2:.5 3:1|5:2 3:1|7:1.5 8:.5 12:1|10:2 7:1|8:1 5:1 2:1|2:2 -1:1|0:3|0:3'),
   // Silas: a half step up, a half step back, and the wrong door
   silas: T(48, 4, 'i|bII|i|V|iv|bII|bVI|V7', '0:3 3:1|1:4|0:3 -1:1|-1:4|5:2 3:2|1:3 5:1|3:2 0:2|2:2 -1:2'),
   silasM: T(48, 4, 'I|IV|I|Vs4 V|IV|ii|vi|V', '0:3 4:1|5:4|4:3 2:1|0:2 -1:2|5:2 4:2|2:3 5:1|4:2 0:2|2:4'),
   // the last battle, and it is lost: the floor goes down a step at a time under a tune that keeps climbing anyway
   last: T(48, 4, 'i|v|bVI|bIII|iv|i|bII|Vs4 V', '0:1 3:1 7:2|10:1.5 8:.5 7:2|8:1 12:2 7:1|7:1.5 5:.5 3:2|5:1 8:1 12:1.5 14:.5|15:2 14:1 12:1|13:2.5 12:.5 8:1|12:2 11:2'),
   lastM: T(48, 4, 'I|iii|vi|IV|IV|I|ii|Vs4 V|vi|IV|I|I', '0:1 4:1 7:2|11:1.5 9:.5 7:2|9:1 12:2 7:1|9:1.5 7:.5 5:2|5:1 9:1 12:1.5 14:.5|16:2 14:1 12:1|14:2.5 12:.5 9:1|12:2 11:2|12:3 9:1|9:2 5:2|4:4|0:4'),
+  // for everybody who does not know what they have lost. The floor walks down by half steps, and the tune reaches up over it and is pulled back every time
+  elegy: T(48, 4, 'i|V|i7|iv|i|bVIM7|iio|Vs4 V', '7:3 8:1|8:1.5 7:1.5 5:1|5:1.5 3:1.5 2:1|0:3 3:1|12:2.5 10:.5 7:1|10:1.5 8:1.5 7:1|8:2 5:1 2:1|2:1 0:1 -1:2'),
+  elegyF: T(48, 4, 'i|V|i7|iv|i|bVIM7|iio|Vs4 V|i|i', '7:3 8:1|8:1.5 7:1.5 5:1|5:1.5 3:1.5 2:1|0:3 3:1|12:2.5 10:.5 7:1|10:1.5 8:1.5 7:1|8:2 5:1 2:1|2:1 0:1 -1:2|2:1.5 0:2.5|0:4'),
   // the two teams: horns
   oris: T(53, 4, 'I|bVII|IV|I|vi|IV|ii|Vs4 V', '0:1.5 0:.5 7:2|10:3 9:1|9:1.5 5:.5 12:2|7:4|9:1.5 7:.5 12:2|14:1 12:1 9:2|5:1 7:1 9:2|7:4'),
   orism: T(50, 4, 'i|bVII|iv|i|bVI|iv|iio|Vs4 V', '0:1.5 0:.5 7:2|10:3 8:1|8:1.5 5:.5 12:2|7:4|8:1.5 7:.5 12:2|14:1 12:1 8:2|5:1 7:1 8:2|7:4'),
@@ -95,6 +99,18 @@ const HOW = {
   grief(B) {
     const { i, pass, I, cue, n, N } = B, c = B.at(0), l = pass % 2 ? cue.lead2 || 'vn' : cue.lead || 'vc'; if (i === 7 && !cue.once) { N('cb', B.root(c), 0, 1.2, .2, { a: .3, r: 1.6 }); return; }
     if (i % 2 === 0 || I > .35) N('cb', near((B.key + c.r) % 12, 33), 0, n * 1.02, .26 + I * .15, { a: .6, r: 1, sw: .4 }); if (pass % 2 === 0 || i < 6) B.lead(l, .46 + I * .2, l === 'vn' ? { v: 0 } : {}); if (pass > 0 || i > 3) B.pad(.16 + I * .16, ['va', 'v2'], { a: .9, r: 1.2 }); if (cue.pn !== 0 && i % 2 === 0) { N('pn', B.low(c, 41), 0, n, .3, { ring: 1, r: 1 }); if (I > .2) N('pn', near(B.pc(c, 1), 64), 1, n, .22, { ring: 1, r: 1 }); }
+  },
+  // strings, and only strings, until it cannot be held in. One cello, then everybody who can still sing
+  elegy(B) {
+    const { i, pass, I, cue, n, N, key } = B, j = i % 8, end = i > 7, on = x => I >= x, bs = end ? 0 : [0, -1, -2, -4, -5, -4, 2, -5][j], rt = key - 12 + bs, half = j === 7 && !end;
+    N('cb', rt, 0, n * 1.03, .34 + I * .3, { a: .5, r: 1.2, sw: .3 }); if (on(.3)) N('vc', rt + 12, 0, n * 1.03, .2 + I * .28, { a: .5, r: 1, sw: .4 });
+    // the tune: alone, then the violins take it off him, then in octaves
+    if (!on(.42)) B.lead(pass % 2 ? 'va' : cue.lead || 'vc', .5 + I * .2, { a: .1, r: .6, sw: .35 }); else { B.lead('vn', .42 + I * .34, { a: .1, r: .6, sw: .4 }); B.lead('va', .32 + I * .28, { a: .1, r: .6, sw: .4 }); if (on(.68)) { B.lead('vc', .3 + I * .3, { a: .1, r: .6, sw: .4 }); B.lead('hn', .2 + I * .3, { a: .12, r: .6, sw: .4 }); } }
+    // somebody under it, always leaning on a note and letting it go
+    if (on(.34) || pass) { const [a, b] = end ? [3, 3] : [[3, 3], [3, 2], [3, 0], [7, 8], [8, 7], [5, 3], [3, 2], [7, 5]][j], k = on(.6) ? 'hn' : 'va', v = .2 + I * .28; N(k, key + 12 + a, 0, n / 2 * 1.04, v * 1.1, { a: .3, r: .6, sw: .4 }); N(k, key + 12 + b, n / 2, n / 2 * 1.04, v * .85, { a: .2, r: .8, sw: .3 }); }
+    if (on(.24)) B.pad(.13 + I * .24, on(.6) ? ['va', 'v2', 'vn'] : ['va', 'v2'], { a: .8, r: 1.2, sw: .5 });
+    // the floor of the room
+    if (j % 2 === 0) N('pn', rt, 0, n * 1.8, .24 + I * .2, { ring: 1, r: 2 }); if (on(.5)) { N('ti', near(key + bs, 41), 0, 2, .16 + I * .34, { ring: 1 }); N('bd', null, 0, 3, .18 + I * .34, { x: 'soft', ring: 1 }); if (half) for (const b of [2, 3, 3.5]) N('ti', near(key + 7, 41), b, 1, .12 + I * .26 + (b - 2) * .06, { ring: 1 }); } if (on(.66)) { N('tb', near(B.pc(B.at(0), 0), 45), 0, n, .16 + I * .26, { a: .4, r: .8, sw: .5 }); N('tb', near(B.pc(B.at(0), 1), 52), 0, n, .14 + I * .24, { a: .4, r: .8, sw: .5 }); N('tu', rt, 0, n, .18 + I * .28, { a: .4, sw: .4 }); if (half) N('cy', null, n - 2.6, 4, .14 + I * .3, { x: 'swell', ring: 1 }); }
   },
   // held low strings, a wrong note beside a right one, and somebody walking
   suspense(B) {
@@ -154,7 +170,7 @@ const HOW = {
     if (pass && i === 5) { const m = near((k0 + 6) % 12, 86); N('vn', m, 0, n * 2.4, .1 + I * .12, { a: 2, r: 1.6, sw: .6 }); N('vn', m + 1, n / 2, n * 1.9, .09 + I * .12, { a: 2, r: 1.6, sw: .6 }); } if (I > .4 && i % 4 === 2) N('tr', near(k0, 41), 0, n * 1.8, .12 + I * .2, { a: 1.6, r: .5, sw: .9 });
   }
 };
-const BPM = { low: 52, broken: 50, tender: 66, grief: 52, suspense: 58, dread: 54, awe: 60, dark: 56, action: 108, last: 72 };
+const BPM = { low: 52, broken: 50, tender: 66, grief: 52, suspense: 58, dread: 54, awe: 60, elegy: 54, dark: 56, action: 108, last: 72 };
 
 /* ---------- what plays where ---------- */
 const q = (th, how, o = {}) => ({ th, how, ...o });
@@ -170,7 +186,7 @@ export const CUES = {
   20: { '*': q('silas', 'action', { i: .5, bpm: 108, lead: 'tb' }) }, 21: { '*': q('silas', 'action', { i: .7, bpm: 104, lead: 'tb' }) }, 22: { '*': q('sea', 'action', { i: .5, bpm: 106, lead: 'hn' }) }, 23: { '*': _ }, '23x': { '*': q('holtm', 'suspense', { i: .5, lead: 'cl' }) }, 24: { '*': q('silas', 'dark', { i: .75, bpm: 64 }) }, 25: { '*': q('orism', 'dread', { i: .5, lead: 'hn' }) }, 26: { '*': q('orism', 'action', { i: .65, bpm: 114, lead: 'hn' }), '': _ }, 27: { '*': _ },
   28: { '*': q('rurik', 'action', { i: .55, bpm: 104, lead: 'tb' }) }, 29: { '*': q('sea', 'action', { i: .55, bpm: 102, lead: 'hn' }) }, 30: { '*': q('basil', 'grief', { i: .1, lead: 'pn', lead2: 'vc' }), awe: q('basil', 'awe', { i: .7, lead: 'hn', bpm: 66, bright: 1 }) }, '27z': { '*': _ }, '31x': { '*': q('iris', 'tender', { i: .12, lead: 'cl', lead2: 'vc', lead3: 'va', bpm: 58 }) },
   32: { '*': q('orism', 'action', { i: .6, bpm: 114, lead: 'hn' }) }, 33: { '*': q('silas', 'action', { i: .5, bpm: 96, lead: 'tb' }) }, '34x': { '*': q('silas', 'action', { i: .55, bpm: 110, lead: 'tb' }) }, '35x': { '*': q('silas', 'dark', { i: .5 }) }, 36: { '*': q('iris', 'dread', { i: .22, lead: 'vc' }) }, 37: { '*': q('silas', 'action', { i: .5, bpm: 96, lead: 'tb' }), silasveyr: q('silas', 'dark', { i: .5 }), dread: q('silas', 'dark', { i: .35 }), '': _ },
-  '38x': { '*': q('silas', 'dark', { i: .45 }) }, 39: { '*': q('iris', 'action', { i: .6, bpm: 112, lead: 'hn' }) }, 40: { '*': q('rurik', 'action', { i: .65, bpm: 112, lead: 'tb' }), '': _ }, 41: { '*': q('holtm', 'action', { i: .6, bpm: 104, lead: 'hn' }), '': _ }, 42: { '*': q('last', 'last', { i: .18, grow: .5, bpm: 66 }) }, 43: { '*': q('last', 'last', { i: .3, grow: 1, bpm: 76 }), '': _, awe: q('last', 'last', { i: .2, grow: 1, bpm: 72 }) },
+  '38x': { '*': q('silas', 'dark', { i: .45 }) }, 39: { '*': q('iris', 'action', { i: .6, bpm: 112, lead: 'hn' }) }, 40: { '*': q('rurik', 'action', { i: .65, bpm: 112, lead: 'tb' }), '': _ }, 41: { '*': q('holtm', 'action', { i: .6, bpm: 104, lead: 'hn' }), '': _ }, 42: { '*': q('last', 'last', { i: .18, grow: .5, bpm: 66 }) }, 43: { '*': q('last', 'last', { i: .3, grow: 1, bpm: 76 }), '': _, awe: q('elegy', 'elegy', { i: .22, grow: 1, bpm: 56 }) },
   44: { '*': _ }, 45: { '*': q('holtm', 'dread', { i: .25, lead: 'va' }), '': _ }
 };
 const MODE = { dread: q('pod', 'dread', { i: .3 }), awe: q('pod', 'awe', { i: .3 }), warm: q('holt', 'tender', { i: .15 }), home: q('holt', 'tender', { i: .15 }), chase: q('orism', 'action', { i: .4 }), siege: q('silas', 'action', { i: .5 }), silasveyr: q('silas', 'dark', { i: .5 }), regent: q('silasM', 'awe', { i: .5, bright: 1 }) };
@@ -190,7 +206,7 @@ export function tick(ahead = .22) {
   if (!P.cue || P.done) return; const k = sense(); P.I += (k - P.I) * (P.cue.grow ? .06 : k > P.I ? .02 : .004); if (P.next < t - .05) P.next = t + .06; let g = 0; while (t > P.next - ahead && g++ < 6) { P.spb = 60 / (P.cue.bpm || BPM[P.cue.how]); const L = barAt(P.next, P.spb); P.t0 = P.next; P.next += L; P.bar++; if (P.cue.once && P.bar >= TH[P.cue.th].ch.length) { finale(P.next); P.done = 1; break; } }
 }
 // the last chord of a tune that is allowed to finish
-function finale(t) { const c = P.cue, th = TH[c.th], key = c.key ?? th.key, ch = chord(th.ch[th.ch.length - 1].slice(-1)[0]), big = P.I > .45, D = c.hold || 6; const N = (k, m, v, x) => note(P.G, k, m, t, D, v, { a: .12, r: 2.4, sw: .3, ...x }), n = (j, m) => near((key + ch.t[j]) % 12, m); if (c.how === 'tender') { N('pn', n(0, 43), .4, { ring: 1, sw: 0, a: .002 }); N('pn', n(1, 67), .3, { ring: 1, sw: 0, a: .002 }); N('vc', n(0, 48), .24); N('va', n(1, 60), .22); N('vn', n(2, 67), .2); N('vn', n(0, 79), .16); return; } N('cb', n(0, 33), .5); N('vc', n(0, 45), .5); N('va', n(1, 60), .5); N('vn', n(2, 67), .5); N('vn', n(0, 86), .46); N('fl', n(2, 91), .3); if (big) { N('hn', n(0, 57), .6); N('hn', n(1, 64), .5); N('tb', n(2, 50), .5); N('tu', n(0, 33), .55); N('tp', n(0, 74), .42); N('tr', n(0, 45), .5, { sw: .6 }); note(P.G, 'cy', null, t, 5, .6, { x: 'crash', ring: 1 }); note(P.G, 'bd', null, t, 3, .7, { x: 'hit', ring: 1 }); } note(P.G, 'ti', n(0, 45), t, 3, .6, { ring: 1 }); for (let j = 0; j < 8; j++) note(P.G, 'hp', near((key + ch.t[j % 3]) % 12, 48 + j * 5), t + j * .06, 4, .4, { ring: 1 }); }
+function finale(t) { const c = P.cue, th = TH[c.th], key = c.key ?? th.key, ch = chord(th.ch[th.ch.length - 1].slice(-1)[0]), big = P.I > .45, D = c.hold || 6; const N = (k, m, v, x) => note(P.G, k, m, t, D, v, { a: .12, r: 2.4, sw: .3, ...x }), n = (j, m) => near((key + ch.t[j]) % 12, m); if (c.how === 'tender') { N('pn', n(0, 43), .4, { ring: 1, sw: 0, a: .002 }); N('pn', n(1, 67), .3, { ring: 1, sw: 0, a: .002 }); N('vc', n(0, 48), .24); N('va', n(1, 60), .22); N('vn', n(2, 67), .2); N('vn', n(0, 79), .16); return; } if (c.how === 'elegy') { for (const [k, j, m, v] of [['cb', 0, 31, .4], ['vc', 0, 43, .4], ['va', 2, 58, .32], ['vn', 1, 67, .32], ['vn', 0, 74, .26]]) N(k, n(j, m), v, { a: .5, r: 3, sw: .2 }); return; } N('cb', n(0, 33), .5); N('vc', n(0, 45), .5); N('va', n(1, 60), .5); N('vn', n(2, 67), .5); N('vn', n(0, 86), .46); N('fl', n(2, 91), .3); if (big) { N('hn', n(0, 57), .6); N('hn', n(1, 64), .5); N('tb', n(2, 50), .5); N('tu', n(0, 33), .55); N('tp', n(0, 74), .42); N('tr', n(0, 45), .5, { sw: .6 }); note(P.G, 'cy', null, t, 5, .6, { x: 'crash', ring: 1 }); note(P.G, 'bd', null, t, 3, .7, { x: 'hit', ring: 1 }); } note(P.G, 'ti', n(0, 45), t, 3, .6, { ring: 1 }); for (let j = 0; j < 8; j++) note(P.G, 'hp', near((key + ch.t[j % 3]) % 12, 48 + j * 5), t + j * .06, 4, .4, { ring: 1 }); }
 // a mark over whatever is playing: 'win', 'fall', 'hit'
 export function sting(kind, v = .7) { if (!Kit.ctx || !Orch.ready || A.sims) return; const G = P.S ||= group(), t = Kit.ctx.currentTime + .02, th = TH[P.cue?.th || 'pod'], key = P.cue?.key ?? th.key, c = chord(P.cue ? th.ch[Math.max(0, P.bar - 1) % th.ch.length].slice(-1)[0] : 'i'), n = (j, m) => near((key + c.t[j]) % 12, m); if (kind === 'fall') { note(G, 'bd', null, t, 3, v * .7, { x: 'soft', ring: 1 }); note(G, 'vc', n(0, 41), t + .05, 3.4, v * .6, { a: .3, r: 1.8, sw: .4 }); note(G, 'cb', n(0, 33), t + .05, 3.4, v * .5, { a: .3, r: 1.8 }); return; } note(G, 'bd', null, t, 3, v, { x: 'hit', ring: 1 }); note(G, 'ti', n(0, 41), t, 2.4, v * .8, { ring: 1 }); for (const [k, q, m] of kind === 'win' ? [['cb', 0, 33], ['tu', 0, 31], ['tb', 7, 43], ['vc', 0, 45]] : [['tu', 0, 33], ['tb', 0, 42], ['hn', 6, 54]]) note(G, k, near((key + c.r + q) % 12, m), t, kind === 'win' ? 2.4 : .4, v * .75, { a: .02, r: kind === 'win' ? 2.2 : .3 }); }
 // one note in the world rather than in the score; mostly in key with whatever is playing

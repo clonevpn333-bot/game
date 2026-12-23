@@ -5,7 +5,14 @@ The game has 50 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: the two tunnels
+## Newest pass: the ending's music
+
+- **43, building the world:** a new lament for strings, one cello at first and more players with every piece. It stops for one viola when he picks up the house. The sunrise used to play a major-key fanfare; it now plays the end of the lament.
+- **44, the speech:** used to be Arden's lullaby in a major key. Now the lament grows under Soren's words and is loudest after he stops, while everybody bows. It cuts to silence on the raised hand.
+- **45:** the finished lullaby is now in a minor key, for piano and cello. The last shot of the survivor keeps its warm tune on purpose.
+- **Checked:** key, loudness and the order of cues were measured from rendered audio. **Nobody has listened to it.**
+
+## The pass before that: the two tunnels
 
 - **24, through the rock:** measured with a test player that reacts 0.35 s late and steers with keys: 5 deaths in 150 s and never through. The rocks to dodge were the same stone as the walls, lit from behind, and about a second apart. Now they are pale stone columns that leave more than half the tunnel open, only walls with glowing cracks need a punch, the ride is roughly a third slower, a clean stretch restores health and there are three checkpoints. Test players reacting 0.35, 0.5 and 0.7 s late all get through without dying; one who does nothing still dies.
 - **23, inside the gun:** holding the pull button never counted, and tapping kept resetting the charge, so the leads could not be pulled. Both now work.
@@ -13,7 +20,7 @@ The game has 50 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 - **26:** tapping instead of holding could never burn the rock in time. The beam now carries across taps.
 - **No person has played these versions yet.**
 
-## The pass before that: how Rurik, Ellis and Tallis die
+## Before that: how Rurik, Ellis and Tallis die
 
 | Chapter | What happens now |
 | --- | --- |
