@@ -5,7 +5,13 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: directed cutscenes, and the big fights at full size
+## Newest pass: chapter 22 is a fight now
+
+- **The glass and water puzzle is gone.** You are Aru. The gun on the sea floor is charging through three glowing power lines. Break them with the normal attack while the gun strikes back and Silas's guards come through. Closing the glass and filling it with water is now a short scene at the end that plays by itself.
+- Played by the automatic player from the start and from both checkpoints: finished each time, no failures. Losing on purpose was also tried.
+- Two old lines (22.x, 22.y) are no longer heard.
+
+## The pass before: directed cutscenes, and the big fights at full size
 
 - **Cutscene cameras.** Lines spoken in front of a camera in 20 chapters now have their own shot, chosen for what is being said: from below when somebody has the power, over a shoulder when one person has to hear it, whipped onto whoever interrupts, slow and close when it matters, far away when they are alone with it. Scenes that already had their own specially made shots kept them. Frames of the new shots were looked at, and the poor ones (backs of heads, shields and hammers across faces) were redone; one of those, the hammer shot of Rurik in chapter 11, was not photographed again.
 - **The place takes part in the fight.** In chapters 4 to 8, 20, 21, 25, 26, 28, 34x and 35x the ground outside the fight tears loose in pieces with trees, lamps and walls still standing on them, and rises further as the fight goes on. Over the school and the castle another world comes lower. The pieces were first made as simple cones, looked bad, and were rebuilt as broken plates of the real street, lawn and paving.
@@ -21,7 +27,7 @@ The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 
 - **The archivist** has both legs, and her six lines were reshaped from the recorded takes to a woman's voice. The words were checked by transcription. **Nobody has listened to them.**
 - **Chapters 20 and 21:** the team now attacks Silas, blocks his way and breaks the Colossi while he wakes them. The camera no longer sits inside a Colossus.
 - **The mask:** one key against the pull, no clicking. Real key presses: reacting in about half a second or 0.8 seconds wins in 12 seconds; doing nothing loses it in 6. It gets gentler after each loss.
-- **Chapter 22 rebuilt.** Swapping between two people, a water bar and rings on the screen are gone. Iris closes tears by looking at them; Aru brings the sea in front of the barrel. The scene changes hands by itself. The button is only shown to somebody who has done nothing for 13 seconds.
+- **Chapter 22 rebuilt (since replaced, see the top).** Swapping between two people, a water bar and rings on the screen are gone. Iris closes tears by looking at them; Aru brings the sea in front of the barrel. The scene changes hands by itself. The button is only shown to somebody who has done nothing for 13 seconds.
 - **Fights are harder** everywhere except on the Easier setting: enemies attack faster, sometimes hold a blow back, and come one more at a time.
 
 ## Before that: chapter 15 says what to do
