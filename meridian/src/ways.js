@@ -12,6 +12,7 @@ export const HOW = {
   '23x': ['The Holts’ house', 'Canto, below the gun. Ash got here first'],
   '24': ['Above Oris', 'Silas has left the lawn to aim the last gun himself'],
   '27': ['The Holts’ house', 'Canto. The jet from Oris landed an hour ago'],
+  '27z': ['The woods above the house', 'Canto, that night. Rurik has gone up here on his own'],
   '28': ['High Veyr', 'Silas’s castle, in the mountains of Canto. They came up the road before dawn'],
   '29': ['Aru’s shore', 'Pelagos. Bram flew them back here in the jet'],
   '30': ['Basil’s room', 'Pelagos, a mile behind the shore. Elias came with the others in the jet'],

@@ -1,11 +1,27 @@
 # Test report, 23 December 2026
 
-The game has 49 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 and 38 exist only as optional passages), plus 7 optional passages (11x, 19x, 23x, 31x, 34x, 35x, 38x). The brief lists 48 with six optional passages; this build has one more optional passage.
+The game has 50 playable entries: 42 main chapters numbered 0 to 45 (31, 34, 35 and 38 exist only as optional passages), plus 8 optional passages (11x, 19x, 23x, 27z, 31x, 34x, 35x, 38x). The brief lists 48 with six optional passages; this build has two more optional passages.
 
 **How it was tested.** An automatic player ran the real game code from the start of each entry to its hand-off. Still frames were rendered and looked at.
 **No person has played this version start to finish, no real graphics card was used, and nobody has listened to the game's sound.** Difficulty, frame rate, audio balance and whether a newcomer follows the story still need a human.
 
-## Newest pass: bigger set pieces, and holes in the story
+## Newest pass: how Rurik, Ellis and Tallis die
+
+| Chapter | What happens now |
+| --- | --- |
+| 27z (new, optional passage) | Rurik kneels in the woods and asks his dead father for all of it. The lightning he is given is yellow, and it stays yellow for the rest of his story (28, 40) |
+| 40 | Silas's shots go straight through Rurik. Rurik walks him backwards, then the player beats him the length of the hall with the axe and into his own throne. The mask will not break, so he pulls it off with his hands. He knows the face. Silas fires through his chest and through the roof, and it rains in. Rurik gets to his axe, promises his daughter he is coming home, and lets go on the steps while the gold leaves him |
+| 23 | After Ellis pulls the leads the tunnel goes dark from the far end, and then the whole charge comes back up the barrel at him |
+| 26 | Tallis cannot see. She hears three Colossi close in, takes two of them down, and turns everything left in the visor straight up. The jet sees it as a red line on the lawn, and then sees it stop |
+| 40, 41, 43 | Silas without the mask has a burned, stitched face. The survivor in the opening has the same face, unhurt, with hair and a beard |
+
+Blood is on the axe, on Silas, on the floor and running down the steps. Old saves in the middle of chapters 23 and 40 still load, at the start of the matching part.
+
+New lines with no recording yet show as captions only: 27z.a to 27z.h, 40.s1, 40.s2, 40.s3, 40.w, 40.p1, 26.x1.
+
+Also fixed: arms bending wrongly on radio calls, Rurik's axe going into his face when his arms are crossed, and the doors between worlds have been redrawn.
+
+## The pass before that: bigger set pieces, and holes in the story
 
 **Set pieces, all made in code (no new picture files).**
 

@@ -25,6 +25,7 @@ export const STORY = {
   '23': { t: 'Ellis rang his daughter, then pulled the leads as the gun on Canto fired. Two guns are dark. Ellis is dead.' }, '23x': { t: 'Ash put himself between the blast and Arden’s family on Canto.' },
   '24': { t: 'One gun was left, on Oris. Silas fired it into the ground beneath it.' }, '25': { t: 'Oris is breaking up. Lyra is missing. Pax got five people to the jet and died at the ramp.' },
   '26': { t: 'Tallis stayed behind so the jet could leave. Oris went the way Ilan’s world did: it fell in on itself until there was nothing there. Canto and Pelagos are the last two worlds.' }, '27': { t: 'Arden went home. Mira and Lio were gone, and the ring that was beside Vesper was burned into their path.' },
+  '27z': { t: 'Rurik asked his dead father for all of his power, for one day, so he could beat Silas and go home to his daughter. His father gave it to him.' },
   '31x': { t: 'The night before the gates, everyone who was left sat together in the Holts’ garden.' },
   '28': { t: 'One team is attacking High Veyr to get the Heart back, and to find Mira and Lio.' }, '29': { t: 'The other team is holding Canto and Pelagos apart to buy them time.' },
   '30': { t: 'Elias talked Basil out of his room. With Basil’s help, the gap got wider for the first time.' },
@@ -32,7 +33,7 @@ export const STORY = {
   '34x': { t: 'Zola beat Silas once, because he let her. He was learning how she fights. Then he took her too.' }, '35x': { t: 'Silas took the last four: Soren, Ash, Goran and Grant. He takes people alive, through his doors.' },
   '36': { t: 'Iris came for Soren and found all of them alive, held beneath the castle.' }, '37': { t: 'Silas told her why. He wants their abilities for the world he means to build.' },
   '38x': { t: 'Silas practised using what he took from each of them, all at once.' }, '39': { t: 'Iris nearly freed them. Now she is in the bay beside Soren.' },
-  '40': { t: 'Rurik broke the mask. Underneath was the face of a friend he had buried. He stopped, and Silas killed him.' },
+  '40': { t: 'Rurik beat Silas into his own throne and tore the mask off him. Underneath was Kade, a friend he had buried last winter. He stopped, and Silas killed him.' },
   '41': { t: 'Arden could not lift the hammer that had once let him. He offered himself in place of his family, and Silas refused.' }, '42': { t: 'Jin, Aru and Basil could not hold the last two worlds any longer.' },
   '43': { t: 'Canto and Pelagos met. Lio was lost. Silas built one world out of the pieces.' }, '44': { t: 'In the Joined Lands Soren credits Silas with giving them their lives, and believes it. None of them remember what came before. Silas has his world. The two chairs beside him, cut for his wife and son, are empty.' },
   '45': { t: 'Arden is the only one who remembers what it cost. And the escape craft that got clear of the very first collision has just come down.' }

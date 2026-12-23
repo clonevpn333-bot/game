@@ -1,5 +1,5 @@
 // Act III: one sky. 28 to 37: the gates, the gap, a small room, the smoke, and what is under the castle.
-import { rise, wide } from './grand.js';
+import { prayer } from './woods.js'; import { rise, wide } from './grand.js';
 import { play as tune } from './music.js';
 import { THREE, V, clamp, lerp, damp, smooth, wrap, rnd, pick, TAU, Save, store, R, camera, I, S, Score, loop, tone, noise, choir, G, say, talk, talking, hushTalk, hear, wait, until, fade, shot, bg, fail, grade, score, become, leave, obj, prompt, meter, boss, cross, key, verbs, place, aimPoint, aimAt, aimDir, botGo, botLook, botAim } from './game.js';
 import { crackAt } from './cracks.js'; import { sides } from './feats.js'; import { brand, tempest, veins, corona, ember, spill } from './awe.js'; import { reins } from './light.js';
@@ -253,6 +253,7 @@ function* montage(st, By, ck) {
   ck.m = 2; Save.mont = 1; By.put(null); shot(null); R.fade = 1; st.scene.fog.density = D; st.scene.fog.color.copy(fc); st.scene.environmentIntensity = env; st.scene.remove(sb, fl, kl); st.floor = F0; st.lim = lm;
 }
 export const B3 = [
+  { id: '27z', ext: 1, who: 'Rurik', name: 'He asks his father', place: 'The woods above the house, Canto', link: 'Silas has the Heart, and he is too strong for anyone who is left. Rurik goes up into the woods alone, to ask the one person he never asks.', stage: 'woods', gen: prayer },
   { id: '31x', ext: 1, who: 'Zola', name: 'Everyone who is left', place: 'The Holts’ garden, Canto', stage: 'house', gen: gathering },
   { id: '28', who: 'Rurik', name: 'What it weighs', place: 'The gates of High Veyr', link: 'Canto and Pelagos are drifting together, and only the Heart can put them back in their places. Silas has it, in his fortress at High Veyr. Rurik and Arden take most of the team to get it back, and Arden means to find Mira and Lio while he is in there.', stage: 'castle', gen: gates },
   { id: '29', who: 'Jin and Aru', name: 'A hand’s width of sky', place: 'The shore, Pelagos', link: 'The others stayed on the shore. Their job is to hold the last two worlds apart until the Heart is back at the Tree.', stage: 'gap', gen: gapHold },

@@ -25,6 +25,7 @@ export class Cloth {
   }
   con(a, b, d, pin) { const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.sqrt(x * x + y * y + z * z) || 1e-5, e = (l - d) / l * (pin ? 1 : .5); if (!pin) { a.x += x * e; a.y += y * e; a.z += z * e; } b.x -= x * e; b.y -= y * e; b.z -= z * e; }
 }
+const BQ = new THREE.Quaternion(), BP = new THREE.Quaternion(), BE = new THREE.Euler();
 /* ---------- poses ---------- */
 const IX = { hp: [0, 3], hr: [3, 3], sp: [6, 3], ch: [9, 3], hd: [12, 3], R: [15, 4], L: [19, 4], hR: [23, 3], hL: [26, 3], gR: [29, 1], gL: [30, 1], fR: [31, 4], fL: [35, 4] }; const PN = 39;
 export const P0 = new Float32Array(PN);
@@ -161,6 +162,10 @@ export class Actor {
     // weight: lean into acceleration, bank into turns
     const L = this.ln ||= { x: 0, z: 0, vx: 0, vz: 0, y: this.yaw }; if (dt > 0) { const ax = clamp((this.vel.x - L.vx) / dt, -60, 60), az = clamp((this.vel.z - L.vz) / dt, -60, 60), cs = Math.cos(this.yaw), sn = Math.sin(this.yaw), al = ax * cs - az * sn, af = ax * sn + az * cs; let dy = this.yaw - L.y; dy = ((dy + Math.PI) % TAU + TAU) % TAU - Math.PI; const sp = Math.hypot(this.vel.x, this.vel.z), tr = clamp(dy / dt, -9, 9) * sp * .006; L.vx = this.vel.x; L.vz = this.vel.z; L.y = this.yaw; const on = this.o.H > 1.6 ? .3 : 1; L.x = damp(L.x, clamp(af * .011, -.3, .3) * on, 9, dt); L.z = damp(L.z, clamp(-al * .011 - tr, -.32, .32) * on, 9, dt); }
   }
+  // nobody folds their arms with a hammer in one hand: it goes through the loop on the belt, and comes back out when the arms do
+  belt(dt) {
+    const m = this.hammer, H = m.userData.home ||= [m.position.clone(), m.quaternion.clone()], up = !this.clip && !this.doing && !this.air && (this.over || this.base) === POSE.folded, u = this._bl = damp(this._bl || 0, up ? 1 : 0, up ? 7 : 11, dt || 0); if (u < .004) { if (this._bo) { m.position.copy(H[0]); m.quaternion.copy(H[1]); this._bo = 0; } return; } this._bo = 1; const e = u * u * (3 - 2 * u), h = this.b.hips; m.position.copy(H[0]); m.quaternion.copy(H[1]); h.updateWorldMatrix(true, false); m.parent.updateWorldMatrix(true, false); const p = v1.set(-.265, -.27, .0); h.localToWorld(p); m.parent.worldToLocal(p); BQ.setFromEuler(BE.set(-1.5, 0, .12)); h.getWorldQuaternion(BP); BP.multiply(BQ); m.parent.getWorldQuaternion(BQ).invert().multiply(BP); m.position.lerp(p, e); m.quaternion.slerp(BQ, e);
+  }
   // a shove from the world, in world directions; k about 1 for a punch
   // put a feeling on the face for a while; a.mood is what it goes back to
   emote(n, t = 3) { this.ex = n; this.exT = t; return this; }
@@ -171,7 +176,7 @@ export class Actor {
     let hx = C[12], hy = C[13]; if (this.look && dt && !(this.doing && !this.doing.k.mv && this.doing.w > .3)) { v1.copy(this.look.isVector3 ? this.look : this.look.pos || this.look.position); if (this.look.b) { this.look.b.head.getWorldPosition(v1); v1.y += .1; } const h = b.head.getWorldPosition(v2); const dx = v1.x - h.x, dy = v1.y - h.y, dz = v1.z - h.z; let y = Math.atan2(dx, dz) - this.yaw - C[4] - C[10]; y = ((y + Math.PI) % TAU + TAU) % TAU - Math.PI; if (Math.abs(y) < 1.9) { hy = clamp(y, -1.15, 1.15); hx = clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -.6, .6); } } this._hx = damp(this._hx ?? hx, hx, 7, dt || 1); this._hy = damp(this._hy ?? hy, hy, 7, dt || 1); const tk = this.talk, tt = this.T; const nx = tk ? Math.sin(tt * 5.3) * .035 * tk + Math.sin(tt * 2.1) * .03 : 0, ny = tk ? Math.sin(tt * 1.7) * .06 : 0;
     b.neck.rotation.set(this._hx * .4, this._hy * .4, 0); b.head.rotation.set(this._hx * .6 + nx, this._hy * .6 + ny, C[14]); b.jaw.rotation.x = this._jaw = damp(this._jaw || 0, tk * (.05 + .13 * Math.abs(Math.sin(tt * 11) * Math.sin(tt * 7.3 + 1))), 30, dt || .016);
     b.uR.rotation.set(C[15], -C[16], -C[17]); b.fR.rotation.set(C[18], 0, 0); b.uL.rotation.set(C[19], C[20], C[21]); b.fL.rotation.set(C[22], 0, 0); b.hR.rotation.set(C[23], C[24], C[25]); b.hL.rotation.set(C[26], -C[27], -C[28]); b.g1R.rotation.z = C[29] * .9; b.g2R.rotation.z = C[29]; b.g1L.rotation.z = -C[30] * .9; b.g2L.rotation.z = -C[30];
-    const G = this.gait; if (G && G.ini) { this.legTo('R', G.R); this.legTo('L', G.L); } this.fingers(C); faceTick(this, dt || .016); tremble(this);
+    const G = this.gait; if (G && G.ini) { this.legTo('R', G.R); this.legTo('L', G.L); } this.fingers(C); faceTick(this, dt || .016); tremble(this); if (this.hammer) this.belt(dt);
   }
   legTo(R, F) { // ankle, foot pitch, foot yaw and toes in body space
     const b = this.b, H = b.hips, t = b['t' + R], s = b['s' + R], f = b['ft' + R], sg = R === 'R' ? -1 : 1, [A, Bn] = this.legLen; Q.setFromEuler(H.rotation); v1.copy(t.position).applyQuaternion(Q).add(H.position); v3.set(F.X, F.Y, F.Z).sub(v1); const d = v3.length(), D = clamp(d, .16, (A + Bn) * .9985); v3.multiplyScalar(1 / (d || 1)); const a = Math.acos(clamp((A * A + D * D - Bn * Bn) / (2 * A * D), -1, 1)), kn = Math.PI - Math.acos(clamp((A * A + Bn * Bn - D * D) / (2 * A * Bn), -1, 1));

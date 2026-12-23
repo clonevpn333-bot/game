@@ -11,7 +11,7 @@ export const OUTCOMES = {
   '34x': [['zolaekene', 'taken', 'Zola Ekene had beaten Silas once. The second time he was ready.', 4]],
   '35x': [['sorenfenn', 'taken', 'Soren Fenn walked at him with his hands open.', 10], ['ashcalder', 'taken', 'Ash Calder ran, and the ground ran out.', 5], ['goranmarr', 'taken', 'Goran Marr was gone from the courtyard.', 2], ['grantmoss', 'taken', 'Grant Moss was gone from the courtyard.', 3]],
   '39': [['irisfenn', 'taken', 'Iris Fenn is in the vault, in the place beside Soren.', 12]],
-  '40': [['rurik', 'dead', 'Rurik broke the mask, saw a dead friend’s face, and stopped. Silas killed him.']],
+  '40': [['rurik', 'dead', 'Rurik tore the mask off, saw a dead friend’s face, and stopped. Silas killed him.']],
   '43': [['lioholt', 'lost', 'Lio Holt was lost when the last two worlds met.'], [null, 'worlds', 'Canto and Pelagos are gone.']]
 };
 let ORDER = []; export const setOrder = l => ORDER = l;
