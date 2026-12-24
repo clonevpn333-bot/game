@@ -94,7 +94,7 @@ export function cap(g, f, col, o = {}) {
   g('plain').lathe([[.296, .060], [.290, .050], [.276, .046], [.262, .049], [.252, .057], [.236, .060], [.222, .056], [.205, .055], [.190, .061], [0, .062]], lite ? 36 : 96, { inv: 0, at: f, c: hex('#e3dac6'), a: P(.42) }); }
 // Build static props straight into the level; collect the loose ones
 export function placeProps(L) {
-  for (const l of L.lights) if (l.lamp) { const wall = nearestWall(l.p); STATIC.lamp((m, s) => L.m(m, s), { x: l.p[0], y: l.p[1], z: l.p[2], c: V.mul(l.c, 1), up: wall }); }
+  for (const l of L.lights) if (l.lamp && !L.bare) { const wall = nearestWall(l.p); STATIC.lamp((m, s) => L.m(m, s), { x: l.p[0], y: l.p[1], z: l.p[2], c: V.mul(l.c, 1), up: wall }); }
   L.dyn = []; for (const q of L.props) { if (DYN[q.kind]) L.dyn.push(q); else STATIC[q.kind]?.((m, s) => L.m(m, s), q); } for (const f of L.floats) L.dyn.push({ ...f, s: 1, h: f.h || 0, float: 1 }); L.dyn.forEach((q, i) => { if (q.kind === 'can') q.label = ['peaches', 'beans', 'soup'][i % 3]; }); return L;
 }
 const nearestWall = p => p[2] < 96 ? [p[0] > 0 ? 3.4 : -3.4, 1.6, 0] : p[2] < 174 && Math.abs(p[0]) > 30 ? [Math.sign(p[0]) * 3, 1.4, 0] : [0, 3.2, 0];
