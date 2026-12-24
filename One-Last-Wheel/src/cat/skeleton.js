@@ -1,0 +1,10 @@
+// Rest pose of the cat, standing, facing +z, left is +x, one unit to the shoulder. name: [parent, x, y, z, radius of influence]
+const J = { hip: [null, 0, .985, -.60, .15], back: ['hip', 0, 1.02, -.32, .13], loin: ['back', 0, 1.02, -.04, .13], chest: ['loin', 0, 1.00, .22, .17], neck: ['chest', 0, 1.02, .47, .12], nape: ['neck', 0, 1.07, .63, .11], head: ['nape', 0, 1.11, .78, .2], jaw: ['head', 0, 1.040, .845, .08], belly: ['back', 0, .62, -.16, .20] };
+for (const [s, n] of [[1, 'L'], [-1, 'R']]) Object.assign(J, { ['ear' + n]: ['head', s * .098, 1.235, .775, .06], ['scap' + n]: ['chest', s * .085, 1.10, .33, .10], ['arm' + n]: ['scap' + n, s * .125, .86, .45, .085], ['fore' + n]: ['arm' + n, s * .135, .575, .27, .060], ['hand' + n]: ['fore' + n, s * .135, .175, .385, .045], ['claw' + n]: ['hand' + n, s * .135, .050, .43, .05], ['thigh' + n]: ['hip', s * .095, .92, -.60, .12], ['shin' + n]: ['thigh' + n, s * .145, .62, -.40, .070], ['foot' + n]: ['shin' + n, s * .140, .355, -.735, .040], ['toe' + n]: ['foot' + n, s * .140, .055, -.63, .05] });
+export const TAILN = 12, SCALE = 12; const tp = i => { const t = i / TAILN; return [0, 1.03 - .52 * Math.sin(t * 1.75) + .10 * t * t, -.72 - t * 1.05]; };
+for (let i = 0; i < TAILN; i++) J['tail' + i] = [i ? 'tail' + (i - 1) : 'hip', ...tp(i), .045 - .015 * i / TAILN];
+export const JOINTS = J, NAMES = Object.keys(J), IDX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
+export const TIP = { head: [0, 1.11, .92], jaw: [0, 1.0, .98], belly: [0, .56, -.02], earL: [.150, 1.42, .75], earR: [-.150, 1.42, .75], clawL: [.135, .03, .53], clawR: [-.135, .03, .53], toeL: [.14, .03, -.50], toeR: [-.14, .03, -.50], ['tail' + (TAILN - 1)]: tp(TAILN) };
+export const EYE = { p: [.0700, 1.126, .893], r: .0350, yaw: .30, pitch: -.02 };
+export const restPos = n => J[n].slice(1, 4); const child = { hip: 'back', back: 'loin', loin: 'chest', chest: 'neck', neck: 'nape', nape: 'head' };
+export const tipOf = n => TIP[n] || restPos(child[n] || NAMES.find(k => J[k][0] === n));

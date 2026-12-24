@@ -4,7 +4,7 @@ export const NS = 3;
 const v4 = () => new THREE.Vector4(), v3 = () => new THREE.Vector3();
 export const U = { uTime: { value: 0 }, uPx: { value: .001 }, uGI: { value: null }, uGIo: { value: new THREE.Vector3() }, uGIn: { value: new THREE.Vector3(1, 1, 1) }, uGIc: { value: 2 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogC: { value: new THREE.Vector4() }, uGIk: { value: 1.7 },
   uSp: { value: [...Array(NS)].map(v4) }, uSd: { value: [...Array(NS)].map(v4) }, uSc: { value: [...Array(NS)].map(v4) }, uSm: { value: [...Array(NS)].map(() => new THREE.Matrix4()) }, uS0: { value: null }, uS1: { value: null }, uS2: { value: null },
-  uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() } };
+  uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 0) }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() } };
 export const LIB = /* glsl */`
 precision highp float; precision highp sampler3D;
 #define CLEAN(c) (((c).r+(c).g+(c).b >= 0. && (c).r+(c).g+(c).b < 1e5) ? max(c, vec3(0.)) : vec3(0.))
@@ -15,12 +15,12 @@ precision highp float; precision highp sampler3D;
 #define OC0 0
 #endif
  precision highp sampler2DShadow; precision highp samplerCube;
-uniform float uTime, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec2 uRes;
+uniform float uTime, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec4 uBolt; uniform vec2 uRes;
 #define PI 3.14159265
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
 float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec4 n = vec4(0.,57.,113.,170.); float h = dot(i, vec3(1.,57.,113.)); vec4 a = fract(sin(mod(vec4(h, h+57., h+113., h+170.), 6283.))*4375.85), b = fract(sin(mod(vec4(h+1., h+58., h+114., h+171.), 6283.))*4375.85); vec4 m = mix(a, b, f.x); vec2 k = mix(m.xz, m.yw, f.y); return mix(k.x, k.y, f.z); }
-void giRaw(vec3 p, out vec3 L, out vec3 a, out vec3 b, out vec3 c){ vec3 q = (p-uGIo)/uGIc/uGIn; q = clamp(q, .5/uGIn, 1.-.5/uGIn); float z = q.z*.25; L = texture(uGI, vec3(q.xy, z)).rgb*uGIk; a = texture(uGI, vec3(q.xy, z+.25)).rgb; b = texture(uGI, vec3(q.xy, z+.5)).rgb; c = texture(uGI, vec3(q.xy, z+.75)).rgb; }
+void giRaw(vec3 p, out vec3 L, out vec3 a, out vec3 b, out vec3 c){ vec3 q = (p-uGIo)/uGIc/uGIn; q = clamp(q, .5/uGIn, 1.-.5/uGIn); float z = q.z*.25; L = texture(uGI, vec3(q.xy, z)).rgb*uGIk*(1.-uBolt.w)+uBolt.rgb; a = texture(uGI, vec3(q.xy, z+.25)).rgb; b = texture(uGI, vec3(q.xy, z+.5)).rgb; c = texture(uGI, vec3(q.xy, z+.75)).rgb; }
 float giCh(float L, vec3 r, vec3 n){ float m = min(length(r), .98), q = .5+.5*dot(n, r)/max(m, 1e-4), a = (1.-m)/(1.+m), p = 1.+2.*m; return L*(a+(1.-a)*(p+1.)*pow(max(q, 1e-3), p)); }
 vec3 giE(vec3 p, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); return vec3(giCh(L.r, a, n), giCh(L.g, b, n), giCh(L.b, c, n)); }
 vec3 giDir(vec3 p, out vec3 L){ vec3 a, b, c; giRaw(p, L, a, b, c); return a*L.r+b*L.g+c*L.b; }

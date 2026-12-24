@@ -1,4 +1,4 @@
-import { Game } from './game.js'; import { rideMesh } from './ride.js'; import { ui } from './ui.js';
+import { Game } from './game.js'; import { rideMesh } from './ride.js'; import { ui } from './ui.js'; import { Cat, POSE } from './cat/cat.js'; window.CAT = { Cat, POSE };
 import { noise, wake } from './scenes-car.js'; import { tumble, golden, topple } from './scenes-pier.js'; import { taken, into } from './scenes-taken.js'; import { landed, spotted, boxed } from './scenes-bakery.js';
 const g = window.OLW = new Game(); if (/[#&]manual/.test(location.hash)) g.manual = 1; addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); g.dbg = !g.dbg; } });
 window.ready = g.init(document.getElementById('c')).catch(e => { console.error(e); const l = document.getElementById('load'); if (l) l.textContent = 'This browser could not start the 3D picture. Try Chrome or Edge with hardware acceleration on.'; });

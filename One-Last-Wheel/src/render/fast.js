@@ -34,7 +34,7 @@ export class Soft {
 // ---- baked surfaces
 const VERTB = LIBV + /* glsl */`
 attribute vec4 aux, bl, bd; attribute vec2 bn; attribute vec3 tint; varying vec3 vW, vN, vC, vL, vE, vD; varying vec2 vUv, vB; varying vec4 vA, vF;
-void main(){ vUv = uv; vA = aux; vC = tint; vL = vW = position; vN = normal; vE = bl.rgb*exp2(bl.a*20.-10.); vD = (bd.xyz*2.-1.)*bd.a; vB = bn;
+void main(){ vUv = uv; vA = aux; vC = tint; vL = vW = position; vN = normal; vE = bl.rgb*exp2(bl.a*20.-10.)*(1.-uBolt.w)+uBolt.rgb*(.55+.45*normal.y); vD = (bd.xyz*2.-1.)*bd.a; vB = bn;
   vec3 q = (mix(uCam, vW, .75)-uGIo)/uGIc/uGIn; q = clamp(q, .5/uGIn, 1.-.5/uGIn); vF = vec4(textureLod(uGI, vec3(q.xy, q.z*.25), 0.).rgb*uGIk*.85, 1.-exp(-distance(uCam, vW)*uFog.x)); gl_Position = projectionMatrix*viewMatrix*vec4(vW, 1.); }`;
 const cut = 'float nv = clamp(dot(N, V), 0., 1.);', [head] = FRAG.split(cut); const plainTex = s => s.replaceAll('textureGrad(tC, uv, du1, du2)', 'texture2D(tC, uv)').replaceAll('textureGrad(tN, uv, du1, du2)', 'texture2D(tN, uv)').replaceAll('textureGrad(tO, uv, du1, du2)', 'texture2D(tO, uv)'), swap = (s, a, b) => { if (!s.includes(a)) throw new Error('fast: ' + a.slice(0, 40)); return s.replace(a, b); };
 let HD = swap(plainTex(head), 'varying vec4 vA;', 'varying vec4 vA, vF; varying vec3 vE, vD; varying vec2 vB;'); HD = swap(HD, 'float big = vn(vW*.15), mt = .5;', 'float big = vB.x, mt = .5;'); HD = swap(HD, 'float big = vn(vW*.11)*.6+vn(vW*.37)*.4, mt = vn(vW*3.1);', 'float big = vB.x, mt = fn.b;'); HD = swap(HD, 'float pn = vn(vW*.23+7.)*.62+big*.38;', 'float pn = vB.y;'); HD = swap(HD, 'float s = vn(vL*9.), t = vn(vL*31.);', 'float s = vn(vL*9.), t = s;');
@@ -53,6 +53,7 @@ export const FRAGB = HD + cut + /* glsl */`
 #endif
   col += rad*envB(f0, ro, nv)*so*mix(1., oc, .7);
   // out of doors the sun itself is not baked: it falls on every pixel, with real shadows close by
+  if (uBolt.r > 0.) { vec3 sl, sc = spotL(0, vW, sl); float nl = dot(N, sl); if (nl > 0. && sc.r > 1e-4) col += sc*shadow(0, vW, G, 1.)*nl*(dif/PI+spec(N, V, sl, max(ro, .16), f0)*so)*oc; }
   if (uSd[0].w < -5.) { for (int i = 0; i < SPOTS; i++) { vec3 sl, sc = spotL(i, vW, sl); float nl = dot(N, sl); if (nl <= 0. || sc.r+sc.b < 1e-4) continue; sc *= shadow(i, vW, G, 1.); col += sc*nl*(dif/PI*mix(1., ao, .5)+spec(N, V, sl, max(ro, .16), f0)*so)*oc; } }
 #ifdef GLOWTHRU
   col += base*sqrt(base)*vE*.6; if (uSd[0].w < -5.) { vec3 sl, sc = spotL(0, vW, sl); col += uSc[0].rgb*base*sqrt(base)*(.22*max(0., dot(-N, uSun)*.6+.4)+.6*pow(max(0., dot(-V, uSun)), 6.))/PI; }
