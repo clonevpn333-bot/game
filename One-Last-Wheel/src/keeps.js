@@ -1,0 +1,6 @@
+// Little things worth a detour
+import { Geo } from './geo.js'; import { V, TAU, noise, lerp, sat } from './math.js';
+export const KEEPS = { pawn: ['The White Pawn', 'It never got to the other side.'], marble: ['Cat’s Eye', 'Something is always looking back.'], thimble: ['A Thimble', 'Somebody mended things here.'] };
+export function keepGeo(id, g) { if (id === 'pawn') g('plain').lathe([[0, 0], [.46, 0], [.50, .05], [.50, .14], [.42, .20], [.43, .27], [.33, .34], [.20, .55], [.155, .85], [.17, .95], [.27, 1.0], [.27, 1.05], [.17, 1.09], [.24, 1.20], [.275, 1.33], [.24, 1.48], [.13, 1.58], [0, 1.61]], 36, { c: [.80, .74, .62], a: [0, 0, .34, 0], crease: .4 });
+  if (id === 'marble') { g('plain').ball([0, .42, 0], .42, { nu: 40, nv: 28, col: d => { const a = Math.atan2(d[2], d[0]) + d[1] * 2.2, k = sat(1 - Math.abs(Math.sin(a * 1.5)) * 3.2) * sat(1.2 - Math.abs(d[1]) * 1.1); return V.lerp([.06, .20, .17], Math.sin(a) > 0 ? [.95, .60, .08] : [.85, .16, .05], k); }, a: [0, 0, .05, 0] }); }
+  if (id === 'thimble') g('plain').lathe([[.52, 0], [.55, .03], [.54, .08], [.47, .12], [.45, .3], [.41, .75], [.37, .98], [.27, 1.08], [0, 1.11]], 48, { wob: (a, y) => y > .28 && y < 1.02 ? 1 - .03 * Math.max(0, Math.sin(a * 16 + Math.floor(y * 14) * 1.57)) * Math.max(0, Math.sin(y * 14 * Math.PI) ** 2) : 1, c: [.72, .70, .64], a: [0, 0, .28, .95] }); }

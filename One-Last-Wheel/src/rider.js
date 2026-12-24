@@ -22,14 +22,14 @@ export class Rider {
     // running over an edge at speed leaves the ground instead of snapping down
     if (on && this.on && gap > .10 && Math.hypot(vel[0], vel[2]) > 3 && V.dot(n, this.n) > .98) { on = false; }
     if (on && !this.on) { const imp = Math.max(0, -this.vy0 || 0, -(V.dot(vel, n))), drop = this.peakY - this.pos[1]; this.landT = 0; this.sqV -= clamp(imp * 1.05, 0, 17); this.wobV += clamp(imp, 0, 14) * .28 * (Math.sin(this.h * 40) > 0 ? 1 : -1); this.emit('land', { v: imp, air: this.air, surf: this.surf, drop }); if (k.bounce && imp > 6) { vel = V.mad(vel, n, imp * k.bounce); } this.jumped = false; }
-    if (on) { this.air = 0; this.coy = .10; this.peakY = this.pos[1]; } else { this.air += DT; this.coy -= DT; this.peakY = Math.max(this.peakY, this.pos[1]); }
+    if (on) { this.air = 0; this.coy = this.easy ? .20 : .10; this.peakY = this.pos[1]; } else { this.air += DT; this.coy -= DT; this.peakY = Math.max(this.peakY, this.pos[1]); }
     this.plat = pv; const nk = 1 - Math.exp(-DT * 26); this.n = V.norm(V.lerp(this.n, on ? n : [0, 1, 0], on ? nk : nk * .12)); this.vy0 = vel[1];
     // slides carry you
     this.slide = null; for (const s of w.L.slides) { const q = s.c.near(this.pos); if (q.d < s.r * 1.3 && q.s > 3 && q.s < s.c.len - 3) { this.slide = { ...s, s: q.s, t: s.c.tan(q.s) }; break; } }
     // steering
     const st = this.steer = damp(this.steer, I.steer, 15, DT), sp = Math.abs(this.v), thr = I.throttle; this.thr = damp(this.thr, thr, thr ? 9 : 14, DT); const rate = lerp(k.turn[0], k.turn[1], smooth(0, k.max * .75, sp)) * (on ? 1 : .72); this.h = wrap(this.h - st * rate * DT * (this.v < -.4 ? -1 : 1)); if (this.slide) { const t = this.slide.t, a = Math.atan2(t[0], t[2]), d = wrap(a - this.h); this.h = wrap(this.h + clamp(d, -1.2, 1.2) * DT * 3.4); }
     const F = [Math.sin(this.h), 0, Math.cos(this.h)]; const f = V.norm(V.mad(F, n, -V.dot(F, n))), l = V.cross(n, f), rel = V.sub(vel, on ? pv : [0, 0, 0]); let vf = V.dot(rel, on ? f : F), vl = V.dot(rel, on ? l : V.cross([0, 1, 0], F)), vn = on ? V.dot(rel, n) : rel[1];
-    const jet = w.jetAt(this.pos[0], this.pos[1] + .5, this.pos[2]); if (jet && this.jetT <= 0) { this.emit('splash', { v: 7 }); this.wobV += 7; } this.jetT = jet ? .3 : this.jetT - DT; this.wetT = jet ? 4 : (this.wetT || 0) - DT;
+    let jet = w.jetAt(this.pos[0], this.pos[1] + .5, this.pos[2]); if (jet && this.easy) jet = V.mul(jet, .45); if (jet && this.jetT <= 0) { this.emit('splash', { v: 7 }); this.wobV += 7; } this.jetT = jet ? .3 : this.jetT - DT; this.wetT = jet ? 4 : (this.wetT || 0) - DT;
     if (on) {
       const gt = [0, -G, 0], gf = V.dot(gt, f), gl = V.dot(gt, l), slip = this.slide ? .30 : 1, max = k.max * (this.slide ? 2.3 : 1); let a = 0; if (this.thr > .02) a = vf < -.3 ? k.brake : k.acc * this.thr * sat((max * this.thr - vf) / 1.6); else if (this.thr < -.02) a = vf > .3 ? k.brake * this.thr : k.acc * .7 * this.thr * sat((vf + max * .36) / 1); this.brk = this.thr < -.1 && vf > 1 ? 1 : 0;
       // resting on a slope: the rat holds it, unless it is steep

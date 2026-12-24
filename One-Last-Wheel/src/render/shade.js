@@ -95,7 +95,13 @@ void main(){
   { vec4 c = texture2D(tC, vUv); base *= c.rgb; me = c.a < .5 ? .9 : 0.; ro = mix(ro, .35, me); }
 #endif
 #ifdef CAPM
-  { float r = length(vL.xz); if (vL.y > .055 && r < .31) { vec4 c = texture2D(tC, vec2(.875+vL.x*.39, .125+vL.z*.39)); base = mix(base, c.rgb, 1.); ro = mix(.26, .55, c.a < .9 ? 1. : 0.); me = .15; } }
+  { 
+#ifdef CAPX
+ vec3 q = vec3(vL.y, vL.x+.045, vL.z);
+#else
+ vec3 q = vL;
+#endif
+ float r = length(q.xz); if (q.y > .055 && r < .31) { vec4 c = texture2D(tC, vec2(.875+q.x*.39, .125+q.z*.39)); base = mix(base, c.rgb, 1.); ro = mix(.26, .55, c.a < .9 ? 1. : 0.); me = .15; } }
 #endif
 #ifdef PLAINN
   { float s = vn(vL*9.), t = vn(vL*31.); base *= .84+.30*s; ro = clamp(ro+(t-.5)*.22+(s-.5)*.2, .04, 1.); ro = mix(ro, ro*.45, wet); base *= 1.-.35*wet; }
