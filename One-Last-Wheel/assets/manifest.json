@@ -132,5 +132,82 @@
   ],
   "source": "https://polyhaven.com/a/rough_wood",
   "licence": "CC0"
+ },
+ "denim_fabric": {
+  "mm": [
+   100.00000149011612,
+   99.99999403953552
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/denim_fabric",
+  "licence": "CC0"
+ },
+ "green_metal_rust": {
+  "mm": [
+   1000,
+   1000
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/green_metal_rust",
+  "licence": "CC0"
+ },
+ "dirt_floor": {
+  "mm": [
+   2069.9996948242188,
+   2069.9996948242188
+  ],
+  "by": [
+   "eye-candy.xyz"
+  ],
+  "source": "https://polyhaven.com/a/dirt_floor",
+  "licence": "CC0"
+ },
+ "tree_bark_03": {
+  "mm": [
+   1000,
+   1000
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/tree_bark_03",
+  "licence": "CC0"
+ },
+ "forrest_ground_01": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/forrest_ground_01",
+  "licence": "CC0"
+ },
+ "gravel_embedded_concrete": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "Charlotte Baglioni"
+  ],
+  "source": "https://polyhaven.com/a/gravel_embedded_concrete",
+  "licence": "CC0"
+ },
+ "fabric_pattern_07": {
+  "mm": [
+   400.0000059604645,
+   400.00003576278687
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/fabric_pattern_07",
+  "licence": "CC0"
  }
 }

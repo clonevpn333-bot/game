@@ -12,4 +12,14 @@ export const TEXSET = {
   rust: { t: 'rust_coarse_01', s: 7, pom: 0, nrm: 1.4, porous: .4, tint: [.8, .72, .66] },
   metal: { t: 'rusty_metal_04', s: 7, pom: 0, nrm: 1, porous: .4, tint: [.9, .9, .9] },
   cloth: { t: 'hessian_230', s: 1.7, pom: .01, nrm: 1.3, porous: 1, tint: [1, 1, 1] },
+  turf: { t: 'forrest_ground_01', s: 13, pom: 0, nrm: 1.2, porous: 1, tint: [1, .95, .8] },
+  dirt: { t: 'dirt_floor', s: 15, pom: .05, nrm: 1.5, porous: 1, tint: [1.05, .98, .88] },
+  path: { t: 'gravel_embedded_concrete', s: 13, pom: .05, nrm: 1.2, porous: 1, tint: [1.05, 1.02, .98] },
+  bark: { t: 'tree_bark_03', s: 9, pom: .22, nrm: 1.4, porous: .8, tint: [1.1, 1, .88] },
+  denim: { t: 'denim_fabric', s: 2.3, pom: 0, nrm: 1.2, porous: 1, tint: [1.25, 1.2, 1.15] },
+  strap: { t: 'hessian_230', s: 1.25, pom: 0, nrm: 1.5, porous: 1, tint: [.52, .34, .19] },
+  picnic: { t: 'fabric_pattern_07', s: 9, pom: 0, nrm: 1, porous: 1, tint: [1.1, 1.05, 1.05] },
+  iron: { t: 'green_metal_rust', s: 7, pom: 0, nrm: 1.2, porous: .4, tint: [.62, .72, .62] },
 };
+// What each chapter needs in memory
+export const SETS = { sewer: ['brick', 'brickbit', 'rubber', 'slab', 'conc', 'block', 'mud', 'wood', 'rust', 'metal', 'cloth'], park: ['turf', 'dirt', 'path', 'bark', 'denim', 'strap', 'picnic', 'iron', 'block', 'conc', 'mud', 'brick', 'wood', 'rust', 'metal', 'cloth'] };

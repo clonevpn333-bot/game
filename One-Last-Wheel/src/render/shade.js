@@ -1,8 +1,8 @@
 // One surface shader for the whole world: scanned textures with depth, wetness and moss, baked bounce light, soft-shadowed spots, reflections.
-import * as THREE from 'three'; import { GI } from './gi-info.js'; import { SKY } from './sets.js';
+import * as THREE from 'three'; 
 export const NS = 3;
 const v4 = () => new THREE.Vector4(), v3 = () => new THREE.Vector3();
-export const U = { uTime: { value: 0 }, uPx: { value: .001 }, uGI: { value: null }, uGIo: { value: new THREE.Vector3(...GI.o) }, uGIn: { value: new THREE.Vector3(...GI.n) }, uGIc: { value: GI.cell }, uGIk: { value: 1.7 },
+export const U = { uTime: { value: 0 }, uPx: { value: .001 }, uGI: { value: null }, uGIo: { value: new THREE.Vector3() }, uGIn: { value: new THREE.Vector3(1, 1, 1) }, uGIc: { value: 2 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogC: { value: new THREE.Vector4() }, uGIk: { value: 1.7 },
   uSp: { value: [...Array(NS)].map(v4) }, uSd: { value: [...Array(NS)].map(v4) }, uSc: { value: [...Array(NS)].map(v4) }, uSm: { value: [...Array(NS)].map(() => new THREE.Matrix4()) }, uS0: { value: null }, uS1: { value: null }, uS2: { value: null },
   uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() } };
 export const LIB = /* glsl */`
@@ -14,7 +14,7 @@ precision highp float; precision highp sampler3D;
 #define OC0 0
 #endif
  precision highp sampler2DShadow; precision highp samplerCube;
-uniform float uTime, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog; uniform vec2 uRes;
+uniform float uTime, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec2 uRes;
 #define PI 3.14159265
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
@@ -24,10 +24,13 @@ float giCh(float L, vec3 r, vec3 n){ float m = min(length(r), .98), q = .5+.5*do
 vec3 giE(vec3 p, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); return vec3(giCh(L.r, a, n), giCh(L.g, b, n), giCh(L.b, c, n)); }
 vec3 giDir(vec3 p, out vec3 L){ vec3 a, b, c; giRaw(p, L, a, b, c); return a*L.r+b*L.g+c*L.b; }
 float shTap(int i, vec3 c){ return i == 0 ? texture(uS0, c) : i == 1 ? texture(uS1, c) : texture(uS2, c); }
-float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*.06, 1.); if (c.w <= 0.) return 0.; vec3 q = c.xyz/c.w*.5+.5; if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) return 1.; q.z -= .00012; float r = sz*uSc[i].w/c.w, s = 0., a = SHT > 2 ? 0. : ign(gl_FragCoord.xy)*6.283; 
+float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*(uSd[i].w < -5. ? uSp[i].w : .06), 1.); if (c.w <= 0.) return 0.; vec3 q = c.xyz/c.w*.5+.5; if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) return 1.; q.z -= .00012; float r = sz*uSc[i].w/c.w, s = 0., a = SHT > 2 ? 0. : ign(gl_FragCoord.xy)*6.283; 
   for (int k = 0; k < SHT; k++) { float f = (float(k)+.5)/float(SHT), t = a+float(k)*2.39996; s += shTap(i, vec3(q.xy+vec2(cos(t), sin(t))*sqrt(f)*r, q.z)); } return s/float(SHT); }
 // Incoming light from spot i: colour in rgb, direction out
-vec3 spotL(int i, vec3 p, out vec3 l){ vec3 v = uSp[i].xyz-p; float d2 = dot(v, v), d = sqrt(d2); l = v/d; float c = -dot(l, uSd[i].xyz), t = clamp((c-uSd[i].w)/max(1e-3, uSp[i].w-uSd[i].w), 0., 1.); float w = max(0., 1.-pow(d/uFog.w, 4.)); return uSc[i].rgb*(t*t*(3.-2.*t)/max(1.5, d2)); }
+vec3 spotL(int i, vec3 p, out vec3 l){
+  // the sun: three nested maps, each one takes over where the smaller one ends
+  if (uSd[i].w < -5.) { l = -uSd[i].xyz; float k = 1.; if (uSp[i].x < .5) { vec2 q = abs((uSm[i]*vec4(p, 1.)).xy); k = 1.-smoothstep(.82, .97, max(q.x, q.y)); } if (i > 0) { vec2 q = abs((uSm[i-1]*vec4(p, 1.)).xy); k *= smoothstep(.82, .97, max(q.x, q.y)); } return uSc[i].rgb*k; }
+  vec3 v = uSp[i].xyz-p; float d2 = dot(v, v), d = sqrt(d2); l = v/d; float c = -dot(l, uSd[i].xyz), t = clamp((c-uSd[i].w)/max(1e-3, uSp[i].w-uSd[i].w), 0., 1.); float w = max(0., 1.-pow(d/uFog.w, 4.)); return uSc[i].rgb*(t*t*(3.-2.*t)/max(1.5, d2)); }
 // Soft contact darkening from the rat and its wheel, thrown away from the brightest bounce light
 float occl(vec3 p, vec3 n, vec3 D){ float o = 1.; vec3 d = normalize(D+vec3(0.,1e-3,0.)); d = normalize(mix(vec3(0.,1.,0.), d, .75)); for (int i = OC0; i < NOCC; i++) { vec4 s = uOcc[i]; if (s.w <= 0.) continue; vec3 v = s.xyz-p; float l2 = dot(v, v); if (l2 > 40.*s.w*s.w) continue; float l = sqrt(l2), nl = max(0., dot(n, v)/l), a = nl*s.w*s.w/l2; float t = max(0., dot(v, d)), m = length(v-d*t)/s.w, dir = (1.-smoothstep(.55, 1.55+t*.35/s.w, m))*smoothstep(0., .4, t/s.w)*.75/(1.+.10*l2/(s.w*s.w)); o *= (1.-min(.9, a))*(1.-dir); } return o; }
 float ggxV(float nl, float nv, float a){ float k = a*.5+.0001; return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); }
@@ -43,7 +46,7 @@ vec4 ssr(vec3 p, vec3 r, float ro){
 #endif
   return vec4(0.); }
 vec3 envR(vec3 p, vec3 r, float ro, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); vec3 s = vec3(giCh(L.r, a, r), giCh(L.g, b, r), giCh(L.b, c, r)); if (uEnvK > 0.) { vec3 e = textureLod(uEnv, r, 1.+ro*6.).rgb, m = textureLod(uEnv, r, 7.).rgb; s = mix(s, min(vec3(12.), e/max(vec3(.004), m)*s), uEnvK*(1.-ro*.5)); } return s; }
-vec3 fogIt(vec3 c, vec3 p){ float d = distance(p, uCam), k = 1.-exp(-d*uFog.x); vec3 L, a, b, e; giRaw(mix(uCam, p, .6), L, a, b, e); return mix(c, L*.85, k); }
+vec3 fogIt(vec3 c, vec3 p){ float d = distance(p, uCam), k = 1.-exp(-d*uFog.x); if (uFogC.a > 0.) { float s = pow(.5+.5*dot((p-uCam)/d, uSun), 6.); return mix(c, uFogC.rgb*mix(vec3(.62,.80,1.05), vec3(1.7,1.3,.85), s), k); } vec3 L, a, b, e; giRaw(mix(uCam, p, .6), L, a, b, e); return mix(c, L*.85, k); }
 `.replaceAll('uPIPc()', 'uPP').replace('uniform vec2 uRes;', 'uniform vec2 uRes; uniform mat4 uPP;');
 U.uPP = { value: new THREE.Matrix4() };
 export const VERT = /* glsl */`
@@ -103,6 +106,10 @@ void main(){
   base *= mix(1., .46, max(damp*uPor, puddle)); ro = mix(ro, ro*.50, damp*(1.-ms*.5)); ro = mix(ro, .045, puddle); nn *= 1.-puddle; 
   vec2 rp = vec2(sin(vW.x*2.1+uTime*1.3+sin(vW.z*1.7)), cos(vW.z*2.3-uTime*1.1+sin(vW.x*1.3)))*.010; N = normalize(N+(T*nn.x+B*nn.y)+vec3(rp.x, 0., rp.y)*puddle);
 #endif
+#ifdef TURF
+  // from further off the ground takes the colour of the grass that grows on it
+  { vec4 f = texture2D(uField, (vW.xz-uFbox.xy)*uFbox.zw); float k = smoothstep(.05, .7, f.y)*mix(.45, 1., smoothstep(TURF, TURF*3.2, dist)); vec3 gc = mix(vec3(.21,.215,.06), vec3(.105,.175,.030), f.w)*(.62+.75*vn(vW*vec3(.9,.3,.9))); gc *= mix(1., .72+.55*vn(vW*vec3(.10,.1,.10)), .8); base = mix(base, gc, k); ro = mix(ro, .95, k); }
+#endif
 #ifdef LABEL
   { vec4 c = texture2D(tC, vUv); vec3 pc = c.rgb/max(c.a, .3); float ed = smoothstep(.97, .75, c.a), tn = step(c.a, .5); base *= mix(mix(pc, vec3(.62, .55, .44), ed), vec3(.50, .47, .42)*(.6+.6*vn(vL*7.)), tn); me = tn*.9; ro = mix(ro, .34, tn); }
 #endif
@@ -158,7 +165,7 @@ void main(){
 #endif
   if (!(col.r+col.g+col.b >= 0.)) col = vec3(0.); 
 #ifdef LITE
-  gl_FragColor = vec4(mix(col, gL*.85, 1.-exp(-dist*uFog.x)), 1.); }
+  gl_FragColor = vec4(uFogC.a > 0. ? fogIt(col, vW) : mix(col, gL*.85, 1.-exp(-dist*uFog.x)), 1.); }
 #else
   gl_FragColor = vec4(fogIt(col, vW), 1.); }
 #endif
