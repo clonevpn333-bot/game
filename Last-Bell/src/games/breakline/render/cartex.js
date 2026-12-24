@@ -25,12 +25,31 @@ function build() {
 }
 // Vertex data sf = (surface id, contact shade, height over the seat of the part, 1 on the shell / 0 on a wheel)
 export const SF_V = s => s.replace('#include <common>', '#include <common>\nattribute vec4 sf; varying vec4 vSf; varying vec3 vCP; varying vec3 vCN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSf = sf; vCP = position; vCN = normal;');
+// The studio travels with the car: two long tubes overhead, a panel behind and one on each side, dark floor. uRig = colour, uRig2 = side colour, uHd = heading
+export const RIG_P = `
+uniform vec3 uRig, uRig2; uniform vec2 uHd;
+float rbx(vec2 p, vec2 c, vec2 h, float s){ vec2 d = abs(p-c)-h; return smoothstep(s, -s, max(d.x, d.y)); }
+vec3 rig(vec3 w, float s){ vec3 r = vec3(w.x*uHd.y - w.z*uHd.x, w.y, w.x*uHd.x + w.z*uHd.y); vec3 o = vec3(0.); if(r.y > .03){ vec2 p = r.xz/r.y; o += uRig*rbx(vec2(abs(p.x), p.y), vec2(.86,-.3), vec2(.20,3.4), .05+s); }
+ float e = r.y/max(length(r.xz), .001), a = r.x/max(abs(r.z), .001); o += uRig*.62*smoothstep(.10-s,.13+s,e)*smoothstep(.40+s,.34-s,e)*(r.z < 0. ? smoothstep(1.05,.90,abs(a)) : 0.); o += uRig2*.55*smoothstep(.06-s,.09+s,e)*smoothstep(.30+s,.25-s,e)*smoothstep(1.1,1.35,abs(a)); return o; }`;
 export const SF_P = `uniform highp sampler2DArray uCT; uniform mat3 normalMatrix; varying vec4 vSf; varying vec3 vCP; varying vec3 vCN; vec3 cD = vec3(0.); float cR = 0.; float cRm = 0.;
  vec4 ct(int l, vec2 uv){ return texture(uCT, vec3(uv, float(l))); }
  void cAxis(out vec2 uv, out vec3 T, out vec3 B){ vec3 a = abs(vCN); if(a.x > a.y && a.x > a.z){ uv = vCP.zy; T = vec3(0.,0.,1.); B = vec3(0.,1.,0.); } else if(a.y > a.z){ uv = vCP.xz; T = vec3(1.,0.,0.); B = vec3(0.,0.,1.); } else { uv = vCP.xy; T = vec3(1.,0.,0.); B = vec3(0.,1.,0.); } }
  float cCurv(){ return length(fwidth(vCN))/max(length(fwidth(vCP)), 1e-5); }`;
-export const SF_N = '#include <normal_fragment_maps>\n normal = normalize(normal + normalMatrix*cD*(gl_FrontFacing ? 1. : -1.));';
-export const SF_AO = '#include <aomap_fragment>\n { float q = clamp(vSf.y, 0., 1.); reflectedLight.indirectDiffuse *= q; reflectedLight.indirectSpecular *= q; reflectedLight.directDiffuse *= mix(1., q, .55);\n#ifdef USE_CLEARCOAT\n clearcoatSpecularIndirect *= q;\n#endif\n }';
+export const SF_N = '#include <normal_fragment_maps>\n if(!(dot(normal, normal) > .5)) normal = normalize(vViewPosition); normal = normalize(normal + normalMatrix*cD*(gl_FrontFacing ? 1. : -1.));';
+export const SF_AO = `#include <aomap_fragment>
+ if(uRig.g > 0.){ vec3 Rw = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix); float nv = saturate(dot(geometryNormal, geometryViewDir)), fl = mix(.30, 1., smoothstep(-.22,.06,Rw.y)), fr = .045+.55*pow(1.-nv, 5.); vec3 nW = inverseTransformDirection(geometryNormal, viewMatrix);
+#ifdef WRLD
+ { float hz = smoothstep(.55,.0,abs(Rw.y)); vec2 q = (vWP.xz + Rw.xz*11.)*.055; float st = texture2D(uDetail, vec2(q.x+q.y*.3, .13)).b*.6 + texture2D(uDetail, vec2(q.y-q.x*.3, .61)).b*.6; fl *= mix(1., clamp(.25+smoothstep(.42,.72,st)*1.15,0.,1.4), hz*.75); }
+#endif
+ reflectedLight.indirectSpecular *= fl; reflectedLight.indirectDiffuse *= mix(.38, .95, nW.y*.5+.5); reflectedLight.indirectSpecular += rig(Rw, .10+material.roughness*.8)*material.specularColor*(1.-material.roughness)*.55;
+#ifdef USE_CLEARCOAT
+ clearcoatSpecularIndirect *= fl; clearcoatSpecularIndirect += rig(Rw, .02)*fr;
+#endif
+ }
+ { float q = clamp(vSf.y, 0., 1.); reflectedLight.indirectDiffuse *= q; reflectedLight.indirectSpecular *= q; reflectedLight.directDiffuse *= mix(1., q, .55);\n#ifdef USE_CLEARCOAT
+ clearcoatSpecularIndirect *= q;
+#endif
+ }`;
 // Trim: pick the surface by id
 export const SF_TRIM = `{ vec2 uv; vec3 T, B; cAxis(uv, T, B); int id = int(vSf.x+.5); vec3 c0 = diffuseColor.rgb; float cv = cCurv(), eg = smoothstep(18., 70., cv); vec4 sm = ct(5, uv*.9);
  if(id==1){ vec4 t = ct(0, uv*10.); cD = (T*(t.x-.502)+B*(t.y-.502))*.55; diffuseColor.rgb = mix(vec3(.010,.011,.013), vec3(.15,.16,.18), t.a*t.a); cR = -.06+.10*sm.a; }

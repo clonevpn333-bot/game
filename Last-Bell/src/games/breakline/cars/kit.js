@@ -157,3 +157,5 @@ export function ringStrip(plan, prof, s0, s1, { rear = false, n = 40, y = 0, tap
   let A = 0; for (let j = 0; j < np; j++) { const [a, b] = prof[j], [c, d] = prof[(j + 1) % np]; A += a * d - c * b; } if (A > 0) for (let k = 0; k < n * np * 6; k += 3) { const t = m.i[k]; m.i[k] = m.i[k + 1]; m.i[k + 1] = t; }
   m.normals(); return m;
 }
+
+export function torus(cx, cy, cz, R, r, axis = 'x', nu = 28, nv = 8) { const m = new M(), g = []; for (let i = 0; i <= nu; i++) { const a = i / nu * Math.PI * 2, row = []; for (let j = 0; j <= nv; j++) { const b = j / nv * Math.PI * 2, q = R + r * Math.cos(b), h = r * Math.sin(b), c = Math.cos(a) * q, s = Math.sin(a) * q; row.push(axis === 'x' ? m.v(cx + h, cy + c, cz + s) : axis === 'z' ? m.v(cx + c, cy + s, cz + h) : m.v(cx + s, cy + h, cz + c)); } g.push(row); } for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) m.quad(g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]); m.normals(1e-4); const k = 0, ox = m.p[0] - cx, oy = m.p[1] - cy, oz = m.p[2] - cz; if ((m.n[0] * (axis === 'x' ? 0 : ox) + m.n[1] * oy + m.n[2] * (axis === 'z' ? 0 : oz)) < 0) m.flip(); return m; }

@@ -1,0 +1,3 @@
+# Car backs in the studio and in the race light, side by side
+S=${S:-/tmp/claude-0/s/198796413785/scratchpad}; cd "$(dirname "$0")/.."; set -e; node build.mjs --dev test/raceview.js $S/race.html >/dev/null; node build.mjs --dev test/carview.js $S/car.html >/dev/null; set +e
+(timeout 115 node tools/shot.mjs $S/race.html $S/x.png "$(node $S/go.cjs)" 1280 720 | cut -c1-600) & (timeout 100 node tools/shot.mjs $S/car.html $S/y.png "$(node $S/go2.cjs)" 1000 640 | grep -i "err" | cut -c1-500) & wait; cd $S; python3 /home/user/game/Last-Bell/tools/sheet.py sheet.png 2 960 c0.png c1.png c4.png c5.png;  python3 /home/user/game/Last-Bell/tools/sheet.py sheet2.png 3 660 r0.png r1.png r2.png r3.png r4.png r5.png
