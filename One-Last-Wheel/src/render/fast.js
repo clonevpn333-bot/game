@@ -38,7 +38,10 @@ export const FRAGB = HD + cut + /* glsl */`
 #ifdef GLOW
   col += vC*uFlash*(.5+.5*nv)*7.;
 #endif
-  gl_FragColor = vec4(mix(col, vF.rgb, vF.a), 1.); }`;
+#ifdef LOOM
+  col = loom(col, vW, abs(dot(G, V)), LOOM);
+#endif
+  gl_FragColor = vec4(uFogC.a > 0. ? fogIt(col, vW) : mix(col, vF.rgb, vF.a), 1.); }`;
 export const baked = o => surface({ ...o, vert: VERTB, frag: FRAGB, baked: 1 });
 // broad stains, worked out once per corner
 const noises = () => { const h = (x, y, z) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; }; return (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = t => t * t * (3 - 2 * t), a = f(x - X), b = f(y - Y), c = f(z - Z), m = (p, q, t) => p + (q - p) * t; return m(m(m(h(X, Y, Z), h(X + 1, Y, Z), a), m(h(X, Y + 1, Z), h(X + 1, Y + 1, Z), a), b), m(m(h(X, Y, Z + 1), h(X + 1, Y, Z + 1), a), m(h(X, Y + 1, Z + 1), h(X + 1, Y + 1, Z + 1), a), b), c); }; };

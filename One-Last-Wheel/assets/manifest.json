@@ -209,5 +209,50 @@
   ],
   "source": "https://polyhaven.com/a/fabric_pattern_07",
   "licence": "CC0"
+ },
+ "playground_sand": {
+  "mm": [
+   2069.9996948242188,
+   2069.9996948242188
+  ],
+  "by": [
+   "eye-candy.xyz"
+  ],
+  "source": "https://polyhaven.com/a/playground_sand",
+  "licence": "CC0"
+ },
+ "wood_chips": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "eye-candy.xyz"
+  ],
+  "source": "https://polyhaven.com/a/wood_chips",
+  "licence": "CC0"
+ },
+ "brown_leather": {
+  "mm": [
+   400.0000059604645,
+   400.00003576278687
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/brown_leather",
+  "licence": "CC0"
+ },
+ "poly_wool_herringbone": {
+  "mm": [
+   270.0788548673393,
+   275.70000290870667
+  ],
+  "by": [
+   "colormass",
+   "Rico Cilliers"
+  ],
+  "source": "https://polyhaven.com/a/poly_wool_herringbone",
+  "licence": "CC0"
  }
 }

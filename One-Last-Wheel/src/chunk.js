@@ -1,8 +1,8 @@
 // Cuts the level into pieces that can be hidden, or swapped for a simpler copy, on their own. Shared by the game and the visibility tool.
 import { Geo } from './geo.js';
-export const CELL = 26, ZONE = 9;
+const CELL0 = 26; export const CELL = CELL0, ZONE = 9;
 export function chunks(L) {
-  const out = []; for (const k in L.geo) { const name = k.split('|')[0], G = L.geo[k], cells = new Map(); for (let i = 0; i < G.i.length; i += 3) { const a = G.i[i] * 3, b = G.i[i + 1] * 3, c = G.i[i + 2] * 3, key = [0, 1, 2].map(e => Math.floor((G.p[a + e] + G.p[b + e] + G.p[c + e]) / 3 / CELL)).join(); let q = cells.get(key); if (!q) cells.set(key, q = { m: new Map(), g: new Geo(), key, name, id: out.push(0) - 1 }), out[q.id] = q; for (let e = 0; e < 3; e++) { const v = G.i[i + e]; let j = q.m.get(v); if (j === undefined) { j = q.g.count; q.m.set(v, j); for (const [f, n] of [['p', 3], ['n', 3], ['u', 2], ['c', 3], ['a', 4]]) for (let w = 0; w < n; w++) q.g[f].push(G[f][v * n + w]); } q.g.i.push(j); } } } return out;
+  const out = []; for (const k in L.geo) { const name = k.split('|')[0], G = L.geo[k], CELL = L.open ? name === 'foliage' ? 120 : name === 'bark' ? 60 : 40 : CELL0, cells = new Map(); for (let i = 0; i < G.i.length; i += 3) { const a = G.i[i] * 3, b = G.i[i + 1] * 3, c = G.i[i + 2] * 3, key = [0, 1, 2].map(e => Math.floor((G.p[a + e] + G.p[b + e] + G.p[c + e]) / 3 / CELL)).join(); let q = cells.get(key); if (!q) cells.set(key, q = { m: new Map(), g: new Geo(), key, name, id: out.push(0) - 1 }), out[q.id] = q; for (let e = 0; e < 3; e++) { const v = G.i[i + e]; let j = q.m.get(v); if (j === undefined) { j = q.g.count; q.m.set(v, j); for (const [f, n] of [['p', 3], ['n', 3], ['u', 2], ['c', 3], ['a', 4]]) for (let w = 0; w < n; w++) q.g[f].push(G[f][v * n + w]); } q.g.i.push(j); } } } return out;
 }
 // Welds everything closer together than s. Faces that shrink to nothing are gone, so small things thin out and vanish.
 export function simplify(g, s) {

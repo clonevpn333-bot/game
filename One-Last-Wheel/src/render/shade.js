@@ -47,7 +47,9 @@ vec4 ssr(vec3 p, vec3 r, float ro){
 #endif
   return vec4(0.); }
 vec3 envR(vec3 p, vec3 r, float ro, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); vec3 s = vec3(giCh(L.r, a, r), giCh(L.g, b, r), giCh(L.b, c, r)); if (uEnvK > 0.) { vec3 e = textureLod(uEnv, r, 1.+ro*6.).rgb, m = textureLod(uEnv, r, 7.).rgb; s = mix(s, min(vec3(12.), e/max(vec3(.004), m)*s), uEnvK*(1.-ro*.5)); } return s; }
-vec3 fogIt(vec3 c, vec3 p){ float d = distance(p, uCam), k = 1.-exp(-d*uFog.x); if (uFogC.a > 0.) { float s = pow(.5+.5*dot((p-uCam)/d, uSun), 6.); return mix(c, uFogC.rgb*mix(vec3(.62,.80,1.05), vec3(1.7,1.3,.85), s), k); } vec3 L, a, b, e; giRaw(mix(uCam, p, .6), L, a, b, e); return mix(c, L*.85, k); }
+// very tall things: sharp by the ground, then a dark shape against the light whose edges melt into it
+vec3 loom(vec3 c, vec3 p, float nv, float lo, float hi, float far){ vec3 d = normalize(p-uCam); float s = pow(max(0., .5+.5*dot(d, uSun)), 6.), y = p.y-max(0., uCam.y-3.)*.9, h = smoothstep(lo, hi, y); vec3 hz = uFogC.rgb*mix(vec3(.72,.86,1.05), vec3(1.7,1.3,.85), s); c = mix(c, hz*vec3(.030,.037,.060)+c*.07, h*.95); c = mix(c, hz*.62, smoothstep(hi, hi*far, y)*.60); return mix(c, hz*.85, h*pow(max(0., 1.-nv), 3.)*.26); }
+vec3 fogIt(vec3 c, vec3 p){ float d = distance(p, uCam), k = 1.-exp(-d*uFog.x); if (uFogC.a > 0.) { float s = pow(max(0., .5+.5*dot((p-uCam)/d, uSun)), 6.); return mix(c, uFogC.rgb*mix(vec3(.62,.80,1.05), vec3(1.7,1.3,.85), s), k); } vec3 L, a, b, e; giRaw(mix(uCam, p, .6), L, a, b, e); return mix(c, L*.85, k); }
 `.replaceAll('uPIPc()', 'uPP').replace('uniform vec2 uRes;', 'uniform vec2 uRes; uniform mat4 uPP;');
 U.uPP = { value: new THREE.Matrix4() };
 export const VERT = /* glsl */`
@@ -124,7 +126,11 @@ void main(){
  float r = length(q.xz); if (q.y > .055 && r < .31) { vec4 c = texture2D(tC, vec2(.875+q.x*.39, .125+q.z*.39)); base = mix(base, c.rgb, 1.); ro = mix(.26, .55, c.a < .9 ? 1. : 0.); me = .15; } }
 #endif
 #ifdef PLAINN
-  { float s = vn(vL*9.), t = vn(vL*31.); base *= .84+.30*s; ro = clamp(ro+(t-.5)*.22+(s-.5)*.2, .04, 1.); ro = mix(ro, ro*.45, wet); base *= 1.-.35*wet; }
+  { float s = vn(vL*9.), t = vn(vL*31.); 
+#ifdef SOFT
+ s = mix(.5, s, .22); t = mix(.5, t, .4);
+#endif
+ base *= .84+.30*s; ro = clamp(ro+(t-.5)*.22+(s-.5)*.2, .04, 1.); ro = mix(ro, ro*.45, wet); base *= 1.-.35*wet; }
 #endif
   float nv = clamp(dot(N, V), 0., 1.); 
 #ifdef FURN
@@ -165,10 +171,18 @@ void main(){
   col += vC*uFlash*(.5+.5*nv)*7.;
 #endif
   if (!(col.r+col.g+col.b >= 0.)) col = vec3(0.); 
+  float sf = 1.;
+#ifdef LOOM
+  { float gv = abs(dot(G, V)); col = loom(col, vW, gv, LOOM);
+#ifdef SOFT
+  sf = mix(1., smoothstep(.02, .62, gv), smoothstep(10., 21., vW.y));
+#endif
+  }
+#endif
 #ifdef LITE
-  gl_FragColor = vec4(uFogC.a > 0. ? fogIt(col, vW) : mix(col, gL*.85, 1.-exp(-dist*uFog.x)), 1.); }
+  gl_FragColor = vec4(uFogC.a > 0. ? fogIt(col, vW) : mix(col, gL*.85, 1.-exp(-dist*uFog.x)), sf); }
 #else
-  gl_FragColor = vec4(fogIt(col, vW), 1.); }
+  gl_FragColor = vec4(fogIt(col, vW), sf); }
 #endif
 `;
 export const Q = { SHT: 6, SSRN: 20, POM: 12, SPOTS: 3 };
