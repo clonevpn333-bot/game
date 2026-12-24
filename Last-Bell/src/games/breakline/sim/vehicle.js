@@ -1,5 +1,5 @@
 // Arcade vehicle: bicycle-model tyres in plan, four sprung wheel contacts in height, one friction budget per axle.
-import { clamp, lerp, sat, smooth, wrapAng, mod } from '../../../core/math.js';
+import { gim, below, touchObs } from './gimmicks.js'; import { clamp, lerp, sat, smooth, wrapAng, mod } from '../../../core/math.js';
 const G = 14.5; // slightly heavy gravity: jumps read as jumps and land before you get bored
 const SURF = [ // grip, rolling drag, name
   { g: 1, d: 0, n: 'asphalt' }, { g: .72, d: 1.6, n: 'dirt' }, { g: .60, d: 3.2, n: 'sand' }, { g: .97, d: 0, n: 'deck' }, { g: .82, d: .5, n: 'snow' }, { g: .92, d: .15, n: 'cobble' }
@@ -32,6 +32,7 @@ export class Vehicle {
     p.project(x, z, this.s, q, 5); const f = q.s / p.ds, i0 = p.ix(Math.floor(f)), i1 = p.ix(Math.floor(f) + 1), t = f - Math.floor(f);
     if (p.gap[i0] && p.gap[i1]) return false;
     const L = q.lat; r.y = lerp(p.Y[i0], p.Y[i1], t) - L * lerp(p.B[i0], p.B[i1], t); r.g = lerp(p.G[i0], p.G[i1], t); r.b = lerp(p.B[i0], p.B[i1], t); r.surf = p.surf[i0]; r.s = q.s; r.lat = L;
+    r.vt = 0; if (gim(this.sim, this.pid, r) === false) return false;
     const d = net.spec.dyn; if (d && d(this.sim, this.pid, q.s, L, r) === false) return false;
     return true;
   }
@@ -178,7 +179,7 @@ export class Vehicle {
       if (!this.surfaceAt(wx, wz, r) || base < r.y - 1.0) { this.susp[i] += (-.10 - this.susp[i]) * (1 - Math.exp(-12 * dt)); this.wy[i] = -.10; continue; }
       const pen = r.y - base; // + = compressed
       if (pen > -rest) {
-        const vBody = this.vy - this.vp * lz * Math.cos(this.pitch) - this.vr * lx, vRoad = r.vy || (this.vx * sh + this.vz * ch) * r.g, rel = vRoad - vBody;
+        const vBody = this.vy - this.vp * lz * Math.cos(this.pitch) - this.vr * lx, vRoad = (r.vt || 0) + (this.vx * sh + this.vz * ch) * r.g, rel = vRoad - vBody;
         let f = (pen + rest) * k / 4 * (G * 4 / (118 * rest)) * (118 * rest / (G * 4)) + rel * d / 4; f = Math.max(0, f); fy += f; tp -= f * lz; tr -= f * lx;
         n++; gy += r.y; gu += r.g; gwv += r.b; this.surf = r.surf; maxPen = Math.max(maxPen, pen);
       }
@@ -223,6 +224,7 @@ export class Vehicle {
       if (pen <= 0) inside = true;
     }
     if (best < 0) { best = this.pid; bs = this.s; bl = this.lat; bp = 0; }
+    { const u = below(this, best, bs, bl); if (u) { best = u.pid; bs = u.s; bl = u.lat; bp = u.pen; inside = u.pen <= 0; } }
     if (sim.barrier) sim.barrier(this, best, bs, dt);
     const old = net.progress(this.pid, this.s);
     if (best !== this.pid) { const was = this.pid; this.pid = best; this.s = bs; sim.emit('path', { car: this, from: was, to: best }); }
@@ -242,6 +244,7 @@ export class Vehicle {
         this.wallT = 0; if (this.drift && vn > 3) this.drift = 0; this.scrape = Math.min(1, this.scrape + .4); this.scrapeSide = sg;
       }
     }
+    touchObs(this, dt);
     const nw = net.progress(this.pid, this.s); let d = nw - old; const L = m.len; if (d > L / 2) d -= L; if (d < -L / 2) d += L; if (Math.abs(d) > 60) d = 0;
     const before = this.prog; this.prog += d;
     if (this.prog > this.maxProg) { const lapA = Math.floor(this.maxProg / L), lapB = Math.floor(this.prog / L); this.maxProg = this.prog; if (lapB > lapA) sim.onLap(this, lapB); const sec = Math.floor(this.maxProg / L * 6); if (sec > this.sector) { this.sector = sec; if (this.cleanT > 7) { this.addCharge(.2, 'clean'); } sim.emit('sector', { car: this, sec }); } }
@@ -251,7 +254,7 @@ export class Vehicle {
     this.wrong = dot < -.35 && this.speedF() > 3 ? this.wrong + dt : 0;
     // recoveries
     const yR = net.paths[this.pid].val(net.paths[this.pid].Y, this.s);
-    if (this.ground >= 3 && this.y > yR - .6 && !net.paths[this.pid].gap[net.paths[this.pid].idx(this.s)]) { this.lastLegal.pid = this.pid; this.lastLegal.s = this.s; }
+    if (this.ground >= 3 && this.y > yR - .6 && !net.paths[this.pid].gap[net.paths[this.pid].idx(this.s)] && !sim.inHole(this.pid, this.s, 14)) { this.lastLegal.pid = this.pid; this.lastLegal.s = this.s; }
     if (this.y < yR - 5.5 || this.y < (net.spec.water ?? -999) - 1.2) { if (!this.sunk) { this.sunk = 1; this.sinkT = 0; sim.emit('splash', { car: this }); } this.sinkT += dt; if (this.sinkT > .45) this.recover('fall'); }
     if (sim.state === 'race' && !this.fin && Math.abs(this.u2 = Math.hypot(this.vx, this.vz)) < 2.2 && (this.in.throttle > .3 || this.opt.ai)) { this.stuckT += dt; if (this.stuckT > (this.opt.ai ? 2.2 : 4.5)) this.recover('stuck'); } else this.stuckT = Math.max(0, this.stuckT - dt * 2);
   }

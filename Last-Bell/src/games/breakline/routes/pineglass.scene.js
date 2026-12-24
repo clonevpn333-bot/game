@@ -1,8 +1,8 @@
 // PINEGLASS PASS. The realistic one: physically based snow, stone, concrete and wet asphalt under an aurora that plays with the music.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { photoMaps } from '../render/paint.js';
 import { clamp, lerp, mod, sat, smooth, rng, noise2, fbm, ridge } from '../../../core/math.js';
 import { W, U } from '../render/gfx.js'; import { C, Geo, Batch, mul, mix, at, baseMaterials, foliageKinds, buildRoads, openings, strip, each, Terrain, F, noses } from '../render/world.js';
-import { makeSky } from '../render/sky.js'; import { roadField, extrude, startGantry, startMats, messageBoard, plumes } from './common.js'; import { detailMaps, photoKit, boughTex, impostor } from '../render/photo.js';
+import { makeSky } from '../render/sky.js'; import { roadField, extrude, startGantry, startMats, messageBoard, plumes } from './common.js'; import { photoKit, boughTex, impostor } from '../render/photo.js';
 const LK = 15, SN = [1, 1, 1], CON = C('#8f8c86'), STEEL = C('#9aa0a6'), DARK = C('#24262a'), WARM = [7.5, 3.9, 1.35], RED = [5, .35, .2];
 let T0 = null; // detail maps are kept between visits
 
@@ -22,7 +22,7 @@ export default {
     const T = new Land(net, { x0: -860, x1: 900, z0: -800, z1: 760, cell: q.foliage < .5 ? 9 : 7, blend: 15, drop: .28, natural, color: () => SN });
     // ---- light pools from every lamp, baked into one map
     const LN = 1024, box = [-430, -300, 1000, 620], LI = new Float32Array(LN * LN), LG = new Float32Array(LN * LN), pool = (x, y, z, R, k) => { const sx = box[2] / LN, sz = box[3] / LN, i0 = Math.max(0, (x - R * 3 - box[0]) / sx | 0), i1 = Math.min(LN - 1, (x + R * 3 - box[0]) / sx | 0), j0 = Math.max(0, (z - R * 3 - box[1]) / sz | 0), j1 = Math.min(LN - 1, (z + R * 3 - box[1]) / sz | 0); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = box[0] + (i + .5) * sx - x, dz = box[1] + (j + .5) * sz - z, d = Math.sqrt(dx * dx + dz * dz) / R, f = smooth(3, 1.8, d) * k / (1 + d * d) ** 1.6; const p = j * LN + i; if (f > LI[p] * .5) LG[p] = y; LI[p] += f; } };
-    T0 ||= detailMaps(q.foliage < .5 ? 256 : 512); const lampT = new THREE.DataTexture(new Uint8Array(LN * LN * 4), LN, LN, THREE.RGBAFormat); lampT.magFilter = lampT.minFilter = THREE.LinearFilter; const K = photoKit(T0, lampT, box);
+    T0 ||= photoMaps(); const lampT = new THREE.DataTexture(new Uint8Array(LN * LN * 4), LN, LN, THREE.RGBAFormat); lampT.magFilter = lampT.minFilter = THREE.LinearFilter; const K = photoKit(T0, lampT, box);
     T.build(group, K.ground, -99);
     const mats = { ...baseMaterials(q, { snow: true }), ...K, metal: K.steel, stone: K.concrete, roof: K.concrete }; mats.ground = K.ground; Object.assign(mats, startMats('PINEGLASS PASS', { bg: '#10252c', fg: '#f3f7f4', cut: '#d8f05a' })); mats.sign = W(new THREE.MeshLambertMaterial({ map: mats.sign.map, side: THREE.DoubleSide }), { brush: 0, key: 'phsg', emis: 'totalEmissiveRadiance += diffuseColor.rgb*(.20 + .5*uBeat.y*min(1.,uBeat.w*.5));' });
     const lampU = { value: 1 }; mats.lampw = W(new THREE.MeshBasicMaterial({ vertexColors: true }), { brush: 0, key: 'phlw', pars: 'uniform float uL;', uniforms: { uL: lampU }, color: 'diffuseColor.rgb *= uL;', fogK: .5 }); mats.pulse = W(new THREE.MeshBasicMaterial({ vertexColors: true }), { brush: 0, key: 'phpl', color: 'diffuseColor.rgb *= .16 + 1.1*uBeat.y*min(1.,uBeat.w);' }); for (const k of ['lampw', 'pulse']) Object.assign(mats[k].userData, { noShadow: true, unlit: true });

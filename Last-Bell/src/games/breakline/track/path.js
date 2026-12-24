@@ -147,7 +147,11 @@ export class Network {
     const main = this.main = new Path(spec.main, { closed: true, ...(spec.mainOpts || {}) });
     this.paths = [main]; this.branches = [];
     for (const b of spec.branches || []) this.addBranch(b);
+    this.drops = []; for (const b of spec.drops || []) this.addDrop(b);
     if (spec.shape) spec.shape(this);
+    this.waves = (spec.waves || []).map(w => { const p = this.paths[w.pid || 0], a = p.nearest(...w.from).s, b = p.nearest(...w.to).s; return { p, a, b, amp: w.amp, len: w.len }; });
+    for (const p of this.paths) if (this.waves.some(w => w.p === p)) { p.wamp = new Float32Array(p.n); for (let i = 0; i < p.n; i++) p.wamp[i] = this.waveAt(p, i)[0]; }
+    for (const c of spec.caves || []) { const p = this.paths[c.pid || 0], a = c.whole ? 0 : p.nearest(...c.from).s, L = c.whole ? p.len + 1 : mod(p.nearest(...c.to).s - a, p.len); p.cave ||= new Uint8Array(p.n); for (let i = 0; i < p.n; i++) if (mod(i * p.ds - a, p.len) < L) p.cave[i] = 1; }
     for (const p of this.paths) p.racingLine(p === main ? 1.8 : 1.6);
     this.zones();
   }
@@ -175,6 +179,16 @@ export class Network {
     this.paths.push(path); this.branches.push(path);
     return path;
   }
+  // The road under a weak floor. Starts below the main road, follows it while cars fall, then finds its own way back
+  addDrop(b) {
+    const m = this.main, h = m.nearest(...b.at).s, a = h - 18, c = m.nearest(...b.to).s, w = b.w ?? 6.5, D = b.depth ?? 11, pts = [], ln = b.lead ?? 26;
+    for (let k = 0; k <= Math.round((18 + b.len + 34) / 12); k++) { const p = m.pose(a + k * 12, 0); pts.push({ x: p.x, z: p.z, y: p.y - D, w }); }
+    b.pts.forEach(p => pts.push({ x: p[0], z: p[1], y: p[2], w: p[3] ?? w })); const pt = s => { const i = m.idx(s), hw = b.side < 0 ? m.HL[i] : m.HR[i], p = m.pose(s, b.side * (hw - w)); return { x: p.x, z: p.z, y: p.y, w }; }; pts.push(pt(c - ln), pt(c - ln / 2), pt(c));
+    const path = new Path(pts, { name: b.id, smoothY: 5, maxBank: .08 }), q = {}; path.s0 = a; path.s1 = c; path.span = mod(c - a, m.len); path.def = { ...b, kind: 'drop' }; path.id = this.paths.length; path.under = new Uint8Array(path.n).fill(1);
+    let e = path.n - 1; for (let i = path.n - 1; i > 0; i--) { m.project(path.X[i], path.Z[i], c - (path.n - 1 - i) * path.ds, q, 20); const hw = q.lat < 0 ? m.HL[m.idx(q.s)] : m.HR[m.idx(q.s)]; if (Math.abs(q.lat) - w > hw + .5) { e = i; break; } }
+    for (let i = 0; i < path.n; i++) { const k = smooth(e - 14, e + 2, i); if (k <= 0) continue; m.project(path.X[i], path.Z[i], c - (path.n - 1 - i) * path.ds, q, 20); const p = m.pose(q.s, q.lat); path.Y[i] = lerp(path.Y[i], p.y, k); path.B[i] = lerp(path.B[i], p.bank, k); }
+    path.leadA = -1e6; path.leadB = e * path.ds; path.frames(); this.paths.push(path); this.drops.push(path);
+  }
   zones() { // main-road s at which each branch physically separates / rejoins
     const q = {};
     for (const b of this.branches) {
@@ -182,6 +196,8 @@ export class Network {
       b.joinS = this.main.project(b.X[b.idx(b.leadB)], b.Z[b.idx(b.leadB)], mod(b.s1 - (b.len - b.leadB), this.main.len), q, 30).s;
     }
   }
+  // Beat road: [height of the swell, phase in wavelengths] at a sample. The surface is amp*sin(2pi(phase - beats))
+  waveAt(p, k) { for (const w of this.waves) if (w.p === p) { const L = mod(w.b - w.a, p.len), d = mod(k * p.ds - w.a, p.len); if (d < L) return [w.amp * smooth(0, 30, d) * smooth(L, L - 30, d), d / w.len]; } return [0, 0]; }
   // Fraction-of-lap metres for a (path, s) pair
   progress(pid, s) { if (!pid) return s; const b = this.paths[pid]; return mod(b.s0 + (s / b.len) * b.span, this.main.len); }
   // Is main-road s inside [a,b] (wrapping)?
@@ -195,6 +211,7 @@ export class Network {
         const d = mod(s - b.s0, m.len); if (d <= b.leadA + 16) out.push(b.id, d);
         const e = mod(b.s1 - s, m.len); if (e <= b.len - b.leadB + 16) out.push(b.id, b.len - e);
       }
+      for (const b of this.drops) { const e = mod(b.s1 - s, m.len); if (e <= b.len - b.leadB + 16) out.push(b.id, b.len - e); }
     } else {
       const b = this.paths[pid]; out.push(pid, s);
       if (s < b.leadA + 16) { const ms = mod(b.s0 + s, m.len); out.push(0, ms); for (const c of this.branches) if (c !== b) { const d = mod(ms - c.s0, m.len); if (d <= c.leadA + 16) out.push(c.id, d); } }

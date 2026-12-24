@@ -1,5 +1,5 @@
 // Rivals drive with the same inputs, tyres and Charge as the player. They only see the road, the cars and the boards.
-import { clamp, lerp, mod, sat, wrapAng } from '../../../core/math.js';
+import { dodge } from './gimmicks.js'; import { clamp, lerp, mod, sat, wrapAng } from '../../../core/math.js';
 export const DRIVERS = [
   { id: 'ines', name: 'INES', car: 'kestrel', tag: 'patient drafter', skill: .965, draft: 1, risk: .35, block: .1, fork: { alt: .5, sw: .3 }, num: 31, paint: null, mods: { livery: 'stock', roof: 'bar', rim: 'rally', tint: 'dark' } },
   { id: 'rook', name: 'ROOK', car: 'marshal', tag: 'shortcut hunter', skill: .945, draft: .3, risk: 1, block: .2, fork: { alt: .3, sw: 1 }, num: 66, paint: null, mods: { hood: 'blower', livery: 'twin', livCol: '#f4efe2', skirts: 'pipes', rim: 'deepdish', rake: .6 } },
@@ -65,6 +65,7 @@ export class AI {
       else if (gap > -9 && gap < -4 && this.d.block > .6 && o.u > c.u && Math.abs(o.lat - c.lat) < 5) { shift += clamp((o.lat - baseO) * .35, -1, 1); }
     }
     if (slip && this.d.draft > .6 && blockGap > 6 && Math.abs(p.K[k0]) < .004 && slip.u - c.u > -2) shift = slip.lat - baseO; // sit in the hole in the air
+    shift = dodge(this, baseO, shift, hl, hr);
     this.off += clamp(shift - this.off, -5.5 * dt, 5.5 * dt);
     const T = p.pose(A.s, clamp(baseO + this.off, -hl, hr), this._t || (this._t = {})), dx = T.x - c.x, dz = T.z - c.z, dist = Math.hypot(dx, dz) || 1;
     const beta = c.u > 8 ? c.slip : 0, al = wrapAng(c.h - Math.atan2(dx, dz)); // + = target to the right

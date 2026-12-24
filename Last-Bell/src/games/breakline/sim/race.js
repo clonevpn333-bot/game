@@ -1,6 +1,6 @@
 import { clamp, lerp, mod, rng, sat, wrapAng } from '../../../core/math.js';
 import { Network } from '../track/path.js';
-import { Vehicle } from './vehicle.js';
+import { setup, stepGim } from './gimmicks.js'; import { Vehicle } from './vehicle.js';
 import { AI, DRIVERS } from './ai.js';
 import { carById } from '../cars/specs.js';
 import { tuned } from '../cars/mods.js';
@@ -28,7 +28,7 @@ export class RaceSim {
     // Laps are counted from the start line, so shift the lap origin there
     for (const c of this.cars) { c.prog = this.lineProg(c); c.maxProg = c.prog; c.lap = 0; c.lapStart = 0; }
     this.humans = this.cars.filter(c => c.player).sort((a, b) => a.player - b.player);
-    layout.init?.(this); this.rank(0);
+    this.beat = 0; this.bps = (layout.bpm || 120) / 60; setup(this); layout.init?.(this); this.rank(0);
   }
   lineProg(c) { const L = this.net.main.len; let d = this.net.progress(c.pid, c.s) - this.startS; if (d > L / 2) d -= L; if (d < -L / 2) d += L; return d; }
   emit(type, data = {}) { data.type = type; if (this.events.length < 400) this.events.push(data); }
@@ -59,6 +59,7 @@ export class RaceSim {
     if (d > block && d < block + 14 && car.pid === 0 && mod(car.s - b.sepS, m.len) < block + 14) { const sp = car.speedF(); if (!car._bar || this.time - car._bar > 1.5) { car._bar = this.time; this.emit('wall', { car, v: sp, side: 0 }); car.hitT = 0; car.vx *= .1; car.vz *= .1; car._detour = .7; } }
     if (car._detour > 0) { car._detour -= dt; if (car._detour <= 0) { car.place(b.id, b.leadA + 6, 0, 14); car.ghostT = 2; this.emit('recover', { car, why: 'detour' }); } }
   }
+  inHole(pid, s, pad = 0) { return this.holes.some(h => h.t > 0 && h.pid === pid && s > h.s0 - pad && s < h.s1 + pad); }
   wetAt(car) { return this.layout.wetAt ? this.layout.wetAt(this, car) : this.layout.wet || 0; }
   // Small, honest pacing: a runaway leader relaxes, stragglers push. Same car, same tyres, no teleporting.
   pace(car) { if (!this.humans.length || this.mode === 'trial') return 1; const h = Math.max(...this.humans.map(c => c.prog)), g = car.prog - h; return 1 - clamp(g / 260, -.035, .06); }
@@ -68,7 +69,7 @@ export class RaceSim {
     if (this.state === 'grid') { const a = Math.ceil(this.countdown - .6); this.countdown -= dt; const b = Math.ceil(this.countdown - .6); if (b < a && b >= 0) this.emit(b === 0 ? 'go' : 'count', { n: b }); if (this.countdown <= .6) { this.state = 'race'; this.stateT = 0; } }
     else if (this.state === 'race') this.raceTime += dt;
     for (const a of this.ais) a.step(dt);
-    this.layout.update?.(this, dt);
+    this.beat += dt * this.bps; stepGim(this, dt); this.layout.update?.(this, dt);
     for (const c of this.cars) {
       if (this.state === 'grid') { c.syncPrev(); c.in.brake = 1; const t = c.in.throttle; c.rpm += (.12 + t * .6 - c.rpm) * dt * 9; c.vertical(dt, 0); continue; }
       c.step(dt); c.u = c.vx * Math.sin(c.h) + c.vz * Math.cos(c.h);

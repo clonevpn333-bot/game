@@ -1,0 +1,3 @@
+// node tools/band.mjs band.html outdir song:level[:solo] ...
+import { chromium } from 'playwright'; import fs from 'fs'; const [, , page, out, ...L] = process.argv; const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto('file://' + page);
+for (const a of L) { const [id, lv, s] = a.split(':'); if (s) { const n = +s; for (let i = -3; i < n; i++) console.log(await p.evaluate(([id, lv, i]) => solo(id, lv, i), [id, +lv, i])); } else { console.log(await p.evaluate(([id, lv]) => band(id, lv, 12, 4), [id, +lv])); fs.writeFileSync(`${out}/${id}_${lv}.raw`, Buffer.from(await p.evaluate(() => b64()), 'base64')); } } await b.close();
