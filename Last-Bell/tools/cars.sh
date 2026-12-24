@@ -1,0 +1,4 @@
+# Six modded cars on one sheet
+S=${S:-/tmp/claude-0/s/198796413785/scratchpad}; cd "$(dirname "$0")/.."; node build.mjs --dev test/carview.js $S/car.html >/dev/null
+A='{mods:{front:\"splitter\",wing:\"swan\",hood:\"blower\",skirts:\"pipes\",rear:\"race\",roof:\"bar\",rim:\"touge6\"}}'; B='{mods:{front:\"bull\",wing:\"street\",hood:\"scoop\",roof:\"duck\",skirts:\"street\",arches:\"bolt\"}}'; C='{mods:{front:\"lip\",wing:\"duck\",hood:\"twin\",roof:\"scoop\",arches:\"race\",rear:\"diff\"}}'
+timeout 110 node tools/shot.mjs $S/car.html $S/x.png "[[\"m1.png\",\"shot('alder','q',2,$A)\"],[\"m2.png\",\"shot('alder','r',2,$A)\"],[\"m3.png\",\"shot('kestrel','q',2,$B)\"],[\"m4.png\",\"shot('kestrel','r',2,$B)\"],[\"m5.png\",\"shot('marshal','q',2,$C)\"],[\"m6.png\",\"shot('vela','r',2,$C)\"]]" 1280 720 | cut -c1-600; cd $S; python3 /home/user/game/Last-Bell/tools/sheet.py sheet.png 2 1000 m1.png m2.png m3.png m4.png m5.png m6.png

@@ -4,16 +4,26 @@ import { clamp, lerp, smooth } from '../../../core/math.js';
 import { addMods } from './mods.js';
 
 const hex = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return [f(n >> 16), f(n >> 8 & 255), f(n & 255)]; };
-export class Bag { // merged vertices with per-vertex colour + (metal, rough, alpha|lamp id)
-  constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; }
-  add(m, col = '#111111', metal = 0, rough = .6, k = 0, both = true) { const add = q => { const b = this.p.length / 3, c = typeof col === 'string' ? hex(col) : col; for (const v of q.p) this.p.push(v); for (const v of q.n) this.n.push(v); for (let i = 0; i < q.nv; i++) { this.c.push(...c); this.m.push(metal, rough, k); } for (const v of q.i) this.i.push(v + b); }; add(m); if (both) add(m.mirrorX()); return this; }
+// Which surface a part is made of: 1 carbon, 2 moulded plastic, 3 tyre, 4 brushed, 5 cast, 6 cloth, 7 painted, 8 chrome, 9 mesh
+const lumOf = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
+const surfOf = (col, me, ro, c) => col === '#17181b' ? 1 : col === '#131416' ? 3 : col === '#040405' ? 9 : me > .6 ? (ro <= .18 ? 8 : ro <= .27 ? 5 : 4) : me > .35 && lumOf(c) > .1 ? 5 : ro >= .8 && lumOf(c) > .006 ? 6 : lumOf(c) < .06 ? (ro >= .95 ? 0 : 2) : 7;
+export class Bag { // merged vertices with per-vertex colour + (metal, rough, alpha|lamp id) + (surface, contact shade, seat height, shell)
+  constructor(shell = 1) { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; this.s = []; this.shell = shell; this.mat = null; this.hf = null; }
+  add(m, col = '#111111', metal = 0, rough = .6, k = 0, both = true) { const c = typeof col === 'string' ? hex(col) : col, sid = this.mat ?? surfOf(col, metal, rough, c), hf = this.hf, add = q => { const b = this.p.length / 3; for (const v of q.p) this.p.push(v); for (const v of q.n) this.n.push(v); for (let i = 0; i < q.nv; i++) { this.c.push(...c); this.m.push(metal, rough, k); this.s.push(sid, 1, hf ? hf(q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]) : 1, this.shell); } for (const v of q.i) this.i.push(v + b); }; add(m); if (both) add(m.mirrorX()); return this; }
+}
+// Contact shade: fill a coarse grid with the whole car, then look around from every vertex
+function shade(bag) {
+  const C = .035, NX = 76, NY = 64, NZ = 170, V = new Uint8Array(NX * NY * NZ), at = (x, y, z) => { const a = x / C + NX / 2 | 0, b = y / C | 0, c = z / C + NZ / 2 | 0; return a < 0 || b < 0 || c < 0 || a >= NX || b >= NY || c >= NZ ? -1 : (c * NY + b) * NX + a; };
+  for (const B of [bag.paint, bag.trim]) { const { p, i } = B; for (let k = 0; k < i.length; k += 3) { const a = i[k] * 3, b = i[k + 1] * 3, c = i[k + 2] * 3, L = Math.max(Math.abs(p[a] - p[b]) + Math.abs(p[a + 1] - p[b + 1]) + Math.abs(p[a + 2] - p[b + 2]), Math.abs(p[a] - p[c]) + Math.abs(p[a + 1] - p[c + 1]) + Math.abs(p[a + 2] - p[c + 2]), Math.abs(p[b] - p[c]) + Math.abs(p[b + 1] - p[c + 1]) + Math.abs(p[b + 2] - p[c + 2])), n = Math.min(40, Math.ceil(L / C)); for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const s = u / n, t = v / n, w = 1 - s - t, q = at(p[a] * w + p[b] * s + p[c] * t, p[a + 1] * w + p[b + 1] * s + p[c + 1] * t, p[a + 2] * w + p[b + 2] * s + p[c + 2] * t); if (q >= 0) V[q] = 1; } } }
+  const dirs = [[1, 0, 0], [.62, .78, 0], [.62, -.78, 0], [.62, 0, .78], [.62, 0, -.78], [.64, .54, .54], [.64, -.54, .54], [.64, .54, -.54], [.64, -.54, -.54]];
+  for (const B of [bag.paint, bag.trim]) { const { p, n, s } = B; for (let k = 0; k < p.length; k += 3) { const nx = n[k], ny = n[k + 1], nz = n[k + 2]; let tx = Math.abs(ny) < .9 ? -nz : 0, ty = Math.abs(ny) < .9 ? 0 : nz, tz = Math.abs(ny) < .9 ? nx : -ny; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx; let o = 0, W = 0; for (const [a, b, c] of dirs) { const x = nx * a + tx * b + bx * c, y = ny * a + ty * b + by * c, z = nz * a + tz * b + bz * c; W += a; for (let j = 0; j < 4; j++) { const r = .062 + j * .045, q = at(p[k] + nx * .012 + x * r, p[k + 1] + ny * .012 + y * r, p[k + 2] + nz * .012 + z * r); if (q >= 0 && V[q]) { o += a * (1 - j * .22); break; } } } s[k / 3 * 4 + 1] = Math.max(.12, 1 - 1.15 * o / W); } }
 }
 const BLK = '#0b0c0e', RUB = '#141517', PLA = '#1b1c1f', CHR = '#d8dbe0', CAR = '#17181b';
 
 let MODS = {}, CARID = 'alder';
 const stk = k => !MODS[k] || MODS[k] === 'stock';
 function buildShell(d, q) {
-  d = Object.assign(d, { body: { ...d.body } }); if (MODS.arches === 'wide' || MODS.arches === 'bolt' || MODS.arches === 'race') { const e = { wide: .050, bolt: .012, race: .075 }[MODS.arches]; d.flareF = (d.flareF ?? .02) + e; d.flareR = (d.flareR ?? .02) + e * 1.15; d.wheel.track += { wide: .042, bolt: .045, race: .068 }[MODS.arches]; }
+  d = Object.assign(d, { body: { ...d.body } }); if (MODS.arches === 'wide' || MODS.arches === 'bolt' || MODS.arches === 'race') { const e = { wide: .050, bolt: .012, race: .022 }[MODS.arches]; d.flareF = (d.flareF ?? .02) + e; d.flareR = (d.flareR ?? .02) + e * 1.15; d.wheel.track += { wide: .042, bolt: .045, race: .068 }[MODS.arches]; }
   const bag = { paint: new Bag(), trim: new Bag(), glass: new Bag(), lamp: new Bag() }, A = d.wheel, hq = q > 1, lod = q === 0;
   const flare = [{ z: A.zf, y: A.r, r: A.arch, h: d.flareF ?? .02, w: d.flareW ?? .09 }, { z: A.zr, y: A.r, r: A.archR ?? A.arch, h: d.flareR ?? .02, w: d.flareW ?? .09 }];
   let body = ringShell({ ...d.body, flare, nA: lod ? 56 : hq ? 170 : 104, sub: lod ? 1 : 3, nQ: lod ? 6 : 14 }); const Lr = body.L, S = {};
@@ -205,7 +215,7 @@ B.kestrel = q => {
   L(sdPoly([[.60, .665], [.93, .665], [.92, .985], [.72, .985], [.70, .80], [.60, .80]], .010), true, { flat: true, col: '#e01818', id: 1, rim: .010 }); L(sdPoly([[.42, .665], [.575, .665], [.575, .79], [.42, .79]], .006), true, { flat: true, col: '#d9dbdf', id: 3 }); S.recess(sdPoly([[-.27, .655], [.265, .655], [.265, .79], [-.27, .79]], .01), true, .02, '#b9b7b0', .1, .4); plate(S, .72, -2.292, true);
   let b = S.body(); if (!S.lod) { const side = f => (x, y, z, u, v, nx) => nx < .3 || v > 2 ? .2 : f(z, y), add = f => bag.trim.add(seam(b, f, .006, .0015, S.hq ? 1 : 0), '#15151a', 0, .8); add(side(sdPoly([[.86, .30], [.63, .31], [.70, .98], [.70, 1.3], [-.33, 1.3], [-.34, .30]], .012))); add(side(sdPoly([[-.34, .30], [-.33, 1.3], [-1.09, 1.3], [-1.06, .92], [-.92, .70], [-.84, .30]], .012))); add((x, y, z, u, v) => v < 2 ? .2 : Math.max(Math.abs(x) - .70, z - 1.92, .88 - z)); add((x, y, z, u, v, nx, ny, nz) => nz > -.3 || v > 2 ? .2 : Math.max(.56 - y, Math.abs(x) - .60));
     for (const z of [-.20, -.95]) bag.trim.add(rbox(S.sideX(.88, z) + .010, .88, z, .012, .014, .085, .010), PLA, 0, .5); 
-    for (const x of [.40]) { bag.trim.add(rbox(x, .957, 1.30, .11, .010, .085, .008, { rx: .10 }), '#0a0a0b', 0, .8); for (const o of [-.03, 0, .03]) bag.trim.add(rbox(x, .966, 1.30 + o, .10, .004, .006, .002, { rx: .5 }), '#2a2b2e', 0, .6); } bag.trim.add(rbox(0, .985, 1.36, .20, .014, .10, .012, { rx: .1 }), '#0a0a0b', 0, .8, 0, false); bag.paint.add(rbox(0, 1.006, 1.33, .21, .014, .10, .012, { rx: .07 }), '#ffffff', 0, 0, 0, false); }
+    if (stk('hood')) { for (const x of [.40]) { bag.trim.add(rbox(x, .957, 1.30, .11, .010, .085, .008, { rx: .10 }), '#0a0a0b', 0, .8); for (const o of [-.03, 0, .03]) bag.trim.add(rbox(x, .966, 1.30 + o, .10, .004, .006, .002, { rx: .5 }), '#2a2b2e', 0, .6); } bag.trim.add(rbox(0, .985, 1.36, .20, .014, .10, .012, { rx: .1 }), '#0a0a0b', 0, .8, 0, false); bag.paint.add(rbox(0, 1.006, 1.33, .21, .014, .10, .012, { rx: .07 }), '#ffffff', 0, 0, 0, false); } }
   bag.paint.add(b, '#ffffff'); cabin(S, d, q); interior(S, d); mirror(S, .805, 1.06, .58, PLA, 1.1);
   // roof intake, rails, lip, cladding, mud flaps
   if (stk('roof')) { bag.paint.add(rbox(0, 1.522, -.16, .20, .040, .19, .035, { tx: .86, tz: .7 }), '#ffffff', 0, 0, 0, false); bag.trim.add(rbox(0, 1.518, .022, .155, .020, .012, .01), '#050506', 0, .9, 0, false); if (!S.lod) bag.trim.add(rbox(0, 1.518, .030, .004, .022, .012, .003), PLA, 0, .6, 0, false); }
@@ -281,11 +291,11 @@ B.comet = q => {
 };
 
 function fin(S, d, meta) { if (meta) meta.plate = S.plateAt; const { bag } = S, A = d.wheel; S.id = CARID; addMods(S, d, MODS, meta); // floor pan keeps daylight out
-  bag.trim.add(rbox(0, .24, 0, .60, .06, (S.L ? 1.9 : 1.9), .04), '#060607', 0, 1, 0, false); return { bag, wheel: A, meta }; }
+  bag.trim.add(rbox(0, .24, 0, .60, .06, (S.L ? 1.9 : 1.9), .04), '#060607', 0, 1, 0, false); if (!S.lod) shade(bag); return { bag, wheel: A, meta }; }
 
 // ------------------------------------------------------------------ wheels (one geometry each; instanced per corner)
 export function buildWheel(style, r, w, lod) {
-  const b = new Bag(), hw = w / 2, seg = lod ? 20 : 44, rr = r * style.rim; // outside faces +x
+  const b = new Bag(0), hw = w / 2, seg = lod ? 20 : 44, rr = r * style.rim; b.hf = (x, y, z) => (Math.hypot(y, z) - rr) / (r - rr); // outside faces +x
   const tyre = [[rr - .004, hw * .86], [rr + .018, hw * .98], [r - .040, hw * 1.02], [r - .014, hw * .93], [r, hw * .74], [r, 0], [r, -hw * .74], [r - .014, -hw * .93], [r - .040, -hw], [rr, -hw * .9]]; b.add(orient(lathe(tyre, seg)), '#131416', 0, .82, 0, false);
   if (!lod) { for (const x of [-.45, 0, .45]) b.add(orient(lathe([[r + .0008, hw * (x + .035)], [r + .0008, hw * (x - .035)]], seg)), '#070708', 0, .95, 0, false); b.add(orient(lathe([[r * .80, hw * 1.022], [r * .795, hw * 1.024]], seg)), '#3a3b3e', 0, .8, 0, false); }
   const col = style.col, mt = style.metal ?? .85, ro = style.rough ?? .28;
