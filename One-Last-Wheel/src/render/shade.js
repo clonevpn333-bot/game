@@ -33,11 +33,13 @@ float occl(vec3 p, vec3 n, vec3 D){ float o = 1.; vec3 d = normalize(D+vec3(0.,1
 float ggxV(float nl, float nv, float a){ float k = a*.5+.0001; return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); }
 vec3 spec(vec3 n, vec3 v, vec3 l, float ro, vec3 f0){ vec3 h = normalize(v+l); float a = max(.0025, ro*ro), nh = max(0., dot(n, h)), d = nh*nh*(a*a-1.)+1., D = a*a/(PI*d*d), vh = max(0., dot(v, h)); return min(vec3(60.), (f0+(1.-f0)*pow(1.-vh, 5.))*D*ggxV(max(0., dot(n, l)), max(1e-3, dot(n, v)), ro*ro)); }
 vec3 envB(vec3 f0, float ro, float nv){ vec4 c0 = vec4(-1.,-.0275,-.572,.022), c1 = vec4(1.,.0425,1.04,-.04), r = ro*c0+c1; float a = min(r.x*r.x, exp2(-9.28*nv))*r.x+r.y; vec2 ab = vec2(-1.04,1.04)*a+r.zw; return f0*ab.x+ab.y; }
-float pDepth(vec2 uv){ return -textureLod(uPrev, uv, 0.).a; }
+float pDepth(vec2 uv){ return -texelFetch(uPrev, ivec2(uv*vec2(textureSize(uPrev, 0))), 0).a; }
 // Reflection found by walking last frame's picture
 vec4 ssr(vec3 p, vec3 r, float ro){
 #if SSRN > 0
-  if (uHas < .5) return vec4(0.); vec3 vp = (uPV*vec4(p, 1.)).xyz, vr = mat3(uPV)*r; float st = .12+.012*length(vp), j = SSRN > 18 ? .5 : ign(gl_FragCoord.xy+fract(uTime*7.)*61.), t = st*(j+.35), pt = 0.; for (int i = 0; i < SSRN; i++) { vec3 q = vp+vr*t; vec4 c = uPIPc()*vec4(q, 1.); vec2 uv = c.xy/c.w*.5+.5; if (c.w <= 0. || any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) break; float dz = pDepth(uv)-q.z; if (dz > 0. && dz < st*2.5+t*.12) { float a = pt, b = t; for (int k = 0; k < 4; k++) { float m = (a+b)*.5; vec3 s = vp+vr*m; vec4 e = uPIPc()*vec4(s, 1.); uv = e.xy/e.w*.5+.5; if (pDepth(uv) > s.z) b = m; else a = m; } vec2 ed = smoothstep(vec2(0.), vec2(.10), uv)*smoothstep(vec2(0.), vec2(.10), 1.-uv); return vec4(min(vec3(30.), textureLod(uPrev, uv, ro*7.).rgb), ed.x*ed.y*smoothstep(1., .8, float(i)/float(SSRN))); } pt = t; t += st; st *= 1.17; } 
+  if (uHas < .5) return vec4(0.); vec3 vp = (uPV*vec4(p, 1.)).xyz, vr = mat3(uPV)*r; float st = .12+.012*length(vp), j = SSRN > 18 ? .5 : ign(gl_FragCoord.xy+fract(uTime*7.)*61.), t = st*(j+.35), pt = 0.; bool fr = true; vec4 hid = vec4(0.); for (int i = 0; i < SSRN; i++) { vec3 q = vp+vr*t; vec4 c = uPIPc()*vec4(q, 1.); vec2 uv = c.xy/c.w*.5+.5; if (c.w <= 0. || any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) break; float dz = pDepth(uv)-q.z; if (dz <= 0.) fr = true; else if (fr) { fr = false; float a = pt, b = t; for (int k = 0; k < 5; k++) { float m = (a+b)*.5; vec3 s = vp+vr*m; vec4 e = uPIPc()*vec4(s, 1.); uv = e.xy/e.w*.5+.5; if (pDepth(uv) > s.z) b = m; else a = m; } vec4 fe = uPIPc()*vec4(vp+vr*b, 1.); uv = fe.xy/fe.w*.5+.5; float er = pDepth(uv)-(vp.z+vr.z*b), tl = .06+b*.022; vec2 ed = smoothstep(vec2(0.), vec2(.10), uv)*smoothstep(vec2(0.), vec2(.10), 1.-uv); vec4 hc = vec4(min(vec3(30.), textureLod(uPrev, uv, ro*7.).rgb), ed.x*ed.y*smoothstep(1., .8, float(i)/float(SSRN))); if (er < tl) return hc; hid = hc; } pt = t; t += st; st *= 1.17; }
+  // slipped behind something we cannot see round: its own colour is the best guess
+  return hid;
 #endif
   return vec4(0.); }
 vec3 envR(vec3 p, vec3 r, float ro, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); vec3 s = vec3(giCh(L.r, a, r), giCh(L.g, b, r), giCh(L.b, c, r)); if (uEnvK > 0.) { vec3 e = textureLod(uEnv, r, 1.+ro*6.).rgb, m = textureLod(uEnv, r, 7.).rgb; s = mix(s, min(vec3(12.), e/max(vec3(.004), m)*s), uEnvK*(1.-ro*.5)); } return s; }
@@ -65,6 +67,10 @@ export const FRAG = /* glsl */`
 varying vec3 vW, vN, vC, vL; varying vec2 vUv; varying vec4 vA; uniform sampler2D tC, tN, tO; uniform vec4 uTex; uniform vec3 uTint; uniform float uPor, uFlash; uniform vec2 uK;
 void main(){
   vec3 V = normalize(uCam-vW), N = normalize(vN), base = vC*uTint; float ro = vA.z, me = vA.w, ao = 1., wet = vA.x; if (!gl_FrontFacing) N = -N; vec3 G = N; float dist = distance(uCam, vW), H = .5, puddle = 0.;
+#ifdef FURSKIN
+  // skin under a coat is lit exactly like the hairs above it, so gaps never show as specks
+  if (vA.y <= .3) { base = pow(max(vC, vec3(0.)), vec3(1., 1.05, 1.13))*uTint*.95*(.94+.14*vn(vL*46.)); vec3 E = giE(vW+N*.25, N); E *= 1.+1.9*exp(-max(E.r, E.g)*4.5); vec3 col = base*E*1.28; for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); if (c.r+c.b < 1e-4) continue; float wr = clamp((dot(N, l)+.42)/1.42, 0., 1.); col += c*shadow(i, vW+N*.10+l*.30, N, 2.)/PI*base*mix(wr*wr*1.15, wr*.85, .55)*1.10; } gl_FragColor = vec4(fogIt(col, vW), 1.); return; }
+#endif
 #ifdef TEXD
   vec2 uv = vUv/uTex.x; vec3 dp1 = dFdx(vW), dp2 = dFdy(vW); vec2 du1 = dFdx(uv), du2 = dFdy(uv); vec3 p2 = cross(dp2, N), p1 = cross(N, dp1), T = p2*du1.x+p1*du2.x, B = p2*du1.y+p1*du2.y; float im = inversesqrt(max(1e-12, max(dot(T,T), dot(B,B)))); T *= im; B *= im;
 #if POM > 0 && !defined(FAR)
@@ -98,7 +104,7 @@ void main(){
   vec2 rp = vec2(sin(vW.x*2.1+uTime*1.3+sin(vW.z*1.7)), cos(vW.z*2.3-uTime*1.1+sin(vW.x*1.3)))*.010; N = normalize(N+(T*nn.x+B*nn.y)+vec3(rp.x, 0., rp.y)*puddle);
 #endif
 #ifdef LABEL
-  { vec4 c = texture2D(tC, vUv); base *= c.rgb; me = c.a < .5 ? .9 : 0.; ro = mix(ro, .35, me); }
+  { vec4 c = texture2D(tC, vUv); vec3 pc = c.rgb/max(c.a, .3); float ed = smoothstep(.97, .75, c.a), tn = step(c.a, .5); base *= mix(mix(pc, vec3(.62, .55, .44), ed), vec3(.50, .47, .42)*(.6+.6*vn(vL*7.)), tn); me = tn*.9; ro = mix(ro, .34, tn); }
 #endif
 #ifdef CAPM
   { 
@@ -129,7 +135,7 @@ void main(){
   vec3 L0, D = giDir(vW+G*uGIc*.45, L0); float oc = occl(vW, G, D); vec3 E = giE(vW+G*uGIc*.55, N)*oc;
 #endif
   vec3 col = dif*E*ao; float so = clamp(pow(nv+ao, exp2(-16.*ro-1.))-1.+ao, 0., 1.); 
-  for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); float nl = dot(N, l); if (nl <= 0. || c.r+c.b < 1e-4) continue; c *= shadow(i, vW, G, 1.); col += c*nl*(dif/PI*mix(1., ao, .5)+spec(N, V, l, max(ro, .06), f0)*so); }
+  for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); float nl = dot(N, l);  if (nl <= 0. || c.r+c.b < 1e-4) continue; c *= shadow(i, vW, G, 1.); col += c*nl*(dif/PI*mix(1., ao, .5)+spec(N, V, l, max(ro, .06), f0)*so); }
   vec3 R = reflect(-V, N); R = normalize(mix(R, N, ro*ro*.6)); if (dot(R, G) < 0.) R = normalize(R-G*dot(R, G)*1.02); 
 #ifdef LITE
   vec3 rad = vec3(giCh(gL.r, gA, R), giCh(gL.g, gB, R), giCh(gL.b, gC, R))*mix(1., oc, .7);
@@ -144,6 +150,9 @@ void main(){
   if (ro < .42) { vec4 s = ssr(vW+G*.02, R, ro); rad = mix(rad, s.rgb, s.a*smoothstep(.42, .25, ro)); }
 #endif
   col += rad*envB(f0, ro, nv)*so;
+#ifdef GLOWTHRU
+  { col += base*sqrt(base)*giE(vW, -N)*.55; for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); float w = max(0., dot(-N, l)*.6+.4); col += c*base*sqrt(base)*(.22*w+.6*pow(max(0., dot(-V, l)), 6.))*shadow(i, vW+l*.12, l, 3.)/PI; } }
+#endif
 #ifdef GLOW
   col += vC*uFlash*(.5+.5*nv)*7.;
 #endif

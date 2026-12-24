@@ -2,7 +2,7 @@
 //   textures -> assets/tex/<id>_{c,n,o}   c colour, n normal.xy + height, o ao/roughness/metal
 // Textures only: every model in the game is built by this project's own code.
 import fs from 'fs'; import sharp from 'sharp';
-export const TEX = { castle_brick_02_red: 1024, mossy_brick: 1024, monastery_stone_floor: 1024, concrete_floor_damaged_01: 1024, medieval_blocks_05: 1024, rusty_metal_04: 512, rust_coarse_01: 512, weathered_planks: 512, brown_mud_02: 512, hessian_230: 512, worn_mossy_plasterwall: 1024 };
+export const TEX = { castle_brick_02_red: 1024, mossy_brick: 1024, monastery_stone_floor: 1024, concrete_floor_damaged_01: 1024, medieval_blocks_05: 1024, rusty_metal_04: 512, rust_coarse_01: 512, rough_wood: 1024, rubberized_track: 512, brown_mud_02: 512, hessian_230: 512, worn_mossy_plasterwall: 1024 };
 const get = async (u, json) => { for (let i = 0; i < 4; i++) try { const r = await fetch(u, { headers: { 'User-Agent': 'asset-fetch/1.0' } }); if (!r.ok) throw new Error(r.status); return json ? await r.json() : Buffer.from(await r.arrayBuffer()); } catch (e) { if (i === 3) throw new Error(u + ' ' + e.message); await new Promise(f => setTimeout(f, 800 * 2 ** i)); } };
 const raw = (b, s) => sharp(b).resize(s, s).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
 async function tex(id, s) {

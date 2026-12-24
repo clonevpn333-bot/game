@@ -1,7 +1,7 @@
 // The physical world: solid level, loose junk, floating things, water and jets. 120 small steps a second.
 import RAPIER from '@dimforge/rapier3d-compat'; import { dynGeo } from './props.js'; import { V, clamp, sat } from './math.js';
 export const G = 22, DT = 1 / 120; let ready; export const initPhysics = () => ready ||= RAPIER.init();
-const SURF = { brick: 'brick', brickbit: 'brick', conc: 'conc', block: 'stone', slab: 'stone', mud: 'mud', wood: 'wood', rust: 'metal', metal: 'metal', plain: 'plain' };
+const SURF = { brick: 'brick', brickbit: 'brick', conc: 'conc', block: 'stone', slab: 'stone', mud: 'mud', wood: 'wood', rust: 'metal', metal: 'metal', plain: 'plain', rubber: 'plain' };
 export class World {
   constructor(L) {
     this.L = L; this.R = RAPIER; const w = this.w = new RAPIER.World({ x: 0, y: -G, z: 0 }); w.timestep = DT; w.integrationParameters.numSolverIterations = 4; this.surf = new Map(); this.t = 0;

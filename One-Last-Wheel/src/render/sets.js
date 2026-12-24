@@ -2,12 +2,13 @@
 export const CELLU = 2, SKY = [7, 6.2, 5.2];
 export const TEXSET = {
   brick: { t: 'castle_brick_02_red', s: 13, pom: .30, nrm: 1.15, porous: 1, tint: [.92, .84, .78] },
-  brickbit: { t: 'castle_brick_02_red', s: 34, pom: 0, nrm: .8, porous: 1, tint: [1.0, .86, .78] },
+  brickbit: { t: 'concrete_floor_damaged_01', s: 7, pom: 0, nrm: 1.5, porous: 1, tint: [3.9, 1.95, 2.0] },
+  rubber: { t: 'rubberized_track', s: 5, pom: 0, nrm: .7, porous: .6, tint: [.075, .30, .42] },
   slab: { t: 'monastery_stone_floor', s: 11.5, pom: .22, nrm: 1.1, porous: .9, tint: [1.12, 1.05, .98] },
   conc: { t: 'concrete_floor_damaged_01', s: 16, pom: .06, nrm: 1.2, porous: 1, tint: [1.35, 1.27, 1.15] },
   block: { t: 'worn_mossy_plasterwall', s: 9, pom: .05, nrm: 1.3, porous: 1, tint: [.72, .66, .56] },
   mud: { t: 'brown_mud_02', s: 9, pom: .10, nrm: 1.2, porous: 1, tint: [1.1, 1, .9] },
-  wood: { t: 'weathered_planks', s: 9, pom: .02, nrm: 1.2, porous: 1, tint: [1.2, 1.05, .9] },
+  wood: { t: 'rough_wood', s: 6.5, pom: .02, nrm: 1.1, porous: 1, tint: [1.15, 1.0, .82] },
   rust: { t: 'rust_coarse_01', s: 7, pom: 0, nrm: 1.4, porous: .4, tint: [.8, .72, .66] },
   metal: { t: 'rusty_metal_04', s: 7, pom: 0, nrm: 1, porous: .4, tint: [.9, .9, .9] },
   cloth: { t: 'hessian_230', s: 1.7, pom: .01, nrm: 1.3, porous: 1, tint: [1, 1, 1] },

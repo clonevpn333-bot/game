@@ -54,18 +54,6 @@
   "source": "https://polyhaven.com/a/medieval_blocks_05",
   "licence": "CC0"
  },
- "weathered_planks": {
-  "mm": [
-   2000,
-   2000
-  ],
-  "by": [
-   "Dario Barresi",
-   "Dimitrios Savva"
-  ],
-  "source": "https://polyhaven.com/a/weathered_planks",
-  "licence": "CC0"
- },
  "castle_brick_02_red": {
   "mm": [
    1500,
@@ -121,6 +109,28 @@
    "Amal Kumar"
   ],
   "source": "https://polyhaven.com/a/worn_mossy_plasterwall",
+  "licence": "CC0"
+ },
+ "rubberized_track": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "Charlotte Baglioni"
+  ],
+  "source": "https://polyhaven.com/a/rubberized_track",
+  "licence": "CC0"
+ },
+ "rough_wood": {
+  "mm": [
+   500,
+   500
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/rough_wood",
   "licence": "CC0"
  }
 }
