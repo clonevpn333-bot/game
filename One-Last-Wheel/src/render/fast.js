@@ -59,7 +59,7 @@ export const FRAGB = HD + cut + /* glsl */`
   col += base*sqrt(base)*vE*.6; if (uSd[0].w < -5.) { vec3 sl, sc = spotL(0, vW, sl); col += uSc[0].rgb*base*sqrt(base)*(.22*max(0., dot(-N, uSun)*.6+.4)+.6*pow(max(0., dot(-V, uSun)), 6.))/PI; }
 #endif
 #ifdef GLOW
-  col += vC*uFlash*(.5+.5*nv)*7.;
+  { vec3 g = vC*uFlash*(.5+.5*nv)*7.; float hi = max(g.r, max(g.g, g.b)), lo = min(g.r, min(g.g, g.b)); col = g*min(1., mix(9., 1.15, smoothstep(.3, .75, 1.-lo/max(hi, 1e-3)))/max(hi, 1e-3)); }
 #endif
 #ifdef POSTF
   POSTF
