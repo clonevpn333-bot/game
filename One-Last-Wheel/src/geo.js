@@ -2,6 +2,8 @@
 import { V, TAU, lerp, sat, noise, clamp } from './math.js';
 export class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.a = []; this.i = []; }
+  // vertices from s0 on belong partly to another bone: fn(p) -> [bone, weight]
+  tag(s0, fn) { (this.tg ||= []); for (let i = s0; i < this.count; i++) this.tg[i] = fn(this.p.slice(i * 3, i * 3 + 3), i - s0); return this; }
   get count() { return this.p.length / 3; }
   // fn(u, v) -> { p, uv, c, a } on a nu x nv lattice; normals point along dP/du x dP/dv
   grid(nu, nv, fn, o = {}) {
