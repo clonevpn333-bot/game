@@ -37,7 +37,13 @@ export const TEXSET = {
   hydrant: { t: 'fire_hydrant', s: 1, pom: 0, nrm: 1, porous: .4, tint: [1, 1, 1] },
   sack: { t: 'trashbag', s: 1, pom: 0, nrm: 1, porous: .2, tint: [2.2, 2.2, 2.3] },
   hole: { t: 'water_manhole_cover', s: 1, pom: 0, nrm: 1, porous: .4, tint: [1.2, 1.3, 1.4] },
+  tile: { t: 'long_white_tiles', s: 25, pom: 0, nrm: 1.2, porous: .2, tint: [1.0, 1.0, .98] },
+  terra: { t: 'terracotta_floor_tiles', s: 41, pom: 0, nrm: 1.3, porous: .5, tint: [2.0, 2.1, 2.0] },
+  top: { t: 'kitchen_wood', s: 15, pom: 0, nrm: 1.1, porous: .8, tint: [2.1, 1.75, 1.45] },
+  flour: { t: 'macro_flour', s: 6, pom: 0, nrm: 1.6, porous: 1, tint: [1.2, 1.2, 1.2] },
+  dough: { t: 'macro_flour', s: 7, pom: 0, nrm: .8, porous: .8, tint: [1.3, 1.2, 1.05] },
+  crust: { t: 'macro_flour', s: 5, pom: 0, nrm: 2.0, porous: .3, tint: [2.0, 1.9, 1.8] },
   iron: { t: 'green_metal_rust', s: 7, pom: 0, nrm: 1.2, porous: .4, tint: [.62, .72, .62] },
 };
 // What each chapter needs in memory
-export const SETS = { sewer: ['brick', 'brickbit', 'rubber', 'slab', 'conc', 'block', 'mud', 'wood', 'rust', 'metal', 'cloth'], car: ['carpet', 'felt', 'cloth', 'leather', 'wool', 'denim', 'strap', 'wood', 'rust', 'metal', 'rubber'], pier: ['wood', 'iron', 'strap', 'block', 'conc', 'rust', 'metal', 'cbrick', 'dbrick', 'stucco', 'asph', 'mark', 'flag', 'dirt', 'path', 'pave', 'pwood', 'shutter', 'bark', 'hydrant', 'sack', 'hole'], park: ['turf', 'dirt', 'leather', 'wool', 'path', 'bark', 'denim', 'strap', 'picnic', 'iron', 'block', 'conc', 'mud', 'brick', 'wood', 'rust', 'metal', 'cloth'], play: ['turf', 'sand', 'leather', 'wool', 'denim', 'chips', 'bark', 'strap', 'iron', 'block', 'conc', 'mud', 'wood', 'metal', 'cloth'] };
+export const SETS = { bakery: ['brick', 'brickbit', 'slab', 'conc', 'block', 'mud', 'dirt', 'rust', 'metal', 'iron', 'bark', 'cloth', 'stucco', 'tile', 'terra', 'top', 'flour', 'dough', 'crust', 'wool', 'leather'], sewer: ['brick', 'brickbit', 'rubber', 'slab', 'conc', 'block', 'mud', 'wood', 'rust', 'metal', 'cloth'], car: ['carpet', 'felt', 'cloth', 'leather', 'wool', 'denim', 'strap', 'wood', 'rust', 'metal', 'rubber'], pier: ['wool', 'cloth', 'wood', 'iron', 'strap', 'block', 'conc', 'rust', 'metal', 'cbrick', 'dbrick', 'stucco', 'asph', 'mark', 'flag', 'dirt', 'path', 'pave', 'pwood', 'shutter', 'bark', 'hydrant', 'sack', 'hole'], park: ['turf', 'dirt', 'leather', 'wool', 'path', 'bark', 'denim', 'strap', 'picnic', 'iron', 'block', 'conc', 'mud', 'brick', 'wood', 'rust', 'metal', 'cloth'], play: ['turf', 'sand', 'leather', 'wool', 'denim', 'chips', 'bark', 'strap', 'iron', 'block', 'conc', 'mud', 'wood', 'metal', 'cloth'] };

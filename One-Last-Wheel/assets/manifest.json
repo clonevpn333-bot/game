@@ -437,5 +437,51 @@
  "bush_restaurant": {
   "source": "https://polyhaven.com/a/bush_restaurant",
   "licence": "CC0"
+ },
+ "macro_flour": {
+  "mm": [
+   299.9999523162842,
+   299.9999523162842
+  ],
+  "by": [
+   "Jenelle van Heerden",
+   "Dario Barresi"
+  ],
+  "source": "https://polyhaven.com/a/macro_flour",
+  "licence": "CC0"
+ },
+ "terracotta_floor_tiles": {
+  "mm": [
+   2079.9999237060547,
+   2079.9999237060547
+  ],
+  "by": [
+   "Dimitrios Savva"
+  ],
+  "source": "https://polyhaven.com/a/terracotta_floor_tiles",
+  "licence": "CC0"
+ },
+ "long_white_tiles": {
+  "mm": [
+   1269.9999809265137,
+   1269.9999809265137
+  ],
+  "by": [
+   "Jenelle van Heerden",
+   "Sergej Majboroda"
+  ],
+  "source": "https://polyhaven.com/a/long_white_tiles",
+  "licence": "CC0"
+ },
+ "kitchen_wood": {
+  "mm": [
+   600.0000238418579,
+   600.0000238418579
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/kitchen_wood",
+  "licence": "CC0"
  }
 }
