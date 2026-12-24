@@ -70,7 +70,7 @@ export const FRAG = /* glsl */`
 varying vec3 vW, vN, vC, vL; varying vec2 vUv; varying vec4 vA; uniform sampler2D tC, tN, tO; uniform vec4 uTex; uniform vec3 uTint; uniform float uPor, uFlash; uniform vec2 uK;
 void main(){
   vec3 V = normalize(uCam-vW), N = normalize(vN), base = vC*uTint; float ro = vA.z, me = vA.w, ao = 1., wet = vA.x; if (!gl_FrontFacing) N = -N; vec3 G = N; float dist = distance(uCam, vW), H = .5, puddle = 0.;
-#ifdef FURSKIN
+#ifdef FURSKIN_OLD
   // skin under a coat is lit exactly like the hairs above it, so gaps never show as specks
   if (vA.y <= .3) { base = pow(max(vC, vec3(0.)), vec3(1., 1.05, 1.13))*uTint*.95*(.94+.14*vn(vL*46.)); vec3 E = giE(vW+N*.25, N); E *= 1.+1.9*exp(-max(E.r, E.g)*4.5); vec3 col = base*E*1.28; for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); if (c.r+c.b < 1e-4) continue; float wr = clamp((dot(N, l)+.42)/1.42, 0., 1.); col += c*shadow(i, vW+N*.10+l*.30, N, 2.)/PI*base*mix(wr*wr*1.15, wr*.85, .55)*1.10; } gl_FragColor = vec4(fogIt(col, vW), 1.); return; }
 #endif
