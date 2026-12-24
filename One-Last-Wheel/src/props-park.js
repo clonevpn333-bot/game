@@ -1,6 +1,6 @@
 // Things people leave on the grass. Loose: each one gets a body and can be knocked about.
 import { Geo, xf } from './geo.js'; import { DYN } from './props.js'; import { V, TAU, lerp, sat, noise, smooth, rng, Curve } from './math.js';
-export const CELL2 = { news: [0, .5, .5, 1], deck: [.5, .75, 1, 1], cup: [.5, .5, .75, .75], patch: [.75, .5, 1, .75], tag: [0, .25, .5, .5] };
+export const CELL2 = { news: [0, .5, .5, 1], deck: [.5, .75, 1, 1], cup: [.5, .5, .75, .75], patch: [.75, .5, 1, .75], tag: [0, .25, .5, .5], box: [0, 0, .5, .25] };
 const lin = h => { const n = parseInt(h.slice(1), 16), f = v => Math.pow(v / 255, 2.2); return [f(n >> 16), f(n >> 8 & 255), f(n & 255)]; }, P = (r, m = 0, w = 0) => [w, 0, r, m];
 Object.assign(DYN, {
   apple(g, q) { const R = 1.45, sd = q.x; g('plain').lathe([...Array(33)].map((_, i) => { const t = i / 32 * Math.PI, y = -Math.cos(t), r = Math.sin(t) * (1.02 + .10 * y), dip = .34 * Math.exp(-((r / .30) ** 2)); return [i === 0 || i === 32 ? 0 : r * R, (y * .90 - Math.sign(y) * dip * (y > 0 ? 1 : .6)) * R]; }), 48, { crease: -1, wob: (a, y) => 1 + .028 * Math.cos(a * 5 + 1) * smooth(.6, -1.4, y) + .016 * noise(Math.cos(a) * 2 + sd, y, Math.sin(a) * 2), col: (u, y) => { const s = noise(Math.cos(u * TAU) * 9, y * .8, Math.sin(u * TAU) * 9), b = sat(.45 + .7 * noise(Math.cos(u * TAU) * 1.3 + sd, y * .5, Math.sin(u * TAU) * 1.3) + s * .35 - .25 * smooth(.8, 1.3, y)); return V.lerp(lin('#d3b045'), lin('#a81820'), b); }, a: P(.22) });
