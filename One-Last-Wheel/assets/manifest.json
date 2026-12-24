@@ -1,0 +1,126 @@
+{
+ "rusty_metal_04": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "Amal Kumar"
+  ],
+  "source": "https://polyhaven.com/a/rusty_metal_04",
+  "licence": "CC0"
+ },
+ "concrete_floor_damaged_01": {
+  "mm": [
+   5000,
+   5000
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/concrete_floor_damaged_01",
+  "licence": "CC0"
+ },
+ "monastery_stone_floor": {
+  "mm": [
+   1799.9999523162842,
+   1799.9999523162842
+  ],
+  "by": [
+   "Amal Kumar"
+  ],
+  "source": "https://polyhaven.com/a/monastery_stone_floor",
+  "licence": "CC0"
+ },
+ "mossy_brick": {
+  "mm": [
+   1449.9999284744263,
+   1449.9999284744263
+  ],
+  "by": [
+   "Amal Kumar"
+  ],
+  "source": "https://polyhaven.com/a/mossy_brick",
+  "licence": "CC0"
+ },
+ "medieval_blocks_05": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/medieval_blocks_05",
+  "licence": "CC0"
+ },
+ "weathered_planks": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "source": "https://polyhaven.com/a/weathered_planks",
+  "licence": "CC0"
+ },
+ "castle_brick_02_red": {
+  "mm": [
+   1500,
+   1500
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/castle_brick_02_red",
+  "licence": "CC0"
+ },
+ "rust_coarse_01": {
+  "mm": [
+   2199.9998092651367,
+   2200.000286102295
+  ],
+  "by": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "source": "https://polyhaven.com/a/rust_coarse_01",
+  "licence": "CC0"
+ },
+ "brown_mud_02": {
+  "mm": [
+   1299.996018409729,
+   1299.996018409729
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/brown_mud_02",
+  "licence": "CC0"
+ },
+ "hessian_230": {
+  "mm": [
+   268.7538661074732,
+   267.1999931335449
+  ],
+  "by": [
+   "colormass",
+   "Rico Cilliers"
+  ],
+  "source": "https://polyhaven.com/a/hessian_230",
+  "licence": "CC0"
+ },
+ "worn_mossy_plasterwall": {
+  "mm": [
+   1800.0000715255737,
+   1800.0000715255737
+  ],
+  "by": [
+   "Amal Kumar"
+  ],
+  "source": "https://polyhaven.com/a/worn_mossy_plasterwall",
+  "licence": "CC0"
+ }
+}

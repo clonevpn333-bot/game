@@ -1,0 +1,17 @@
+export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sat = v => clamp(v, 0, 1), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
+export const smooth = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const damp = (a, b, k, dt) => lerp(b, a, Math.exp(-k * dt));
+export const wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
+export function rng(s) { let a = (s * 2654435761) >>> 0 || 1; const f = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.r = (a, b) => a + (b - a) * f(); f.pick = l => l[Math.floor(f() * l.length)]; return f; }
+const h3 = (x, y, z) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295 * 2 - 1; };
+// Value noise, -1..1
+export function noise(x, y = 0, z = 0) { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - X), v = f(y - Y), w = f(z - Z); let r = 0; for (let i = 0; i < 8; i++) r += h3(X + (i & 1), Y + (i >> 1 & 1), Z + (i >> 2)) * (i & 1 ? u : 1 - u) * (i & 2 ? v : 1 - v) * (i & 4 ? w : 1 - w); return r; }
+export const fbm = (x, y, z, o = 3) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * noise(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= .5; } return s; };
+export const V = { add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s], mad: (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, lerp: (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)] };
+// Smooth curve through points, sampled evenly by distance
+export class Curve {
+  constructor(pts, n = 240) { this.P = pts; const at = t => { const m = pts.length - 1, i = Math.min(m - 1, Math.floor(t * m)), f = t * m - i, p = k => pts[clamp(i + k, 0, m)], a = p(-1), b = p(0), c = p(1), d = p(2); return [0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f)); }; const raw = [], L = [0]; for (let i = 0; i <= n * 4; i++) { raw.push(at(i / (n * 4))); if (i) L.push(L[i - 1] + V.len(V.sub(raw[i], raw[i - 1]))); } this.len = L[L.length - 1]; this.q = []; let k = 0; for (let i = 0; i <= n; i++) { const s = this.len * i / n; while (k < L.length - 2 && L[k + 1] < s) k++; this.q.push(V.lerp(raw[k], raw[k + 1], sat((s - L[k]) / (L[k + 1] - L[k] || 1)))); } this.n = n; }
+  at(s) { const f = clamp(s / this.len, 0, 1) * this.n, i = Math.min(this.n - 1, Math.floor(f)); return V.lerp(this.q[i], this.q[i + 1], f - i); }
+  tan(s) { const e = this.len / this.n; return V.norm(V.sub(this.at(Math.min(this.len, s + e)), this.at(Math.max(0, s - e)))); }
+  near(p) { let b = 1e9, k = 0; this.q.forEach((q, i) => { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (d < b) { b = d; k = i; } }); return { s: k / this.n * this.len, d: Math.sqrt(b) }; }
+}
