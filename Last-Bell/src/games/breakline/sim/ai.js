@@ -82,7 +82,9 @@ export class AI {
     if (Math.abs(c.slip) > .28 && !c.drift) { I.throttle *= .4; I.steer = clamp(c.slip * 2.2 + st * .4, -1, 1); }
     if (c.wrong > .4) { I.steer = al > 0 ? 1 : -1; I.throttle = .6; I.brake = 0; }
     if (c.fin) { I.throttle = Math.min(I.throttle, c.u < 24 ? .5 : 0); }
-    if (c.stuckT > 1 && c.stuckT < 1.9) { I.throttle = 0; I.brake = 1; I.steer = -I.steer; }
+    // Wedged: back out once, for a set time, then drive on. No headway for five seconds means a tow
+    const now = c.sim.time; if (c.sim.state === 'race' && !c.fin) { if (this.mark == null || c.prog - this.mark > 9 || c.prog < this.mark - 60) { this.mark = c.prog; this.markT = now; } else if (now - this.markT > 5) { this.mark = null; this.backT = 0; c.recover('stuck'); return; } } else this.mark = null;
+    if (c.stuckT > .9 && now > (this.backN || 0)) { this.backT = now + 1.0; this.backN = now + 3; } if (now < (this.backT || 0)) { I.throttle = 0; I.brake = 1; I.steer = -I.steer; }
     // spend Charge like someone who wants to win
     this.boostWait -= dt; if (c.charge >= 1 && this.boostWait < 0 && c.u > 14 && !c.fin) {
       const straight = this.clear(u * 1.7 + 20), save = this.d.fork.sw > .8 && c.charge < 2.6 && c.lap < 1; const lastBit = c.prog > L * (sim.laps - .25);
