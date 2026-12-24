@@ -26,4 +26,4 @@ export const TEXSET = {
   iron: { t: 'green_metal_rust', s: 7, pom: 0, nrm: 1.2, porous: .4, tint: [.62, .72, .62] },
 };
 // What each chapter needs in memory
-export const SETS = { sewer: ['brick', 'brickbit', 'rubber', 'slab', 'conc', 'block', 'mud', 'wood', 'rust', 'metal', 'cloth'], park: ['turf', 'dirt', 'leather', 'wool', 'path', 'bark', 'denim', 'strap', 'picnic', 'iron', 'block', 'conc', 'mud', 'brick', 'wood', 'rust', 'metal', 'cloth'], play: ['turf', 'sand', 'leather', 'wool', 'denim', 'chips', 'bark', 'strap', 'iron', 'block', 'conc', 'mud', 'wood', 'metal', 'cloth'] };
+export const SETS = { sewer: ['brick', 'brickbit', 'rubber', 'slab', 'conc', 'block', 'mud', 'wood', 'rust', 'metal', 'cloth'], car: ['cloth', 'leather', 'wool', 'denim', 'strap', 'wood', 'rust', 'metal', 'rubber'], park: ['turf', 'dirt', 'leather', 'wool', 'path', 'bark', 'denim', 'strap', 'picnic', 'iron', 'block', 'conc', 'mud', 'brick', 'wood', 'rust', 'metal', 'cloth'], play: ['turf', 'sand', 'leather', 'wool', 'denim', 'chips', 'bark', 'strap', 'iron', 'block', 'conc', 'mud', 'wood', 'metal', 'cloth'] };
