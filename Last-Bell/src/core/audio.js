@@ -27,7 +27,7 @@ class Audio0 {
   // Recorded effects: trimmed, matched in loudness to what they replace, loops joined end to start
   async loadFx() {
     const c = this.ctx, T = {}; await Promise.all(FX.map(async ([id, b64], i) => { const s = atob(b64), a = new Uint8Array(s.length); for (let j = 0; j < s.length; j++) a[j] = s.charCodeAt(j); let b; try { b = await new Promise((ok, no) => { const p = c.decodeAudioData(a.buffer, ok, no); p?.catch?.(no); }); } catch { return; }
-      const o = SND[id] || {}, d = b.getChannelData(0); let at = 0; while (at < d.length && Math.abs(d[at]) < .02) at++; at = Math.max(0, at / b.sampleRate - .001); if (o.loop) { b = this.seam(b, o); at = 0; } else if (o.from) at = Math.min(o.from, b.duration * .6);
+      const o = SND[id] || {}, d = b.getChannelData(0); let at = 0; while (at < d.length && Math.abs(d[at]) < .02) at++; at = Math.max(0, at / b.sampleRate - .001); if (o.loop) { b = this.seam(b, o); at = 0; } else { if (o.from) at = Math.min(o.from, b.duration * .6); const n = Math.min(d.length >> 2, b.sampleRate * .05 | 0); for (let i = 0; i < n; i++) d[d.length - 1 - i] *= i / n; }
       const f = this.S[o.f || id], v = o.amb ? o.amb / loud(b) : f ? Math.min(o.loop ? 2.2 : 1.6, loud(f) / loud(b)) * (o.k || 1) : .6; (T[id] ||= []).push({ b, at, v, i }); })); for (const k in T) T[k].sort((a, b) => a.i - b.i); this.T = T; this.fxReady = true;
   }
   // Fold the tail over the head so a loop has no join, and level out slow swells that would give the repeat away
