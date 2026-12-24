@@ -1,7 +1,7 @@
 // The dairy's old delivery car: the four-door from Last Bell as it left the factory, with steel wheels, faded paint and a lot of milk rounds behind it. Nose towards +z, wheels on y 0.
 import * as THREE from 'three'; import { buildBody, buildWheel, WHEEL_STYLE } from '../../Last-Bell/src/games/breakline/cars/bodies.js'; import { Geo } from './geo.js'; import { CELL2 } from './props-park.js'; import { V, TAU, lerp, sat, noise, smooth, Curve } from './math.js';
 const lin = h => { const n = parseInt(h.slice(1), 16), f = v => Math.pow(v / 255, 2.2); return [f(n >> 16), f(n >> 8 & 255), f(n & 255)]; }, P = (r, m = 0) => [0, 0, r, m];
-export const K = 26, PAINT = lin('#8a3a30'), LIFT = .045; const DIRT = [.17, .125, .085];
+export const K = 26, PAINT = lin('#3d6a6e'), LIFT = .045; const DIRT = [.17, .125, .085];
 WHEEL_STYLE.milk = { n: 9, rim: .66, col: '#b4b6b8', metal: .85, rough: .34, type: 'disc', face: .86, dish: 0, lip: '#7d8084' };
 // one bag of the racing game's mesh, in this game's terms
 const pour = (g, B, f) => { const o = { p: [], n: [], u: [], c: [], a: [], i: B.i }; for (let k = 0, n = B.p.length / 3; k < n; k++) { const x = B.p[k * 3], y = B.p[k * 3 + 1], z = B.p[k * 3 + 2], q = f([x, y, z], [B.c[k * 3], B.c[k * 3 + 1], B.c[k * 3 + 2]], B.m[k * 3], B.m[k * 3 + 1], B.m[k * 3 + 2], [B.n[k * 3], B.n[k * 3 + 1], B.n[k * 3 + 2]]); o.p.push(x * K, (y + (q.up ?? LIFT)) * K, z * K); o.n.push(B.n[k * 3], B.n[k * 3 + 1], B.n[k * 3 + 2]); o.u.push(z * K, y * K); o.c.push(...q.c); o.a.push(...(q.a || P(.5))); } g.add(o); };

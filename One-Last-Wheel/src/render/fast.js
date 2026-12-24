@@ -8,7 +8,7 @@ export const GRADE = /* glsl */`
 uniform vec4 uGr, uGrS; uniform vec3 uGrC;
 vec3 grade(vec3 v){ if (uGrS.x < .5) return v; vec2 u = gl_FragCoord.xy/uRes-.5; float vg = dot(u, u); v *= uGr.x*(1.-vg*.80); 
   // a soft shoulder that keeps lamps warm instead of bleaching them
-  float m = max(v.r, max(v.g, v.b)); v = mix(v, vec3(dot(v, vec3(.3, .5, .2))), smoothstep(1.2, 14., m)*.55); v = v*(v*2.51+.03)/(v*(v*2.43+.59)+.14)*.94; v = pow(max(v, 0.), vec3(1./2.2)); float l = dot(v, vec3(.3, .55, .15)); float hi = max(v.r, max(v.g, v.b)), st = (hi-min(v.r, min(v.g, v.b)))/max(hi, .02); v += vec3(0., -.015, .075)*smoothstep(.45, .85, st)*hi*step(v.b, v.r); v = mix(vec3(l), v, 1.02); v *= mix(vec3(.93, .99, 1.07), vec3(1.02, 1., .965), smoothstep(.04, .62, l));
+  float m = max(v.r, max(v.g, v.b)); v = mix(v, vec3(dot(v, vec3(.3, .5, .2))), smoothstep(1.2, 14., m)*.55); if (uGrS.z > .5) { v = mix(vec3(dot(v, vec3(.3, .55, .15))), v, .90)*vec3(1.05, 1.0, .95)*1.12; v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*v; v = (v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); v = clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v, 0., 1.); } else v = v*(v*2.51+.03)/(v*(v*2.43+.59)+.14)*.94; v = pow(max(v, 0.), vec3(1./2.2)); float l = dot(v, vec3(.3, .55, .15)); float hi = max(v.r, max(v.g, v.b)), st = (hi-min(v.r, min(v.g, v.b)))/max(hi, .02); v += vec3(0., -.015, .075)*smoothstep(.45, .85, st)*hi*step(v.b, v.r); v = mix(vec3(l), v, 1.02); v *= mix(vec3(.93, .99, 1.07), vec3(1.02, 1., .965), smoothstep(.04, .62, l));
   v += (fract(sin(dot(gl_FragCoord.xy+uGr.w, vec2(12.9898, 78.233)))*43758.5453)-.5)*.030*(1.-l*.7); v = mix(v, uGrC, uGr.y); if (uGr.z < 1.) v *= smoothstep(uGr.z*1.2, uGr.z*1.2-.03, length(u*vec2(uRes.x/uRes.y, 1.))); return v; }`;
 export const direct = fs => { const i = fs.lastIndexOf('void main(){'); return fs.slice(0, i) + GRADE + fs.slice(i).replace('void main(){', 'void main0(){') + '\nvoid main(){ main0(); gl_FragColor.rgb = grade(gl_FragColor.rgb); }'; };
 // ---- glow and shallow focus for small machines. The picture is copied once, shrunk to a quarter and softened. Laid back over itself only behind a given distance
@@ -59,6 +59,9 @@ export const FRAGB = HD + cut + /* glsl */`
 #endif
 #ifdef GLOW
   col += vC*uFlash*(.5+.5*nv)*7.;
+#endif
+#ifdef POSTF
+  POSTF
 #endif
 #ifdef LOOM
   col = loom(col, vW, abs(dot(G, V)), LOOM);

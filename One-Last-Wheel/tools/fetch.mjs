@@ -3,8 +3,8 @@
 // Textures only: every model in the game is built by this project's own code.
 import fs from 'fs'; import sharp from 'sharp';
 export const TEX = { castle_brick_02_red: 1024, mossy_brick: 1024, monastery_stone_floor: 1024, concrete_floor_damaged_01: 1024, medieval_blocks_05: 1024, rusty_metal_04: 512, rust_coarse_01: 512, rough_wood: 1024, rubberized_track: 512, brown_mud_02: 512, hessian_230: 512, worn_mossy_plasterwall: 1024,
-  tree_bark_03: 1024, forrest_ground_01: 768, dirt_floor: 1024, gravel_embedded_concrete: 768, fabric_pattern_07: 512, playground_sand: 768, brown_leather: 512, poly_wool_herringbone: 512, wood_chips: 768, denim_fabric: 512, green_metal_rust: 512 };
-const GREY = new Set(['brown_leather']); // kept as grain only, dyed in the game
+  tree_bark_03: 1024, forrest_ground_01: 768, dirt_floor: 1024, gravel_embedded_concrete: 768, fabric_pattern_07: 512, playground_sand: 768, brown_leather: 512, poly_wool_herringbone: 512, wood_chips: 768, denim_fabric: 512, green_metal_rust: 512, dirty_carpet: 512, red_bricks_04: 1024, whitewashed_brick: 768, asphalt_04: 1024, concrete_pavement_02: 1024, white_plaster_02: 512, distressed_painted_planks: 768, painted_metal_shutter: 512 };
+const GREY = new Set(["brown_leather", "dirty_carpet", "distressed_painted_planks"]); // kept as grain only, dyed in the game
 const get = async (u, json) => { for (let i = 0; i < 4; i++) try { const r = await fetch(u, { headers: { 'User-Agent': 'asset-fetch/1.0' } }); if (!r.ok) throw new Error(r.status); return json ? await r.json() : Buffer.from(await r.arrayBuffer()); } catch (e) { if (i === 3) throw new Error(u + ' ' + e.message); await new Promise(f => setTimeout(f, 800 * 2 ** i)); } };
 const raw = (b, s) => sharp(b).resize(s, s).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
 async function tex(id, s) {

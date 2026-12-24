@@ -25,7 +25,7 @@ float giCh(float L, vec3 r, vec3 n){ float m = min(length(r), .98), q = .5+.5*do
 vec3 giE(vec3 p, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); return vec3(giCh(L.r, a, n), giCh(L.g, b, n), giCh(L.b, c, n)); }
 vec3 giDir(vec3 p, out vec3 L){ vec3 a, b, c; giRaw(p, L, a, b, c); return a*L.r+b*L.g+c*L.b; }
 float shTap(int i, vec3 c){ return i == 0 ? texture(uS0, c) : i == 1 ? texture(uS1, c) : texture(uS2, c); }
-float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*(uSd[i].w < -5. ? uSp[i].w : .06), 1.); if (c.w <= 0.) return 0.; vec3 q = c.xyz/c.w*.5+.5; if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) return 1.; q.z -= .00012; float r = sz*uSc[i].w/c.w, s = 0., a = SHT > 2 ? 0. : ign(gl_FragCoord.xy)*6.283; 
+float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*(uSd[i].w < -5. ? uSp[i].w : .05+.004*distance(p, uSp[i].xyz)), 1.); if (c.w <= 0.) return 0.; vec3 q = c.xyz/c.w*.5+.5; if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) return 1.; q.z -= .00012; float r = sz*uSc[i].w/c.w, s = 0., a = SHT > 2 ? 0. : ign(gl_FragCoord.xy)*6.283; 
   for (int k = 0; k < SHT; k++) { float f = (float(k)+.5)/float(SHT), t = a+float(k)*2.39996; s += shTap(i, vec3(q.xy+vec2(cos(t), sin(t))*sqrt(f)*r, q.z)); } return s/float(SHT); }
 // Incoming light from spot i: colour in rgb, direction out
 vec3 spotL(int i, vec3 p, out vec3 l){
@@ -169,6 +169,9 @@ void main(){
 #endif
 #ifdef GLOW
   col += vC*uFlash*(.5+.5*nv)*7.;
+#endif
+#ifdef POSTF
+  POSTF
 #endif
   if (!(col.r+col.g+col.b >= 0.)) col = vec3(0.); 
   float sf = 1.;

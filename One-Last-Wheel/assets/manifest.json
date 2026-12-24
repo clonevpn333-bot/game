@@ -254,5 +254,188 @@
   ],
   "source": "https://polyhaven.com/a/poly_wool_herringbone",
   "licence": "CC0"
+ },
+ "dirty_carpet": {
+  "mm": [
+   599.9999046325684,
+   599.9999046325684
+  ],
+  "by": [
+   "Rohit Seervi"
+  ],
+  "source": "https://polyhaven.com/a/dirty_carpet",
+  "licence": "CC0"
+ },
+ "red_brick": {
+  "mm": [
+   1399.999976158142,
+   1399.999976158142
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/red_brick",
+  "licence": "CC0"
+ },
+ "concrete_pavement": {
+  "mm": [
+   1800.0000715255737,
+   1800.0000715255737
+  ],
+  "by": [
+   "Charlotte Baglioni"
+  ],
+  "source": "https://polyhaven.com/a/concrete_pavement",
+  "licence": "CC0"
+ },
+ "asphalt_02": {
+  "mm": [
+   3000.000238418579,
+   3000
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/asphalt_02",
+  "licence": "CC0"
+ },
+ "white_plaster_02": {
+  "mm": [
+   1000,
+   1000
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/white_plaster_02",
+  "licence": "CC0"
+ },
+ "painted_metal_shutter": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "Dario Barresi",
+   "Rico Cilliers",
+   "Charlotte Baglioni"
+  ],
+  "source": "https://polyhaven.com/a/painted_metal_shutter",
+  "licence": "CC0"
+ },
+ "distressed_painted_planks": {
+  "mm": [
+   1599.9999046325684,
+   1599.9999046325684
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/distressed_painted_planks",
+  "licence": "CC0"
+ },
+ "whitewashed_brick": {
+  "mm": [
+   2000,
+   2000
+  ],
+  "by": [
+   "Charlotte Baglioni"
+  ],
+  "source": "https://polyhaven.com/a/whitewashed_brick",
+  "licence": "CC0"
+ },
+ "asphalt_04": {
+  "mm": [
+   4039.9999618530273,
+   4039.9999618530273
+  ],
+  "by": [
+   "Jenelle van Heerden",
+   "Sergej Majboroda"
+  ],
+  "source": "https://polyhaven.com/a/asphalt_04",
+  "licence": "CC0"
+ },
+ "concrete_pavement_02": {
+  "mm": [
+   1800.0000715255737,
+   1800.0000715255737
+  ],
+  "by": [
+   "Charlotte Baglioni"
+  ],
+  "source": "https://polyhaven.com/a/concrete_pavement_02",
+  "licence": "CC0"
+ },
+ "red_bricks_04": {
+  "mm": [
+   2500,
+   2500
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/red_bricks_04",
+  "licence": "CC0"
+ },
+ "trashbag": {
+  "source": "https://polyhaven.com/a/trashbag",
+  "licence": "CC0",
+  "model": true
+ },
+ "water_manhole_cover": {
+  "source": "https://polyhaven.com/a/water_manhole_cover",
+  "licence": "CC0",
+  "model": true
+ },
+ "fire_hydrant": {
+  "source": "https://polyhaven.com/a/fire_hydrant",
+  "licence": "CC0",
+  "model": true
+ },
+ "decor_shop": {
+  "source": "https://polyhaven.com/a/decor_shop",
+  "licence": "CC0"
+ },
+ "gear_store": {
+  "source": "https://polyhaven.com/a/gear_store",
+  "licence": "CC0"
+ },
+ "comfy_cafe": {
+  "source": "https://polyhaven.com/a/comfy_cafe",
+  "licence": "CC0"
+ },
+ "cowboy_town_saloon": {
+  "source": "https://polyhaven.com/a/cowboy_town_saloon",
+  "licence": "CC0"
+ },
+ "artist_workshop": {
+  "source": "https://polyhaven.com/a/artist_workshop",
+  "licence": "CC0"
+ },
+ "carpentry_shop_02": {
+  "source": "https://polyhaven.com/a/carpentry_shop_02",
+  "licence": "CC0"
+ },
+ "combination_room": {
+  "source": "https://polyhaven.com/a/combination_room",
+  "licence": "CC0"
+ },
+ "anniversary_lounge": {
+  "source": "https://polyhaven.com/a/anniversary_lounge",
+  "licence": "CC0"
+ },
+ "christmas_photo_studio_07": {
+  "source": "https://polyhaven.com/a/christmas_photo_studio_07",
+  "licence": "CC0"
+ },
+ "brown_photostudio_02": {
+  "source": "https://polyhaven.com/a/brown_photostudio_02",
+  "licence": "CC0"
+ },
+ "bush_restaurant": {
+  "source": "https://polyhaven.com/a/bush_restaurant",
+  "licence": "CC0"
  }
 }
