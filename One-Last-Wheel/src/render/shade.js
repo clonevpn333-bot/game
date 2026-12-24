@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { GI } from './gi-info.js'; import { SKY } from './sets.js';
 export const NS = 3;
 const v4 = () => new THREE.Vector4(), v3 = () => new THREE.Vector3();
-export const U = { uTime: { value: 0 }, uGI: { value: null }, uGIo: { value: new THREE.Vector3(...GI.o) }, uGIn: { value: new THREE.Vector3(...GI.n) }, uGIc: { value: GI.cell }, uGIk: { value: 1.7 },
+export const U = { uTime: { value: 0 }, uPx: { value: .001 }, uGI: { value: null }, uGIo: { value: new THREE.Vector3(...GI.o) }, uGIn: { value: new THREE.Vector3(...GI.n) }, uGIc: { value: GI.cell }, uGIk: { value: 1.7 },
   uSp: { value: [...Array(NS)].map(v4) }, uSd: { value: [...Array(NS)].map(v4) }, uSc: { value: [...Array(NS)].map(v4) }, uSm: { value: [...Array(NS)].map(() => new THREE.Matrix4()) }, uS0: { value: null }, uS1: { value: null }, uS2: { value: null },
   uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() } };
 export const LIB = /* glsl */`
@@ -24,7 +24,7 @@ float giCh(float L, vec3 r, vec3 n){ float m = min(length(r), .98), q = .5+.5*do
 vec3 giE(vec3 p, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); return vec3(giCh(L.r, a, n), giCh(L.g, b, n), giCh(L.b, c, n)); }
 vec3 giDir(vec3 p, out vec3 L){ vec3 a, b, c; giRaw(p, L, a, b, c); return a*L.r+b*L.g+c*L.b; }
 float shTap(int i, vec3 c){ return i == 0 ? texture(uS0, c) : i == 1 ? texture(uS1, c) : texture(uS2, c); }
-float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*.06, 1.); if (c.w <= 0.) return 0.; vec3 q = c.xyz/c.w*.5+.5; if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) return 1.; q.z -= .00012; float r = sz*uSc[i].w/c.w, s = 0., a = ign(gl_FragCoord.xy)*6.283; 
+float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*.06, 1.); if (c.w <= 0.) return 0.; vec3 q = c.xyz/c.w*.5+.5; if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) return 1.; q.z -= .00012; float r = sz*uSc[i].w/c.w, s = 0., a = SHT > 5 ? 0. : ign(gl_FragCoord.xy)*6.283; 
   for (int k = 0; k < SHT; k++) { float f = (float(k)+.5)/float(SHT), t = a+float(k)*2.39996; s += shTap(i, vec3(q.xy+vec2(cos(t), sin(t))*sqrt(f)*r, q.z)); } return s/float(SHT); }
 // Incoming light from spot i: colour in rgb, direction out
 vec3 spotL(int i, vec3 p, out vec3 l){ vec3 v = uSp[i].xyz-p; float d2 = dot(v, v), d = sqrt(d2); l = v/d; float c = -dot(l, uSd[i].xyz), t = clamp((c-uSd[i].w)/max(1e-3, uSp[i].w-uSd[i].w), 0., 1.); float w = max(0., 1.-pow(d/uFog.w, 4.)); return uSc[i].rgb*(t*t*(3.-2.*t)/max(1.5, d2)); }
@@ -37,7 +37,7 @@ float pDepth(vec2 uv){ return -textureLod(uPrev, uv, 0.).a; }
 // Reflection found by walking last frame's picture
 vec4 ssr(vec3 p, vec3 r, float ro){
 #if SSRN > 0
-  if (uHas < .5) return vec4(0.); vec3 vp = (uPV*vec4(p, 1.)).xyz, vr = mat3(uPV)*r; float st = .12+.012*length(vp), j = ign(gl_FragCoord.xy+fract(uTime*7.)*61.), t = st*(j+.35), pt = 0.; for (int i = 0; i < SSRN; i++) { vec3 q = vp+vr*t; vec4 c = uPIPc()*vec4(q, 1.); vec2 uv = c.xy/c.w*.5+.5; if (c.w <= 0. || any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) break; float dz = pDepth(uv)-q.z; if (dz > 0. && dz < st*2.5+t*.12) { float a = pt, b = t; for (int k = 0; k < 4; k++) { float m = (a+b)*.5; vec3 s = vp+vr*m; vec4 e = uPIPc()*vec4(s, 1.); uv = e.xy/e.w*.5+.5; if (pDepth(uv) > s.z) b = m; else a = m; } vec2 ed = smoothstep(vec2(0.), vec2(.10), uv)*smoothstep(vec2(0.), vec2(.10), 1.-uv); return vec4(min(vec3(30.), textureLod(uPrev, uv, ro*7.).rgb), ed.x*ed.y*smoothstep(1., .8, float(i)/float(SSRN))); } pt = t; t += st; st *= 1.17; } 
+  if (uHas < .5) return vec4(0.); vec3 vp = (uPV*vec4(p, 1.)).xyz, vr = mat3(uPV)*r; float st = .12+.012*length(vp), j = SSRN > 18 ? .5 : ign(gl_FragCoord.xy+fract(uTime*7.)*61.), t = st*(j+.35), pt = 0.; for (int i = 0; i < SSRN; i++) { vec3 q = vp+vr*t; vec4 c = uPIPc()*vec4(q, 1.); vec2 uv = c.xy/c.w*.5+.5; if (c.w <= 0. || any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) break; float dz = pDepth(uv)-q.z; if (dz > 0. && dz < st*2.5+t*.12) { float a = pt, b = t; for (int k = 0; k < 4; k++) { float m = (a+b)*.5; vec3 s = vp+vr*m; vec4 e = uPIPc()*vec4(s, 1.); uv = e.xy/e.w*.5+.5; if (pDepth(uv) > s.z) b = m; else a = m; } vec2 ed = smoothstep(vec2(0.), vec2(.10), uv)*smoothstep(vec2(0.), vec2(.10), 1.-uv); return vec4(min(vec3(30.), textureLod(uPrev, uv, ro*7.).rgb), ed.x*ed.y*smoothstep(1., .8, float(i)/float(SSRN))); } pt = t; t += st; st *= 1.17; } 
 #endif
   return vec4(0.); }
 vec3 envR(vec3 p, vec3 r, float ro, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); vec3 s = vec3(giCh(L.r, a, r), giCh(L.g, b, r), giCh(L.b, c, r)); if (uEnvK > 0.) { vec3 e = textureLod(uEnv, r, 1.+ro*6.).rgb, m = textureLod(uEnv, r, 7.).rgb; s = mix(s, min(vec3(12.), e/max(vec3(.004), m)*s), uEnvK*(1.-ro*.5)); } return s; }
@@ -46,10 +46,6 @@ vec3 fogIt(vec3 c, vec3 p){ float d = distance(p, uCam), k = 1.-exp(-d*uFog.x); 
 U.uPP = { value: new THREE.Matrix4() };
 export const VERT = /* glsl */`
 attribute vec4 aux; attribute vec3 tint; varying vec3 vW, vN, vC, vL; varying vec2 vUv; varying vec4 vA;
-#ifdef FUR
-flat varying float vS;
-uniform float uFur; uniform vec3 uWind; attribute vec4 fur; varying vec4 vF; varying vec3 vG;
-#endif
 #include <common>
 #include <skinning_pars_vertex>
 void main(){ vec3 objectNormal = normal, transformed = position; vUv = uv; vA = aux; vC = tint; vL = position;
@@ -64,13 +60,6 @@ void main(){ vec3 objectNormal = normal, transformed = position; vUv = uv; vA = 
   w = instanceMatrix*w; n = mat3(instanceMatrix)*n;
 #endif
   w = modelMatrix*w; n = normalize(mat3(modelMatrix)*n+vec3(1e-6, 2e-6, 1e-6));
-#ifdef FUR
-  float s = (float(gl_InstanceID)+1.)/float(SHELLS); vS = s; vF = fur; vec3 g = fur.xyz*2.-1.;
-#ifdef USE_SKINNING
-  g = (skinMatrix*vec4(g, 0.)).xyz;
-#endif
-  g = normalize(mat3(modelMatrix)*g); vG = g; float L = fur.w*uFur; vec3 d = normalize(n+g*(.55+.75*s)+uWind*s*s*.6+vec3(0.,-.22*s,0.)); w.xyz += d*L*s;
-#endif
   vW = w.xyz; vN = n; gl_Position = projectionMatrix*viewMatrix*w; }`;
 export const FRAG = /* glsl */`
 varying vec3 vW, vN, vC, vL; varying vec2 vUv; varying vec4 vA; uniform sampler2D tC, tN, tO; uniform vec4 uTex; uniform vec3 uTint; uniform float uPor, uFlash; uniform vec2 uK;
@@ -114,7 +103,7 @@ void main(){
   vec3 E = giE(vW+G*uGIc*.55, N)*oc, col = dif*E*ao; float so = clamp(pow(nv+ao, exp2(-16.*ro-1.))-1.+ao, 0., 1.); 
   for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); float nl = dot(N, l); if (nl <= 0. || c.r+c.b < 1e-4) continue; c *= shadow(i, vW, G, 1.); col += c*nl*(dif/PI*mix(1., ao, .5)+spec(N, V, l, max(ro, .06), f0)*so); }
   vec3 R = reflect(-V, N); R = normalize(mix(R, N, ro*ro*.6)); if (dot(R, G) < 0.) R = normalize(R-G*dot(R, G)*1.02); vec3 rad = envR(vW+G*uGIc*.5, R, ro, N)*mix(1., oc, .7); 
-#if SSRN > 0
+#if SSRN > 0 && !defined(NOSSR)
   if (ro < .42) { vec4 s = ssr(vW+G*.02, R, ro); rad = mix(rad, s.rgb, s.a*smoothstep(.42, .25, ro)); }
 #endif
   col += rad*envB(f0, ro, nv)*so;

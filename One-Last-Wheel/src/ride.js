@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { Geo, xf } from './geo.js'; import { cap } from './props.js'; import { toBuf } from './render/engine.js'; import { wheelCentre } from './rat/rig.js'; import { V, rng, noise, TAU, lerp, smooth, sat } from './math.js';
 const lin = h => { const n = parseInt(h.slice(1), 16), f = v => Math.pow(v / 255, 2.2); return [f(n >> 16), f(n >> 8 & 255), f(n & 255)]; };
 export const MAKE = {
-  cap(g) { cap(n => g(n === 'cap' ? 'ridecap' : n), p => [p[1] - .045, p[0], p[2]], [.6, .05, .035]); },
+  cap(g) { cap(n => g(n === 'cap' ? 'ridecap' : n), p => [p[1] + .010, p[0], p[2]], [.6, .05, .035], { flip: true }); },
   // built like a tyre: axis along x. dough with a pale waist, pink glaze that drips, sprinkles set into it
   donut(g) { const R = .56, r = .36, D = lin('#c98a45'), DK = lin('#8a4f20'), P = lin('#e0a868'), PK = lin('#f0679a'), PD = lin('#c93f76'); const ring = (a, b, o = 0) => { const n = noise(Math.cos(a) * 3, Math.sin(a) * 3, b) * .018, q = r + o + n; return [Math.sin(b) * q * 1.02, Math.cos(a) * (R + Math.cos(b) * q), Math.sin(a) * (R + Math.cos(b) * q)]; };
     g('donut').grid(96, 40, (u, v) => { const a = u * TAU, b = v * TAU, w = Math.exp(-((Math.sin(b) + .05) ** 2) * 30) * (Math.cos(b) > 0 ? 1 : .4), k = noise(Math.cos(a) * 9, Math.sin(a) * 9, b * 3); return { p: ring(a, b), c: V.lerp(V.lerp(D, DK, sat(.35 - .5 * Math.sin(b) + k * .3) * .8), P, w * .85), a: [0, 0, .62, 0] }; }, { flip: false }); const lip = a => -.10 + .20 * noise(Math.cos(a) * 3.3 + 4, Math.sin(a) * 3.3) + .12 * noise(Math.cos(a) * 8, Math.sin(a) * 8, 3);

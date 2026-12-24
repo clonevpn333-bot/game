@@ -1,0 +1,2 @@
+// node test/probe.mjs WAY : what the robot does just before a hard spot
+import { sewer } from '../src/levels/sewer.js'; const L = sewer(); const i = +process.argv[2]; for (let k = i - 3; k < i + 3; k++) console.log(k, L.way[k].p.map(v => +v.toFixed(2)).join(), JSON.stringify({ ...L.way[k], p: undefined })); L.jets.forEach((j, k) => console.log('jet', k, j.p.map(v => +v.toFixed(1)).join(), j.off));

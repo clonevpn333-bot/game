@@ -1,0 +1,37 @@
+// Real strands. Every hair is a thin ribbon rooted on the sculpt, bent by the comb, tufted by its neighbours and kept at least a pixel wide so the coat stays soft at any distance.
+import * as THREE from 'three'; import { surface, LIB, U } from '../render/shade.js'; import { rng } from '../math.js';
+const W0 = .0021, SEG = 4;
+const VERTH = /* glsl */`
+attribute vec3 iP; attribute vec4 iN, iG, iC; varying vec3 vW, vN, vT, vC; varying vec4 vH; uniform vec4 uMouth; uniform float uPx, uFur, uWide, uCov, uWet; uniform vec3 uWind, uCam, uTint; uniform float uTime;
+float h1(vec3 p){ p = fract(p*vec3(.1031, .1030, .0973)); p += dot(p, p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+float vnv(vec3 p){ vec3 i = floor(p), f = p-i; f = f*f*(3.-2.*f); return mix(mix(mix(h1(i), h1(i+vec3(1,0,0)), f.x), mix(h1(i+vec3(0,1,0)), h1(i+vec3(1,1,0)), f.x), f.y), mix(mix(h1(i+vec3(0,0,1)), h1(i+vec3(1,0,1)), f.x), mix(h1(i+vec3(0,1,1)), h1(i+vec3(1,1,1)), f.x), f.y), f.z); }
+#include <common>
+#include <skinning_pars_vertex>
+void main(){
+#include <skinbase_vertex>
+  mat4 sk = bindMatrixInverse*(boneMatX*skinWeight.x+boneMatY*skinWeight.y+boneMatZ*skinWeight.z+boneMatW*skinWeight.w)*bindMatrix, M = modelMatrix*sk; float sc = length(modelMatrix[1].xyz);
+  vec3 n = normalize(mat3(M)*iN.xyz), g = normalize(mat3(M)*iG.xyz+1e-5), P = (M*vec4(iP, 1.)).xyz; float t = position.y, r = iN.w*.5+.5, r2 = fract(r*37.7), r3 = fract(r*91.3);
+  vec3 q = iP*19., tuft = vec3(vnv(q), vnv(q+17.3), vnv(q+41.7))-.5, fr = vec3(r, r2, r3)-.5; tuft = mat3(M)*tuft; float guard = step(.90, r3);
+  float L = iG.w*uFur*(.62+.55*r2+guard*.28)*sc*(1.-.12*uWet); L *= mix(1., smoothstep(.85, 1.3, length((iP.xy-uMouth.xy)/max(uMouth.zw, 1e-3))), step(.2, iP.z)*step(.004, uMouth.w)); vec3 d0 = normalize(n+g*.62+fr*.40+tuft*.35), d1 = normalize(n*(.40-.28*uWet+.16*guard)+g*1.05+tuft*(.62+1.9*uWet)+fr*.26*(1.-uWet*.6)+uWind+vec3(0., -.16-.4*uWet, 0.)); d1 = normalize(d1+n*max(0., .10-dot(d1, n)));
+  vec3 p = P-n*.0025*sc+L*(d0*(t-.5*t*t)+d1*(.5*t*t)), T = normalize(mix(d0, d1, t)), Vv = uCam-p; float dist = length(Vv); Vv /= dist; vec3 sd = normalize(cross(T, Vv)+1e-5);
+  float w = ${W0.toFixed(4)}*sc*uWide*(.8+.5*r)*(1.-.80*t*t), px = uPx*dist, ww = max(w, px*1.15); p += sd*position.x*ww*.5;
+  vW = p; vN = n; vT = T; float v = .91+.18*r; vC = iC.rgb*iC.rgb*1.2*uTint*v*mix(1., .74, guard); vH = vec4(t, min(1., w/ww*uCov), r2, iC.a); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`;
+const FRAGH = /* glsl */`varying vec3 vW, vN, vT, vC; varying vec4 vH; uniform float uWet;
+void main(){ float t = vH.x, a = vH.y*(1.-smoothstep(.72, 1., t)*.65);
+#ifdef A2C
+  if (a < .03) discard;
+#endif
+  vec3 V = normalize(uCam-vW), N = normalize(vN), T = normalize(vT), B = normalize(N+T*.35); float ao = mix(.58, 1., smoothstep(0., .7, t))*mix(.55, 1., vH.w); vec3 base = vC*mix(vec3(.84,.79,.75), vec3(1.12,1.10,1.07), smoothstep(.05, .8, t))*(1.-.45*uWet);
+  vec3 col = base*giE(vW+N*.25, B)*ao*1.5; float tv = dot(T, V), sv = sqrt(max(0., 1.-tv*tv)), shin = mix(24., 60., uWet);
+  for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); if (c.r+c.b < 1e-4) continue; float nl = dot(N, l), tl = dot(T, l), sl = sqrt(max(0., 1.-tl*tl)); c *= shadow(i, vW+N*.03, N, 1.); float wr = clamp((nl+.42)/1.42, 0., 1.), df = mix(wr*wr*1.15, wr*sl, .55), sh = (vH.z-.5)*.18, s1 = pow(max(0., sl*sv-(tl-.06+sh)*tv), shin), s2 = pow(max(0., sl*sv-(tl+.14+sh)*tv), 8.); float bk = pow(max(0., dot(-V, l)), 5.)*smoothstep(.2, 1., t)*(1.-abs(dot(N, V))); col += c/PI*ao*(base*df*1.25+(vec3(.045+.10*uWet)*s1+base*.30*s2)*wr*1.2+base*bk*2.6); }
+  float rim = pow(1.-max(0., dot(N, V)), 2.5)*smoothstep(.2, 1., t); col += (base*.75+.015)*giE(vW+N*.4, normalize(N-V*.4))*rim*.9; gl_FragColor = vec4(fogIt(col, vW), a); }`;
+// Hairs are shuffled, so drawing fewer of them thins the coat evenly
+const cache = {}; function roots(D, N) { const key = N + ':' + D.p.length; if (cache[key]) return cache[key]; const R = rng(11), T = D.fi, m = T.length / 3, cum = new Float32Array(m); let s = 0; const v = (a, i, k) => a[i * k]; for (let k = 0; k < m; k++) { const [a, b, c] = [T[k * 3], T[k * 3 + 1], T[k * 3 + 2]], P = D.p, ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], wx = P[c * 3] - P[a * 3], wy = P[c * 3 + 1] - P[a * 3 + 1], wz = P[c * 3 + 2] - P[a * 3 + 2], ar = Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx), L = (D.f[a * 4 + 3] + D.f[b * 4 + 3] + D.f[c * 4 + 3]) / 765; s += ar * Math.min(2.6, .035 / Math.max(.008, L * .1)); cum[k] = s; }
+  const iP = new Float32Array(N * 3), iN = new Int8Array(N * 4), iG = new Int8Array(N * 4), iC = new Uint8Array(N * 4), si = new Uint8Array(N * 4), sw = new Uint8Array(N * 4); for (let h = 0; h < N; h++) { const x = R() * s; let lo = 0, hi = m - 1; while (lo < hi) { const q = lo + hi >> 1; cum[q] < x ? lo = q + 1 : hi = q; } let u = R(), w = R(); if (u + w > 1) { u = 1 - u; w = 1 - w; } const I = [T[lo * 3], T[lo * 3 + 1], T[lo * 3 + 2]], W = [1 - u - w, u, w], mx = (a, k, st) => W[0] * a[I[0] * st + k] + W[1] * a[I[1] * st + k] + W[2] * a[I[2] * st + k]; for (let k = 0; k < 3; k++) { iP[h * 3 + k] = mx(D.p, k, 3); iC[h * 4 + k] = Math.min(255, Math.sqrt(Math.max(0, mx(D.c, k, 3)) / 1.2) * 255); } const n = [0, 1, 2].map(k => mx(D.n, k, 3)), nl = Math.hypot(...n) || 1, g = [0, 1, 2].map(k => mx(D.f, k, 4) / 127.5 - 1), gl = Math.hypot(...g) || 1; for (let k = 0; k < 3; k++) { iN[h * 4 + k] = n[k] / nl * 127; iG[h * 4 + k] = g[k] / gl * 127; } iN[h * 4 + 3] = R() * 254 - 127; iG[h * 4 + 3] = Math.min(127, mx(D.f, 3, 4) / 255 * 127); iC[h * 4 + 3] = 255; const b = I[W.indexOf(Math.max(...W))]; for (let k = 0; k < 4; k++) { si[h * 4 + k] = D.si[b * 4 + k]; sw[h * 4 + k] = D.sw[b * 4 + k]; } }
+  const A = (a, n, k) => new THREE.InstancedBufferAttribute(a, n, k); return cache[key] = { iP: A(iP, 3), iN: A(iN, 4, true), iG: A(iG, 4, true), iC: A(iC, 4, true), skinIndex: A(si, 4), skinWeight: A(sw, 4, true) }; }
+let tpl; const ribbon = () => { if (tpl) return tpl; const p = [], i = []; for (let k = 0; k <= SEG; k++) { const t = k / SEG; p.push(-1, t, 0, 1, t, 0); if (k < SEG) { const q = k * 2; i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } return tpl = { p: new THREE.BufferAttribute(new Float32Array(p), 3), i: new THREE.BufferAttribute(new Uint16Array(i), 1) }; };
+export class Fur extends THREE.SkinnedMesh {
+  constructor(D, N, o = {}) { const g = new THREE.InstancedBufferGeometry(), t = ribbon(), a = roots(D, N); g.setAttribute('position', t.p); g.setIndex(t.i); for (const k in a) g.setAttribute(k, a[k]); g.instanceCount = N; const wide = o.wide || Math.sqrt(96000 / N); const m = surface({ name: 'fur', tint: o.tint || [1, 1, 1], vert: VERTH, frag: FRAGH, side: THREE.DoubleSide, def: o.a2c ? { A2C: 1 } : {}, u: { uFur: { value: .1 * (o.len || 1) }, uWind: { value: new THREE.Vector3() }, uWide: { value: wide }, uCov: { value: 1 }, uWet: { value: 0 }, uMouth: { value: new THREE.Vector4(0, .84, 0, 0) } } }); m.alphaToCoverage = !!o.a2c; super(g, m); this.N = N; this.wide = wide; this.userData.shadow = false; this.frustumCulled = false; }
+  // fewer, fuller hairs as he gets small on screen
+  lod(dist, sc = 1) { const px = U.uPx.value * dist, w = W0 * this.wide * sc, k = Math.max(.10, Math.min(1, w / px * 1.5)); this.geometry.instanceCount = Math.round(this.N * k); this.material.uniforms.uCov.value = Math.min(1.6, 1 / k * Math.max(.75, Math.min(1, w / px)) ); }
+}
