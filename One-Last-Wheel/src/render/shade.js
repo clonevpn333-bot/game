@@ -24,7 +24,7 @@ float giCh(float L, vec3 r, vec3 n){ float m = min(length(r), .98), q = .5+.5*do
 vec3 giE(vec3 p, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); return vec3(giCh(L.r, a, n), giCh(L.g, b, n), giCh(L.b, c, n)); }
 vec3 giDir(vec3 p, out vec3 L){ vec3 a, b, c; giRaw(p, L, a, b, c); return a*L.r+b*L.g+c*L.b; }
 float shTap(int i, vec3 c){ return i == 0 ? texture(uS0, c) : i == 1 ? texture(uS1, c) : texture(uS2, c); }
-float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*.06, 1.); if (c.w <= 0.) return 0.; vec3 q = c.xyz/c.w*.5+.5; if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) return 1.; q.z -= .00012; float r = sz*uSc[i].w/c.w, s = 0., a = SHT > 5 ? 0. : ign(gl_FragCoord.xy)*6.283; 
+float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*.06, 1.); if (c.w <= 0.) return 0.; vec3 q = c.xyz/c.w*.5+.5; if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, vec2(1.)))) return 1.; q.z -= .00012; float r = sz*uSc[i].w/c.w, s = 0., a = SHT > 2 ? 0. : ign(gl_FragCoord.xy)*6.283; 
   for (int k = 0; k < SHT; k++) { float f = (float(k)+.5)/float(SHT), t = a+float(k)*2.39996; s += shTap(i, vec3(q.xy+vec2(cos(t), sin(t))*sqrt(f)*r, q.z)); } return s/float(SHT); }
 // Incoming light from spot i: colour in rgb, direction out
 vec3 spotL(int i, vec3 p, out vec3 l){ vec3 v = uSp[i].xyz-p; float d2 = dot(v, v), d = sqrt(d2); l = v/d; float c = -dot(l, uSd[i].xyz), t = clamp((c-uSd[i].w)/max(1e-3, uSp[i].w-uSd[i].w), 0., 1.); float w = max(0., 1.-pow(d/uFog.w, 4.)); return uSc[i].rgb*(t*t*(3.-2.*t)/max(1.5, d2)); }
@@ -67,16 +67,33 @@ void main(){
   vec3 V = normalize(uCam-vW), N = normalize(vN), base = vC*uTint; float ro = vA.z, me = vA.w, ao = 1., wet = vA.x; if (!gl_FrontFacing) N = -N; vec3 G = N; float dist = distance(uCam, vW), H = .5, puddle = 0.;
 #ifdef TEXD
   vec2 uv = vUv/uTex.x; vec3 dp1 = dFdx(vW), dp2 = dFdy(vW); vec2 du1 = dFdx(uv), du2 = dFdy(uv); vec3 p2 = cross(dp2, N), p1 = cross(N, dp1), T = p2*du1.x+p1*du2.x, B = p2*du1.y+p1*du2.y; float im = inversesqrt(max(1e-12, max(dot(T,T), dot(B,B)))); T *= im; B *= im;
-#if POM > 0
+#if POM > 0 && !defined(FAR)
   if (uTex.y > 0. && dist < 34.) { vec3 vt = vec3(dot(V, T), dot(V, B), dot(V, N)); float fade = smoothstep(34., 20., dist); vec2 mx = vt.xy/max(.22, vt.z)*uTex.y/uTex.x*fade; float n = mix(float(POM), float(POM)*.5, vt.z), ds = 1./n, h = 0., ph; vec2 d = mx*ds, q = uv; float s = 1.-textureGrad(tN, q, du1, du2).b; for (int i = 0; i < POM; i++) { if (h >= s) break; ph = s-h; q -= d; h += ds; s = 1.-textureGrad(tN, q, du1, du2).b; } float a = h-s, b = max(1e-4, ph); uv = q+d*(a/max(1e-4, a+b)); }
 #endif
   vec4 c = textureGrad(tC, uv, du1, du2); vec3 nm = textureGrad(tN, uv, du1, du2).rgb, om = textureGrad(tO, uv, du1, du2).rgb; H = nm.b; vec2 nn = (nm.rg*2.-1.)*uTex.z;
   // finer grain up close, from the same scan
-  float cl = smoothstep(16., 3., dist); vec2 uf = uv*5.3+.37; vec3 fn = texture2D(tN, uf).rgb; nn += (fn.rg*2.-1.)*uTex.z*.45*cl; c.rgb *= mix(1., .55+.9*fn.b, .55*cl); H = mix(H, H*.75+fn.b*.25, cl);
-  float big = vn(vW*.11)*.6+vn(vW*.37)*.4; c.rgb *= .72+.56*big; base *= c.rgb; ro = om.g; ao = mix(1., om.r, .85); me = om.b*uK.x; 
+#ifdef FAR
+  float cl = 0.; vec3 fn = nm;
+#else
+  float cl = smoothstep(16., 3., dist); vec2 uf = uv*5.3+.37; vec3 fn = texture2D(tN, uf).rgb;
+#endif
+  nn += (fn.rg*2.-1.)*uTex.z*.45*cl; c.rgb *= mix(1., .55+.9*fn.b, .55*cl); H = mix(H, H*.75+fn.b*.25, cl);
+  
+#ifdef FAR
+  float big = vn(vW*.15), mt = .5;
+#else
+  float big = vn(vW*.11)*.6+vn(vW*.37)*.4, mt = vn(vW*3.1);
+#endif
+  c.rgb *= .72+.56*big; base *= c.rgb; ro = om.g; ao = mix(1., om.r, .85); me = om.b*uK.x; 
   // moss and slime where it is damp
-  float ms = smoothstep(.25, .62, vA.y*(.55+.75*big)+(H-.5)*.35*vA.y); float mt = vn(vW*3.1); vec3 mc = mix(vec3(.045,.050,.018), vec3(.13,.15,.045), mt*fn.b*1.6); base = mix(base, mc, ms*.82); ro = mix(ro, .92, ms); nn = mix(nn, nn*.5+(fn.rg-.5)*1.4, ms); me *= 1.-ms;
-  float up = smoothstep(.80, .97, G.y), pn = vn(vW*.23+7.)*.62+vn(vW*.9)*.25+vn(vW*2.7)*.13; puddle = up*smoothstep(.05, .22, wet*.98+pn*.62-.78-(H-.45)*.42); float damp = clamp(wet*1.15-.12+pn*.25, 0., 1.);
+  float ms = smoothstep(.25, .62, vA.y*(.55+.75*big)+(H-.5)*.35*vA.y); vec3 mc = mix(vec3(.045,.050,.018), vec3(.13,.15,.045), mt*fn.b*1.6); base = mix(base, mc, ms*.82); ro = mix(ro, .92, ms); nn = mix(nn, nn*.5+(fn.rg-.5)*1.4, ms); me *= 1.-ms;
+  
+#ifdef LITE
+  float pn = vn(vW*.23+7.)*.62+big*.38;
+#else
+  float pn = vn(vW*.23+7.)*.62+vn(vW*.9)*.25+vn(vW*2.7)*.13;
+#endif
+  float up = smoothstep(.80, .97, G.y); puddle = up*smoothstep(.05, .22, wet*.98+pn*.62-.78-(H-.45)*.42); float damp = clamp(wet*1.15-.12+pn*.25, 0., 1.);
   base *= mix(1., .46, max(damp*uPor, puddle)); ro = mix(ro, ro*.50, damp*(1.-ms*.5)); ro = mix(ro, .045, puddle); nn *= 1.-puddle; 
   vec2 rp = vec2(sin(vW.x*2.1+uTime*1.3+sin(vW.z*1.7)), cos(vW.z*2.3-uTime*1.1+sin(vW.x*1.3)))*.010; N = normalize(N+(T*nn.x+B*nn.y)+vec3(rp.x, 0., rp.y)*puddle);
 #endif
@@ -99,19 +116,45 @@ void main(){
 #ifdef FURN
   FURN
 #endif
-  vec3 f0 = mix(vec3(.04), base, me), dif = base*(1.-me); vec3 L0, D = giDir(vW+G*uGIc*.45, L0); float oc = occl(vW, G, D); 
-  vec3 E = giE(vW+G*uGIc*.55, N)*oc, col = dif*E*ao; float so = clamp(pow(nv+ao, exp2(-16.*ro-1.))-1.+ao, 0., 1.); 
+  vec3 f0 = mix(vec3(.04), base, me), dif = base*(1.-me); 
+#ifdef LITE
+  vec3 gL, gA, gB, gC; giRaw(vW+G*uGIc*.5, gL, gA, gB, gC);
+#ifdef FAR
+  float oc = 1.;
+#else
+  float oc = occl(vW, G, gA*gL.r+gB*gL.g+gC*gL.b);
+#endif
+  vec3 E = vec3(giCh(gL.r, gA, N), giCh(gL.g, gB, N), giCh(gL.b, gC, N))*oc;
+#else
+  vec3 L0, D = giDir(vW+G*uGIc*.45, L0); float oc = occl(vW, G, D); vec3 E = giE(vW+G*uGIc*.55, N)*oc;
+#endif
+  vec3 col = dif*E*ao; float so = clamp(pow(nv+ao, exp2(-16.*ro-1.))-1.+ao, 0., 1.); 
   for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); float nl = dot(N, l); if (nl <= 0. || c.r+c.b < 1e-4) continue; c *= shadow(i, vW, G, 1.); col += c*nl*(dif/PI*mix(1., ao, .5)+spec(N, V, l, max(ro, .06), f0)*so); }
-  vec3 R = reflect(-V, N); R = normalize(mix(R, N, ro*ro*.6)); if (dot(R, G) < 0.) R = normalize(R-G*dot(R, G)*1.02); vec3 rad = envR(vW+G*uGIc*.5, R, ro, N)*mix(1., oc, .7); 
-#if SSRN > 0 && !defined(NOSSR)
+  vec3 R = reflect(-V, N); R = normalize(mix(R, N, ro*ro*.6)); if (dot(R, G) < 0.) R = normalize(R-G*dot(R, G)*1.02); 
+#ifdef LITE
+  vec3 rad = vec3(giCh(gL.r, gA, R), giCh(gL.g, gB, R), giCh(gL.b, gC, R))*mix(1., oc, .7);
+#ifndef FAR
+  if (uEnvK > 0. && ro < .55) rad *= mix(vec3(1.), textureLod(uEnv, R, 1.+ro*6.).rgb/max(vec3(.004), textureLod(uEnv, R, 7.).rgb), uEnvK*(1.-ro*.5));
+#endif
+#else
+  vec3 rad = envR(vW+G*uGIc*.5, R, ro, N)*mix(1., oc, .7);
+#endif
+ 
+#if SSRN > 0 && !defined(NOSSR) && !defined(FAR)
   if (ro < .42) { vec4 s = ssr(vW+G*.02, R, ro); rad = mix(rad, s.rgb, s.a*smoothstep(.42, .25, ro)); }
 #endif
   col += rad*envB(f0, ro, nv)*so;
 #ifdef GLOW
   col += vC*uFlash*(.5+.5*nv)*7.;
 #endif
-  if (!(col.r+col.g+col.b >= 0.)) col = vec3(0.); gl_FragColor = vec4(fogIt(col, vW), 1.); }`;
+  if (!(col.r+col.g+col.b >= 0.)) col = vec3(0.); 
+#ifdef LITE
+  gl_FragColor = vec4(mix(col, gL*.85, 1.-exp(-dist*uFog.x)), 1.); }
+#else
+  gl_FragColor = vec4(fogIt(col, vW), 1.); }
+#endif
+`;
 export const Q = { SHT: 6, SSRN: 20, POM: 12, SPOTS: 3 };
 export function surface(o = {}) {
-  const t = o.tex, d = { NOCC: 4, ...Q, ...(t ? { TEXD: 1 } : {}), ...(o.def || {}) }, m = new THREE.ShaderMaterial({ defines: d, uniforms: { ...U, tC: { value: t?.c || o.map || null }, tN: { value: t?.n || null }, tO: { value: t?.o || null }, uTex: { value: new THREE.Vector4(o.s || 8, o.pom || 0, o.nrm ?? 1, 0) }, uTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, uPor: { value: o.porous ?? 1 }, uK: { value: new THREE.Vector2(o.metalK ?? 1, 0) }, uFlash: { value: o.flash ?? 1 }, ...(o.u || {}) }, vertexShader: o.vert || VERT, fragmentShader: LIB + (o.pars || '') + (o.frag || FRAG), side: o.side ?? THREE.FrontSide }); m.name = o.name || 'surf'; return m;
+  const t = o.tex, d = { NOCC: 4, ...Q, ...(Q.LITE || o.far ? { LITE: 1 } : {}), ...(o.far ? { FAR: 1 } : {}), ...(t ? { TEXD: 1 } : {}), ...(o.def || {}), ...(o.far ? { SHT: 1 } : {}) }, m = new THREE.ShaderMaterial({ defines: d, uniforms: { ...U, tC: { value: t?.c || o.map || null }, tN: { value: t?.n || null }, tO: { value: t?.o || null }, uTex: { value: new THREE.Vector4(o.s || 8, o.pom || 0, o.nrm ?? 1, 0) }, uTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, uPor: { value: o.porous ?? 1 }, uK: { value: new THREE.Vector2(o.metalK ?? 1, 0) }, uFlash: { value: o.flash ?? 1 }, ...(o.u || {}) }, vertexShader: o.vert || VERT, fragmentShader: LIB + (o.pars || '') + (o.frag || FRAG), side: o.side ?? THREE.FrontSide }); m.name = o.name || 'surf'; return m;
 }

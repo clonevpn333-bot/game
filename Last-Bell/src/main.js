@@ -13,7 +13,7 @@ class App {
     input.onNav((n) => this.game?.nav?.(n)); input.anyFns.add(() => { if (!this.woke) { this.woke = true; audio.start(); audio.whenReady(() => { if (music.pendId) music.play(...music.pendId); }); } }); onSetting(k => { if (k === 'quality' && this.game?.S) { this.stage.dyn = 1; } }); this.ft = []; this.hub = null; this.home(); this.last = performance.now(); requestAnimationFrame(this.loop);
   }
   quality() { return settings.quality === 'auto' ? this.autoQ : settings.quality; }
-  home() { const s = 0; this.game?.dispose(); this.game = null; this.busy = false; if (!this.hub) { this.stage.dyn = 1; this.stage.setQuality(this.soft ? 'standard' : 'high'); this.hub = new Hub(this, s); } else this.hub.scope.focus(this.hub.root.querySelector('.acts .btn')); music.play('hub', 2); }
+  home() { const s = this.game?.shelf || 0; this.game?.dispose(); this.game = null; this.busy = false; if (!this.hub) { this.stage.dyn = 1; this.stage.setQuality(this.soft ? 'standard' : 'high'); this.hub = new Hub(this, s); } else this.hub.scope.focus(this.hub.root.querySelector('.acts .btn')); music.play('hub', 2); }
   leaveHub() { this.hub?.dispose(); this.hub = null; }
   launch(g, intent) { this.game?.dispose(); this.game = g.mount(this, intent); }
   loop = (now) => {
