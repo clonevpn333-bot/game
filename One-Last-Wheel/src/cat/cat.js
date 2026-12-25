@@ -41,6 +41,8 @@ export class Cat {
     this.mouth = new THREE.Object3D(); this.mouth.position.set(0, 1.000 - restPos('head')[1], .955 - restPos('head')[2]); B.head.add(this.mouth); E.scene.add(this.root); E.hidden.push(this.root);
     this.dir = {}; for (const [n, c] of [['armL', 'foreL'], ['foreL', 'handL'], ['handL', 'clawL'], ['thighL', 'shinL'], ['shinL', 'footL'], ['footL', 'toeL'], ['armR', 'foreR'], ['foreR', 'handR'], ['handR', 'clawR'], ['thighR', 'shinR'], ['shinR', 'footR'], ['footR', 'toeR']]) this.dir[n] = v3(...V.norm(V.sub(restPos(c), restPos(n)))); this.len = (a, b) => V.len(V.sub(restPos(a), restPos(b)));
     this.p = [0, 0, 0]; this.h = 0; this.t = 0; this.ph = 0; this.S = { ...POSE.stand }; this.tl = [...Array(TAILN)].map(() => [0, 0]); this.jaw = this.shine = this.flat = 0; this.lid = 0; this.look = null; this.lk = [0, 0]; this.feet = LEG.map(([n, s, f, o]) => ({ n, s, f, o, p: null, y: 0 })); this.visible = false; }
+  // a ghost is only ever a shadow on a wall
+  set ghost(g) { if (g === this.gh) return; this.gh = g; this.root.traverse(o => o.layers.set(g ? 3 : 0)); } get ghost() { return this.gh; }
   set visible(v) { this.root.visible = v; } get visible() { return this.root.visible; }
   // forget where the paws stood: after a cut
   plant() { for (const f of this.feet) f.p = null; this.lkn = 1; this.sn = 1; }

@@ -8,7 +8,9 @@ The player reports the crash-safety build works on their M4 Mac. If the game sto
 ## The diner, rebuilt around climbing (25 December 2026)
 - Route: vents, storeroom wall and hanging trays, kitchen shelves, hood and pot rack, through the wall, high shelves and the big ceiling fan of the dining room, toy train with crossing arms, nine lamps down, tables, the sleeping cat, the chase, the sink. New climbs are in `src/levels/diner-climb.js`.
 - The robot in `test/simcar.mjs bakery` finishes in about 450 s with 3 falls (the old diner took 222 s). That is a robot, not a promise about a person.
-- The cat is a silhouette except for one lit paw through the vent slats. Behavior is in `src/diner.js`, scenes in `src/scenes-diner.js`.
+- The cat is never seen before the sink. It lives on camera layer 3 (`C.ghost`), so only a light can see it: `E.cast()` throws its shadow, `Stalker.loom()` places it by where the shadow should land and how big. It becomes real in the splash (`scenes-diner.js`, "face first").
+- Fewer places to restart from: `src/stops.js` lists the ones that are only story markers. Diner 11 of 26, car 11 of 18, sewer 9 of 16, park 6 of 9, pier 4 of 5.
+- Goals are said once for six seconds (again on pause). The arrow and the trail are off unless switched on in Settings; the arrow alone comes after 80 s without progress.
 - Placeholder sounds: train, ceiling fan, wood creak and crack, thunder, all cat sounds.
 - The car's fuse box is where the test robot still falls most (15 falls in one run). It also fell there with the old controls. Worth watching a person play it.
 

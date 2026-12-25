@@ -53,7 +53,7 @@ export const FRAGB = HD + cut + /* glsl */`
 #endif
   col += rad*envB(f0, ro, nv)*so*mix(1., oc, .7);
   // out of doors the sun itself is not baked: it falls on every pixel, with real shadows close by
-  if (uBolt.r > 0.) { vec3 sl, sc = spotL(0, vW, sl); float nl = dot(N, sl); if (nl > 0. && sc.r > 1e-4) col += sc*shadow(0, vW, G, 1.)*nl*(dif/PI+spec(N, V, sl, max(ro, .16), f0)*so)*oc; }
+  if (uBolt.r > 0. || uFlat > 0.) { vec3 sl, sc = spotL(0, vW, sl); float nl = dot(N, sl); if (nl > 0. && sc.r > 1e-4) col += sc*shadow(0, vW, G, 1.)*nl*(dif/PI+spec(N, V, sl, max(ro, .16), f0)*so)*oc; }
   if (uSd[0].w < -5.) { for (int i = 0; i < SPOTS; i++) { vec3 sl, sc = spotL(i, vW, sl); float nl = dot(N, sl); if (nl <= 0. || sc.r+sc.b < 1e-4) continue; sc *= shadow(i, vW, G, 1.); col += sc*nl*(dif/PI*mix(1., ao, .5)+spec(N, V, sl, max(ro, .16), f0)*so)*oc; } }
 #ifdef GLOWTHRU
   col += base*sqrt(base)*vE*.6; if (uSd[0].w < -5.) { vec3 sl, sc = spotL(0, vW, sl); col += uSc[0].rgb*base*sqrt(base)*(.22*max(0., dot(-N, uSun)*.6+.4)+.6*pow(max(0., dot(-V, uSun)), 6.))/PI; }
