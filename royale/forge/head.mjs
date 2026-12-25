@@ -1,41 +1,44 @@
 import { cap, ell, sph, box, uni, sym, cast, cl, mix, ss, keys, norm, add, sub, mul, mad, cos, sin, abs, min, max, PI, TAU, pow, sqrt, exp, G, grad, spline, hypot, sign, smin, len, lerp } from './lib.mjs';
 // Storybook head. Chin at y=0, crown .24, face along +z. Big soft shapes: full cheeks, a round nose, large eyes, a wide mouth.
-export const EYE = { c: [.0340, .1150, .0590], r: .0212 }, CEN = [0, .112, -.004];
+export const EYE = { c: [.0350, .1150, .0560], r: .0238 }, CEN = [0, .112, -.004];
 const L = (a, k = .014) => [sym(a), k];
 export function headSDF(o = {}) {
-  const e = EYE, sm = o.smile ?? .75, f = uni(
-    ell([0, .1500, -.0100], [.0770, .0900, .0960]), [ell([0, .1680, .0270], [.0620, .0560, .0640]), .03],
-    [ell([0, .0830, .0160], [.0570, .0840, .0720]), .035],
-    L(ell([.0400, .0800 + sm * .003, .0440], [.0230, .0250, .0250]), .030),        // round cheeks
-    L(cap([.0560, .085, -.004], [.0455, .040, .004], .0130, .0135), .032), L(cap([.0455, .040, .004], [.0165, .0150, .0640], .0135, .0145), .028),
-    [box([0, .0165, .0755], [.0180, .0135, .0160], .0115), .018],                          // small round chin
-    [ell([0, .0480, .0640], [.0350, .0300, .0290]), .024],
-    [sym(ell([.0345, .1170, .0990], [.0225, .0145, .0215], [0, .30, 0])), .016, -1],
-    L(cap([.0100, .1375, .0850], [.0340, .1430, .0790], .0082, .0078), .016), L(cap([.0340, .1430, .0765], [.0540, .1330, .0510], .0075, .0050), .018),
-    // nose: soft bridge, round upturned tip
-    [cap([0, .1320, .0790], [0, .0980, .0960], .0078, .0078), .018], [ell([0, .0850, .0930], [.0105, .0140, .0150]), .010],
-    [ell([0, .0815, .1040], [.0098, .0094, .0102]), .010], L(ell([.0112, .0765, .0940], [.0064, .0068, .0096], [0, -.3, 0]), .007), [cap([0, .0725, .0990], [0, .0640, .0900], .0050, .0045), .008]);
-  const lid = sym(sph(e.c, e.r + .0024)), my = .0440, cy = sm * .0045;
-  const up = uni(sym(cap([.0050, my + .0046, .0935], [.0270, my + .0010 + cy, .0760], .0043, .0018)), [cap([-.003, my + .0035, .0940], [.003, my + .0035, .0940], .0038), .004]);
-  const lo = uni(sym(cap([.0070, my - .0054, .0918], [.0240, my - .0006 + cy, .0765], .0054, .0020)), [cap([-.007, my - .0060, .0920], [.007, my - .0060, .0920], .0054), .004]);
+  // stylised: smooth egg skull, clear cheekbone, long clean jaw planes to a neat chin, slim nose
+  const e = EYE, sm = o.smile ?? .62, f = uni(
+    ell([0, .1500, -.0100], [.0770, .0900, .0960]), [ell([0, .1680, .0250], [.0620, .0560, .0640]), .03],
+    [ell([0, .0880, .0140], [.0580, .0840, .0725]), .035], L(ell([.0330, .0660, .0420], [.0230, .0320, .0260]), .030),
+    L(ell([.0420, .0940, .0420], [.0200, .0190, .0240], [0, 0, .25]), .030),       // cheekbones
+    L(cap([.0530, .088, -.006], [.0405, .043, .006], .0120, .0105), .028), L(cap([.0405, .043, .006], [.0120, .0150, .0600], .0105, .0110), .026),
+    [box([0, .0165, .0720], [.0135, .0110, .0125], .0095), .018],                   // neat squared chin
+    [ell([0, .0480, .0640], [.0300, .0290, .0270]), .024],
+    [sym(ell([.0355, .1160, .1000], [.0250, .0160, .0225], [0, .30, 0])), .012, -1],
+    L(cap([.0110, .1400, .0835], [.0350, .1450, .0780], .0080, .0074), .014), L(cap([.0350, .1450, .0780], [.0560, .1340, .0510], .0074, .0050), .016),
+    [box([0, .1110, .0850], [.0056, .0300, .0100], .0040, [-.30, 0, 0]), .013], [box([0, .0850, .0985], [.0068, .0068, .0082], .0056, [-.18, 0, 0]), .010],
+    L(ell([.0088, .0800, .0920], [.0050, .0058, .0086], [0, -.3, 0]), .008), [cap([0, .0760, .0960], [0, .0660, .0890], .0040, .0045), .007]);
+  const lid = sym(sph(e.c, e.r + .0024)), my = .0440, cy = sm * .0058;
+  const up = uni(sym(cap([.0045, my + .0042, .0925], [.0285, my + .0004 + cy, .0745], .0030, .0008)), [cap([-.003, my + .0032, .0925], [.003, my + .0032, .0925], .0030), .004]);
+  const lo = uni(sym(cap([.0060, my - .0052, .0912], [.0255, my - .0010 + cy, .0750], .0042, .0010)), [cap([-.007, my - .0054, .0908], [.007, my - .0054, .0908], .0044), .004]);
   const phil = cap([0, .0620, .0960], [0, .0520, .0970], .0022, .0030), under = ell([0, .0290, .0925], [.0150, .0040, .0050]), corner = sym(sph([.0300, my + .0012 + cy, .0760], .0035));
-  const lidf = sym(cap([.0200, .1300, .0850], [.0490, .1275, .0740], .0010, .0010)), neck = uni(cap([0, -.13, -.034], [0, .070, -.026], .0600, .0530), [sym(cap([.0500, .070, -.020], [.016, -.095, .022], .0120, .0125)), .016]);
+  const lidf = sym(cap([.0190, .1315, .0850], [.0500, .1310, .0740], .0010, .0010)), neck = uni(cap([0, -.13, -.030], [0, .070, -.024], .0520, .0455), [sym(cap([.0420, .070, -.020], [.014, -.095, .018], .0090, .0095)), .016]);
   return (x, y, z) => { let d = smin(f(x, y, z), lid(x, y, z), .0055); d += .0014 * (1 - ss(0, .0032, lidf(x, y, z))); d = smin(d, up(x, y, z), .0036); d = smin(d, lo(x, y, z), .0040); d += .0009 * (1 - ss(0, .0032, phil(x, y, z))); d = -smin(-d, under(x, y, z) + .0025, .012); d += (.0003 + .0007 * sm) * (1 - ss(-.002, .0110, corner(x, y, z))); return smin(d, neck(x, y, z), .018); };
 }
 // op: 1 open, 0 shut. The upper edge comes down to meet the lower one
-export const eyeCurve = (s, op = 1, sq = 0) => a => { const c = cos(a * TAU), n = sin(a * TAU), X = c * .0192, k = (c + 1) / 2, tilt = mix(-.0010, .0014, k), up = .0094 * pow(max(0, n), .80) * (1 + .10 * cos(a * TAU + .5)), dn = .0080 * pow(max(0, -n), .90) * (1 + .12 * c) * (1 - sq * .35); const yu = mix(-.0060 * pow(max(0, n), .9), up, op); return [s * (EYE.c[0] + X - (c < 0 ? .0012 * pow(-c, 8) : 0)), EYE.c[1] - .0004 + tilt + (n > 0 ? yu : -dn) - .0012 * pow(max(0, -c), 10)]; };
-export const mouthCurve = (op = 0, sm = .5, wd = 1) => a => { const c = cos(a * TAU), n = sin(a * TAU), x = c * .0290 * wd, b = .0438 + sm * .0046 * pow(abs(c), 2.1) - .0008 * G(x, .006) + .0006 * G(abs(x) - .009, .005) + .0011 * sm * c, h = sqrt(max(0, 1 - c * c)); return [x, b + (n > 0 ? (.0003 + op * .004) * h : -(.0003 + op * .014) * h)]; };
+export const eyeCurve = (s, op = 1, sq = 0) => a => { const c = cos(a * TAU), n = sin(a * TAU), k = (c + 1) / 2, x = .0352 + c * .0196 - (c < 0 ? .0012 * pow(-c, 8) : 0), up = .0132 * pow(max(0, n), .70) * (1 + .05 * c), dn = .0092 * pow(max(0, -n), .85) * (1 + .10 * c) * (1 - sq * .35), y = .1142 + mix(-.0016, .0020, k) + (n > 0 ? mix(-.0072 * pow(n, .9), up, op) : -dn) - .0012 * pow(max(0, -c), 10), z = 1.02 + .20 * pow(k, 1.6); return [s * x * z, .112 + (y - .112) * z]; };
+export const mouthCurve = (op = 0, sm = .5, wd = 1) => a => { const c = cos(a * TAU), n = sin(a * TAU), x = c * .0262 * wd, b = .0438 + sm * .0072 * pow(abs(c), 1.9) - .0008 * G(x, .006) + .0006 * G(abs(x) - .009, .005) + .0014 * sm * c, h = sqrt(max(0, 1 - c * c)), y = b + (n > 0 ? (.0003 + op * .004) * h : -(.0003 + op * .014) * h), z = 1 + .20 * c * c; return [x * z, .112 + (y - .112) * z]; };
 const ZE = .080, ZM = .0945, onP = (p, Z) => { const k = (Z - CEN[2]) / (p[2] - CEN[2]); return [CEN[0] + (p[0] - CEN[0]) * k, CEN[1] + (p[1] - CEN[1]) * k]; }, dirOf = (x, y, Z) => norm([x - CEN[0], y - CEN[1], Z - CEN[2]]);
-const EO = [.0272, .0200], MO = [.0430, .0240], inE = (q, c, r, k) => hypot((q[0] - c[0]) / r[0], (q[1] - c[1]) / r[1]) < k;
-const nostril = p => { const s = sign(p[0]), x = abs(p[0]), a = (x - .0068) / .0038, b = (p[2] - .0965) / .0070, c = (p[1] - .0688) / .0055, k = G(hypot(a + b * .25, b, c * .8), .95); return [p[0], p[1] + .0042 * k, p[2] - .0020 * k]; };
-export const HEADAT = [0, 1.533, .012], HS = 1.06; export const faceUV = (u, v, p) => [.5 + (p[0] - HEADAT[0]) / HS / .30, ((p[1] - HEADAT[1]) / HS + .03) / .30];
+const EO = [.0335, .0262], MO = [.0440, .0250], inE = (q, c, r, k) => hypot((q[0] - c[0]) / r[0], (q[1] - c[1]) / r[1]) < k;
+const nostril = p => { const s = sign(p[0]), x = abs(p[0]), a = (x - .0060) / .0032, b = (p[2] - .0950) / .0060, c = (p[1] - .0735) / .0050, k = G(hypot(a + b * .25, b, c * .8), .95); return [p[0], p[1] + .0026 * k, p[2] - .0006 * k]; };
+export const HEADAT = [0, 1.533, .012], HS = 1.10; export const faceUV = (u, v, p) => [.5 + (p[0] - HEADAT[0]) / HS / .30, ((p[1] - HEADAT[1]) / HS + .03) / .30];
 export function buildHead(M, o = {}, q = 1) {
-  const q0 = q, n = k => Math.round(k * q), H = headSDF(o), ec = s => [s * (EYE.c[0] + .0008), EYE.c[1] + .0006], mc = [0, .0440], az = u => { const t = u * 2 - 1; return PI * (t * .42 + .58 * t * t * t); };
+  const q0 = q, n = k => Math.round(k * q), H = headSDF(o), ec = s => [s * .0416, EYE.c[1] + .0008], mc = [0, .0440], az = u => { const t = u * 2 - 1; return PI * (t * .42 + .58 * t * t * t); };
   const EL = keys([0, PI / 2], [.12, 1.02], [.24, .56], [.36, .26], [.48, .04], [.60, -.20], [.70, -.44], [.80, -.78], [.87, -.92], [.94, -.5], [1, -.12]), OY = keys([0, CEN[1]], [.80, CEN[1]], [.87, .070], [.94, .010], [1, -.075]), OZ = keys([0, CEN[2]], [.80, CEN[2]], [.90, -.012], [1, -.022]);
   M.rings('head', 'face', n(132), n(130), H, v => [0, OY(v), OZ(v)], (u, v) => { const a = az(u), e = EL(v); return [sin(a) * cos(e), sin(e), cos(a) * cos(e)]; }, { tm: .3, post: nostril, flip: true, uvf: faceUV, weld: 'skin', skip: (a, b, c) => { const p = mul(add(add(a, b), c), 1 / 3), q = M.un(p); if (q[2] < .04 || q[1] < .015) return false; const e = onP(q, ZE); const k = q0 < .7 ? .78 : .90; return inE(e, ec(1), EO, k) || inE(e, ec(-1), EO, k) || inE(onP(q, ZM), mc, MO, k); } });
-  const ann = (name, curve, c, r, nn, m, inner, flip, Z) => M.grid(name, 'face', nn, m + 4, (u, v, i, j) => { const e = curve(u); if (j < 4) { const a = j / 4 * PI / 2, s = cast(H, CEN, dirOf(...e, Z), .3); return inner(s, norm(sub(s, CEN)), a); } const t = pow((j - 4) / m, 1.35), a = u * TAU, x = c[0] + cos(a) * r[0] * (c[0] < 0 ? -1 : 1), y = c[1] + sin(a) * r[1]; return cast(H, CEN, dirOf(mix(e[0], x, t), mix(e[1], y, t), Z), .3); }, { closed: true, flip, uvf: faceUV, weld: 'skin' });
+  const ann = (name, curve, c, r, nn, m, inner, flip, Z) => M.grid(name, 'face', nn, m + 4, (u, v, i, j) => { const e = curve(u); if (j < 4) { const a = j / 4 * PI / 2, s = cast(H, CEN, dirOf(...e, Z), .3); return inner(s, norm(sub(s, CEN)), a, u); } const t = pow((j - 4) / m, 1.35), a = u * TAU, x = c[0] + cos(a) * r[0] * (c[0] < 0 ? -1 : 1), y = c[1] + sin(a) * r[1]; return cast(H, CEN, dirOf(mix(e[0], x, t), mix(e[1], y, t), Z), .3); }, { closed: true, flip, uvf: faceUV, weld: 'skin' });
   for (const s of [1, -1]) { const C = [s * EYE.c[0], EYE.c[1], EYE.c[2]], B = sph(C, EYE.r - .0006); ann(s > 0 ? 'lidL' : 'lidR', eyeCurve(s, o.open ?? 1, o.sq || 0), ec(s), EO, n(52), n(10), (p, d, a) => lerp(cast(B, C, norm(sub(p, C)), .1), p, sin(a)), s > 0, ZE); }
-  ann('lips', mouthCurve(o.mouth || 0, o.smile ?? .75, (o.wide ?? 1) * .90), mc, MO, n(64), n(11), (p, d, a) => mad(p, d, -.014 * (1 - sin(a))), true, ZM);
+  for (const s of [1, -1]) { const E = eyeCurve(s, o.open ?? 1, o.sq || 0), on = t => { const e = E(mix(.465, -.012, t)); return cast(H, CEN, dirOf(...e, ZE), .3); }, up = t => norm(sub(on(t), [s * EYE.c[0], EYE.c[1], EYE.c[2] - .01])); M.sweep('lash', 'lash', t => mad(on(t), up(t), .0002), [[-1, -.5], [-1, .7], [-.5, 1], [.5, 1], [1, .7], [1, -.5]], { nt: 26, up, sc: t => { const k = pow(max(.02, sin(PI * mix(.06, .90, t))), .7) * mix(.55, 1.15, t); return [.0021 * k, .0012 * k]; }, cap: .0003, crease: .7 }); }
+  { const Mt = mouthCurve(o.mouth || 0, o.smile ?? .62, o.wide ?? 1), on = t => cast(H, CEN, dirOf(...Mt(.5 - .5 * t), ZM), .3); M.sweep('mouthLine', 'lash', t => mad(on(t), norm(sub(on(t), CEN)), -.0004), [[-1, -.5], [-.9, .8], [.9, .8], [1, -.5]], { nt: 34, up: t => norm(sub(on(t), CEN)), sc: t => { const k = mix(.35, 1, pow(sin(PI * mix(.03, .97, t)), .6)); return [.00085 * k, .0007 * k]; }, cap: .0002, crease: .6 }); }
+  M.ball('mouthIn', 'mouth', [0, .0400, .0640], [.0260, .0160, .0130], { nu: 20, nv: 12 }); M.ball('teeth', 'teeth', [0, .0482, .0700], [.0190, .0036, .0105], { nu: 18, nv: 8 });
+  ann('lips', mouthCurve(o.mouth || 0, o.smile ?? .62, o.wide ?? 1), mc, MO, n(64), n(11), (p, d, a, u) => mad(p, d, -.0004 - .014 * (1 - sin(a)) * pow(abs(sin(u * TAU)), 1.2)), true, ZM);
   for (const s of [1, -1]) { M.grid(s > 0 ? 'eyeL' : 'eyeR', 'eye', 28, 16, (u, v) => { const a = u * TAU, e = v * 1.7, r = EYE.r, p = [sin(e) * cos(a) * r, sin(e) * sin(a) * r, cos(e) * r]; return [s * EYE.c[0] + p[0] + p[2] * s * .05, EYE.c[1] + p[1] - p[2] * .02, EYE.c[2] + p[2]]; }, { closed: true, from: [s * EYE.c[0], EYE.c[1], EYE.c[2] - .02], uvf: (u, v) => [.5 + sin(v * 1.7) * cos(u * TAU) * .5, .5 + sin(v * 1.7) * sin(u * TAU) * .5], bone: 'ey' + (s > 0 ? 'L' : 'R') }); ear(M, s, n); }
   return H;
 }
