@@ -1,6 +1,7 @@
 // What you can stand on, bump into and shoot through. Boxes and slopes in a grid of columns, plus the ground.
 import { cl } from './map.js';
 const C = 4, K = (i, j) => (i + 512) * 1024 + j + 512;
+const DX = [1, .7071, 0, -.7071, -1, -.7071, 0, .7071];
 export const STEPUP = .5, RAD = .34, TALL = 1.75;
 export class Phys {
   constructor(H) { this.H = H; this.m = new Map(); this.stamp = 0; this.n = 0; }
@@ -15,7 +16,7 @@ export class Phys {
   ceil(x, z, y0, y1) { let h = 1e9; this.near(x - RAD, z - RAD, x + RAD, z + RAD, e => { if (e.k === 1 || e.k === 3) return; const b = e.k === 2 ? Phys.top(e, x, z) - e.t : e.y0; if (b >= y0 + .9 && b < y1 && b < h) h = b; }); return h; }
   // move a standing body; a: {x, y, z, vx, vy, vz, ground}
   move(a, dt, r = RAD, tall = TALL) {
-    const L = Math.hypot(a.vx, a.vz) * dt, n = Math.max(1, Math.ceil(L / .22)), px = a.vx * dt / n, pz = a.vz * dt / n; a.hit = null; let y = a.y; for (let s = 0; s < n; s++) { const x0 = a.x, z0 = a.z; a.x += px; a.z += pz; if (this.H(a.x, a.z) > y + .40) { if (this.H(a.x, z0) <= y + .40) a.z = z0; else if (this.H(x0, a.z) <= y + .40) a.x = x0; else { a.x = x0; a.z = z0; } } this.push(a, r, tall); y = Math.max(y, this.H(a.x, a.z)); }
+    const L = Math.hypot(a.vx, a.vz) * dt, n = Math.max(1, Math.ceil(L / .22)), px = a.vx * dt / n, pz = a.vz * dt / n; a.hit = null; let y = a.y; for (let s = 0; s < n; s++) { const x0 = a.x, z0 = a.z; a.x += px; a.z += pz; if (this.H(a.x, a.z) > y + .40) { if (this.H(a.x, z0) <= y + .40) a.z = z0; else if (this.H(x0, a.z) <= y + .40) a.x = x0; else { a.x = x0; a.z = z0; } } for (let k = 0; k < 8; k++) { const c = DX[k], n = DX[k + 2 & 7]; for (let m = 0; m < 3 && this.H(a.x + c * r, a.z + n * r) > y + 1.0; m++) { const X = a.x - c * .11, Z = a.z - n * .11; if (this.H(X, Z) > y + .40) break; a.x = X; a.z = Z; } } this.push(a, r, tall); y = Math.max(y, this.H(a.x, a.z)); }
     a.vy -= 24 * dt; if (a.vy < -46) a.vy = -46; const y0 = a.y; a.y += a.vy * dt; if (a.vy > 0) { const c = this.ceil(a.x, a.z, y0, a.y + tall); if (c < a.y + tall) { a.y = Math.max(y0, c - tall); a.vy = 0; } }
     const f = this.floor(a.x, a.z, Math.max(y0, a.y)), was = a.ground; if (a.y <= f + .001 || was && a.vy <= 0 && a.y - f < .42) { if (!was) a.land = -a.vy; a.y = f; a.vy = 0; a.ground = true; a.on = this.on; } else { a.ground = false; a.on = null; } }
   push(a, r, tall) { for (let k = 0; k < 3; k++) { let any = 0; this.near(a.x - r, a.z - r, a.x + r, a.z + r, e => { let y0 = e.y0; const y1 = e.k === 2 ? Phys.top(e, cl(a.x, e.x0, e.x1), cl(a.z, e.z0, e.z1)) : e.y1; if (e.k === 2) y0 = e.o && e.o.piece ? y1 - e.t : e.y1 - e.y0 < .9 ? e.y0 : y1 - .3; if (y1 <= a.y + STEPUP || y0 >= a.y + tall) return; const cx = cl(a.x, e.x0, e.x1), cz = cl(a.z, e.z0, e.z1), dx = a.x - cx, dz = a.z - cz, d = dx * dx + dz * dz; if (d >= r * r) return; any = 1; a.hit = e; if (d > 1e-7) { const q = Math.sqrt(d), m = (r - q) / q; a.x += dx * m; a.z += dz * m; } else { const l = a.x - e.x0, R = e.x1 - a.x, n = a.z - e.z0, f = e.z1 - a.z, m = Math.min(l, R, n, f); if (m === l) a.x = e.x0 - r; else if (m === R) a.x = e.x1 + r; else if (m === n) a.z = e.z0 - r; else a.z = e.z1 + r; } }); if (!any) break; } }
