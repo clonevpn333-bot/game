@@ -4,7 +4,7 @@ export const NS = 3;
 const v4 = () => new THREE.Vector4(), v3 = () => new THREE.Vector3();
 export const U = { uTime: { value: 0 }, uPx: { value: .001 }, uGI: { value: null }, uGIo: { value: new THREE.Vector3() }, uGIn: { value: new THREE.Vector3(1, 1, 1) }, uGIc: { value: 2 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogC: { value: new THREE.Vector4() }, uGIk: { value: 1.7 },
   uSp: { value: [...Array(NS)].map(v4) }, uSd: { value: [...Array(NS)].map(v4) }, uSc: { value: [...Array(NS)].map(v4) }, uSm: { value: [...Array(NS)].map(() => new THREE.Matrix4()) }, uS0: { value: null }, uS1: { value: null }, uS2: { value: null },
-  uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 0) }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() } };
+  uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 0) }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() }, uNear: { value: 0 } };
 export const LIB = /* glsl */`
 precision highp float; precision highp sampler3D;
 #define CLEAN(c) (((c).r+(c).g+(c).b >= 0. && (c).r+(c).g+(c).b < 1e5) ? max(c, vec3(0.)) : vec3(0.))
@@ -15,7 +15,7 @@ precision highp float; precision highp sampler3D;
 #define OC0 0
 #endif
  precision highp sampler2DShadow; precision highp samplerCube;
-uniform float uTime, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec4 uBolt; uniform vec2 uRes;
+uniform float uNear, uTime, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec4 uBolt; uniform vec2 uRes;
 #define PI 3.14159265
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
@@ -73,6 +73,10 @@ export const FRAG = /* glsl */`
 varying vec3 vW, vN, vC, vL; varying vec2 vUv; varying vec4 vA; uniform sampler2D tC, tN, tO; uniform vec4 uTex; uniform vec3 uTint; uniform float uPor, uFlash; uniform vec2 uK;
 void main(){
   vec3 V = normalize(uCam-vW), N = normalize(vN), base = vC*uTint; float ro = vA.z, me = vA.w, ao = 1., wet = vA.x; if (!gl_FrontFacing) N = -N; vec3 G = N; float dist = distance(uCam, vW), H = .5, puddle = 0.;
+#ifdef NEARF
+  if (dist < uNear && distance(vW, uOcc[0].xyz) > 1.9 && fract(52.98*fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) > smoothstep(.45, 1., dist/uNear)) discard; // chains step out of the way of the camera
+#endif
+
 #ifdef FURSKIN_OLD
   // skin under a coat is lit exactly like the hairs above it, so gaps never show as specks
   if (vA.y <= .3) { base = pow(max(vC, vec3(0.)), vec3(1., 1.05, 1.13))*uTint*.95*(.94+.14*vn(vL*46.)); vec3 E = giE(vW+N*.25, N); E *= 1.+1.9*exp(-max(E.r, E.g)*4.5); vec3 col = base*E*1.28; for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); if (c.r+c.b < 1e-4) continue; float wr = clamp((dot(N, l)+.42)/1.42, 0., 1.); col += c*shadow(i, vW+N*.10+l*.30, N, 2.)/PI*base*mix(wr*wr*1.15, wr*.85, .55)*1.10; } gl_FragColor = vec4(fogIt(col, vW), 1.); return; }
@@ -182,7 +186,7 @@ void main(){
 #endif
   }
 #endif
-#ifdef LITE
+#if defined(LITE) && !defined(FOGR)
   gl_FragColor = vec4(uFogC.a > 0. ? fogIt(col, vW) : mix(col, gL*.85, 1.-exp(-dist*uFog.x)), sf); }
 #else
   gl_FragColor = vec4(fogIt(col, vW), sf); }
@@ -191,5 +195,5 @@ void main(){
 export const Q = { SHT: 6, SSRN: 20, POM: 12, SPOTS: 3 };
 export const HOOK = { fs: null };
 export function surface(o = {}) {
-  const t = o.tex, d = { NOCC: 4, ...Q, ...(Q.LITE || o.far || o.baked ? { LITE: 1 } : {}), ...(o.far ? { FAR: 1 } : {}), ...(t ? { TEXD: 1 } : {}), ...(o.def || {}), ...(o.far ? { SHT: 1 } : {}) }, m = new THREE.ShaderMaterial({ defines: d, uniforms: { ...U, tC: { value: t?.c || o.map || null }, tN: { value: t?.n || null }, tO: { value: t?.o || null }, uTex: { value: new THREE.Vector4(o.s || 8, o.pom || 0, o.nrm ?? 1, 0) }, uTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, uPor: { value: o.porous ?? 1 }, uK: { value: new THREE.Vector2(o.metalK ?? 1, 0) }, uFlash: { value: o.flash ?? 1 }, ...(o.u || {}) }, vertexShader: o.vert || VERT, fragmentShader: (HOOK.fs && !o.raw ? HOOK.fs : s => s)(LIB + (o.pars || '') + (o.frag || FRAG)), side: o.side ?? THREE.FrontSide }); m.name = o.name || 'surf'; return m;
+  const t = o.tex, d = { NOCC: 4, ...Q, ...(Q.LITE || o.far || o.baked ? { LITE: 1 } : {}), ...(o.far ? { FAR: 1 } : {}), ...(Q.LITE ? {} : { FOGR: 1 }), ...(t ? { TEXD: 1 } : {}), ...(/^steel/.test(o.name) ? { NEARF: 1 } : {}), ...(o.def || {}), ...(o.far ? { SHT: 1 } : {}) }, m = new THREE.ShaderMaterial({ defines: d, uniforms: { ...U, tC: { value: t?.c || o.map || null }, tN: { value: t?.n || null }, tO: { value: t?.o || null }, uTex: { value: new THREE.Vector4(o.s || 8, o.pom || 0, o.nrm ?? 1, 0) }, uTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, uPor: { value: o.porous ?? 1 }, uK: { value: new THREE.Vector2(o.metalK ?? 1, 0) }, uFlash: { value: o.flash ?? 1 }, ...(o.u || {}) }, vertexShader: o.vert || VERT, fragmentShader: (HOOK.fs && !o.raw ? HOOK.fs : s => s)(LIB + (o.pars || '') + (o.frag || FRAG)), side: o.side ?? THREE.FrontSide }); m.name = o.name || 'surf'; return m;
 }

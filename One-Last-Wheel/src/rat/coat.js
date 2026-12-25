@@ -28,7 +28,7 @@ const FRAGR = /* glsl */`
 #ifndef LIDK
 #define LIDK .52
 #endif
-varying vec3 vE, vL0, vN, vW, vC, vR, vG; varying vec4 vA; varying float vH; uniform vec3 uKey, uRim; uniform vec4 uHero; uniform mediump sampler3D uTuft; uniform float uBlush, uFine, uWet;
+varying vec3 vE, vL0, vN, vW, vC, vR, vG; varying vec4 vA; varying float vH; uniform vec3 uKey, uRim; uniform vec4 uHero; uniform mediump sampler3D uTuft; uniform float uBlush, uFine, uWet; uniform vec4 uVeil, uLit;
 void main(){ vec3 V = normalize(uCam-vW), N = normalize(vN); vec3 base = vC, G = normalize(vG); if (vA.w > .6) base = min(vec3(.9), base*vec3(.86, 1.75, 1.95)); float al = 1., nv = clamp(dot(N, V), 0., 1.);
   float bl = uBlush*(.30+.70*vA.x)*step(.70, vR.y); base = mix(base, vec3(.62, .085, .055)*(.35+1.1*dot(base, vec3(.4, .4, .2))), clamp(bl, 0., 1.)*.80);
   #ifdef GAUNT
@@ -50,8 +50,11 @@ void main(){ vec3 V = normalize(uCam-vW), N = normalize(vN); vec3 base = vC, G =
   if (vA.y < .5) col += base*vE*fr*.45*shade; else { float ro = mix(vA.z, vA.z*.5, uWet); vec3 h = normalize(uKey+V); float s = pow(max(0., dot(N, h)), 2./(ro*ro*ro*ro+.0008)*.5)*(.05+.10/(ro*ro)); col += vL*uHero.x*min(s, 9.)*.10; vec3 R = reflect(-V, N); col += vE*(.03+.30*pow(1.-nv, 4.))*(1.-ro)*.8; }
   // light coming through the thin parts
   if (vA.w > .01) col += vA.w*base*sqrt(base)*(vL0*uHero.y*pow(max(0., dot(-V, uRim)), 2.)*.75+giE(vW, -N)*.32);
+  // only a shape in the dark, with the light behind it running along its edge
+  if (uVeil.w > .001) { float k = uVeil.w*smoothstep(uLit.w*.55, uLit.w+.01, distance(vW, uLit.xyz)); col = mix(col, base*col*.02+uVeil.rgb*pow(1.-nv, 4.)*(.25+.75*clamp(dot(N, uRim)*.7+.3, 0., 1.))*shade+vL0*pow(1.-nv, 5.)*.05, k); }
   col = CLEAN(col); gl_FragColor = vec4(fogIt(col, vW), clamp(al, 0., 1.)); }`;
-export function coat(o = {}) { tuft(); const m = surface({ name: o.name || 'mouse', side: o.side, vert: VERTR, frag: FRAGR, tint: o.tint, def: { ...(o.shell ? { SHELL: o.shell } : {}), ...(o.bare ? { BARE: 1 } : {}), ...(o.gaunt ? { GAUNT: 1 } : {}), ...(o.lid ? { LIDK: '.92' } : {}) }, u: { ...HERO, uShN: { value: o.shell || 1 }, uLen: { value: o.len || 1 }, uWind: { value: new THREE.Vector3() }, uBlush: o.blush || { value: 0 }, uFine: { value: o.fine || 1.9 }, uWet: { value: 0 } } }); if (m.defines.SHT < 4) m.defines.SHT = 4; if (o.shell) { m.transparent = true; m.depthWrite = true; } return m; }
+const NOVEIL = new THREE.Vector4(0, 0, 0, 0), NOLIT = new THREE.Vector4(0, -999, 0, 1);
+export function coat(o = {}) { tuft(); const m = surface({ name: o.name || 'mouse', side: o.side, vert: VERTR, frag: FRAGR, tint: o.tint, def: { ...(o.shell ? { SHELL: o.shell } : {}), ...(o.bare ? { BARE: 1 } : {}), ...(o.gaunt ? { GAUNT: 1 } : {}), ...(o.lid ? { LIDK: '.92' } : {}) }, u: { ...HERO, uShN: { value: o.shell || 1 }, uLen: { value: o.len || 1 }, uWind: { value: new THREE.Vector3() }, uBlush: o.blush || { value: 0 }, uFine: { value: o.fine || 1.9 }, uWet: { value: 0 }, uVeil: o.veil || { value: NOVEIL }, uLit: o.lit || { value: NOLIT } } }); if (m.defines.SHT < 4) m.defines.SHT = 4; if (o.shell) { m.transparent = true; m.depthWrite = true; } return m; }
 // follows the camera so his face and outline always read
 export function heroLight(cam, at, s = 1) { const e = cam.matrixWorld.elements, X = [e[0], e[1], e[2]], Z = [e[8], 0, e[10]], l = Math.hypot(Z[0], Z[2]) || 1; HERO.uKey.value.set(-X[0] * .80 + Z[0] / l * .30, .72, -X[2] * .80 + Z[2] / l * .30).normalize(); HERO.uRim.value.set(X[0] * .55 - Z[0] / l * .75, .62, X[2] * .55 - Z[2] / l * .75).normalize(); HERO.uHero.value.set(1.05 * s, 3.4 * s, .45 * s, 0); }
 // ---- eyes: a dark wet ball with an iris that sits deep behind the cornea

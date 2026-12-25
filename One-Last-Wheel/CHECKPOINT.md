@@ -2,12 +2,15 @@
 
 Playable from start to finish: sewer, park, car, pier, diner. The diner ends in the drain; the flood is not built yet.
 
-## NOT FIXED: it still kills the Mac
-After these fixes the player still got the crash on an M4 Mac, in every version including the Chromebook one, with crackling sound and a stuttering trackpad. Do not send another build until the cause is found and shown.
-Leads, none proven:
-- Sound: `hold()` in `src/audio/audio.js` schedules three `setTargetAtTime` events per looping sound on every frame, with nothing clearing old ones. Fits the crackling, and all versions share it.
-- Light version: geometry count climbs from 171 to about 8,100 over a tour of the chapters.
-- A watcher for everything the game holds on to was being run (graphics, sound nodes, physics, page memory over time) when work was paused.
+## The Mac crash
+The player reports the crash-safety build works on their M4 Mac. If the game stops suddenly, the next start shows a line about what happened; ask for a photo of it. The exact cause was never proven, so keep the guard (`src/guard.js`), the 60 fps limit and the pixel limits.
+
+## The diner, rebuilt around climbing (25 December 2026)
+- Route: vents, storeroom wall and hanging trays, kitchen shelves, hood and pot rack, through the wall, high shelves and the big ceiling fan of the dining room, toy train with crossing arms, nine lamps down, tables, the sleeping cat, the chase, the sink. New climbs are in `src/levels/diner-climb.js`.
+- The robot in `test/simcar.mjs bakery` finishes in about 450 s with 3 falls (the old diner took 222 s). That is a robot, not a promise about a person.
+- The cat is a silhouette except for one lit paw through the vent slats. Behavior is in `src/diner.js`, scenes in `src/scenes-diner.js`.
+- Placeholder sounds: train, ceiling fan, wood creak and crack, thunder, all cat sounds.
+- The car's fuse box is where the test robot still falls most (15 falls in one run). It also fell there with the old controls. Worth watching a person play it.
 
 ## Changed after the first crash report
 - Every chapter change on Medium, High and Ultra threw an error in `src/render/post.js` (`size`), and the game then reloaded the whole page as a fallback. Resizing the window hit the same error.
