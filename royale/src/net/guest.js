@@ -5,7 +5,7 @@ void LVL;
 export class Guest extends Sim {
   constructor(facts, o) { super(facts, { ...o, follow }); this.net = 1; this.ask = []; this.by = new Map(); this.pr = new Map(this.props.map(p => [p.id, p])); this.acc = 0; this.guess = new Map(); this.seen = new Map(); this.br.hit = (e, x, y, z, d) => { if (!e.hs || e.what === 'ground' || e.dead) return 0; this.say({ k: 'wall', h: e.hs.id, e: [e.x0, e.y0, e.z0, e.x1, e.y1, e.z1], x, y, z, d }); this.emit('hshake', { x, y, z, m: this.br.mat(e), f: 1 }); return 1; }; }
   // the host has started: who is in the match
-  begin(m, wire, host, id) { this.w = wire; this.h = host; this.nid = 4e6; for (const f of m.P) this.face(f); this.me = this.by.get(id); this.total = this.P.filter(p => !p.npc).length; this.me.in.yaw = this.me.yaw; return this.me; }
+  begin(m, wire, host, id) { this.w = wire; this.h = host; this.nid = 4e6; for (const f of m.P) this.face(f); this.me = this.by.get(id); this.total = this.P.filter(p => !p.npc).length; this.squads = this.teams; this.size = m.size || 1; this.me.in.yaw = this.me.yaw; return this.me; }
   face(f) { const [id, name, skin, boss, guard, H, team, hpM, shM, trail, st, x, y, z, bot, home] = f; if (this.by.has(id)) return; const p = this.add({ name: String(name).slice(0, 16), skin: String(skin), boss: boss || null, guard: guard || null, bot: !!bot, H, team }); this.nid--; Object.assign(p, { id, hpM, shM, hp: hpM, sh: p.npc ? shM : 0, st, x, y, z, trail: trail || undefined, far: 1, home: home || [x, y, z] }); this.by.set(id, p); return p; }
   say(o) { this.ask.push(o); }
   emit(k, d) { if (this.hush && k !== 'cut' && k !== 'wreck' && k !== 'fell') return; if (k === 'took' || k === 'take') return; super.emit(k, d); if (this.me && d?.id === this.me.id && TELL.has(k) && !this.deaf) this.say({ k: 'ev', e: k === 'shot' ? { k, ...d, o: 0, hits: d.hits.map(h => ({ x: r2(h.x), y: r2(h.y), z: r2(h.z), nx: r2(h.nx), ny: r2(h.ny), nz: r2(h.nz), m: h.m })) } : { k, ...d } }); }
@@ -33,8 +33,8 @@ export class Guest extends Sim {
     case 'wreck': case 'fell': { let q = null; for (const o of this.pieces.values()) if (o.id === e.id) q = o; if (!q) return; this.gone(q); break; }
     case 'open': { const c = this.chests.find(c => c.id === e.id) || this.supply.find(c => c.id === e.id); if (c) { c.open = 1; c.openT = this.t; } if (e.by === this.me.id) this.me.opened = (this.me.opened || 0) + 1; break; }
     case 'supply': if (e.c) this.supply.push({ id: e.id, sup: 1, x: e.x, z: e.z, y: e.c[0], gy: e.c[1], a: e.c[2], open: 0, on: 1, down: 0 }); break; case 'landed': { const c = this.supply.find(c => c.id === e.id); if (c && !c.down) this.set(c); break; }
-    case 'kill': { const p = this.by.get(e.id), b = this.by.get(e.by); if (!p || p.st === 'dead') return; p.st = 'dead'; p.hp = 0; p.deadT = this.t; p.place = e.place; if (b && b !== this.me && !p.guard) b.kills++; if (p === this.me) this.lose(); break; }
-    case 'join': if (e.p) this.face(e.p); break; case 'win': this.over = 1; this.win = this.by.get(e.id) || null; if (this.win) this.win.place = 1; break;
+    case 'kill': { const p = this.by.get(e.id), b = this.by.get(e.by); if (!p || p.st === 'dead') return; p.st = 'dead'; p.hp = 0; p.deadT = this.t; if (!p.npc) this.rank(p, e.place); if (b && b !== this.me && !p.guard) b.kills++; if (p === this.me) this.lose(); break; }
+    case 'join': if (e.p) this.face(e.p); break; case 'win': this.over = 1; this.win = this.by.get(e.id) || null; if (this.win) this.rank(this.win, 1); break;
     case 'hurt': if (this.me && e.id === this.me.id) this.me.hurtT = this.t; break; case 'swap': return; } this.show(e.k, e); void g; }
   show(k, e) { this.ev.push({ ...e, k }); }
   gone(q) { q.hp = 0; for (const c of q.cols) { this.ph.del(c); this.nav.live(c, -1); } this.pieces.delete(q.key); }
