@@ -26,7 +26,7 @@ export const MATS = {
   // more woods and cliffs
   leafY: ['#b48c30', .95, 0, .30, .8, 9], leafP: ['#a85a60', .95, 0, .30, .8, 9], leafD: ['#7a3226', .95, 0, .30, .8, 9], cliff: ['#8c8074', .92, 0, .40, .35, 7], cliffG: ['#7a7c80', .92, 0, .40, .35, 7], turf: ['#66743c', .95, 0, .3, .8, 9], birch: ['#b9b2a6', .9, 0, .4, .8, 6], pineD: ['#253a2b', .95, 0, .30, .8, 9], sail: ['#d2c19c', .9, 0, .2, 1, 0], velvet: ['#6e2a30', .85, 0, .2, 1, 0], parquet: ['#8b6540', .45, 0, .2, 1, 15], marble: ['#d8d2c6', .25, 0, .1, 1, 12], gilt: ['#c09a55', .3, .85, .2, 1, 4], hedge: ['#3c4d2c', .95, 0, .3, 1, 9],
   // a window seen from outside: the sky in it, and behind it a room that may have its lamp on
-  pane: ['#1c2530', .08, 0, 0, 0, 14]
+  pane: ['#1c2530', .08, 0, 0, 0, 3]
 };
 // foliage cards: sprays of scanned leaves; their picture is the colour, the name says which kind of tree
 for (const k of ['cMapleR', 'cMapleY', 'cOak', 'cBirch', 'cBeech', 'cOakG', 'cMapleG', 'cWine', 'cFir', 'cFirB', 'cFirC', 'cGold', 'cGrass', 'cDry', 'cSeed', 'cBush']) MATS[k] = ['#ffffff', .72, 0, 0, 1, 17];
