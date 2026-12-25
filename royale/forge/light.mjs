@@ -1,0 +1,5 @@
+// one share of the light bake: how open to the sky each point is
+import { workerData as W } from 'worker_threads'; import * as THREE from 'three'; import { MeshBVH } from 'three-mesh-bvh'; import { cross, norm, add, mul } from './lib.mjs';
+const { sp: P, sn: N, si, ao, k, NW } = W, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.slice(), 3)); g.setIndex(new THREE.BufferAttribute(si.slice(), 1));
+const bvh = new MeshBVH(g), NR = 32, F = .16, RD = Array.from({ length: NR }, (_, i) => { const z = 1 - (i + .5) / NR, r = Math.sqrt(1 - z * z), a = i * 2.39996; return [Math.cos(a) * r, Math.sin(a) * r, z]; }), ray = new THREE.Ray();
+for (let v = k; v < ao.length; v += NW) { const n = [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]], x = norm(cross(Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], n)), y = cross(n, x); let o = 0; ray.origin.set(P[v * 3] + n[0] * .0012, P[v * 3 + 1] + n[1] * .0012, P[v * 3 + 2] + n[2] * .0012); for (const d of RD) { ray.direction.set(...add(add(mul(x, d[0]), mul(y, d[1])), mul(n, d[2]))); const h = bvh.raycastFirst(ray, THREE.DoubleSide, 0, F); if (h) o += 1 - Math.sqrt(h.distance / F); } ao[v] = 1 - o / NR; }

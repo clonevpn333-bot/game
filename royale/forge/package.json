@@ -1,0 +1,1 @@
+{ "name": "royale-forge", "private": true, "type": "module", "description": "Build-time sculpting tools. Not needed to play.", "dependencies": { "three": "0.180.0", "three-mesh-bvh": "^0.9.0" } }
