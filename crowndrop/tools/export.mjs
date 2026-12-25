@@ -1,0 +1,7 @@
+// dump kit models for the painter: node tools/export.mjs outdir names...
+import fs from 'fs'; import * as reg from '../src/models/index.js'; import { JP, BONES, PARENT } from '../src/models/rig.js';
+const [dir, ...names] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true });
+const child = BONES.map((b, i) => { const c = PARENT.indexOf(i); return c < 0 ? null : c; });
+export const axis = BONES.map((b, i) => { const a = JP[i], c = b === 'chest' || b === 'hips' || b === 'spine' || b === 'head' || b === 'neck' ? null : child[i]; if (c === null) { if (/hand|fing/.test(b)) return [b.endsWith('L') ? .707 : -.707, -.707, 0]; return [0, 1, 0]; } const d = JP[c].clone().sub(a).normalize(); return [d.x, d.y, d.z]; });
+for (const n of names) { const m = reg.build(n, 1).finish({ grad: 0 }), A = m.attr, N = A.position.length / 3, F = []; for (let i = 0; i < N; i++) { const b = A.bi[i * 4], ax = m.skinned ? axis[b] : [0, 1, 0]; F.push(A.position[i * 3], A.position[i * 3 + 1], A.position[i * 3 + 2], A.normal[i * 3], A.normal[i * 3 + 1], A.normal[i * 3 + 2], A.color[i * 4], A.color[i * 4 + 1], A.color[i * 4 + 2], ...A.mat.slice(i * 4, i * 4 + 4), A.uv[i * 2], A.uv[i * 2 + 1], ...ax, ...A.bi.slice(i * 4, i * 4 + 4), ...A.bw.slice(i * 4, i * 4 + 4)); }
+  const h = Buffer.alloc(12); h.writeUInt32LE(N, 0); h.writeUInt32LE(m.index.length, 4); h.writeUInt32LE(m.skinned ? 1 : 0, 8); fs.writeFileSync(`${dir}/${n}.raw`, Buffer.concat([h, Buffer.from(Float32Array.from(F).buffer), Buffer.from(Uint32Array.from(m.index).buffer)])); }

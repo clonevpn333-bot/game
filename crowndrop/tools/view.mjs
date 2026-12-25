@@ -1,0 +1,8 @@
+// node tools/view.mjs out.png '{"opts"}' names...   renders models in the real game shader
+import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { build } from 'esbuild';
+const require = createRequire('/opt/x/'); let pw; try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = require('playwright'); }
+const root = path.resolve(import.meta.dirname, '..'), [out, opts, ...names] = process.argv.slice(2);
+const js = (await build({ entryPoints: [root + '/src/viewer.js'], bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
+const srv = http.createServer((q, r) => { const u = q.url.split('?')[0]; if (u === '/') { r.setHeader('content-type', 'text/html'); return r.end('<body style="margin:0"><script type=module src=/v.js></script>'); } if (u === '/v.js') { r.setHeader('content-type', 'text/javascript'); return r.end(js); } try { r.end(fs.readFileSync(u.startsWith('/bake/') ? (process.env.BAKE || '/tmp/claude-0/s/038577305518/scratchpad/bake') + u.slice(5) : root + u)); } catch { r.statusCode = 404; r.end(); } }).listen(0);
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('console', m => m.type() !== 'log' && console.log(m.text().slice(0, 1500))); p.on('pageerror', e => console.log('ERR', e.message));
+await p.goto('http://localhost:' + srv.address().port); await p.waitForFunction(() => window.shoot); const t = await p.evaluate(([n, o]) => shoot(n, o), [names, JSON.parse(opts || '{}')]); console.log(JSON.stringify(t)); await (await p.$('canvas')).screenshot({ path: out }); await b.close(); srv.close();
