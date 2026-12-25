@@ -5,7 +5,7 @@ export const SUN = new THREE.Vector3(-.60, .50, .62).normalize(); const f = v =>
 C.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\nvFogW = (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;\n#endif';
 C.fog_pars_fragment = '#ifdef USE_FOG\nuniform vec3 fogColor; varying vec3 vFogW; uniform float fogNear; uniform float fogFar;\n#endif';
 C.fog_fragment = `#ifdef USE_FOG
-{ float d = length(vFogW); vec3 w = vFogW / d; float t = max(0., d - fogNear) / (fogFar - fogNear), y = cameraPosition.y + w.y * d * .5, k = 1. - exp(-2.1 * t * (.55 + .75 * exp(-max(0., y) * .035))); float s = max(0., dot(w, ${S})); vec3 fc = mix(fogColor, vec3(1.02, .80, .55), (pow(s, 5.) * .62 + .10) * step(fogColor.b, .99)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, min(k, .94)); }
+{ float d = length(vFogW); vec3 w = vFogW / d; float t = max(0., d - fogNear) / (fogFar - fogNear), y = cameraPosition.y + w.y * d * .5, k = 1. - exp(-1.7 * t * (.55 + .75 * exp(-max(0., y) * .035))); float s = max(0., dot(w, ${S})); vec3 fc = mix(fogColor, vec3(1.02, .80, .55), (pow(s, 5.) * .62 + .10) * step(fogColor.b, .99)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, min(k, .94)); }
 #endif`;
 // soft sun shadows: look for what blocks the light, then blur by how far away it is
 const P = C.shadowmap_pars_fragment, i = P.indexOf('float getShadow('), j = P.indexOf('float cubeToUV'), e = P.lastIndexOf('#if', j < 0 ? P.length : j) , tail = j < 0 ? P.slice(P.lastIndexOf('#endif')) : P.slice(P.indexOf('return mix( 1.0, shadow, shadowIntensity );') + 45).replace(/^[\s\S]*?\}/, ''); void e;

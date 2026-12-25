@@ -1,22 +1,35 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Snowdrop Island</title>
-<meta name="claude:search" content="A third-person battle royale game that runs in the browser. Drop from an airship onto a snowy island, loot houses you can walk into, build walls and ramps, beat two bosses and be the last one standing against clever bots. Works with a trackpad and keyboard.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap"><link rel="stylesheet" href="game.css">
+<meta name="claude:search" content="A third-person battle royale game that runs in the browser. Drop from an airship onto an autumn island with a snowy north, loot houses you can walk into, build walls and ramps, beat two bosses and be the last one standing against clever bots. Works with a trackpad and keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/ui/caprasimo-latin-400-normal.woff2"><link rel="stylesheet" href="game.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/":"./vendor/three/"}}</script></head>
 <body><canvas id="c"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-man" viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M2.5 22c0-5.6 4-8.5 9.5-8.5s9.5 2.9 9.5 8.5z"/></symbol>
+<symbol id="i-ko" viewBox="0 0 24 24"><path d="M12 1.5l2.7 5.8 5.9-2.5-2.5 5.9 4.9 2.3-5 2.2 2.3 6-5.8-2.5L12 23l-2.5-4.3-5.9 2.5 2.3-6-4.9-2.2 4.9-2.3-2.5-5.9 5.9 2.5z"/></symbol>
+<symbol id="i-storm" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10h-3.2A6.8 6.8 0 1 1 12 5.2a5 5 0 1 1-4.6 6.9h3.1A2.1 2.1 0 1 0 12 8.2 6 6 0 0 1 12 2z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.5C5 16.2 1.8 12.6 1.8 8.3 1.8 5 4.2 2.7 7.2 2.7c2 0 3.7 1 4.8 2.8 1.1-1.8 2.8-2.8 4.8-2.8 3 0 5.4 2.3 5.4 5.6 0 4.3-3.2 7.9-10.2 13.2z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 1.5c3 2 6 2.9 9.5 3.1.3 8.4-2.3 14.3-9.5 17.9C4.8 18.9 2.2 13 2.5 4.6 6 4.4 9 3.5 12 1.5z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1.5h4l.7 3.1 2 .9 2.8-1.6 2.7 2.8-1.6 2.7.8 2 3.1.7v4l-3.1.7-.8 1.9 1.6 2.7-2.7 2.7-2.8-1.6-2 .8-.7 3.1h-4l-.7-3.1-2-.8-2.7 1.6-2.7-2.7 1.6-2.7-.8-2-3.1-.7V11l3.1-.7.8-2-1.6-2.7 2.7-2.7 2.7 1.6 2-.9zM12 9.1a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" transform="translate(.4 -1) scale(.96)"/></symbol>
+<symbol id="i-keys" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 5h16a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zm.5 3v2.5H7V8zm4.2 0v2.5h2.5V8zm4.2 0v2.5h2.5V8zm4.2 0v2.5h2.5V8zM6 13.5V16h12v-2.5z"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M2 6.5l5.2 4.7L12 3l4.8 8.2L22 6.5 20.2 18H3.8zM4 19.5h16V22H4z"/></symbol>
+<symbol id="i-snow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 3 3-3M9 20.5l3-3 3 3"/></symbol>
+</defs></svg>
 <div id="hud" hidden>
   <div id="scope"></div><div id="hurt"></div><div id="heals"></div><div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="mark"></div><div id="dirs"></div><div id="nums"></div>
-  <div id="comp"><canvas width="640" height="44"></canvas></div>
-  <div id="mapbox"><canvas id="mini" width="220" height="220"></canvas><div id="info"><span id="tm"></span><span id="al"></span><span id="kl"></span></div></div>
-  <div id="feed"></div><div id="boss" hidden><b></b><div class="bar"><i></i></div><span></span></div>
-  <div id="big"></div><div id="sub"></div><div id="tip"></div>
-  <div id="me"><div id="mats"></div><div class="bar sh"><i></i><b></b></div><div class="bar hp"><i></i><b></b></div></div>
+  <div id="comp"><canvas width="720" height="60"></canvas><u></u></div>
+  <div id="mapbox"><div class="ring"><canvas id="mini" width="300" height="300"></canvas><em>N</em><em>E</em><em>S</em><em>W</em></div><div id="info"><span class="plq"><svg><use href="#i-storm"/></svg><b id="tm"></b></span><span class="plq"><svg><use href="#i-man"/></svg><b id="al"></b></span><span class="plq"><svg><use href="#i-ko"/></svg><b id="kl"></b></span></div></div>
+  <div id="feed"></div><div id="boss" hidden><b></b><div class="bar"><u></u><i></i></div><span></span></div>
+  <div id="big"></div><div id="sub"><span></span></div><div id="tip"></div>
+  <div id="me"><div id="mats"></div><div class="vit"><svg class="ic sh"><use href="#i-shield"/></svg><div class="bar sh"><u></u><i></i><b></b></div></div><div class="vit big"><svg class="ic hp"><use href="#i-heart"/></svg><div class="bar hp"><u></u><i></i><b></b></div></div></div>
   <div id="inv"><div id="ammo"></div><div id="slots"></div><div id="builds"></div></div><div id="use"><i></i><span></span></div>
 </div>
-<div id="fullmap" hidden><canvas width="840" height="840"></canvas></div><div id="wheel" hidden></div>
-<div id="lobby" hidden><h1>Snowdrop<br>Island</h1><div id="skins"></div><div id="go"><button id="play">Play</button><p id="goal">25 drop in. Last one standing wins.</p></div>
-  <details id="keys"><summary>Controls</summary><dl></dl></details><div id="opts"></div></div>
+<div id="fullmap" hidden><div class="frame"><canvas width="1000" height="1000"></canvas></div></div><div id="wheel" hidden></div>
+<div id="lobby" hidden><h1 class="logo"></h1>
+  <div id="menu"><details id="optbox" name="m"><summary><svg><use href="#i-gear"/></svg>Settings</summary><div class="card" id="opts"></div></details><details id="keys" name="m"><summary><svg><use href="#i-keys"/></svg>Controls</summary><div class="card"><dl></dl></div></details></div>
+  <div id="crew"><h2>Pick your drop crew</h2><div id="skins"></div></div>
+  <div id="go"><button id="play"><span>Play</span></button><p id="goal">25 drop in. Last one standing wins.</p></div></div>
 <div id="pause" hidden><div class="card"><h2>Paused</h2><button id="resume">Back to the match</button><div id="opts2"></div><button id="quit" class="dim">Leave match</button></div></div>
-<div id="end" hidden><div class="card"><h2></h2><p></p><div id="stats"></div><button id="again">Play again</button><button id="watch" class="dim">Keep watching</button></div></div>
-<div id="load"><h1>Snowdrop<br>Island</h1><div class="bar"><i></i></div><p>Packing the airship</p></div>
+<div id="end" hidden><div class="card"><h2></h2><p></p><div id="stats"></div><div class="row"><button id="again">Play again</button><button id="watch" class="dim">Keep watching</button></div></div></div>
+<div id="load"><h1 class="logo"></h1><div class="bar"><i></i></div><p>Packing the airship</p></div><div id="iris" hidden></div>
 <script type="module" src="src/main.js"></script></body></html>
