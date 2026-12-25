@@ -51,4 +51,4 @@ export class View {
   eject(o) { const m = this.def?.eject || [-.03, .06, .06]; return o.set(-Math.abs(m[0]), m[1], m[2]).applyMatrix4(this.item.matrixWorld); }
   dispose() { this.s.remove(this.root); }
 }
-const DOT = new THREE.CircleGeometry(.00085, 16), DOTM = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, .35, .2), side: THREE.DoubleSide, toneMapped: false, depthTest: false, transparent: true }); const FLIP = Q().setFromAxisAngle(V(0, 1, 0), PI), HX = null; void kind; void TAU; export { K as VK };
+const DOT = new THREE.CircleGeometry(.0013, 18), DOTM = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, .35, .2), side: THREE.DoubleSide, toneMapped: false, depthTest: false, transparent: true }); const FLIP = Q().setFromAxisAngle(V(0, 1, 0), PI), HX = null; void kind; void TAU; export { K as VK };
