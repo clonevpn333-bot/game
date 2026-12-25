@@ -1,0 +1,8 @@
+// where the paint is pulled out of shape: triangles whose picture is pulled long or squeezed tight
+import { raw, JOBS } from '../src/make/jobs.js';
+const want = process.argv[2] || 'h:', cl = x => Math.max(0, Math.min(1, x)); let sum = 0;
+for (const j of JOBS) { if (!j.startsWith(want)) continue; const o = raw(j)[0], bad = new Map(); let all = 0;
+  for (const p of o.M.parts) for (let t = 0; t < p.idx.length; t += 3) { const [A, B, C] = [0, 1, 2].map(e => p.pos[p.idx[t + e]]), [a, b, c] = [0, 1, 2].map(e => p.uv[p.idx[t + e]].map(v => cl(v) * 16)), e1 = [0, 1, 2].map(i => B[i] - A[i]), e2 = [0, 1, 2].map(i => C[i] - A[i]), n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], ar = Math.hypot(...n) / 2; if (ar < .012) continue; all += ar;
+    const l = Math.hypot(...e1), x = [l, 0], y2 = (e1[0] * e2[0] + e1[1] * e2[1] + e1[2] * e2[2]) / l, z2 = 2 * ar / l, u1 = b[0] - a[0], v1 = b[1] - a[1], u2 = c[0] - a[0], v2 = c[1] - a[1], ux = u1 / l, vx = v1 / l, uy = (u2 - ux * y2) / z2, vy = (v2 - vx * y2) / z2, E = ux * ux + vx * vx, G = uy * uy + vy * vy, F = ux * uy + vx * vy, d = Math.sqrt((E - G) ** 2 + 4 * F * F), lo = Math.sqrt(Math.max(0, (E + G - d) / 2)); const hi = Math.sqrt((E + G + d) / 2); void x; if (lo < .3 || hi > 3.4) { const k = (lo < .3 ? '' : 'SQUEEZED ') + p.name + ' ' + p.tex; bad.set(k, (bad.get(k) || 0) + ar); } }
+  const L = [...bad].sort((a, b) => b[1] - a[1]).filter(q => q[1] > .15), s = L.reduce((a, q) => a + q[1], 0); sum += s; console.log(j.padEnd(14), all.toFixed(0) + ' m2', s ? 'SMEARED ' + s.toFixed(1) + ': ' + L.slice(0, 7).map(q => q[0] + ' ' + q[1].toFixed(1)).join(', ') : 'fine'); }
+console.log('smeared in all', sum.toFixed(1), 'm2');

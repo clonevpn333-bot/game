@@ -10,7 +10,7 @@ export const HOUSES = [
   ['tower', 'square', 0, 0, 0], ['shop', 'square', -24.4, -40, 0], ['townhouse', 'square', -10.4, -40, 0], ['townhouse', 'square', 10.4, -40, 0], ['shop', 'square', 24.4, -40, 0], ['diner', 'square', -13.6, 38, 2], ['townhouse', 'square', -29.4, 41, 2], ['shop', 'square', 11.4, 40, 2], ['townhouse', 'square', 25.2, 41, 2], ['townhouse', 'square', -46, -26, 1], ['flats', 'square', -46.4, -4, 1], ['shop', 'square', -45, 14.4, 1], ['shop', 'square', 45, -16, 3], ['townhouse', 'square', 46, -2, 3], ['flats', 'square', 46.4, 20, 3],
   ['warehouse', 'harbor', -20, -18, 0], ['warehouse', 'harbor', -20, 21, 2], ['warehouse', 'harbor', 8, -25, 0], ['diner', 'harbor', 13, 27, 3], ['watchtower', 'harbor', 25, -20, 0],
   ['lodge', 'lodge', 0, -13, 0], ['cabin', 'lodge', -26, 12, 1], ['cabin', 'lodge', 26, 13, 3], ['cabin', 'lodge', -4, 27, 2],
-  ['works', 'works', 0, -7, 2], ['warehouse', 'works', -25, 20, 1], ['townhouse', 'works', 23, 21, 3], ['watchtower', 'works', 26, -16, 0],
+  ['works', 'works', 0, -7, 0], ['warehouse', 'works', -25, 20, 1], ['townhouse', 'works', 23, 21, 3], ['watchtower', 'works', 26, -16, 0],
   ['command', 'barracks', -5, 0, 1], ['cabin', 'barracks', 25, 24, 3], ['cabin', 'barracks', 25, -25, 3],
   ['barn', 'farm', -21, -17, 0], ['greenhouse', 'farm', 14, -24, 0], ['greenhouse', 'farm', 14, -12, 0], ['greenhouse', 'farm', 30, -18, 1], ['bighouse', 'farm', 15, 24, 2], ['cottage', 'farm', -24, 27, 1],
   ['bighouse', 'maple', -29.5, -21, 0], ['townhouse', 'maple', -7.0, -20, 0], ['bighouse', 'maple', 19.4, -21, 0], ['bighouse', 'maple', -15, 21, 2], ['townhouse', 'maple', 8, 20, 2], ['cottage', 'maple', 24, 20, 2],
