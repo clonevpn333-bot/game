@@ -1,1 +1,1 @@
-{"name":"royale-forge","private":true,"type":"module","description":"Build-time sculpting tools. Not needed to play.","dependencies":{"meshoptimizer":"^1.3.0","three":"0.180.0","three-mesh-bvh":"^0.9.0"}}
+{"name":"royale-forge","private":true,"type":"module","description":"Build-time sculpting tools. Not needed to play.","dependencies":{"meshoptimizer":"^1.3.0","three":"0.180.0","three-mesh-bvh":"^0.9.0"},"devDependencies":{"esbuild":"^0.28.2"}}
