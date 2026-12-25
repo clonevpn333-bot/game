@@ -1,0 +1,11 @@
+// one share of the light: how much open sky each spot sees, how close its neighbours crowd it, and which lamps reach it. Stays alive for the whole run.
+import { parentPort } from 'worker_threads'; import * as THREE from 'three'; import { MeshBVH } from 'three-mesh-bvh'; import { cross, norm, add, mul } from '../src/make/lib.js';
+const ray = new THREE.Ray(), DS = THREE.DoubleSide, fan = (NR, f) => Array.from({ length: NR }, (_, i) => { const z = f((i + .5) / NR), r = Math.sqrt(1 - z * z), a = i * 2.39996; return [Math.cos(a) * r, Math.sin(a) * r, z]; });
+parentPort.on('message', ({ sp: P, sn: N, si, ao, lp, k, NW, near, far, lamps, NR = 32, eps = .0012, skin }) => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P.slice(), 3)); g.setIndex(new THREE.BufferAttribute(si.slice(), 1)); const bvh = new MeshBVH(g), RD = fan(NR, skin ? q => 1 - q : q => Math.sqrt(1 - q)), F = .16;
+  for (let v = k; v < ao.length; v += NW) { const n = [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]], x = norm(cross(Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], n)), y = cross(n, x), ox = P[v * 3] + n[0] * eps, oy = P[v * 3 + 1] + n[1] * eps, oz = P[v * 3 + 2] + n[2] * eps; let c = 0, s = 0; ray.origin.set(ox, oy, oz);
+    for (const d of RD) { ray.direction.set(...add(add(mul(x, d[0]), mul(y, d[1])), mul(n, d[2]))); const h = bvh.raycastFirst(ray, DS, 0, skin ? F : far); if (!h) continue; if (skin) c += 1 - Math.sqrt(h.distance / F); else { if (h.distance < near) c += 1 - Math.sqrt(h.distance / near); s += 1 - .75 * h.distance / far; } }
+    if (skin) { ao[v] = 1 - c / NR; continue; } ao[v] = (1 - c / NR) * (far > near ? .34 + .66 * (1 - s / NR) : 1); let L = 0;
+    for (const [lx, ly, lz, pw, rd] of lamps) { const dx = lx - ox, dy = ly - oy, dz = lz - oz, D = Math.hypot(dx, dy, dz), nl = (dx * n[0] + dy * n[1] + dz * n[2]) / D; if (D > rd * 3.2) continue; const w = Math.max(0, nl * .8 + .2) * pw / (1 + (D / rd) ** 2 * 2.2) * (1 - (D / (rd * 3.2)) ** 2); if (w < .004) continue; ray.origin.set(ox, oy, oz); ray.direction.set(dx / D, dy / D, dz / D); const h = bvh.raycastFirst(ray, DS, 0, Math.max(.01, D - .16)); L += h ? w * .16 : w; } lp[v] = L; }
+  parentPort.postMessage(1);
+});

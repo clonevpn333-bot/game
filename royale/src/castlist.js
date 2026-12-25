@@ -1,4 +1,4 @@
-// Who is who: colours and faces for everyone but the hero. Shapes live in forge/cast.mjs.
+// Who is who: colours and faces for everyone but the hero. Shapes live in make/cast.js.
 const iris = { brown: ['#1c100c', '#b8773f', '#7a4524', '#4a2717'], amber: ['#24140a', '#f0c060', '#c0822c', '#7d4d18'], blue: ['#16202c', '#a6d4ea', '#5b97bf', '#2f5f8c'], grey: ['#1c2024', '#c3cfd4', '#8599a3', '#55656f'], hazel: ['#22180e', '#c6b060', '#86803c', '#4f5026'], violet: ['#1e1628', '#cdb0ee', '#8d69bd', '#553b82'], teal: ['#10242a', '#9fe6da', '#46a69c', '#226a68'] };
 export const PAL = {
   juno: { face: { skin: '#8d5638', iris: iris.amber, lip: ['120,48,44', '166,78,68'], shadow: ['92,38,34', .35] }, mat: { hair: ['#3a2630', .50, 0, .45, 1, 3], hairDark: ['#241a22', .75, 0, .4, 1, 3], brow: ['#22161a', .7, 0, .1, 1, 3], nail: ['#c98a6a', .45, 0, 0, 5, 2], shirt: ['#efe3cb', .92, 0, .16, 5, 0], pants: ['#d9792f', .9, 0, .22, 4, 0], pantsDark: ['#a9531f', .9, 0, .2, 5, 0], leather2: ['#6d4a38', .6, 0, .34, 5, 1], teal: ['#2aa39b', .7, 0, .2, 6, 0], glove: ['#3a5a66', .7, 0, .3, 6, 1], gloveDark: ['#28414b', .7, 0, .3, 6, 1] } },

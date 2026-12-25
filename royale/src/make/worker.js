@@ -1,0 +1,5 @@
+// One helper thread: takes a job, builds the model, keeps a copy on this device, hands the arrays over.
+import { run } from './jobs.js';
+const DB = 'snowdrop-models', open = v => new Promise((ok, no) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
+let db; const buffers = (o, S = new Set()) => { if (ArrayBuffer.isView(o)) S.add(o.buffer); else if (Array.isArray(o)) { if (typeof o[0] === 'object') for (const x of o) buffers(x, S); } else if (o && typeof o === 'object') for (const k in o) buffers(o[k], S); return S; };
+self.onmessage = async e => { const { id, job, lit, v } = e.data; try { const m = await run(job, lit); if (v) try { db ||= await open(); const t = db.transaction('m', 'readwrite'); t.objectStore('m').put(m, v + ' ' + job); await new Promise(ok => { t.oncomplete = t.onerror = t.onabort = ok; }); } catch { /* no room or not allowed: it is built again next time */ } self.postMessage({ id, m }, [...buffers(m)]); } catch (x) { self.postMessage({ id, err: String(x?.stack || x) }); } };

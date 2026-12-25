@@ -1,0 +1,5 @@
+// node test/pick.mjs   walk up to things on the island and swing: does the pickaxe land, and does it pay out?
+import { Sim, input } from '../src/sim/sim.js'; import { facts } from '../src/sim/files.js';
+const g = new Sim(facts(), { seed: 3 }), p = g.add({ name: 'T', skin: 'hero' }), by = {}; g.over = 0; let R = 7; const rnd = () => (R = R * 16807 % 2147483647) / 2147483647;
+for (const o of g.lay.props) { if (!/^(oak|pine|birch|rock[AB]|crate|car|truck|container|fence|barrel|hay|stump)/.test(o.n) || rnd() > .25) continue; const a = rnd() * 6.28, r = /car|truck|container/.test(o.n) ? 3.0 : /rock/.test(o.n) ? 2.6 * o.s : 1.25; p.x = o.x + Math.sin(a) * r; p.z = o.z + Math.cos(a) * r; p.y = g.H(p.x, p.z); if (Math.abs(p.y - o.y) > .8) continue; p.yaw = Math.atan2(o.x - p.x, o.z - p.z) + (rnd() - .5) * .3; p.pitch = (rnd() - .5) * .5 - .1; g.ev.length = 0; g.pick(p); const k = o.n.replace(/[A-Z]$/, ''), b = by[k] ||= [0, 0, 0]; b[0]++; if (g.ev.some(e => e.k === 'whack' && e.m !== 'snow')) b[1]++; if (g.ev.some(e => e.k === 'mat')) b[2]++; }
+for (const k in by) console.log(k.padEnd(12), 'swings', by[k][0], 'landed', by[k][1], 'paid', by[k][2]);
