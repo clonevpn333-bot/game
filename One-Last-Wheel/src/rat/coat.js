@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { surface, LIB, U } from '../render/shade.js'; import { rng } from '../math.js';
 export const HERO = { uKey: { value: new THREE.Vector3(-.5, .7, .5) }, uRim: { value: new THREE.Vector3(.4, .6, -.7) }, uHero: { value: new THREE.Vector4(1, 1, 1, 0) }, uTuft: { value: null } };
 // one little block of random hair heights, looked up in three dimensions so there are no seams
-const tuft = () => { if (HERO.uTuft.value) return; const n = 64, r = rng(3), d = new Uint8Array(n * n * n * 2); for (let i = 0; i < d.length; i++) d[i] = r() * 256; const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; HERO.uTuft.value = t; };
+export const tuft = () => { if (HERO.uTuft.value) return; const n = 64, r = rng(3), d = new Uint8Array(n * n * n * 2); for (let i = 0; i < d.length; i++) d[i] = r() * 256; const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; HERO.uTuft.value = t; };
 export const LIBV = LIB.replaceAll('gl_FragCoord', 'vec4(0.)');
 export const GATHER = /* glsl */`
 vec3 gather(vec3 p, vec3 n, out vec3 L0){ vec3 a, b, c; giRaw(p+n*.25, L0, a, b, c); vec3 E = vec3(giCh(L0.r, a, n), giCh(L0.g, b, n), giCh(L0.b, c, n)); float up = 1.+1.9*exp(-max(E.r, E.g)*4.5); E *= up; L0 *= up; vec3 V = normalize(uCam-p);
