@@ -61,6 +61,9 @@ h1,h2{margin:0}
 .pop{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#0b0620a8;pointer-events:auto;animation:fade .15s}.glass{position:relative;width:min(560px,90vw);max-height:86vh;overflow:auto;background:linear-gradient(#251a58f5,#150e34f5);box-shadow:inset 0 0 0 2px #ffffff22,0 22px 60px #000a;padding:24px 28px 26px;animation:drop .22s cubic-bezier(.2,1.5,.4,1)}.shut{all:unset;cursor:pointer;position:absolute;right:20px;top:22px;width:34px;height:34px;background:linear-gradient(45deg,#0000 46%,#fff 46% 54%,#0000 54%),linear-gradient(-45deg,#0000 46%,#fff 46% 54%,#0000 54%);opacity:.8}.shut:hover{opacity:1}
 #keys dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:7px 13px;margin:0;font-size:18px;line-height:1.2}#keys dt{text-align:right;white-space:nowrap}#keys dd{margin:0;color:#dcd4fa}#keys kbd{margin:0}
 #lobby button:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+#hud.over #feed{left:auto;right:24px;bottom:34px;align-items:flex-end}
+@media(max-width:1040px){#nav{gap:18px;padding:0 20px}#nav nav button{font-size:22px;padding:0 13px}}
+@media(max-width:1000px),(max-height:580px){#plates .plus span{display:none}#plates .plus{zoom:.8}}
 @media(max-width:820px){#nav{gap:14px;padding:0 14px}#nav nav button{font-size:20px;padding:0 9px}.brand{font-size:22px}#t-play .mode{left:14px;width:46vw}#today{display:none}.panel{left:14px;width:62vw}#lobby footer{left:14px}}
 @media(max-height:560px){.mode ul{display:none}#today .quest:nth-child(3){display:none}}
 
