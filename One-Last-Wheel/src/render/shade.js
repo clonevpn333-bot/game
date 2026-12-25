@@ -4,7 +4,7 @@ export const NS = 3;
 const v4 = () => new THREE.Vector4(), v3 = () => new THREE.Vector3();
 export const U = { uTime: { value: 0 }, uPx: { value: .001 }, uGI: { value: null }, uGIo: { value: new THREE.Vector3() }, uGIn: { value: new THREE.Vector3(1, 1, 1) }, uGIc: { value: 2 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogC: { value: new THREE.Vector4() }, uGIk: { value: 1.7 },
   uSp: { value: [...Array(NS)].map(v4) }, uSd: { value: [...Array(NS)].map(v4) }, uSc: { value: [...Array(NS)].map(v4) }, uSm: { value: [...Array(NS)].map(() => new THREE.Matrix4()) }, uS0: { value: null }, uS1: { value: null }, uS2: { value: null },
-  uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 0) }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() }, uNear: { value: 0 }, uFlat: { value: 0 } };
+  uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 0) }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() }, uNear: { value: 0 }, uFlat: { value: 0 }, uEyes: { value: 0 } };
 export const LIB = /* glsl */`
 precision highp float; precision highp sampler3D;
 #define CLEAN(c) (((c).r+(c).g+(c).b >= 0. && (c).r+(c).g+(c).b < 1e5) ? max(c, vec3(0.)) : vec3(0.))
@@ -15,7 +15,7 @@ precision highp float; precision highp sampler3D;
 #define OC0 0
 #endif
  precision highp sampler2DShadow; precision highp samplerCube;
-uniform float uNear, uFlat, uTime, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec4 uBolt; uniform vec2 uRes;
+uniform float uNear, uFlat, uEyes, uTime, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec4 uBolt; uniform vec2 uRes;
 #define PI 3.14159265
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
@@ -31,7 +31,8 @@ float shadow(int i, vec3 p, vec3 n, float sz){ vec4 c = uSm[i]*vec4(p+n*(uSd[i].
 vec3 spotL(int i, vec3 p, out vec3 l){
   // the sun: three nested maps, each one takes over where the smaller one ends
   if (uSd[i].w < -5.) { l = -uSd[i].xyz; float k = 1.; if (uSp[i].x < .5) { vec2 q = abs((uSm[i]*vec4(p, 1.)).xy); k = 1.-smoothstep(.82, .97, max(q.x, q.y)); } if (i > 0) { vec2 q = abs((uSm[i-1]*vec4(p, 1.)).xy); k *= smoothstep(.82, .97, max(q.x, q.y)); } return uSc[i].rgb*k; }
-  vec3 v = uSp[i].xyz-p; float d2 = dot(v, v), d = sqrt(d2); l = v/d; float c = -dot(l, uSd[i].xyz), t = clamp((c-uSd[i].w)/max(1e-3, uSp[i].w-uSd[i].w), 0., 1.); float w = max(0., 1.-pow(d/uFog.w, 4.)); if (i == 0 && uFlat > 0.) return uSc[i].rgb*(t*t*(3.-2.*t))*smoothstep(uFlat, uFlat-4., d); return uSc[i].rgb*(t*t*(3.-2.*t)/max(1.5, d2)); }
+  vec3 v = uSp[i].xyz-p; float d2 = dot(v, v), d = sqrt(d2); l = v/d; float c = -dot(l, uSd[i].xyz), t = clamp((c-uSd[i].w)/max(1e-3, uSp[i].w-uSd[i].w), 0., 1.); float w = max(0., 1.-pow(d/uFog.w, 4.)); if (i == 0 && uEyes > 0.) { vec4 h = uSm[0]*vec4(p, 1.); vec2 q = h.xy/max(1e-3, h.w); q.x = abs(q.x)-.47; float r = length(q*vec2(2.25, 1.75-.35*uEyes)); t = (1.-smoothstep(.62, 1.04, r))*(1.-.62*(1.-smoothstep(.05, .13, abs(q.x)+q.y*q.y*.16))) + .10*(1.-smoothstep(.5, 1.7, r)); return uSc[i].rgb*t*smoothstep(uFlat, uFlat-4., d); }
+  if (i == 0 && uFlat > 0.) return uSc[i].rgb*(t*t*(3.-2.*t))*smoothstep(uFlat, uFlat-4., d); return uSc[i].rgb*(t*t*(3.-2.*t)/max(1.5, d2)); }
 // Soft contact darkening from the rat and its wheel, thrown away from the brightest bounce light
 float occl(vec3 p, vec3 n, vec3 D){ float o = 1.; vec3 d = normalize(D+vec3(0.,1e-3,0.)); d = normalize(mix(vec3(0.,1.,0.), d, .75)); for (int i = OC0; i < NOCC; i++) { vec4 s = uOcc[i]; if (s.w <= 0.) continue; vec3 v = s.xyz-p; float l2 = dot(v, v); if (l2 > 40.*s.w*s.w) continue; float l = sqrt(l2), nl = max(0., dot(n, v)/l), a = nl*s.w*s.w/l2; float t = max(0., dot(v, d)), m = length(v-d*t)/s.w, dir = (1.-smoothstep(.55, 1.55+t*.35/s.w, m))*smoothstep(0., .4, t/s.w)*.75/(1.+.10*l2/(s.w*s.w)); o *= (1.-min(.9, a))*(1.-dir); } return o; }
 float ggxV(float nl, float nv, float a){ float k = a*.5+.0001; return .25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); }

@@ -24,7 +24,7 @@ class Ui {
   film(on) { this.root.classList.toggle('film', !!on); this.skipE.classList.toggle('on', false); }
   say(t, sec = 4) { if (!set.words) return; clearTimeout(this.lt); this.line.textContent = t; this.line.classList.toggle('up', this.root.classList.contains('film') === false); this.line.classList.add('on'); this.lt = setTimeout(() => this.line.classList.remove('on'), sec * 1000); }
   hint(h, force) { if (h && !set.hints && !force) h = null; if (h === this.hc) return; this.hc = h; if (h) this.hintE.innerHTML = h.replace(/\[(\w+)\]/g, (_, a) => `<kbd>${this.k(a)}</kbd>`); this.hintE.classList.toggle('on', !!h); }
-  k(a) { if (I.pad) return { jump: I.sony ? '✕' : 'A', fwd: 'LEFT STICK', reset: I.sony ? 'CREATE' : 'VIEW' }[a] || a; return a === 'move' ? ['fwd', 'left', 'back', 'right'].map(key).join(' ') : key(a); }
+  k(a) { if (I.pad) return { jump: I.sony ? '✕' : 'A', fwd: 'LEFT STICK', back: 'LEFT STICK DOWN', reset: I.sony ? 'CREATE' : 'VIEW' }[a] || a; return a === 'move' ? ['fwd', 'left', 'back', 'right'].map(key).join(' ') : key(a); }
   // the thing to do now; the one just done gets crossed out first
   goal(t, done) { clearTimeout(this.gt); const show = () => { if (t) this.goalE.innerHTML = '', el('span', el('p', this.goalE), { textContent: t }); this.goalE.classList.toggle('on', !!t); this.goalE.dataset.t = t || ''; }; if (!done) return show(); this.goalE.innerHTML = ''; el('span', el('p', this.goalE, { className: 'ok' }), { textContent: done }); this.goalE.classList.add('on'); this.gt = setTimeout(() => { this.goalE.classList.remove('on'); this.gt = setTimeout(show, 450); }, 1700); }
   goalOn(on) { this.goalE.style.visibility = on ? '' : 'hidden'; }

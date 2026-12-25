@@ -1,3 +1,5 @@
 // The chapters, by name
 import { sewer } from './sewer.js'; import { car } from './car.js'; import { park } from './park.js'; import { pier } from './pier.js'; import { bakery } from './bakery.js';
-export const LEVELS = { sewer, park, car, pier, bakery };
+import { litter } from '../loose.js';
+const w = f => () => { const L = f(); litter(L); return L; };
+export const LEVELS = { sewer: w(sewer), park: w(park), car: w(car), pier: w(pier), bakery: w(bakery) };
