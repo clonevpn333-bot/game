@@ -16,7 +16,7 @@
 <symbol id="i-snow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 3 3-3M9 20.5l3-3 3 3"/></symbol>
 <symbol id="i-nut" viewBox="0 0 24 24"><path d="M12.9 1.2c-.3 1-.4 1.9-.3 2.7 4.9.2 8.6 2.4 9 5.6.2 1.3-.9 2.1-2.2 2.1H4.6c-1.3 0-2.4-.8-2.2-2.1.4-3 3.7-5.2 8.2-5.6-.1-1.1.1-2.2.6-3.3z"/><path d="M4.4 13.2h15.2c.1 5-3 8.600-7.600 9.900-4.600-1.300-7.700-4.900-7.600-9.900z"/></symbol>
 </defs></svg>
-<div id="hud" hidden>
+<div id="hud" hidden><div id="mates"></div>
   <div id="scope"></div><div id="hurt"></div><div id="heals"></div><div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="mark"></div><div id="dirs"></div><div id="nums"></div>
   <div id="comp"><canvas width="720" height="60"></canvas><u></u></div>
   <div id="mapbox"><div class="ring"><canvas id="mini" width="300" height="300"></canvas></div><div id="info"><span class="plq"><svg><use href="#i-storm"/></svg><b id="tm"></b></span><span class="plq"><svg><use href="#i-man"/></svg><b id="al"></b></span><span class="plq"><svg><use href="#i-ko"/></svg><b id="kl"></b></span></div></div>
@@ -41,6 +41,6 @@
   <div class="pop" id="friends" hidden><div class="glass"><button class="shut" title="Close"></button><h2>Play together</h2><div class="room"></div></div></div>
 </div>
 <div id="pause" hidden><div class="card"><h2>Paused</h2><button id="resume">Back to the match</button><div id="opts2"></div><button id="quit" class="dim">Leave match</button></div></div>
-<div id="end" hidden><div class="card"><h2></h2><p></p><div id="stats"></div><div id="earned"></div><div class="row"><button id="again">Play again</button><button id="watch" class="dim">Keep watching</button></div></div></div>
+<div id="end" hidden><div class="card"><h2></h2><p></p><div id="stats"></div><div id="earned"></div><div class="row"><button id="again"><span>Play again</span></button><button id="watch" class="dim">Keep watching</button></div></div></div>
 <div id="load"><h1 class="brand">Snowdrop<br>Island</h1><div class="bar"><i></i></div><p>Building the island</p></div><div id="iris" hidden></div>
 <script type="module" src="src/main.js"></script></body></html>
