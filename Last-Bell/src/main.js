@@ -17,7 +17,10 @@ class App {
   leaveHub() { this.hub?.dispose(); this.hub = null; }
   launch(g, intent) { this.game?.dispose(); this.game = g.mount(this, intent); }
   loop = (now) => {
-    requestAnimationFrame(this.loop); if (this.lost) return; const raw = (now - this.last) / 1000; this.last = now; const dt = Math.min(.1, Math.max(0, raw)); input.poll(dt); if (this.game) this.game.frame(dt); if (this.hub && !this.game?.covers) this.hub.frame(dt); haptics.tick(dt); input.endFrame(); if (this.game?.S && !this.game.S.paused && !this.busy) this.watch(raw);
+    requestAnimationFrame(this.loop); if (this.lost) return;
+    // one picture at a time: the next is not asked for until the graphics chip has finished the last. Nothing at all while nobody is looking
+    const gl = this.stage.r.getContext(); if (this.sync) { if (gl.getSyncParameter(this.sync, gl.SYNC_STATUS) !== gl.SIGNALED) return; gl.deleteSync(this.sync); this.sync = null; } if (this.game?.covers) { this.last = now; this.game.frame(0); return; } if (!document.hasFocus() && !this.game) { this.last = now; if (this.idle++ > 3) return; } else this.idle = 0;
+    const raw = (now - this.last) / 1000; this.last = now; const dt = Math.min(.1, Math.max(0, raw)); input.poll(dt); if (this.game) this.game.frame(dt); if (this.hub && !this.game?.covers) this.hub.frame(dt); haptics.tick(dt); input.endFrame(); this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (this.game?.S && !this.game.S.paused && !this.busy) this.watch(raw);
   };
   // Auto quality: first trade resolution, then remember a lighter or richer preset for the next load
   watch(dt) { if (dt > .25 || settings.quality !== 'auto') return; const f = this.ft; f.push(dt); if (f.length < 90) return; const s = f.slice().sort((a, b) => a - b), med = s[45]; f.length = 0; const st = this.stage; if (med > .0215 && st.dyn > .76) { st.dyn = Math.max(.75, st.dyn - .09); st.resize(st.w, st.h); this.slow = (this.slow || 0) + 1; if (this.slow >= 3 && this.autoQ !== 'low') { this.autoQ = this.autoQ === 'high' ? 'standard' : 'low'; this.store.set('autoq2', this.autoQ); this.slow = 0; } } else if (med < .0125 && st.dyn >= 1 && this.autoQ === 'low' && !this.soft) { this.autoQ = 'standard'; this.store.set('autoq2', this.autoQ); } else if (med < .0125 && st.dyn < 1) { st.dyn = Math.min(1, st.dyn + .07); st.resize(st.w, st.h); } }
