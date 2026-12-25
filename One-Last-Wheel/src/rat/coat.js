@@ -49,7 +49,7 @@ void main(){ vec3 V = normalize(uCam-vW), N = normalize(vN); vec3 base = vC, G =
   float rim = smoothstep(-.10, .70, dot(N, uRim))*fr; col += vL*uHero.y*rim*(base*2.2+vec3(.16, .14, .12))*shade;
   if (vA.y < .5) col += base*vE*fr*.45*shade; else { float ro = mix(vA.z, vA.z*.5, uWet); vec3 h = normalize(uKey+V); float s = pow(max(0., dot(N, h)), 2./(ro*ro*ro*ro+.0008)*.5)*(.05+.10/(ro*ro)); col += vL*uHero.x*min(s, 9.)*.10; vec3 R = reflect(-V, N); col += vE*(.03+.30*pow(1.-nv, 4.))*(1.-ro)*.8; }
   // light coming through the thin parts
-  col += vA.w*base*sqrt(base)*(vL0*uHero.y*pow(max(0., dot(-V, uRim)), 2.)*.75+giE(vW, -N)*.32);
+  if (vA.w > .01) col += vA.w*base*sqrt(base)*(vL0*uHero.y*pow(max(0., dot(-V, uRim)), 2.)*.75+giE(vW, -N)*.32);
   col = CLEAN(col); gl_FragColor = vec4(fogIt(col, vW), clamp(al, 0., 1.)); }`;
 export function coat(o = {}) { tuft(); const m = surface({ name: o.name || 'mouse', side: o.side, vert: VERTR, frag: FRAGR, tint: o.tint, def: { ...(o.shell ? { SHELL: o.shell } : {}), ...(o.bare ? { BARE: 1 } : {}), ...(o.gaunt ? { GAUNT: 1 } : {}), ...(o.lid ? { LIDK: '.92' } : {}) }, u: { ...HERO, uShN: { value: o.shell || 1 }, uLen: { value: o.len || 1 }, uWind: { value: new THREE.Vector3() }, uBlush: o.blush || { value: 0 }, uFine: { value: o.fine || 1.9 }, uWet: { value: 0 } } }); if (m.defines.SHT < 4) m.defines.SHT = 4; if (o.shell) { m.transparent = true; m.depthWrite = true; } return m; }
 // follows the camera so his face and outline always read
