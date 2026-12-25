@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Snowdrop Island</title>
 <meta name="claude:search" content="A first-person battle royale game that runs in the browser. Drop from an airship onto an autumn island with a snowy north, loot houses you can walk into, build walls and ramps, beat three bosses and be the last one standing against clever bots. Works with a trackpad and keyboard.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/ui/caprasimo-latin-400-normal.woff2"><link rel="stylesheet" href="game.css">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/ui/barlow-condensed-latin-900-italic.woff2"><link rel="stylesheet" href="game.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/":"./vendor/three/"}}</script></head>
 <body><canvas id="c"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -19,7 +19,7 @@
 <div id="hud" hidden>
   <div id="scope"></div><div id="hurt"></div><div id="heals"></div><div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="mark"></div><div id="dirs"></div><div id="nums"></div>
   <div id="comp"><canvas width="720" height="60"></canvas><u></u></div>
-  <div id="mapbox"><div class="ring"><canvas id="mini" width="300" height="300"></canvas><em>N</em><em>E</em><em>S</em><em>W</em></div><div id="info"><span class="plq"><svg><use href="#i-storm"/></svg><b id="tm"></b></span><span class="plq"><svg><use href="#i-man"/></svg><b id="al"></b></span><span class="plq"><svg><use href="#i-ko"/></svg><b id="kl"></b></span></div></div>
+  <div id="mapbox"><div class="ring"><canvas id="mini" width="300" height="300"></canvas></div><div id="info"><span class="plq"><svg><use href="#i-storm"/></svg><b id="tm"></b></span><span class="plq"><svg><use href="#i-man"/></svg><b id="al"></b></span><span class="plq"><svg><use href="#i-ko"/></svg><b id="kl"></b></span></div></div>
   <div id="feed"></div><div id="boss" hidden><b></b><div class="bar"><u></u><i></i></div><span></span></div>
   <div id="big"></div><div id="sub"><span></span></div><div id="tip"></div>
   <div id="me"><div id="mats"></div><div class="vit"><svg class="ic sh"><use href="#i-shield"/></svg><div class="bar sh"><u></u><i></i><b></b></div></div><div class="vit big"><svg class="ic hp"><use href="#i-heart"/></svg><div class="bar hp"><u></u><i></i><b></b></div></div></div>
