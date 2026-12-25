@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Snowdrop Island</title>
+<meta name="claude:search" content="A third-person battle royale game that runs in the browser. Drop from an airship onto a snowy island, loot houses you can walk into, build walls and ramps, beat two bosses and be the last one standing against clever bots. Works with a trackpad and keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap"><link rel="stylesheet" href="game.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/":"./vendor/three/"}}</script></head>
+<body><canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="scope"></div><div id="hurt"></div><div id="heals"></div><div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="mark"></div><div id="dirs"></div><div id="nums"></div>
+  <div id="comp"><canvas width="640" height="44"></canvas></div>
+  <div id="mapbox"><canvas id="mini" width="220" height="220"></canvas><div id="info"><span id="tm"></span><span id="al"></span><span id="kl"></span></div></div>
+  <div id="feed"></div><div id="boss" hidden><b></b><div class="bar"><i></i></div><span></span></div>
+  <div id="big"></div><div id="sub"></div><div id="tip"></div>
+  <div id="me"><div id="mats"></div><div class="bar sh"><i></i><b></b></div><div class="bar hp"><i></i><b></b></div></div>
+  <div id="inv"><div id="ammo"></div><div id="slots"></div><div id="builds"></div></div><div id="use"><i></i><span></span></div>
+</div>
+<div id="fullmap" hidden><canvas width="840" height="840"></canvas></div><div id="wheel" hidden></div>
+<div id="lobby" hidden><h1>Snowdrop<br>Island</h1><div id="skins"></div><div id="go"><button id="play">Play</button><p id="goal">25 drop in. Last one standing wins.</p></div>
+  <details id="keys"><summary>Controls</summary><dl></dl></details><div id="opts"></div></div>
+<div id="pause" hidden><div class="card"><h2>Paused</h2><button id="resume">Back to the match</button><div id="opts2"></div><button id="quit" class="dim">Leave match</button></div></div>
+<div id="end" hidden><div class="card"><h2></h2><p></p><div id="stats"></div><button id="again">Play again</button><button id="watch" class="dim">Keep watching</button></div></div>
+<div id="load"><h1>Snowdrop<br>Island</h1><div class="bar"><i></i></div><p>Packing the airship</p></div>
+<script type="module" src="src/main.js"></script></body></html>
