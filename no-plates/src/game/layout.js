@@ -57,7 +57,7 @@ export const JERSEY = [ // x, z, half length, yaw (long axis angle from +x)
 // ---- lamps: x, z, arm yaw, kind (0 cool LED cobra, 1 warm sodium), height
 export const LAMPS = [
   [-44, 45.6, Math.PI, 1, 8.2], [-12, 45.6, Math.PI, 1, 8.2], [52.5, 47.0, 2.6, 0, 8.2], [67.0, 20, -Math.PI / 2, 1, 8.2], [67.0, -12, -Math.PI / 2, 1, 8.2], [66.9, -44, -1.2, 0, 8.2],
-  [40, -45.8, 0, 1, 8.2], [8, -45.8, 0, 1, 8.2], [-24, -45.8, 0, 1, 8.2], [-54, -46.6, -.6, 0, 8.2], [-54.4, -20, -Math.PI / 2, 1, 8.2], [-54.4, 14, -Math.PI / 2, 1, 8.2], [-54.0, 46.8, 2.6, 0, 8.2], [24.6, -31, 1.9, 0, 6.4] ];
+  [40, -45.8, 0, 1, 8.2], [8, -45.8, 0, 1, 8.2], [-24, -45.8, 0, 1, 8.2], [-54, -46.6, -.6, 0, 8.2], [-54.4, -20, -Math.PI / 2, 1, 8.2], [-54.4, 14, -Math.PI / 2, 1, 8.2], [-54.0, 46.8, 2.6, 0, 8.2], [24.6, -31, 1.9, 0, 6.4], [9.7, -17.5, Math.PI / 2, 1, 5.6] ];
 export const lampHead = ([x, z, a, , h]) => [x + Math.sin(a) * 2.1, h - .12, z + Math.cos(a) * 2.1];
 // ---- breakables
 export const BARRIERS = [0, 1, 2, 3, 4].map(i => { const t = (i + .5) / 5; return [20.2 + 9.2 * t, 23.6 + 5.6 * t, Math.atan2(-5.6, 9.2)]; });
@@ -73,8 +73,15 @@ export const PALMS = [[-70.6, 34, 8.6], [-70.4, 20, 9.4], [-70.8, 3, 8.2], [-70.
 export const SIGNALS = [[-54.6, 31.2, -2.5], [54.4, -32.2, .75], [66.3, -45.6, -2.3], [-54.8, -45.2, -.8]];
 export const UTIL = [[-34, 45.9], [-2, 45.9], [24, 46.2], [26, -45.9], [-14, -45.9], [-42, -46.0]];
 export const POLES = [...SIGNALS.map(s => [s[0], s[1], .12]), ...UTIL.map(u => [u[0], u[1], .16]), [-19.3, 45.1, .06], [-22.7, 45.1, .06], [-12.6, 29.6, .2], [42.4, 31.2, .3], ...LAMPS.map(l => [l[0], l[1], .1]), ...PILLARS, ...PASSPOSTS, ...PALMS.map(p => [p[0], p[1], .17]), [37.6, 31.0, .28], [50.8, -34.4, .07], [-50.8, -31.2, .07], [-45.6, 33.2, .07], [51.6, 25.6, .07]];
-export const SPAWN = { x: -49, z: 40.7, yaw: Math.PI / 2 };
+export const SPAWN = { x: -49, z: 42.55, yaw: Math.PI / 2 };
 // reference lap line for the autopilot and lap timing: x, z, target speed (m/s)
 export const LAP = [[-49, 40.7, 14], [-20, 40.5, 19], [8, 40, 20], [36, 39.6, 17], [48, 37, 14], [56, 29, 14], [60, 17, 17], [60.4, -10, 19], [60, -29, 12], [55.5, -37, 8.5], [46, -39, 12], [16, -39, 19], [-14, -38.8, 20], [-40, -38.6, 17], [-56, -38, 11], [-62.2, -30, 10], [-62.6, -12, 17], [-62.4, 14, 17], [-62, 28, 11], [-59.6, 36.8 + 4.4, 8], [-55, 41.4, 10]];
 export const GATES = [[41, 32, 41, 44], [55, -6, 65, -6], [0, -44, 0, -33], [-68, 0, -56, 0]]; // lap sectors; the lane may stand in for the first two
 export const LANEGATE = [26, 0, 34, 0], START = [-38, 32, -38, 44];
+
+// roof overhead: rain stops, and nothing in the air can see in
+export const nearCover = (x, z) => { const [a, b, c, d] = MOTEL.canopy, [e, f, g, h] = MOTEL.bridge, G = GARAGE; return x > a && x < c && z > b && z < d || x > e && x < g && z > f && z < h || x > -26.2 && x < G.x1 && z > G.z1 - 7.5 && z < G.z1; };
+// The same ground for the physics, remembered on a half-metre grid as wheels reach it. Next to a kerb the exact shape is used.
+const GX = -96, GZ = -96, GN = 352, GM = 384, gh = new Float32Array(GN * GM), gd = new Float32Array(GN * GM).fill(1e6), gw = new Float32Array(GN * GM); const corner = k => { const x = GX + (k % GN) * .5, z = GZ + Math.floor(k / GN) * .5; gd[k] = curbD(x, z); gh[k] = heightAt(x, z); gw[k] = puddleAt(x, z); };
+export function fastH(x, z) { const a = (x - GX) * 2, b = (z - GZ) * 2, i = Math.floor(a), j = Math.floor(b); if (!(i >= 0 && j >= 0 && i < GN - 1 && j < GM - 1)) return heightAt(x, z); const k = j * GN + i; for (const q of [k, k + 1, k + GN, k + GN + 1]) if (gd[q] === 1e6) corner(q); if (Math.abs(gd[k]) < .8) return heightAt(x, z); const u = a - i, v = b - j; return (gh[k] * (1 - u) + gh[k + 1] * u) * (1 - v) + (gh[k + GN] * (1 - u) + gh[k + GN + 1] * u) * v; }
+export function fastWet(x, z) { const i = Math.round((x - GX) * 2), j = Math.round((z - GZ) * 2); if (i < 0 || j < 0 || i >= GN || j >= GM) return 0; const k = j * GN + i; if (gd[k] === 1e6) corner(k); return gw[k]; }

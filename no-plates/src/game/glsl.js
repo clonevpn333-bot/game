@@ -43,7 +43,7 @@ vec4 cards(vec3 p,vec3 r,float ro){vec4 o=vec4(0.);for(int i=0;i<${NC};i++){floa
  o.rgb=mix(o.rgb,e,k);o.a=max(o.a,k);}return o;}
 vec3 mirrorC(vec3 p,vec3 r,float ro){vec3 e=envP(p,r,ro);vec4 c=cards(p,r,ro);return mix(e,c.rgb,c.a);}
 // dipped beam of an old glass-lensed lamp: hot spot low and to the kerb, kinked cut-off, fluted spread, dim foreground
-float beam(vec3 p,int i,out vec3 l){vec3 q=p-uHP[i].xyz;float d2=dot(q,q);l=q/sqrt(d2);float z=dot(l,uHD[i]);if(z<.12)return 0.;vec3 up=cross(uHR[i],uHD[i]);float x=dot(l,uHR[i])/z,y=dot(l,up)/z;float cut=smoothstep(.013,-.010,y-clamp(x-.01,0.,.22)*.20);float fl=1.+.22*sin(x*41.+sin(y*30.))+.13*sin(x*97.+1.3);
+float beam(vec3 p,int i,out vec3 l){vec3 q=p-uHP[i].xyz;float d2=dot(q,q);l=q/sqrt(d2);float z=dot(l,uHD[i]);if(z<.12)return 0.;vec3 up=cross(uHR[i],uHD[i]);float x=dot(l,uHR[i])/z,y=dot(l,up)/z;float cut=smoothstep(.013,-.010,y-clamp(x-.01,0.,.22)*.20);float fl=1.+.10*sin(x*29.+sin(y*24.)*1.6)+.05*sin(x*71.+y*40.+1.3);
  float hot=exp(-(x-.045)*(x-.045)*70.-(y+.028)*(y+.028)*700.)*1.25,mid=exp(-x*x*12.-(y+.055)*(y+.055)*190.)*.34*fl,fan=exp(-x*x*3.4)*exp(-(y+.12)*(y+.12)*46.)*.085*fl*fl,sp=.0022*exp(-x*x*2.-y*y*7.);float rag=.78+.22*smoothstep(-.9,.6,sin(x*17.+y*23.)*sin(y*61.-x*9.));return (cut*(hot+mid*rag+fan*rag)+sp)*uHP[i].w/(d2+.5);}
 const vec3 HLC=vec3(1.,.84,.62)*1050.;
 // tilt: rough ground throws grazing light back toward the lamp

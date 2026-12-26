@@ -1,0 +1,2 @@
+// Bakes the figure. usage: node tools/man.mjs [outdir]
+import { buildMan } from '../src/gen/man.js'; import { pack } from './pack.mjs'; import { simplify, weld } from './lod.mjs'; import fs from 'fs'; const out = process.argv[2] || 'assets', L = buildMan().map(m => simplify(m, .0016, .035)); const b = pack(L, {}); fs.writeFileSync(out + '/man-0.bin', b); console.log(L.map(m => m.name + ' ' + m.i.length / 3).join(', '), 'bytes', b.length);

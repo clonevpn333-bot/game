@@ -1,5 +1,5 @@
 // Six degree of freedom car on four ray-cast struts. No rendering imports, so it runs headless in tests.
-import { heightAt, puddleAt } from './layout.js';
+import { fastH as heightAt, fastWet as puddleAt } from './layout.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 import { SPECS } from './specs.js';
 export class Vehicle {
@@ -15,7 +15,7 @@ export class Vehicle {
   get yaw() { return Math.atan2(this.R[2], this.R[8]); }
   invI(tx, ty, tz) { const R = this.R, I = this.s.I, a = (R[0] * tx + R[3] * ty + R[6] * tz) / I[0], b = (R[1] * tx + R[4] * ty + R[7] * tz) / I[1], c = (R[2] * tx + R[5] * ty + R[8] * tz) / I[2]; return [R[0] * a + R[1] * b + R[2] * c, R[3] * a + R[4] * b + R[5] * c, R[6] * a + R[7] * b + R[8] * c]; }
   impulse(jx, jy, jz, x, y, z) { const m = this.s.m; this.v[0] += jx / m; this.v[1] += jy / m; this.v[2] += jz / m; const rx = x - this.p[0], ry = y - this.p[1], rz = z - this.p[2], d = this.invI(ry * jz - rz * jy, rz * jx - rx * jz, rx * jy - ry * jx); this.w[0] += d[0]; this.w[1] += d[1]; this.w[2] += d[2]; }
-  torqueAt(rpm) { const T = this.s.torque, q = this.engineOn ? this.damage.power : 0; if (rpm <= T[0][0]) return T[0][1] * q; for (let i = 1; i < T.length; i++) if (rpm < T[i][0]) return lerp(T[i - 1][1], T[i][1], (rpm - T[i - 1][0]) / (T[i][0] - T[i - 1][0])) * q; return -40; }
+  torqueAt(rpm) { const T = this.s.torque, q = this.engineOn ? this.damage.power * (this.boost || 1) : 0; if (rpm <= T[0][0]) return T[0][1] * q; for (let i = 1; i < T.length; i++) if (rpm < T[i][0]) return lerp(T[i - 1][1], T[i][1], (rpm - T[i - 1][0]) / (T[i][0] - T[i - 1][0])) * q; return -40; }
   step(dt) {
     const s = this.s, I = this.input; this.t += dt; this.rot(); const R = this.R; const fx = R[2], fz = R[8], fl = Math.hypot(fx, fz) || 1, Fx = fx / fl, Fz = fz / fl, vf = this.v[0] * Fx + this.v[2] * Fz, vs = this.v[0] * Fz - this.v[2] * Fx; // vs: toward the car's left
     this.fwd = vf; this.speed = Math.hypot(this.v[0], this.v[2]); this.beta = this.speed > 1.5 ? Math.atan2(vs, Math.abs(vf)) : 0;
@@ -42,7 +42,7 @@ export class Vehicle {
     const sub = 4, h = dt / sub; // tyres at 4x
     for (let i = 0; i < 4; i++) { const w = W[i], front = w.sz > 0; const st = front ? this.steer * (1 + (this.steer * w.sx > 0 ? .10 : -.06)) : 0, cs = Math.cos(st), sn = Math.sin(st), dx = Fx * cs + Fz * sn, dz = Fz * cs - Fx * sn, lx = dz, lz = -dx; // l: wheel's left
       const gy = w.h, vC = this.velAt(w.cx, gy + .06, w.cz), vl = vC[0] * dx + vC[2] * dz, vt = vC[0] * lx + vC[2] * lz; w.vl = vl; w.vt = vt; const rear = !front;
-      const mu = (front ? s.muF : s.muR * this.grip) * (1 - w.wet * .16) * lerp(1.06, .90, clamp(w.load / (6.9 * s.m), 0, 1)) * (1 - w.flat * (w.flat > .9 ? .42 : .3)); const drive = axleT * (front ? s.split : 1 - s.split) * .5, bt = brk * (front ? s.brakeF : s.brakeR) + (rear && this.hb ? s.hand : 0) + s.roll * .4 + w.flat * 130; let sx = 0, sy = 0, om = w.om; const N = w.load, av = Math.max(Math.abs(vl), 2.2);
+      const mu = (this.gripK || 1) * (front ? s.muF : s.muR * this.grip) * (1 - w.wet * .16) * lerp(1.06, .90, clamp(w.load / (6.9 * s.m), 0, 1)) * (1 - w.flat * (w.flat > .9 ? .42 : .3)); const drive = axleT * (front ? s.split : 1 - s.split) * .5, bt = brk * (front ? s.brakeF : s.brakeR) + (rear && this.hb ? s.hand : 0) + s.roll * .4 + w.flat * 130; let sx = 0, sy = 0, om = w.om; const N = w.load, av = Math.max(Math.abs(vl), 2.2);
       const ap = s.ap * (rear && this.grip < 1 ? lerp(1.25, 1, this.grip) : 1), sl = front ? s.slideF : s.slideR; let sF = 0; // combined slip
       for (let k = 0; k < sub; k++) { const kap = (om * s.r - vl) / av, al = Math.atan2(-vt, av) ; const a = kap / s.kp, b = al / ap, q = Math.hypot(a, b); const f = q < 1e-6 ? 0 : mu * N * (q < 1 ? 1.5 * q - .5 * q * q * q : lerp(1, sl, Math.min(1, (q - 1) / 3.5))) / q; const X = f * a, Y = f * b; sx += X / sub; sy += Y / sub; sF = q; om += (drive - X * s.r) / s.wheelI * h; const db = bt / s.wheelI * h; om = Math.abs(om) <= db ? 0 : om - Math.sign(om) * db; }
       // hold still when nearly stopped
