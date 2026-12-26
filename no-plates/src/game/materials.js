@@ -130,17 +130,18 @@ void main(){vec3 p=vP;vec3 V=uCam-p;float dist=length(V);V/=dist;vec2 gu=(p.xz-u
  gl_FragColor=vec4(haze(c,p),1.);
  /*END*/
 }`);
-export const skyMat = () => mk('sky', `varying vec3 vD; void main(){vD=position;vec4 q=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=q.xyww;}`, /* glsl */`varying vec3 vD;
-// low cloud lit from below by the city, three rows of buildings fading into the wet air, ships and a light on the water side
+export const skyMat = (c0, c1) => mk('sky', `varying vec3 vD; void main(){vD=position;vec4 q=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=q.xyww;}`, /* glsl */`varying vec3 vD;
+// low cloud lit from below by the city, two rings of prerendered city that slide against each other, ships and a light on the water side
+uniform sampler2DArray tCity0,tCity1;
+vec4 cityAt(vec3 d,int k){float R=k==0?1500.:420.,e0=k==0?-.012:-.02,e1=k==0?.262:.117;vec2 o=uCam.xz,v=d.xz;float A=dot(v,v),B=dot(o,v),C=dot(o,o)-R*R,t=(-B+sqrt(max(0.,B*B-A*C)))/A;vec3 q=uCam+d*t;float a=atan(q.z,q.x)/4.77522+.5,e=(q.y-2.)/R,y=(e1-e)/(e1-e0);if(a<=0.||a>=1.||y<0.||y>=1.)return vec4(0.);float x=a*4.,l=min(3.,floor(x));vec2 px=vec2(length(vec2(dFdx(q.x),dFdx(q.z)))+length(vec2(dFdy(q.x),dFdy(q.z))),abs(dFdx(q.y))+abs(dFdy(q.y)))/R;vec2 g=vec2(px.x/4.77522*4.*.9697,px.y/(e1-e0))*.8;vec3 uv=vec3(((x-l)*2048.+32.)/2112.,y,l);vec4 s=k==0?textureGrad(tCity0,uv,vec2(g.x,0.),vec2(0.,g.y)):textureGrad(tCity1,uv,vec2(g.x,0.),vec2(0.,g.y));s.rgb*=s.rgb*1.6;float E=smoothstep(0.,.03,a)*smoothstep(1.,.97,a);return s*E;}
 void main(){vec3 d=normalize(vD);float hl=length(d.xz),el=d.y/max(1e-3,hl);vec2 hd=d.xz/max(1e-3,hl);float core=sat(dot(hd,vec2(.80,-.60)));core*=core*core;float sea=smoothstep(.05,.45,-hd.x);vec3 c=hazeC(d),hz=hazeC(vec3(hd.x,.02,hd.y));
  if(d.y>0.){vec2 q=d.xz/(d.y+.13);float n=fbm(q*.9+uTime*.007),m=fbm(q*2.3-uTime*.005+n*1.7),k=smoothstep(.30,.74,n*.62+m*.42),lo=exp(-el*2.1);c*=mix(.55,1.30,k);c+=k*lo*(vec3(.030,.020,.013)*(1.-sea*.75)+vec3(.085,.052,.030)*core)*smoothstep(.02,.2,el)*(.5+m);}
- float az=atan(d.z,d.x)/6.2831853+.5;for(int i=0;i<3;i++){float fi=float(i),u=az*(74.+fi*37.)+fi*.37,id=floor(u),f=u-id,h=h21(vec2(id,fi*7.+3.)),h2=h21(vec2(id,fi*5.+11.)),land=1.-smoothstep(.0,.30,-hd.x);float H=(.040+.045*h+core*(.055+.21*h*h*h)*(1.-fi*.30))*land;float in_=step(.04+.10*h2,f)*step(f,.97-.10*h);if(h>.55&&abs(f-.5)>.27)H*=.80;if(el<H&&in_>.5&&el>-.05){vec3 b=mix(hz*1.02,vec3(.010,.012,.017),.22+.24*fi);vec2 g=vec2(f*floor(7.+9.*h2-fi*2.),el/(.0062+.0016*fi)),fg=fract(g),fw=fwidth(g);float on=step(.74+.12*h2,h21(floor(g)+id*13.+fi*71.)),px=smoothstep(.35,.9,max(fw.x,fw.y)),mk=mix(on*step(.22,fg.x)*step(fg.x,.80)*step(.25,fg.y)*step(fg.y,.78),.055,px);vec3 wc=mix(vec3(1.,.72,.42),vec3(.72,.88,1.),step(.68,h21(floor(g).yx+id*3.)));c=b+wc*mk*(.13+.13*fi)*(.4+.8*core);}
-  if(h>.80&&H>.12){vec2 e=vec2((f-.5)/(74.+fi*37.)*6.28,el-H-.004);float r=dot(e,e);c+=vec3(1.,.06,.03)*exp(-r*160000.)*2.2*smoothstep(-.1,.5,sin(uTime*1.7+h*60.));}}
+ float az=atan(d.z,d.x)/6.2831853+.5;vec4 cy=cityAt(d,0);c=c*(1.-cy.a)+cy.rgb;cy=cityAt(d,1);c=c*(1.-cy.a)+cy.rgb;
  if(sea>0.&&el<.03&&el>-.004){for(int i=0;i<4;i++){float fi=float(i),a=mod(.0+(.5+.10*(h11(fi*3.1+2.)-.5)*3.+uTime*.00002*(fi-1.5)),1.);float dx=(az-a);dx-=floor(dx+.5);dx*=6.28;for(int j=0;j<3;j++){vec2 e=vec2(dx-(float(j)-1.)*.006*(1.+fi*.3),el-.0035-(j==1?.0035:0.));c+=(j==2?vec3(.9,.10,.06):vec3(1.,.82,.55))*exp(-dot(e,e)*900000.)*1.1*sea;}}
   float sw=pow(max(0.,cos(uTime*.55)),24.);vec2 e=vec2((az-.44)*6.28,el-.0075);if(az<.7&&az>.2)c+=vec3(1.,.95,.8)*(exp(-dot(e,e)*400000.)*(.5+7.*sw)+exp(-dot(e,e)*2600.)*.10*sw);}
  gl_FragColor=vec4(c,1.);
 /*END*/
-}`, { depthWrite: false, side: T.BackSide });
+}`, { depthWrite: false, side: T.BackSide, uniforms: { tCity0: { value: c0 }, tCity1: { value: c1 } } });
 export const seaMat = () => mk('sea', `varying vec3 vP; void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, /* glsl */`varying vec3 vP; void main(){vec3 V=uCam-vP;float d=length(V);V/=d;vec2 p=vP.xz;float t=uTime;float k=1./(1.+d*.012);vec2 e=vec2(.35,0.);
 #define H(q) (vn((q)*vec2(.16,.07)+vec2(t*.35,0.))*1.6+vn((q)*vec2(.5,.33)+vec2(t*.5,t*.13))*.5+vn((q)*1.7+t*.6)*.16)
  float h=H(p);vec2 g=vec2(H(p+e.xy)-h,H(p+e.yx)-h)/.35;vec3 n=normalize(vec3(-g.x*.55*k,1.,-g.y*.55*k));vec3 R=reflect(-V,n);R.y=abs(R.y);float F=.02+.98*pow(1.-max(.02,dot(n,V)),5.);vec3 c=vec3(.0035,.007,.009)+skyC(R)*1.3*F;c+=lampSpec(vP,n,V,vec3(.02),.16);float fo=smoothstep(.80,1.,sin((p.x+vn(p*.12)*7.)*.55-t*.75)*.5+.5+(vn(p*1.3+t*.2)-.5)*.35)*smoothstep(-128.,-96.,p.x);c+=fo*vec3(.030,.034,.040);gl_FragColor=vec4(haze(c,vP),1.);
