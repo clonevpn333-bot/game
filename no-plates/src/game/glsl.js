@@ -21,10 +21,20 @@ uniform vec4 uLampP[${NL}]; uniform vec3 uLampC[${NL}]; uniform vec3 uCC[${NC}],
 uniform vec4 uHP[NB]; uniform vec3 uHD[NB],uHR[NB]; uniform vec4 uTail[NT]; uniform vec3 uTailC[NT],uTailD[NT]; uniform vec4 uPrA[3],uPrB[3]; uniform vec4 uGridB; uniform vec3 uFog; uniform float uProbe,uMir;
 vec3 decL(vec3 e){return (exp2(e*uLog.y)-1.)/uLog.x;}
 float sat(float x){return clamp(x,0.,1.);} float lum(vec3 c){return dot(c,vec3(.27,.67,.06));}
+#ifdef DAY
+uniform sampler2D tSun; uniform mat4 uSunM; const vec3 SUN=vec3(-.50,.70,.51),SUNC=vec3(1.,.93,.80)*3.6;
+float sunVis(vec3 p,vec3 n){vec4 q=uSunM*vec4(p+n*.10+SUN*.05,1.);vec3 r=q.xyz*.5+.5;if(max(abs(q.x),abs(q.y))>.98)return 1.;float s=0.;vec2 px=1.4/vec2(textureSize(tSun,0));for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(r.z-.0006,texture(tSun,r.xy+vec2(i,j)*px).r);return s/9.;}
+vec3 skyC(vec3 d){float h=pow(1.-max(0.,d.y),3.2);return mix(vec3(.13,.27,.60),vec3(.62,.74,.86),h)*.95;}
+#else
 vec3 skyC(vec3 d){float h=exp(-max(0.,d.y)*5.2),sea=sat(-d.x*1.1),core=sat(dot(normalize(d.xz+vec2(1e-4)),vec2(.80,-.60)));core=core*core*core;vec3 c=vec3(.0105,.0150,.0245)+vec3(.030,.034,.040)*h;c+=h*(1.-sea*.8)*mix(vec3(.022,.017,.011),vec3(.082,.050,.026),core);return c;}
+#endif
 vec3 hazeC(vec3 d){return skyC(normalize(vec3(d.x,max(.015,d.y),d.z)))*.86+vec3(.004,.0045,.005);}
 // thicker near the wet ground, clearer above the roofs
-vec3 haze(vec3 c,vec3 p){vec3 v=p-uCam;float d=length(v),y0=max(0.,uCam.y),y1=max(0.,p.y),dy=y1-y0;float m=abs(dy)>.05?(exp(-y0*.14)-exp(-y1*.14))/(.14*dy):exp(-y0*.14);return mix(hazeC(v/d),c,exp(-(min(max(0.,d-5.),150.)*(.0036+.0072*m)+max(0.,d-155.)*(.00052+.0009*m))));}
+vec3 haze(vec3 c,vec3 p){
+#ifdef DAY
+{vec3 v=p-uCam;float d=length(v);return mix(vec3(.60,.70,.80),c,exp(-d*.00038));}
+#endif
+vec3 v=p-uCam;float d=length(v),y0=max(0.,uCam.y),y1=max(0.,p.y),dy=y1-y0;float m=abs(dy)>.05?(exp(-y0*.14)-exp(-y1*.14))/(.14*dy):exp(-y0*.14);return mix(hazeC(v/d),c,exp(-(min(max(0.,d-5.),150.)*(.0036+.0072*m)+max(0.,d-155.)*(.00052+.0009*m))));}
 vec3 dfg(vec3 f0,float r,float nv){vec4 q=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;return f0*(-1.04*a+q.z)+(1.04*a+q.w);}
 vec3 env(vec3 r,float ro){float l=uEnvMax*ro*(2.-ro);vec3 a=textureLod(tEnvA,r,l).rgb; if(uEnvMix>.002)a=mix(a,textureLod(tEnvB,r,l).rgb,uEnvMix);return a;}
 // the same probes, corrected for where on the street the surface is
@@ -38,7 +48,11 @@ vec3 cityE(vec3 p,vec3 n);
 vec3 ambient(vec3 p,vec3 n){vec2 uv=((p.xz-uGridB.xy)*.5+.5)/uGridB.zw;vec2 oe=abs(uv-.5);float ou=smoothstep(.47,.50,max(oe.x,oe.y));if(ou>=1.)return cityE(p,n);vec3 q=n*n;vec3 am=gridDir(uv,n.x>0.?0.:1.)*q.x+gridDir(uv,n.y>0.?2.:3.)*q.y+gridDir(uv,n.z>0.?4.:5.)*q.z+FILL*(.7+.3*n.y);return ou>0.?mix(am,cityE(p,n),ou):am;}
 // the rest of the city: lamplight on a coarse plan, one layer for the ground and one for decks and tunnels; alpha holds the height of the land
 uniform sampler2DArray tCity; uniform vec4 uCityB;
-vec3 cityE(vec3 p,vec3 n){vec2 uv=(p.xz+n.xz*1.5-uCityB.xy)*uCityB.zw;vec4 a=texture(tCity,vec3(uv,0.)),b=texture(tCity,vec3(uv,1.));float hy=p.y-(a.a*184.-8.),up=smoothstep(.3,.8,n.y),k=max(smoothstep(mix(4.,2.6,up),mix(9.,3.8,up),hy),smoothstep(2.6,3.8,-hy));return mix(decL(a.rgb),decL(b.rgb),k)*(.08+.40*(1.-abs(n.y))+.92*max(0.,n.y))+FILL*(.7+.3*n.y);}
+vec3 cityE(vec3 p,vec3 n){
+#ifdef DAY
+return SUNC*max(0.,dot(n,SUN))*sunVis(p,n)+vec3(.40,.52,.72)*(.55+.45*n.y)*1.05+vec3(.42,.38,.32)*(.5-.5*n.y)*.9;
+#endif
+vec2 uv=(p.xz+n.xz*1.5-uCityB.xy)*uCityB.zw;vec4 a=texture(tCity,vec3(uv,0.)),b=texture(tCity,vec3(uv,1.));float hy=p.y-(a.a*184.-8.),up=smoothstep(.3,.8,n.y),k=max(smoothstep(mix(4.,2.6,up),mix(9.,3.8,up),hy),smoothstep(2.6,3.8,-hy));return mix(decL(a.rgb),decL(b.rgb),k)*(.08+.40*(1.-abs(n.y))+.92*max(0.,n.y))+FILL*(1.25+.5*n.y);}
 float roofed(vec3 p,vec3 l){if(abs(p.x+4.)>84.||abs(p.z)>76.)return 1.;float t=(4.72-p.y)/l.y;vec2 q=p.xz+l.xz*t;float a=bx(q,vec4(${M.canopy.map(f)}),.25);q=p.xz+l.xz*(4.35-p.y)/l.y;return 1.-max(a,bx(q,vec4(${M.bridge.map(f)}),.2));}
 float ggx(float nh,float a2){float d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 // street lamps as small spheres; colour is radiant intensity
