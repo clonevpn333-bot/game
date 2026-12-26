@@ -1,94 +1,74 @@
-# NO PLATES: Step 1
+# NO PLATES: Step 2 (in progress)
 
-One stolen three-door hatchback, one rainy block. Drive, slide, crash, reset.
+Five cars, one rainy block, and the police. Steal, drive, crash, repaint, replate, keep, sell or strip.
 
-Open either file by double-clicking it. Both work offline with nothing to install.
-
-| File | For | Size |
-|---|---|---|
-| `dist/NO-PLATES-High.html` | Gaming PC or a recent Mac | 8.7 MB |
-| `dist/NO-PLATES-Lite.html` | Chromebook or an older laptop | 5.0 MB |
+Open `dist/NO-PLATES.html` (21.2 MB) by double-clicking it. One file for every machine: it picks Ultra, High, Medium or Low on first start, and you can change that in Settings. It works offline with nothing to install.
 
 ## Controls
 
 | Key | Does |
 |---|---|
-| W A S D or arrows | Drive and brake; S reverses once stopped |
-| Space | Handbrake, to start a slide |
-| R | Reset the car, the barriers and the damage |
-| C | Change view: chase, far chase, hood, cockpit |
-| Esc | Settings: render scale, 60 / 30 / display-rate cap, automatic scaling, reflections, bloom, volume |
+| W A S D or arrows | Drive or walk; S brakes, then reverses |
+| Space | Handbrake slide in a car, sprint on foot |
+| E or Enter | Get in, get out, steal |
+| H / L | Horn / lights |
+| C | Change view |
+| R | Put the car back on its wheels |
+| Esc | Settings and pause |
 
-A gamepad works too. The full lap and the shortcut through the motel lane keep separate best times.
+Driving and walking keys can be changed in Settings. A gamepad works in code but has not been tested with a real one on this version.
 
-## Checks on these builds
+## Checked on this version
 
-Everything here ran in headless Chromium 159 on a **software renderer with no graphics card** (SwiftShader, 4 CPU cores). Frame times below say whether something got worse over ten laps. They do not say how fast the game runs on a real graphics card: **60 FPS on an RTX 5070 Ti and 30 FPS on a Chromebook have not been measured.** Turn on "Show frame rate" in Settings to see yours.
+Run in headless Chromium on a **software renderer with no graphics card**. That finds errors, leaks and wrong behaviour. It says nothing about speed: **60 FPS on an RTX 5070 Ti and 30 FPS on a Chromebook have not been measured.** Turn on the frame rate display in Settings to see yours.
 
-Twelve laps each at 480x270, two to warm up and ten sampled. Every lap includes acceleration, a handbrake slide, a wall hit at about 54 km/h and a reset (`node tools/laps.mjs High`). One frame is drawn per 2.5 s of driving.
+| Check | Result |
+|---|---|
+| Real key presses, offline: drive, slide, get out, walk, get in, pause, resume | Works, 0 errors, 0 network requests |
+| The same with browser storage blocked | Works, 0 errors, 0 network requests |
+| Six rounds of driving, crashing and swapping cars | Geometries, textures, shader programs and listeners identical every round; JavaScript memory 58.4 to 61.2 MB and levelling off |
+| Shut down and start again, twice, as a game hub would | Memory returns to 53.6 MB each time, 0 errors |
+| Get in, crash, steal a moving car | Works |
+| Patrol sees a theft, pursues, calls a second unit, arrests | Works |
+| Losing the police by driving away | The search state starts; a full escape has not yet happened in an automated run |
 
-| | High | Lite |
+The first three rows and the arrests were run on slightly different builds from the same day; the key-press, stealing and police checks were repeated on the shipped one.
+
+### On-foot movement, before and after
+
+Same inputs, 15 seconds, sampled 60 times a second.
+
+| | Before | Now |
 |---|---|---|
-| Script per frame, median / p95 | 1.4 / 3.2 ms | 1.0 / 1.7 ms |
-| Whole frame in software, median / p95 | 403 / 514 ms | 223 / 302 ms |
-| Whole frame, laps 3-5 against 10-12 | 399 against 405 ms | 223 against 219 ms |
-| Script stalls over 50 ms | 0 | 0 |
-| Draw calls, all passes, most | 115 | 63 |
-| Triangles, all passes, most | 777,341 | 253,123 |
-| Geometries / textures / shader programs | 69 / 34 / 47, same every lap | 68 / 27 / 33, same every lap |
-| Render targets | 23 (scene, road mirror, 5 bloom, 16 reflection probes) | 16 (reflection probes) |
-| Map sections loaded | 1, the whole block | 1, the whole block |
-| JavaScript memory, lap 3 to lap 12 | 56.7 to 57.1 MB | 25.6 to 25.8 MB |
-| Full reset after each crash | 12 of 12 correct | 12 of 12 correct |
+| Hips behind the feet after a sprint stop | 3.9 cm | upright |
+| Hips behind the feet after a jog stop | 10.0 cm | upright |
+| Hips off to one side while standing | up to 9.1 cm | up to 1.7 cm |
+| Largest jolt of the head | about 275 m/s2 | 53 m/s2 |
 
-"Script" is the game's own work per frame. "Whole frame" includes software drawing. Memory on the graphics card is not visible to a page, so it is not listed.
+`evidence/walk-before-after.mp4` shows both side by side. `evidence/standing.jpg` shows standing from several sides in the game.
 
-Also checked by real key presses, offline, on both files: drive, slide, change view, reset, pause. High: settings survive a reload and a forced graphics context loss. Lite: still plays when the browser blocks storage. No network requests and no errors.
+## How finished it is
 
-### Effects tried while moving (High)
-
-Each option was scored against a 16-sample reference over seven consecutive frames at 640x360 (`node tools/ab.mjs <folder>`). Lower is better.
-
-| Option | Difference from reference | Extra flicker between frames |
-|---|---|---|
-| 4x MSAA (kept) | 0.97 | 1.55 |
-| 4x MSAA and bloom (shipped) | 1.11 | 1.61 |
-| No anti-aliasing | 1.70 | 2.58 |
-| FXAA only | 1.71 | 2.50 |
-| 4x MSAA and FXAA | 1.39 | 2.09 |
-| TAA with motion vectors for camera and car body | 2.77 | 3.31 |
-| 4x MSAA and half-resolution ambient occlusion | 1.92 | 1.76 |
-
-Units are brightness levels out of 255. The reference has no bloom or ambient occlusion, so those two rows show how much each one changes the picture, not an error.
-
-- **Kept:** 4x MSAA and bloom. The road stays readable with bloom off.
-- **Rejected:** TAA wiped out rain streaks and left a red ghost beside the tail lamp. FXAA softened the picture with no gain. Half-resolution ambient occlusion only darkened contact shadows that are already baked in.
-
-### Compared with the red hatchback photo
-
-The worst mismatch was the glass: ours looked like grey plastic, the photo's is dark with crisp reflections. The reflected canopy ceiling was set about ten times brighter than it really is. Fixing it also removed a grey cast from the Lite road. See `evidence/before-after-glass.jpg`. The five required views on both files are in `evidence/views-high.jpg` and `evidence/views-lite.jpg`, and `evidence/drive-high.mp4` is eight seconds of continuous driving. The clip was rendered frame by frame, so it shows the picture and the car's movement, not the speed.
-
-Still different from the photo: the panel between the tail lamps is black rather than body colour, the wheels are lighter, and there are no large mud flaps.
-
-## Known issues
-
-- Lite has no mirror reflections of buildings in the road, only light reflections.
-- First start compiles shaders behind the loading screen. That took about 20 s in software here; time on a real graphics card is unmeasured.
-- No traffic, people, police or money yet. Those are later steps.
+| Part | State |
+|---|---|
+| Cars, wet road, near buildings, lamps | Production quality for this step |
+| People standing, walking, running, stopping, turning | Production quality at game distance; fingers and hair are simple up close |
+| Helicopter, rain, car fires, street furniture | Good; not yet compared by eye on a real screen |
+| Skyline, sea from the air, unlit end walls | Provisional |
+| Ambient occlusion setting | Not built: contact shadows are baked in and cannot be switched off |
+| Police escape balance | Working, not tuned |
 
 ## Rebuild
 
     npm install
-    node tools/build.mjs both                            # both files, a few seconds
-    node tools/car.mjs 1.15 40 assets/car-high.bin       # car, High
-    node tools/car.mjs 2.8 40 assets/car-lite.bin        # car, Lite
-    node tools/world.mjs 3                               # block and its light, about 2 minutes
-    node tools/paint.mjs                                 # road markings only
+    node tools/build.mjs                    # the game file, a few seconds
+    node tools/world.mjs                    # block and its light, about 2 minutes
+    node tools/props.mjs                    # street furniture and plants
+    node tools/heli.mjs                     # helicopter
+    node tools/car.mjs vela                 # one car: vela, regent, kestrel, tern or mule
 
-The two test scripts, `laps.mjs` and `ab.mjs`, also need Playwright with Chromium.
-
-The packed surface textures in `assets/` are enough for all of the above. `tools/tex.mjs` remakes them from the original Poly Haven downloads, which are not in the repository.
+Everything in `assets/` is already baked, so only the first two lines are needed to build the game. `man.mjs`, `faces.mjs` and `tex.mjs` remake the people and surface textures from source downloads that are not in the repository.
 
 ## Licences
 
-See `NOTICES.txt`, which is also embedded in both game files. In short: three.js 0.188.0 (MIT), shader pieces by David Hoskins and Benjamin Wrensch (MIT), nine Poly Haven textures (CC0), and lettering drawn with Inter (OFL) and GNU FreeFont. Car, buildings, physics, effects and sound were made in code for this project.
+See `NOTICES.txt`, which is also embedded in the game file.
