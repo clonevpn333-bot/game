@@ -1,4 +1,4 @@
-NO PLATES, Step 1: third-party notices
+NO PLATES: third-party notices
 
 Code
   three.js 0.188.0 (including BufferGeometryUtils), MIT License
@@ -21,5 +21,17 @@ Surface textures: Poly Haven (polyhaven.com), CC0 1.0, resized and repacked
 
 Lettering on signs was drawn with Inter (SIL Open Font License 1.1) and GNU FreeFont and is included as pixels only.
 
-Car, buildings, props, light baking, physics, effects and sound are original and made in code for this project.
-No third-party car, brand, logo, model, recording or music is used.
+People
+  Heads: shapes from ICT-FaceKit Light, MIT License, Copyright (c) 2020 USC Institute for Creative Technologies.
+    The MIT permission and warranty text printed above for three.js applies to it word for word.
+  Body under the clothes, skeleton weights and skin photographs: MakeHuman (makehumancommunity.org), CC0 1.0,
+    released by Data Collection AB, Joel Palmius and Jonas Hauquier. Obtained through the ara3d-data package.
+  Walking, slouched walking, running and standing: CMU Graphics Lab Motion Capture Database, retargeted clips from the
+    ara3d package (MIT License, Copyright (c) Joshua Olatunde, same MIT text as above).
+    The data used in this project was obtained from mocap.cs.cmu.edu.
+    The database was created with funding from NSF EIA-0196217.
+  Heads, skin, bodies and motion were reshaped, blended and rebuilt for this project. The people in the game are invented;
+    none is meant to look like a real person. Hair, clothing and its folds, and every other movement are original.
+
+Cars, buildings, props, light baking, physics, effects and sound are original and made in code for this project.
+No third-party car, brand, logo, sound recording or music is used.
