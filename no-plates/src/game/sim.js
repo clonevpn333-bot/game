@@ -3,7 +3,7 @@ import { Vehicle } from './vehicle.js'; import { SPECS } from './specs.js'; impo
 export const TICK = 1 / 120;
 export class Sim {
   constructor() { this.shapes = staticShapes(); this.fixed = this.shapes.length; this.props = new Props(); this.events = []; this.time = 0; this.cars = []; this.spikes = []; this.car = this.add('vela', L.SPAWN.x, L.SPAWN.z, L.SPAWN.yaw); }
-  add(kind, x, z, yaw, role = 'player') { const c = new Vehicle(SPECS[kind]); c.kind = kind; c.role = role; c.scrape = 0; c.still = 0; c.place(x, z, yaw); this.cars.push(c); return c; }
+  add(kind, x, z, yaw, role = 'player', y) { const c = new Vehicle(SPECS[kind]); c.kind = kind; c.role = role; c.scrape = 0; c.still = 0; c.place(x, z, yaw, y); this.cars.push(c); return c; }
   remove(c) { const i = this.cars.indexOf(c); if (i >= 0) this.cars.splice(i, 1); }
   wake(c) { c.asleep = false; c.still = 0; }
   tick() { const dt = TICK, C = this.cars; this.time += dt; const live = this.live ??= []; live.length = 0;

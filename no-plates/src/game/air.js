@@ -3,7 +3,7 @@ import * as T from 'three'; import { mk } from './materials.js'; import { geo, p
 export { Heli } from './heli.js';
 export class Strip { // a strip of hollow spikes across one lane
   constructor(root) { this.m = new T.Mesh(geo([part([.02, .02, .021, .7], m => { rbox(m, 0, .018, 0, 6.2, .03, .34, .008, 1); }), part([.55, .50, .08, .5], m => { for (let i = 0; i < 8; i++) rbox(m, -2.8 + i * .8, .035, 0, .35, .006, .35, .002, 1); }), part([.45, .45, .46, .25], m => { for (let i = 0; i < 62; i++) for (const z of [-.09, .09]) { const x = -3.05 + i * .1; const a = m.v(x - .012, .03, z, 0, 1, 1), b = m.v(x + .012, .03, z, 0, 1, 1), c = m.v(x, .095, z + (i % 2 ? .03 : -.03), 0, 1, 1); m.t(a, b, c); } })]), solidMat()); this.m.visible = false; root.add(this.m); this.s = { x: 0, z: 0, a: 0, l: 3.15 }; }
-  put(sim, x, z, a) { Object.assign(this.s, { x, z, a }); this.m.position.set(x, heightAt(x, z) + .006, z); this.m.rotation.y = -a; this.m.visible = true; if (!sim.spikes.includes(this.s)) sim.spikes.push(this.s); }
+  put(sim, x, z, a, y) { Object.assign(this.s, { x, z, a }); this.m.position.set(x, heightAt(x, z, y) + .006, z); this.m.rotation.y = -a; this.m.visible = true; if (!sim.spikes.includes(this.s)) sim.spikes.push(this.s); }
   off(sim) { this.m.visible = false; const i = sim.spikes.indexOf(this.s); if (i >= 0) sim.spikes.splice(i, 1); }
 }
 // Eight metres of advert on two legs, one of them rusted through and propped. Knock the prop out and it comes down across the street.

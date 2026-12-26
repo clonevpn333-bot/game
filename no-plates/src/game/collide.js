@@ -30,7 +30,7 @@ export function solveStatic(car, foot, sh, dt, e = .16, mu = .34) {
   const n = h.pts.length; let J = 0, vn0 = 0, vt0 = 0, cx = 0, cz = 0; const m = car.s.m, y = car.p[1] - .10;
   for (const [x, z] of h.pts) { cx += x / n; cz += z / n; }
   for (let it = 0; it < 3; it++) for (const [x, z] of h.pts) { const v = car.velAt(x, y, z), vn = v[0] * h.nx + v[2] * h.nz, tx = -h.nz, tz = h.nx, vt = v[0] * tx + v[2] * tz; if (it === 0) { vn0 = Math.min(vn0, vn); vt0 = Math.abs(vt) > Math.abs(vt0) ? vt : vt0; } if (vn >= 0) continue; const rx = x - car.p[0], rz = z - car.p[2], ryn = rx * h.nz - rz * h.nx, ryt = rx * tz - rz * tx, Iy = car.s.I[1]; const kn = 1 / m + ryn * ryn / Iy, kt = 1 / m + ryt * ryt / Iy; const rest = it === 0 && vn < -1.2 ? e * Math.min(1, 6 / -vn) : 0; let jn = -(1 + rest) * vn / kn * (n > 1 ? .62 : 1), jt = Math.max(-mu * jn, Math.min(mu * jn, -vt / kt)); car.impulse(h.nx * jn + tx * jt, jn * .04, h.nz * jn + tz * jt, x, y, z); J += jn; }
-  const push = Math.min(h.depth, .25) * .8; car.p[0] += h.nx * push; car.p[2] += h.nz * push; for (const p of foot) { p[0] += h.nx * push; p[1] += h.nz * push; }
+  const push = Math.min(h.depth, sh.y1 === undefined ? .25 : .7) * .8; car.p[0] += h.nx * push; car.p[2] += h.nz * push; for (const p of foot) { p[0] += h.nx * push; p[1] += h.nz * push; }
   return { x: cx, z: cz, y: .45, nx: h.nx, nz: h.nz, vn: -vn0, vt: vt0, J, mat: sh.mat, shape: sh };
 }
 
