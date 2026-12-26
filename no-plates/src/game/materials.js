@@ -61,6 +61,7 @@ ${PANE}${city ? SURF : ''}void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float 
  float wt=smoothstep(.35,.65,fbm(vP.xz*.7));alb*=1.-.30*wt;ro=mix(ro,.24,wt*.8);
  #endif
  }}
+ else if(ly==9){float an=atan(n.z,n.x)*5.+vn(vP.xz*.9)*3.,fw=smoothstep(26.,7.,d);vec2 q=vec2(an+vn(vec2(vP.y*1.7,an*.4))*1.6,vP.y*1.35);float h0=vn(q*vec2(1.6,1.))*.62+vn(q*vec2(3.7,2.6)+7.)*.38,h1=vn((q+vec2(.12,0.))*vec2(1.6,1.))*.62+vn((q+vec2(.12,0.))*vec2(3.7,2.6)+7.)*.38,cr=smoothstep(.52,.30,h0);N=normalize(n+vec3(-n.z,0.,n.x)*(h0-h1)*2.6*fw);alb*=mix(1.,mix(1.14,.52,cr),fw)*(.80+.4*vn(vP.xz*.7+vP.y*.9));alb=mix(alb,alb*vec3(.80,.98,.72),smoothstep(.55,.8,vn(vP.xz*2.+vP.y*.6))*.5);}
  else
  #endif
  if(ly>9){vec3 pc=pane(vP,n,V,vQ.xy,max(vec2(.05),vC.xy*6.),vC.z,ly,E,d);

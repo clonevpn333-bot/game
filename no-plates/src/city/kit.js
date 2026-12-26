@@ -3,7 +3,7 @@
 import { h2 } from './struct.js'; import { fit } from './sheet.js';
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, b8 = v => Math.max(0, Math.min(255, Math.round(v * 255))), hx = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
 // surface kinds the world shader knows. Under 9 is a photographed texture, 10 to 16 is glass with something behind it, 17 up is worked out from metres along and up the surface
-export const LY = { stucco: 0, conc: 1, floor: 2, brick: 3, rust: 4, tile: 6, sand: 7, plain: 8, siding: 17, barrel: 18, shingle: 19, seam: 20, gravel: 21, flat: 22, coral: 23, stone: 24, board: 25, mosaic: 26, breeze: 27, shutter: 28, stripe: 29, block: 30, panel: 31, thatch: 32 };
+export const LY = { stucco: 0, conc: 1, floor: 2, brick: 3, rust: 4, tile: 6, sand: 7, plain: 8, bark: 9, siding: 17, barrel: 18, shingle: 19, seam: 20, gravel: 21, flat: 22, coral: 23, stone: 24, board: 25, mosaic: 26, breeze: 27, shutter: 28, stripe: 29, block: 30, panel: 31, thatch: 32 };
 const RO = { stucco: .86, conc: .85, floor: .85, brick: .85, tile: .4, siding: .6, barrel: .7, shingle: .95, seam: .42, gravel: .95, flat: .7, coral: .9, stone: .85, board: .75, mosaic: .35, breeze: .8, shutter: .5, stripe: .85, block: .88, panel: .5 }, memo = new Map();
 // a paint or a cladding: sRGB colour, kind, then roughness, metal, glow, texture size in metres
 export const mat = (c, k = 'plain', o = {}) => { const id = c + k + (o.ro ?? '') + (o.me ?? '') + (o.g ?? '') + (o.s ?? ''); let m = memo.get(id); if (!m) { const g = o.g ? Math.log2(1 + o.g) / 6 : 0; memo.set(id, m = { C: [...hx(c), LY[k]], Q: [b8(o.ro ?? RO[k] ?? .6), b8(o.me ?? 0), b8(g), b8((o.s ?? 2.4) / 4)], pat: LY[k] > 16 }); } return m; };
