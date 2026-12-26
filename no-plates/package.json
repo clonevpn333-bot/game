@@ -4,8 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "bake": "node tools/bake.mjs",
-    "build": "node tools/build.mjs"
+    "bake": "node tools/world.mjs",
+    "build": "node tools/build.mjs",
+    "laps": "node tools/laps.mjs High"
   },
   "dependencies": {
     "three": "0.188.0"

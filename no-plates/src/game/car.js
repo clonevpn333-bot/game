@@ -42,7 +42,7 @@ const OPQ = HEAD + /* glsl */`void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;fl
  gl_FragColor=vec4(haze(c,vP),1.);
  /*END*/
 }`;
-const TRN = HEAD + /* glsl */`uniform vec3 uTB[3]; void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float dist=length(V);V/=dist;if(dot(n,V)<0.)n=-n;int m=int(vM+.5);float side=vO.x>0.?0.:1.;float okT=side<.5?uOK.x:uOK.y,okH=side<.5?uOK.z:uOK.w;float a=0.;vec3 c=vec3(0.);float cr=.03;vec3 N=n;
+const TRN = HEAD + /* glsl */`uniform vec3 uTB[3]; void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float dist=length(V);V/=dist;bool in_=dot(n,V)<0.;if(in_)n=-n;int m=int(vM+.5);float side=vO.x>0.?0.:1.;float okT=side<.5?uOK.x:uOK.y,okH=side<.5?uOK.z:uOK.w;float a=0.;vec3 c=vec3(0.);float cr=.03;vec3 N=n;
  if(m==23){float t=texture(tBadge,vU).r;vec3 E=ambient(vP,n);float k=t*(.55+.45*vn3(vO*60.));gl_FragColor=vec4(vec3(.24,.020,.018)*E/PI*k,k*.62);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -52,8 +52,8 @@ const TRN = HEAD + /* glsl */`uniform vec3 uTB[3]; void main(){vec3 n=normalize(
  if(dist<8.){float k=smoothstep(8.,3.,dist)*uWetCar;w=water(vO*.8,vNO);vec3 t=normalize(abs(n.y)>.7?cross(n,vec3(0.,0.,1.)):cross(vec3(0.,1.,0.),n)),b=cross(n,t);N=normalize(n+(t*w.x+b*w.y)*.7*k);w.z*=k;}
  #endif
  float nv=max(.03,dot(N,V));float F=.04+.96*pow(1.-nv,5.);vec3 E=ambient(vP,n);
- if(m==20){a=.40;c=vec3(.004,.006,.006)*E;float dirt=smoothstep(.72,1.,1.-vA.y)*.4+vn3(vO*7.)*.05;c+=vec3(.10,.095,.085)*E/PI*dirt*.7;a=min(1.,a+dirt*.4);c+=w.z*E*.012;}
- else if(m==21){vec3 o=vec3(abs(vO.x),vO.yz);float rv=glow(o,uTB[2],.030),r0=glow(o,uTB[0],.050),r1=glow(o,uTB[1],.050);float rib=.72+.28*sin(vO.x*520.)*sin(vO.y*520.);vec3 body=mix(vec3(.23,.006,.005),vec3(.34,.30,.27),smoothstep(.25,.6,rv));c=body*E/PI*rib;vec3 red=vec3(1.,.045,.016);c+=red*rib*okT*((r0+r1)*(uLS.x*1.1+uLS.y*9.)+.10*uLS.x+uLS.y*.95)*(1.-smoothstep(.2,.6,rv)*.85);c+=vec3(1.,.92,.78)*rv*uLS.z*8.*okT*rib;a=.80;}
+ if(m==20){a=in_?.10:.70;c=vec3(.0012,.0018,.0017)*E;float dirt=smoothstep(.80,1.,1.-vA.y)*.30+vn3(vO*7.)*.02;c+=vec3(.10,.095,.085)*E/PI*dirt*(in_?.25:.55);a=min(1.,a+dirt*.3);F=in_?F*.35:.075+.925*pow(1.-nv,5.);c+=w.z*E*.012;}
+ else if(m==21){vec3 o=vec3(abs(vO.x),vO.yz);float rv=glow(o,uTB[2],.030),r0=glow(o,uTB[0],.050),r1=glow(o,uTB[1],.050);float pf=1.-smoothstep(.7,1.9,(fwidth(vO.x)+fwidth(vO.y)+fwidth(vO.z))*520.),rib=.72+.28*pf*sin(vO.x*520.)*sin(vO.y*520.);rib*=mix(.55,1.,smoothstep(.02,.22,vA.y));vec3 body=mix(vec3(.17,.004,.004),vec3(.34,.30,.27),smoothstep(.25,.6,rv));c=body*E/PI*rib;vec3 red=vec3(1.,.016,.009);c+=red*rib*okT*((r0+r1)*(uLS.x*1.25+uLS.y*9.)+.055*uLS.x+uLS.y*.95)*(1.-smoothstep(.2,.6,rv)*.85);c+=vec3(1.,.92,.78)*rv*uLS.z*8.*okT*rib;a=.80;}
  else{vec3 o2=vec3(abs(vO.x),vO.yz);float hl=glow(o2,vec3(.565,.589,0.),.055)+glow(o2,vec3(.436,.591,0.),.055);float rib=.7+.3*step(.5,fract(vO.x*42.));c=vec3(.03)*E/PI+vec3(1.,.88,.70)*hl*uLS.w*okH*9.*rib;a=.14;}
  vec3 R=reflect(-V,N);c+=mirrorC(vP,R,cr)*F*1.15*vA.x+lampSpec(vP,N,V,vec3(.045),.09);a=min(1.,a+F);gl_FragColor=vec4(haze(c,vP)*1.,a);
  #include <tonemapping_fragment>

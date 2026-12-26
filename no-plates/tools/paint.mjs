@@ -1,0 +1,6 @@
+// Rasterises the painted road markings and utility cuts at 3x, softens the paint by about half a texel (sharp blurs after it resizes) (so its edges stay smooth when thresholded) and stores it losslessly.
+// usage: node tools/paint.mjs [out folder]
+import sharp from 'sharp'; import { maskSVG } from '../src/gen/ground.js';
+export async function paint(out = 'assets') { const W = 2560, H = 2304, K = 3, ras = async n => { const big = await sharp(Buffer.from(maskSVG(n, W * K, H * K)), { density: 72, limitInputPixels: false }).resize(W * K, H * K).removeAlpha().extractChannel(0).raw().toBuffer(); const im = sharp(big, { raw: { width: W * K, height: H * K, channels: 1 }, limitInputPixels: false }); return (n === 'patch' ? im : im.blur(.6)).resize(W, H, { kernel: 'cubic' }).extractChannel(0).raw().toBuffer(); };
+  const [r, g, b] = await Promise.all(['white', 'yellow', 'patch'].map(ras)), M = Buffer.alloc(W * H * 3); const q = v => Math.min(255, Math.round(v / 6) * 6); for (let i = 0; i < W * H; i++) { M[i * 3] = q(r[i]); M[i * 3 + 1] = q(g[i]); M[i * 3 + 2] = q(b[i]); } await sharp(M, { raw: { width: W, height: H, channels: 3 } }).webp({ lossless: true, effort: 6 }).toFile(out + '/mask-paint.webp'); }
+if (process.argv[1].endsWith('paint.mjs')) await paint(process.argv[2]);

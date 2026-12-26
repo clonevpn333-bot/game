@@ -27,9 +27,9 @@ export class View {
   post(time) { const b = this.bl; if (this.opts.bloom) { let src = this.hdr; b.forEach((t, i) => { this.mDown.uniforms.t.value = src.texture; this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.mDown.uniforms.first.value = i ? 0 : 1; this.pass(this.mDown, t); src = t; }); for (let i = b.length - 1; i > 0; i--) { this.mUp.uniforms.t.value = b[i].texture; this.mUp.uniforms.px.value.set(1 / b[i].width, 1 / b[i].height); this.mUp.uniforms.k.value = [0, .55, .5, .45, .4][i]; this.pass(this.mUp, b[i - 1]); } } this.mFin.uniforms.t.value = this.hdr.texture; this.mFin.uniforms.b.value = b[0].texture; this.mFin.uniforms.kb.value = this.opts.bloom ? .22 : 0; this.mFin.uniforms.time.value = time % 10; this.pass(this.mFin, null); }
 }
 const M = L.MOTEL, [cx0, cz0, cx1, cz1] = M.canopy; const LA = L.LAUNDRY;
-export const CARDS = [ // centre, half u, half v (u x v points to the lit side), radiance
-  { c: [(cx0 + cx1) / 2, M.canopyY, (cz0 + cz1) / 2], u: [(cx1 - cx0) / 2, 0, 0], v: [0, 0, (cz1 - cz0) / 2], l: [.30, .29, .27], flip: 1 },
-  { c: [LA.x0 + 5.5, 1.85, LA.z0], u: [-4.8, 0, 0], v: [0, 1.35, 0], l: [.50, .60, .54] }, { c: [LA.x0 + 17.3, 1.85, LA.z0], u: [-3.7, 0, 0], v: [0, 1.35, 0], l: [.50, .60, .54] },
-  { c: [-22.7, 1.8, L.GARAGE.z1], u: [3.5, 0, 0], v: [0, 1.7, 0], l: [.42, .50, .45] }, { c: [20.6, 1.75, M.west[3]], u: [2.6, 0, 0], v: [0, 1.35, 0], l: [.5, .37, .26] },
-  { c: [30.1, M.deckY, 1.7], u: [5.6, 0, 0], v: [0, 0, 7.6], l: [.30, .38, .43] } ];
+export const CARDS = [ // centre, half u, half v (u x v points to the lit side), radiance as measured in the rendered scene
+  { c: [(cx0 + cx1) / 2, M.canopyY, (cz0 + cz1) / 2], u: [(cx1 - cx0) / 2, 0, 0], v: [0, 0, (cz1 - cz0) / 2], l: [.031, .030, .028], flip: 1 },
+  { c: [LA.x0 + 5.5, 1.85, LA.z0], u: [-4.8, 0, 0], v: [0, 1.35, 0], l: [.20, .235, .215] }, { c: [LA.x0 + 17.3, 1.85, LA.z0], u: [-3.7, 0, 0], v: [0, 1.35, 0], l: [.20, .235, .215] },
+  { c: [-22.7, 1.8, L.GARAGE.z1], u: [3.5, 0, 0], v: [0, 1.7, 0], l: [.052, .056, .047] }, { c: [20.6, 1.75, M.west[3]], u: [2.6, 0, 0], v: [0, 1.35, 0], l: [.14, .105, .078] },
+  { c: [30.1, M.deckY, 1.7], u: [5.6, 0, 0], v: [0, 0, 7.6], l: [.035, .044, .050] } ];
 const OCC = [L.MOTEL.west, L.MOTEL.east].map(b => [b[0], 7.5, b[1], b[2], b[3]]).concat([[...L.SHOP, 7.2], [...L.FLATS, 10.4], [...L.FLATS2, 6.8], [LA.x0, LA.z0, LA.x1, LA.z1, 4.7], [L.GARAGE.x0, L.GARAGE.z0, L.GARAGE.x1, L.GARAGE.z1 - 3, 5.6]].map(([a, b, c, d, h]) => [a, h, b, c, d]), [[-54.6, 9, 47.8, 75, 60], [68.6, 9, -60, 80, 60], [-55, 9, -62, 54, -47.6]]);
