@@ -30,8 +30,11 @@ People
     ara3d package (MIT License, Copyright (c) Joshua Olatunde, same MIT text as above).
     The data used in this project was obtained from mocap.cs.cmu.edu.
     The database was created with funding from NSF EIA-0196217.
+  Clothes, shoes and police equipment: Microsoft Rocketbox Avatar Library, MIT License, Copyright (c) 2020 Microsoft
+    (same MIT text as above). Only the garments of seven avatars are used, recut to fit this project's figures, taken in,
+    smoothed and partly recoloured. Their heads, hands and firearms are not included.
   Heads, skin, bodies and motion were reshaped, blended and rebuilt for this project. The people in the game are invented;
-    none is meant to look like a real person. Hair, clothing and its folds, and every other movement are original.
+    none is meant to look like a real person. Hair and every other movement are original.
 
 Cars, buildings, props, light baking, physics, effects and sound are original and made in code for this project.
 No third-party car, brand, logo, sound recording or music is used.

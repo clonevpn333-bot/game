@@ -2,7 +2,7 @@
 
 Five cars, one rainy block, and the police. Steal, drive, crash, repaint, replate, keep, sell or strip.
 
-Open `dist/NO-PLATES.html` (21.2 MB) by double-clicking it. One file for every machine: it picks Ultra, High, Medium or Low on first start, and you can change that in Settings. It works offline with nothing to install.
+Open `dist/NO-PLATES.html` (22.5 MB) by double-clicking it. One file for every machine: it picks Ultra, High, Medium or Low on first start, and you can change that in Settings. It works offline with nothing to install.
 
 ## Controls
 
@@ -26,13 +26,14 @@ Run in headless Chromium on a **software renderer with no graphics card**. That 
 |---|---|
 | Real key presses, offline: drive, slide, get out, walk, get in, pause, resume | Works, 0 errors, 0 network requests |
 | The same with browser storage blocked | Works, 0 errors, 0 network requests |
-| Six rounds of driving, crashing and swapping cars | Geometries, textures, shader programs and listeners identical every round; JavaScript memory 58.4 to 61.2 MB and levelling off |
-| Shut down and start again, twice, as a game hub would | Memory returns to 53.6 MB each time, 0 errors |
+| Six rounds of driving, crashing and swapping cars | Geometries, textures, shader programs and listeners identical every round; JavaScript memory 37.0 to 37.8 MB and levelling off (76 MB before texture copies were freed after upload) |
+| Shut down and start again, twice, as a game hub would | Memory returns to 32 MB each time, 0 errors |
 | Get in, crash, steal a moving car | Works |
-| Patrol sees a theft, pursues, calls a second unit, arrests | Works |
+| Pursuit through second unit, road block and helicopter to an arrest | Works |
+| Start over from inside the game (it crashed before) | Works |
 | Losing the police by driving away | The search state starts; a full escape has not yet happened in an automated run |
 
-The first three rows and the arrests were run on slightly different builds from the same day; the key-press, stealing and police checks were repeated on the shipped one.
+The six-round memory check and the start-over check were run on builds from the same day that differ only in the shade of dark cloth; the rest were run on the shipped one.
 
 ### On-foot movement, before and after
 
@@ -46,6 +47,10 @@ Same inputs, 15 seconds, sampled 60 times a second.
 | Largest jolt of the head | about 275 m/s2 | 53 m/s2 |
 
 `evidence/walk-before-after.mp4` shows both side by side. `evidence/standing.jpg` shows standing from several sides in the game.
+
+### Clothes
+
+The garments are from the Microsoft Rocketbox library (MIT licence), refitted to this game's own people. `evidence/clothes-before-after.jpg` compares them with the old hoodie and with a jacket made in code; `evidence/people-walk-run.jpg` shows every outfit moving.
 
 ## How finished it is
 
@@ -67,7 +72,7 @@ Same inputs, 15 seconds, sampled 60 times a second.
     node tools/heli.mjs                     # helicopter
     node tools/car.mjs vela                 # one car: vela, regent, kestrel, tern or mule
 
-Everything in `assets/` is already baked, so only the first two lines are needed to build the game. `man.mjs`, `faces.mjs` and `tex.mjs` remake the people and surface textures from source downloads that are not in the repository.
+Everything in `assets/` is already baked, so only the first two lines are needed to build the game. `man.mjs`, `faces.mjs` and `tex.mjs` remake the people and surface textures, and `wear.mjs` the clothes, from source downloads that are not in the repository.
 
 ## Licences
 
