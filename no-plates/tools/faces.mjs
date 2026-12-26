@@ -1,2 +1,2 @@
 // Stacks the six face pictures into the strip the game loads. usage: node tools/faces.mjs dir
-import sharp from 'sharp'; const d = process.argv[2]; await sharp({ create: { width: 1024, height: 6144, channels: 3, background: '#000' } }).composite([0, 1, 2, 3, 4, 5].map(k => ({ input: `${d}/face-${k}.webp`, left: 0, top: k * 1024 }))).webp({ quality: 86, effort: 6, smartSubsample: true }).toFile('assets/face.webp');
+import sharp from 'sharp'; const d = process.argv[2]; await sharp({ create: { width: 1024, height: 6144, channels: 3, background: '#000' } }).composite([0, 1, 2, 3, 4, 5].map(k => ({ input: `${d}/face-${k}.webp`, left: 0, top: k * 1024 }))).webp({ quality: 90, effort: 6, smartSubsample: true }).toFile('assets/face.webp');
