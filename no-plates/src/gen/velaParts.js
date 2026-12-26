@@ -2,7 +2,7 @@
 import { Mesh, rbox, lathe, tube, rotX, rotY, rotZ, mul } from './mesh.js';
 import { DIM, fBody, fCabin, fBumpF, fBumpR, off, grad, cast, shoulderY } from './shape.js';
 import { panel, ortho, stereo, curve, snap, smoothPts, join, rev, inset, norm } from './panel.js';
-import { buildBody, RED, BLK } from './vela.js';
+import { buildBody, RED, BLK } from './vela.js'; import { cabin } from './cabin.js';
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => a.map((v, i) => v - b[i]);
 // closed recess behind an opening: rings pushed inward along dir, then a cap
 export function bucket(m, loop, dir, depth, shrink = .92, lip = 0) {
@@ -78,37 +78,10 @@ export function buildVela(q = 1) {
   // ---------- mudflaps
   { const m = new Mesh('flaps', 'rubber'); m.col = [.015, .015, .016]; for (const s of [-1, 1]) { rbox(m, s * .735, .235, zfl(DIM.zr) , .185, .19, .007, .003, 1, rotX(-.10)); rbox(m, s * .735, .230, zfl(DIM.zf), .175, .13, .007, .003, 1, rotX(-.10)); } one(m); }
   function zfl(zc) { return zc - DIM.archR - .012; }
-  interior(B, one, pair, seg, lod); wheel(one, q);
+  cabin(F, one, pair, seg, lod); wheel(one, q);
   // ---------- badge shadow: faint outline where VELA S3 used to be
   { const m = new Mesh('badge', 'badge'); m.keepUV = true; const f = off(F, .0007), W = .19, H = .034, x0 = -.225, y0 = .847, nx = 12, ny = 4; const id = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const p = snap(f, 'zr', [[x0 - W * (i / nx - .5), y0 + H * (j / ny - .5)]])[0], N = grad(F, ...p); id.push(m.v(...p, ...N, i / nx, j / ny)); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; m.q(a, a + 1, a + nx + 2, a + nx + 1); } m.meta = { flipTest: 1 }; const [a, b, c] = m.i, A = [0, 1, 2].map(k => m.p[a * 3 + k]), g = cross(sub([0, 1, 2].map(k => m.p[b * 3 + k]), A), sub([0, 1, 2].map(k => m.p[c * 3 + k]), A)); if (g[2] > 0) for (let i = 0; i < m.i.length; i += 3) [m.i[i + 1], m.i[i + 2]] = [m.i[i + 2], m.i[i + 1]]; one(m); }
   return out;
-}
-
-function interior(B, one, pair, seg, lod) {
-  const { F } = B, dk = [.020, .020, .022], cl = [.040, .041, .046];
-  const t = new Mesh('tub', 'cloth'); t.col = [.012, .012, .013];
-  const quad = (a, b, c, d) => { const n = norm(cross(sub(b, a), sub(d, a))), i = [a, b, c, d].map(p => t.v(...p, ...n, 0, 0, .7)); t.q(...i); };
-  quad([-.72, .25, -1.55], [.72, .25, -1.55], [.72, .25, .82].map(v => v), [-.72, .25, .82]); // floor, facing up after flip below
-  for (let i = 0; i < 6; i += 3) [t.i[i + 1], t.i[i + 2]] = [t.i[i + 2], t.i[i + 1]]; for (let i = 0; i < 4; i++) t.n[i * 3 + 1] = 1;
-  t.col = dk; for (const s of [-1, 1]) { rbox(t, s * .742, .60, -.02, .035, .60, 1.28, .012, 1); rbox(t, s * .725, .57, -1.06, .05, .50, .80, .015, 1); t.col = [.028, .028, .030]; rbox(t, s * .715, .66, .0, .05, .035, .42, .015, 2); t.col = dk; }
-  rbox(t, 0, .52, .84, 1.36, .62, .03, .01, 1); rbox(t, 0, .900, -1.43, 1.26, .018, .40, .006, 1); // firewall, parcel shelf
-  for (const s of [-1, 1]) { const a = new Mesh('t', 'cloth'); a.col = [.012, .012, .013]; lathe(a, [[.0, .001], [.003, .072], [0, .078]], 20); t.add(a, { r: rotZ(Math.PI / 2), t: [s * .45, .910, -1.42] }); }
-  one(t);
-  // headliner
-  { const h = new Mesh('liner', 'cloth'); h.col = [.115, .110, .102]; const nx = 12, nz = 16, id = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = (-.5 + i / nx) * 1.02, z = -.04 - 1.34 * j / nz, p = cast(off(F, -.022), [x, .5, z], [0, 1, 0], 2, 0), N = grad(F, ...p); id.push(h.v(...p, -N[0], -N[1], -N[2])); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; h.q(a, a + 1, a + nx + 2, a + nx + 1); } const e = [h.p[3] - h.p[0], 0, 0], ck = cross(sub([h.p[(h.i[1]) * 3], h.p[h.i[1] * 3 + 1], h.p[h.i[1] * 3 + 2]], h.p.slice(0, 3)), sub([h.p[h.i[2] * 3], h.p[h.i[2] * 3 + 1], h.p[h.i[2] * 3 + 2]], h.p.slice(0, 3))); if (ck[1] > 0) for (let i = 0; i < h.i.length; i += 3) [h.i[i + 1], h.i[i + 2]] = [h.i[i + 2], h.i[i + 1]]; one(h); }
-  // seats
-  { const s = new Mesh('seats', 'cloth'); const loftSeat = (cx, cz, w, tall, bols) => { // curved back with bolsters
-      const NY = lod ? 8 : 16, NX = lod ? 8 : 14, th = .10; const g = []; for (let side = 0; side < 2; side++) for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const v = j / NY, u = i / NX * 2 - 1, wv = w * (1 - .22 * v ** 3) * .5, y = .40 + v * tall, lean = -.30 * v * tall - .03, e = Math.abs(u) ** 6, thv = th * (1 - .35 * v) * (1 - e) ** .5 * Math.min(1, (1 - v) * 9 + .02) ** .5, bz = bols * Math.abs(u) ** 2.4 * (1 - v * .5) - .018 * Math.sin(v * 3.1); g.push(s.v(cx + u * wv, y, cz + lean + bz + (side ? -thv : thv * .35), 0, 0, side ? -1 : 1)); }
-      const O = g[0], n = NX + 1; for (let side = 0; side < 2; side++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = O + side * (NY + 1) * n + j * n + i; side ? s.q(a, a + n, a + n + 1, a + 1) : s.q(a, a + 1, a + n + 1, a + n); } };
-    for (const sx of [-1, 1]) { const cx = sx * .355; s.col = cl; loftSeat(cx, -.20, .50, .56, .055); s.col = [.034, .035, .040]; rbox(s, cx, .385, .055, .49, .15, .50, .055, 3, rotX(-.10)); s.col = cl; superb(s, [cx, 1.045, -.405], [.125, .072, .042]); s.col = [.25, .25, .26]; for (const k of [-1, 1]) tube(s, [[cx + k * .045, .93, -.375], [cx + k * .045, 1.02, -.395]], .0055, 6); }
-    s.col = cl; rbox(s, 0, .40, -.86, 1.22, .16, .50, .05, 3, rotX(-.08)); rbox(s, 0, .67, -1.13, 1.22, .50, .12, .045, 3, rotX(.26)); s.smoothNormals(50); one(s); }
-  function superb(m, c, sz) { const tt = new Mesh('t', m.mat); tt.col = m.col; const pw = v => Math.sign(v) * Math.abs(v) ** .6, nu = 18, nv = 12; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * Math.PI * 2, b = (j / nv - .5) * Math.PI; tt.v(pw(Math.cos(b)) * pw(Math.cos(a)) * sz[0], pw(Math.sin(b)) * sz[1], pw(Math.cos(b)) * pw(Math.sin(a)) * sz[2], 0, 1, 0); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; tt.q(a, a + nu + 1, a + nu + 2, a + 1); } m.add(tt, { t: c }); }
-  // dash
-  { const d = new Mesh('dash', 'cloth'); d.col = [.017, .017, .018]; const NX = 20, P = [[.735, .872], [.68, .906], [.56, .905], [.47, .872], [.435, .80], [.45, .70], [.52, .56], [.80, .50]], rows = []; for (let i = 0; i <= NX; i++) { const x = (-.5 + i / NX) * 1.27, bin = Math.exp(-(((x - .355) / .17) ** 4)); rows.push(P.map(([z, y], k) => d.v(x, y + (k === 2 ? .042 : k === 3 ? .038 : k === 1 ? .012 : 0) * bin, z - (k === 3 ? .03 : 0) * bin, 0, 1, 0))); } for (let i = 0; i < NX; i++) for (let k = 0; k < P.length - 1; k++) d.q(rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]); let ck = d.i.slice(0, 3), A = ck.map(i => d.p.slice(i * 3, i * 3 + 3)); if (cross(sub(A[1], A[0]), sub(A[2], A[0]))[1] < 0) for (let i = 0; i < d.i.length; i += 3) [d.i[i + 1], d.i[i + 2]] = [d.i[i + 2], d.i[i + 1]]; d.smoothNormals(40); d.col = [.03, .03, .031]; rbox(d, 0, .76, .452, .22, .16, .05, .01, 2); rbox(d, 0, .40, .20, .20, .16, .62, .03, 2); tube(d, [[0, .46, .20], [0, .60, .17]], .009, 8); superb(d, [0, .615, .168], [.021, .024, .021]);
-    for (const x of [-.53, .55]) rbox(d, x, .845, .455, .10, .055, .02, .006, 1); one(d); const g = new Mesh('gauges', 'gauge'); g.col = [.9, .62, .28]; g.keepUV = true; const a = g.v(.485, .845, .452, 0, .2, -1, 0, 0), b = g.v(.225, .845, .452, 0, .2, -1, 1, 0), c = g.v(.225, .925, .470, 0, .2, -1, 1, 1), e = g.v(.485, .925, .470, 0, .2, -1, 0, 1); g.q(a, b, c, e); const Z = cross(sub(g.p.slice(3, 6), g.p.slice(0, 3)), sub(g.p.slice(6, 9), g.p.slice(0, 3))); if (Z[2] > 0) for (let i = 0; i < 6; i += 3) [g.i[i + 1], g.i[i + 2]] = [g.i[i + 2], g.i[i + 1]]; one(g); }
-  // steering wheel is its own mesh around its hub so it can turn
-  { const w = new Mesh('steer', 'plastic'); w.col = [.020, .020, .021]; const p = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; p.push([Math.cos(a) * .178, Math.sin(a) * .178, 0]); } tube(w, p, .0145, lod ? 6 : 10, false); superb(w, [0, 0, .012], [.062, .052, .024]); for (const a of [0, Math.PI, -Math.PI / 2]) { const c = Math.cos(a), s = Math.sin(a); rbox(w, c * .11, s * .11, .008, Math.abs(c) > .5 ? .13 : .032, Math.abs(c) > .5 ? .032 : .13, .012, .005, 2); } w.smoothNormals(45); w.pivot = [.355, .832, .345]; w.meta = { tilt: -.42 }; one(w); const c = new Mesh('column', 'plastic'); c.col = [.018, .018, .019]; tube(c, [[.355, .826, .362], [.355, .74, .60]], .034, 10); rbox(c, .355, .815, .395, .24, .014, .016, .005, 1); one(c); }
-  { const m = new Mesh('rearview', 'plastic'); m.col = [.016, .016, .017]; superb(m, [0, 1.195, .045], [.115, .030, .016]); tube(m, [[0, 1.20, .055], [0, 1.262, .062]], .007, 6); m.smoothNormals(60); one(m); }
 }
 
 function wheel(one, q) {

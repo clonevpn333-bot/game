@@ -1,7 +1,10 @@
-// Generates one level of detail of the Vela S3 with baked contact shading. usage: node tools/car.mjs <quality> <rays> <out>
-import { buildVela } from '../src/gen/velaParts.js'; import { pack } from './pack.mjs'; import { BVH, trisOf, bakeAO } from '../src/gen/bvh.js'; import fs from 'fs';
-const [, , q = 1, rays = 32, out] = process.argv, b = buildVela(+q), thin = /^(strip|drip|badge|garnish|wiper|aerial|hatchlock|keyhole|steer|doorseal|quarterseal|wsseal|doorglass|quarterglass|windshield|hatchglass|taillens|headlens|signal|platelamp|.*bulb|bpillar)/;
-const occ = b.filter(m => !thin.test(m.name) && !(m.meta && m.meta.wheel)), [T, M] = trisOf(occ); bakeAO(b.filter(m => !(m.meta && m.meta.wheel) && m.name !== 'steer'), new BVH(T, M), { rays: +rays });
-{ const w = b.filter(m => m.meta && m.meta.wheel), [T2] = trisOf(w); bakeAO(w, new BVH(T2), { rays: +rays, dist: .16, ground: false, floor: .12 }); }
-for (const m of b) if (m.p.some(x => !isFinite(x))) throw new Error('bad vertex in ' + m.name);
-fs.writeFileSync(out, pack(b, { normals16: true })); console.log(out, b.reduce((a, m) => a + m.i.length / 3, 0), 'tris', b.length, 'meshes', fs.statSync(out).size, 'bytes');
+// Generates every level of detail of one car with baked contact shading. usage: node tools/car.mjs <model> [rays] [outdir]
+import { pack } from './pack.mjs'; import { BVH, trisOf, bakeAO } from '../src/gen/bvh.js'; import { weld, simplify, clone, compact } from './lod.mjs'; import fs from 'fs';
+const [, , name = 'vela', rays = 40, out = 'assets'] = process.argv, t0 = Date.now(), { models, plates } = await import('../src/gen/models.js'), b0 = plates(models[name](1.6), name);
+const thin = /^(strip|plateF|plateR|drip|badge|garnish|wiper|aerial|hatchlock|keyhole|steer|doorseal|quarterseal|wsseal|doorglass|quarterglass|windshield|hatchglass|taillens|headlens|signal|platelamp|.*bulb|bpillar|charm|lcd|gauges|glass)/, wheel = m => m.meta && m.meta.wheel;
+for (const m of b0) if (m.p.some(x => !isFinite(x))) throw new Error('bad vertex in ' + m.name); const raw = b0.reduce((a, m) => a + m.i.length / 3, 0); const L0 = b0.map(m => simplify(weld(m), .0005, .010));
+{ const occ = L0.filter(m => !thin.test(m.name) && !wheel(m)), [T, M] = trisOf(occ); bakeAO(L0.filter(m => !wheel(m) && m.name !== 'steer'), new BVH(T, M), { rays: +rays }); const w = L0.filter(wheel), [T2] = trisOf(w); bakeAO(w, new BVH(T2), { rays: +rays, dist: .16, ground: false, floor: .12 }); }
+const drop1 = /^(charm|lcd|wires|keyhole|hatchlock|pedals|consolehard|platewellx|speakers|wipers2)/, drop2 = /^(charm|lcd|wires|keyhole|hatchlock|pedals|console|consolehard|speakers|buckles|belts|dashhard|doorhard|seatbase|dome|rearview|grillebars|toweye|aerial|platelamp|gauges|steer|stripx|exhaust|badge|shelf|handle)/;
+const L1 = L0.filter(m => !drop1.test(m.name)).map(m => simplify(clone(m), .003, .018, true)), L2 = L1.filter(m => !drop2.test(m.name)).map(m => simplify(clone(m), .012, .035, true)).filter(m => m.i.length);
+const cnt = l => l.reduce((a, m) => a + m.i.length / 3, 0) | 0; [L0, L1, L2].forEach((l, i) => fs.writeFileSync(`${out}/${name}-${i}.bin`, pack(l, { normals16: true, spec: b0.spec }))); console.log(name, 'raw', raw | 0, 'lods', cnt(L0), cnt(L1), cnt(L2), 'bytes', [0, 1, 2].map(i => fs.statSync(`${out}/${name}-${i}.bin`).size).join(' '), ((Date.now() - t0) / 1000).toFixed(1) + 's');
+if (process.env.LIST) console.log(L0.map((m, i) => [m.name, m.i.length / 3 | 0]).sort((a, b) => b[1] - a[1]).slice(0, 40).map(x => x.join(' ')).join(', '));

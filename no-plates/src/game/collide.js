@@ -23,14 +23,24 @@ export function polyHit(A, B) {
   const pts = []; for (const p of s) { const d = (p[0] - a[0]) * ox + (p[1] - a[1]) * oz; if (d < .02) pts.push([p[0], p[1], -d]); } if (!pts.length) pts.push([s[0][0], s[0][1], best]);
   return { nx, nz, depth: best, pts };
 }
-import { FOOT } from './vehicle.js';
-export function footprint(car, grow = 0) { return FOOT.map(([x, z]) => { const p = car.world(x + Math.sign(x) * grow, .45, z + Math.sign(z) * grow); return [p[0], p[2]]; }); }
+export function footprint(car, grow = 0) { return car.foot.map(([x, z]) => { const p = car.world(x + Math.sign(x) * grow, .45, z + Math.sign(z) * grow); return [p[0], p[2]]; }); }
 // Push the car out of a fixed shape. Returns the hit with closing speed and impulse.
 export function solveStatic(car, foot, sh, dt, e = .16, mu = .34) {
-  const dx = car.p[0] - sh.x, dz = car.p[2] - sh.z, R = sh.r + 2.2; if (dx * dx + dz * dz > R * R) return null; const h = polyHit(foot, sh.poly); if (!h) return null;
+  const dx = car.p[0] - sh.x, dz = car.p[2] - sh.z, R = sh.r + car.s.reach; if (dx * dx + dz * dz > R * R) return null; const h = polyHit(foot, sh.poly); if (!h) return null;
   const n = h.pts.length; let J = 0, vn0 = 0, vt0 = 0, cx = 0, cz = 0; const m = car.s.m, y = car.p[1] - .10;
   for (const [x, z] of h.pts) { cx += x / n; cz += z / n; }
   for (let it = 0; it < 3; it++) for (const [x, z] of h.pts) { const v = car.velAt(x, y, z), vn = v[0] * h.nx + v[2] * h.nz, tx = -h.nz, tz = h.nx, vt = v[0] * tx + v[2] * tz; if (it === 0) { vn0 = Math.min(vn0, vn); vt0 = Math.abs(vt) > Math.abs(vt0) ? vt : vt0; } if (vn >= 0) continue; const rx = x - car.p[0], rz = z - car.p[2], ryn = rx * h.nz - rz * h.nx, ryt = rx * tz - rz * tx, Iy = car.s.I[1]; const kn = 1 / m + ryn * ryn / Iy, kt = 1 / m + ryt * ryt / Iy; const rest = it === 0 && vn < -1.2 ? e * Math.min(1, 6 / -vn) : 0; let jn = -(1 + rest) * vn / kn * (n > 1 ? .62 : 1), jt = Math.max(-mu * jn, Math.min(mu * jn, -vt / kt)); car.impulse(h.nx * jn + tx * jt, jn * .04, h.nz * jn + tz * jt, x, y, z); J += jn; }
   const push = Math.min(h.depth, .25) * .8; car.p[0] += h.nx * push; car.p[2] += h.nz * push; for (const p of foot) { p[0] += h.nx * push; p[1] += h.nz * push; }
   return { x: cx, z: cz, y: .45, nx: h.nx, nz: h.nz, vn: -vn0, vt: vt0, J, mat: sh.mat, shape: sh };
 }
+
+// Two cars, plan polygons, impulses shared by mass. Returns the hit seen from A.
+export function solveCars(a, fa, b, fb, e = .18, mu = .30) {
+  const dx = a.p[0] - b.p[0], dz = a.p[2] - b.p[2], R = a.s.reach + b.s.reach; if (dx * dx + dz * dz > R * R || Math.abs(a.p[1] - b.p[1]) > 1.6) return null; const h = polyHit(fa, fb); if (!h) return null;
+  const n = h.pts.length, ya = a.p[1] - .06, yb = b.p[1] - .06, ma = 1 / a.s.m, mb = 1 / b.s.m, tx = -h.nz, tz = h.nx; let J = 0, vn0 = 0, vt0 = 0, cx = 0, cz = 0; for (const [x, z] of h.pts) { cx += x / n; cz += z / n; }
+  for (let it = 0; it < 3; it++) for (const [x, z] of h.pts) { const va = a.velAt(x, ya, z), vb = b.velAt(x, yb, z), rx = va[0] - vb[0], rz = va[2] - vb[2], vn = rx * h.nx + rz * h.nz, vt = rx * tx + rz * tz; if (it === 0) { vn0 = Math.min(vn0, vn); if (Math.abs(vt) > Math.abs(vt0)) vt0 = vt; } if (vn >= 0) continue; const k = (nx, nz) => { const p = (x - a.p[0]) * nz - (z - a.p[2]) * nx, q = (x - b.p[0]) * nz - (z - b.p[2]) * nx; return ma + mb + p * p / a.s.I[1] + q * q / b.s.I[1]; }; const jn = -(1 + (it === 0 && vn < -1.2 ? e * Math.min(1, 6 / -vn) : 0)) * vn / k(h.nx, h.nz) * (n > 1 ? .62 : 1), jt = Math.max(-mu * jn, Math.min(mu * jn, -vt / k(tx, tz))), X = h.nx * jn + tx * jt, Z = h.nz * jn + tz * jt; a.impulse(X, 0, Z, x, ya, z); b.impulse(-X, 0, -Z, x, yb, z); J += jn; }
+  const push = Math.min(h.depth, .3) * .8, wa = ma / (ma + mb), wb = 1 - wa; a.p[0] += h.nx * push * wa; a.p[2] += h.nz * push * wa; b.p[0] -= h.nx * push * wb; b.p[2] -= h.nz * push * wb; for (const p of fa) { p[0] += h.nx * push * wa; p[1] += h.nz * push * wa; } for (const p of fb) { p[0] -= h.nx * push * wb; p[1] -= h.nz * push * wb; }
+  return { x: cx, z: cz, y: .5, nx: h.nx, nz: h.nz, vn: -vn0, vt: vt0, J };
+}
+// is anything solid between two points in plan? (height ignored: walls are tall, kerbs are not shapes)
+export function blocked(shapes, ax, az, bx, bz, skip) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; for (const s of shapes) { if (s === skip || s.low || s.mat === 'pole' && s.r < .4 || s.mat === 'concrete') continue; const t = Math.max(0, Math.min(1, ((s.x - ax) * dx + (s.z - az) * dz) / L2)), ex = ax + dx * t - s.x, ez = az + dz * t - s.z; if (ex * ex + ez * ez > s.r * s.r) continue; const P = s.poly; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], ux = q[0] - p[0], uz = q[1] - p[1], k = dx * uz - dz * ux; if (Math.abs(k) < 1e-9) continue; const u = ((p[0] - ax) * uz - (p[1] - az) * ux) / k, w = ((p[0] - ax) * dz - (p[1] - az) * dx) / k; if (u > 0 && u < 1 && w >= 0 && w <= 1) return true; } } return false; }
