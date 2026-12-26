@@ -10,7 +10,9 @@ export const CHARM = { ember: { name: 'Ember Heart', how: 'Your shield slowly co
 export const HEAL = { bandage: { name: 'Bandage', t: 2.2, hp: 25, max: 75, stack: 10, give: 4 }, medkit: { name: 'Med Kit', t: 5.5, hp: 100, max: 100, stack: 3, give: 1 }, fizz: { name: 'Frost Fizz', t: 1.5, sh: 25, max: 50, stack: 6, give: 3 }, glowjar: { name: 'Glow Jar', t: 3.6, sh: 50, max: 100, stack: 3, give: 1 } };
 export const NADE = { ornament: { name: 'Bang Bauble', dmg: 78, rad: 4.4, bd: 200, stack: 6, give: 3 } };
 export const AMMO = { light: [60, 'Light rounds'], heavy: [40, 'Heavy rounds'], shells: [10, 'Shells'], boom: [5, 'Big shots'] };
-export const kind = t => t in GUN ? 'gun' : t in HEAL ? 'heal' : t in NADE ? 'nade' : t in AMMO ? 'ammo' : t in CHARM ? 'charm' : /^(wood|brick|metal)$/.test(t) ? 'mat' : '';
+// opens a vault; every boss carries their own
+export const CARD = { card_baron: { name: 'Orange keycard', how: 'Opens the vault in Cinder Division', c: '#ff8a3c' }, card_cracker: { name: 'Gold keycard', how: 'Opens the vault in Cracker Command', c: '#ffd35a' }, card_rime: { name: 'Ice keycard', how: 'Opens the vault in the Rime Institute', c: '#8fe0ff' } };
+export const kind = t => t in CARD ? 'card' : t in GUN ? 'gun' : t in HEAL ? 'heal' : t in NADE ? 'nade' : t in AMMO ? 'ammo' : t in CHARM ? 'charm' : /^(wood|brick|metal)$/.test(t) ? 'mat' : '';
 const pick = (R, L) => { let s = 0; for (const x of L) s += x[1]; let r = R() * s; for (const x of L) if ((r -= x[1]) <= 0) return x[0]; return L[0][0]; };
 export const rarity = (R, up = 0) => { const L = [[0, 34 - up * 34], [1, 32 - up * 22], [2, 20 + up * 14], [3, 9 + up * 24], [4, 3 + up * 16]]; return pick(R, L.map(([k, w]) => [k, Math.max(0, w)])); };
 export const gun = (t, r) => ({ t, r, n: 1, mag: GUN[t].mag });
