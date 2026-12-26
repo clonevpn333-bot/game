@@ -1,7 +1,7 @@
 // Buildings come apart: walls, floors and roofs in panels, furniture whole, and whatever is left hanging in the air falls.
 import { Phys } from './phys.js'; import { cl } from './map.js';
 const P = 2.6, HP = { wood: 150, brick: 210, metal: 260 };
-export const matOf = n => /works|warehouse|greenhouse|watchtower/.test(n) ? 'metal' : /shop|tower|barracks|keep|manor/.test(n) ? 'brick' : 'wood';
+export const matOf = n => /works|warehouse|greenhouse|watchtower|crusher|cinema/.test(n) ? 'metal' : /shop|tower|barracks|keep|manor|command|hotel|school|observatory|skate/.test(n) ? 'brick' : 'wood';
 const kindOf = (e, base) => { const sx = e.x1 - e.x0, sy = e.y1 - e.y0, sz = e.z1 - e.z0, m = Math.min(sx, sz); if (e.k === 2) return m < 2.95 ? 'stair' : 'roof'; if (e.k === 1) return 'glass'; if (e.y1 < base + .6 && (sy < .7 || m > 3.2)) return 'ground'; if (m < .5 && Math.max(sx, sz, sy) > .7) return e.k === 3 ? 'rail' : 'wall'; if (sy < .5 && m > 1.2) return 'floor'; return 'block'; };
 export class Breaks {
   constructor(sim) { this.g = sim; this.H = []; this.dmg = new Map(); }
