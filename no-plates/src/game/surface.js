@@ -22,16 +22,21 @@ vec2 surf(int k,vec2 st,inout vec3 al,inout float ro,float sd){vec2 fw=fwidth(st
  return s;}
 uniform mediump sampler2DArray tRoom;
 // what is behind a shop window: the back wall, a row of fittings halfway, and the goods in the window, each a painted layer at its own depth
-float gBrk=0.;vec3 shopIn(vec3 p,vec3 n,vec3 V,vec2 x,vec2 uv,float x0,int art,float sd,float on,vec3 E,float dist,vec3 T){vec3 rd=vec3(-dot(V,T),-V.y,max(.05,dot(V,n)));if(uProbe>.5)return on>2.5?vec3(.30,.24,.17):E*.02;float D=5.2,H=3.05,fl=.02;float bx=(sd*37.+x0)*1.;
- vec3 lc=(art==4||art==7||art==8||art==11)?vec3(.86,.96,1.):art==3?vec3(1.,.42,.20):(art==2||art==1)?vec3(1.,.72,.42):vec3(1.,.86,.66);float k=on>2.5?1.:on>1.5?.55:on>.5?.10:.0;if(art==3)k*=.45;vec3 st=E*.10+vec3(.002);
- float ty=(rd.y>0.?H-x.y:fl-x.y)/(abs(rd.y)+1e-4)*sign(rd.y),tz=D/rd.z,t=min(ty,tz);vec2 q=x+rd.xy*t;float z=rd.z*t;vec3 c;vec2 g0=dFdx(x)/6.4,g1=dFdy(x)/6.4;g0.y*=-2.;g1.y*=-2.;
- #define LAYER(q,l) textureGrad(tRoom,vec3((q.x+bx)/6.4,clamp((q.y)/3.2,.004,.996),float(art*3+l)),g0*(1.+D*.15),g1*(1.+D*.15))
- if(tz<ty){vec3 a=LAYER(q,0).rgb;c=a*a*(lc*k*(.50+.38*smoothstep(.4,2.6,q.y))+st*.12);}
- else if(rd.y>0.){vec2 e=abs(fract(vec2((q.x+bx)/2.4,z/1.7))-.5);float tu=art==3||art==2?0.:smoothstep(.29,.27,e.x)*smoothstep(.07,.05,e.y);c=vec3(.42,.41,.38)*lc*k*.42+lc*k*2.4*tu+st*.04;float gr=max(smoothstep(.485,.497,abs(fract((q.x+bx)/.6)-.5)),smoothstep(.485,.497,abs(fract(z/.6)-.5)));c*=1.-.35*gr*step(tu,.1);}
- else{vec2 w=vec2(q.x+bx,z)/.42;float ck=mod(floor(w.x)+floor(w.y),2.);vec3 a=art==4||art==2||art==0?mix(vec3(.10),vec3(.46,.44,.40),ck):art==11||art==7?vec3(.24,.25,.25):vec3(.20,.12,.07)*(.7+.6*h11(floor((q.x+bx)/.14)));c=a*(lc*k*(.55+.35*sin(z*1.9)*.3)+st*exp(-z*.9)*2.);}
- // aisle fittings
- {float t1=2.35/rd.z;if(t1<t){vec2 r=x+rd.xy*t1;if(r.y>0.&&r.y<3.2){vec4 a=LAYER(r,1);c=mix(c,a.rgb*a.rgb*(lc*k*.72+st*.35),smoothstep(.35,.65,a.a));}}}
- {float t2=.42/rd.z;if(t2<t){vec2 r=x+rd.xy*t2;if(r.y>0.&&r.y<3.2){vec4 a=LAYER(r,2);c=mix(c,a.rgb*a.rgb*(lc*k*.50+E*.16+st),smoothstep(.35,.65,a.a));}}}
+float gBrk=0.;float shopBlur(float d){return .20+.80*smoothstep(2.,30.,d);}
+vec3 shopIn(vec3 p,vec3 n,vec3 V,vec2 x,vec2 uv,float x0,int art,float sd,float on,vec3 E,float dist,vec3 T){vec3 rd=vec3(-dot(V,T),-V.y,max(.05,dot(V,n)));if(uProbe>.5)return on>2.5?vec3(.30,.24,.17):E*.02;float D=5.98,H=3.2,fl=.0;float bx=(sd*37.+x0)*1.;
+ float k=on>2.5?1.:on>1.5?.5:on>.5?.14:.012;
+ #ifdef DAY
+ k*=.62;
+ #endif
+ vec3 st=E*.42+vec3(.002);
+ float ty=(rd.y>0.?H-x.y:fl-x.y)/(abs(rd.y)+1e-4)*sign(rd.y),tz=D/rd.z,t=min(ty,tz);vec2 q=x+rd.xy*t;float z=rd.z*t;vec3 c;vec2 g0=dFdx(x)/6.4,g1=dFdy(x)/6.4;g0*=1.5;g1*=1.5;g0.y*=2.;g1.y*=2.;
+ // pictures of the real furniture, taken with its own lamps on: back wall, middle, window, floor and ceiling, each standing at its own depth
+ #define LAYER(q,l) textureGrad(tRoom,vec3(fract((q.x+bx)/6.4),clamp((q.y)/3.2,.004,.996),float(art*5+l)),g0*(1.+D*.15),g1*(1.+D*.15))
+ #define PLAN(l) textureGrad(tRoom,vec3(fract((q.x+bx)/6.4),clamp(z/6.,.004,.996),float(art*5+l)),dFdx(q)/vec2(6.4,6.),dFdy(q)/vec2(6.4,6.))
+ #define RAD(a,w) (a.rgb*a.rgb*1.6*(k+st*w))
+ if(tz<ty){vec4 a=LAYER(q,0);c=RAD(a,.10);}else{vec4 a=rd.y>0.?PLAN(4):PLAN(3);c=RAD(a,.5*exp(-z*.7));}
+ {float t1=2.3/rd.z;if(t1<t){vec2 r=x+rd.xy*t1;if(r.y>0.&&r.y<3.2){vec4 a=LAYER(r,1);c=mix(c,RAD(a,.22),smoothstep(.35,.65,a.a));}}}
+ {float t2=.5/rd.z;if(t2<t){vec2 r=x+rd.xy*t2;if(r.y>0.&&r.y<3.2){vec4 a=LAYER(r,2);c=mix(c,RAD(a,.8),smoothstep(.35,.65,a.a));}}}
  c*=mix(1.,.82,smoothstep(.5,0.,min(uv.x,1.-uv.x)*2.));
  if(gBrk>.5){float ex=min(uv.x,1.-uv.x)*length(vec2(dFdx(x.x),dFdy(x.x)))/max(length(vec2(dFdx(uv.x),dFdy(uv.x))),1e-5),ey=min(uv.y,1.-uv.y)*length(vec2(dFdx(x.y),dFdy(x.y)))/max(length(vec2(dFdx(uv.y),dFdy(uv.y))),1e-5);float g=x.x*3.1+sd*20.,h=x.y*2.7+sd*9.;float a=abs(fract(g)-.5)*2.,b=abs(fract(h)-.5)*2.;float tx=(.05+.30*h11(floor(h)))*(1.-b),ty=(.05+.34*h11(floor(g)+7.))*(1.-a);if(ex>tx&&ey>ty)return c;}
  float nv=max(.04,dot(n,V)),F=min(1.,.055+.9*pow(1.-nv,5.));vec3 N=normalize(n+T*(vn(x*1.3+sd*30.)-.5)*.02+vec3(0.,(vn(x*1.7+sd*50.)-.5)*.02,0.));vec3 R=reflect(-V,N);float di=smoothstep(.45,.95,fbm(x*1.6+sd*40.)+.3*smoothstep(.3,0.,uv.y));

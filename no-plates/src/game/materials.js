@@ -49,7 +49,7 @@ ${PANE}${city ? SURF : ''}void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float 
   /*END*/
   return;}
  #ifdef CITY
- if(ly==16){vec3 T=vec3(n.z,0.,-n.x);gBrk=vQ.z>.5?1.:0.;gl_FragColor=vec4(haze(shopIn(vP,n,V,vL,vQ.xy,vC.x*32.,int(vC.y*255.+.5),vC.z,floor(vQ.w*3.+.5),E,d,T),vP),1.);
+ if(ly==16){vec3 T=vec3(n.z,0.,-n.x);gBrk=vQ.z>.5?1.:0.;gl_FragColor=vec4(haze(shopIn(vP,n,V,vL,vQ.xy,vC.x*32.,int(vC.y*255.+.5),vC.z,floor(vQ.w*3.+.5),E,d,T),vP),1.-shopBlur(d));
   /*END*/
   return;}
  if(pat){float sd=fract(dot(vC.rgb,vec3(3.1,7.7,5.3)));vec2 s=surf(ly,vL,alb,ro,sd);bool fl=abs(n.y)>.985;vec3 tx=fl?vec3(1.,0.,0.):normalize(vec3(n.z,0.,-n.x)),ty=fl?vec3(0.,0.,1.):cross(n,tx);N=normalize(n+tx*s.x+ty*s.y);if(abs(n.y)<.5){vec2 w=vec2(dot(vP.xz,vec2(n.z,-n.x)),vP.y);float g=fbm(vec2(w.x*1.1,w.y*.3)+n.xz*9.);alb*=mix(.88,1.05,g)*mix(vec3(1.),vec3(.60,.57,.51),smoothstep(.75,.03,hb+g*.4)*.6);
