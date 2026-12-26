@@ -9,7 +9,7 @@ export const U = { uTime: { value: 0 }, uCam: { value: new T.Vector3() }, tGrid:
   tLW: { value: null }, tLG: { value: null }, tMP: { value: null }, tMW: { value: null }, tSign: { value: null }, tCity: { value: null }, uCityB: { value: new T.Vector4(0, 0, 1, 1) }, tDA: { value: null }, tDB: { value: null }, tRA: { value: null }, tRB: { value: null }, tRefl: { value: null }, uInvRes: { value: new T.Vector2(1, 1) }, uReflOn: { value: 0 }, uCarM: { value: v4(NK) }, uCarS: { value: v4(NK) }, uCarW: { value: v3(NK) }, uCamR: { value: new T.Vector3() }, uCamF: { value: new T.Vector3() }, uGB: { value: new T.Vector4() } };
 const DAY = !!globalThis.NP?.day; U.tRoom = { value: null }; U.tLeaf = { value: null }; U.tSun = { value: null }; U.uSunM = { value: new T.Matrix4() }; const DEF = { ...(DAY ? { DAY: 1 } : {}), NK, RINGS: HIGH ? 2 : 1, WETR: HIGH ? '1.' : '.72', ...(HIGH ? { HQ: 1 } : {}) }; const all = []; export const materials = all;
 export function mk(name, vertexShader, frag, o = {}) { const { uniforms = {}, defines = {}, end = END, ...rest } = o; const m = new T.ShaderMaterial({ name, uniforms: { ...U, ...uniforms }, defines: { ...DEF, ...defines }, vertexShader, fragmentShader: LIT.replace('#define PI 3.14159265', '#define PI 3.14159265' + NOISE + COVER) + frag.replaceAll('/*END*/', end), ...rest }); m.toneMapped = o.toneMapped ?? true; all.push(m); return m; }
-const WV = /* glsl */`attribute vec2 lu; attribute vec4 col; attribute vec4 par; varying vec3 vP,vN; varying vec2 vL; varying vec4 vC,vQ; void main(){vP=position;vN=normal;vL=lu;vC=col;vQ=par;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
+const WV = /* glsl */`attribute vec2 lu; attribute vec4 col; attribute vec4 par; varying vec3 vP,vN; varying vec2 vL; varying vec4 vC,vQ; void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;vL=lu;vC=col;vQ=par;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const PANE = /* glsl */`// a pane and the room behind it: ray against a box room, one layer of furniture, curtains or blinds, then the street in the glass
 vec3 pane(vec3 p,vec3 n,vec3 V,vec2 uv,vec2 s,float sd,int k,vec3 E,float dist){vec3 T=vec3(-n.z,0.,n.x),rd=vec3(-dot(V,T),-V.y,max(.03,dot(V,n)));vec2 x=uv*s;float h1=h11(sd*91.7+1.3),h2=h11(sd*57.1+4.1),h3=h11(sd*23.9+8.7),fw=max(fwidth(x.x),fwidth(x.y));vec3 c=vec3(0.);float gl=1.;bool shop=k==14;
  if(uProbe>.5)return k==12?vec3(.20,.13,.07):k==13?vec3(.03,.05,.09):E*.01;
@@ -45,11 +45,11 @@ ${PANE}${city ? SURF : ''}void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float 
  #define GY vP.y
  #endif
  vec3 N=n;
- if(e>.01&&vQ.z>0.){gl_FragColor=vec4(haze(alb*e,vP),1.);
+ if(e>.01&&vQ.z>0.&&ly!=16){gl_FragColor=vec4(haze(alb*e,vP),1.);
   /*END*/
   return;}
  #ifdef CITY
- if(ly==16){vec3 T=vec3(n.z,0.,-n.x);gl_FragColor=vec4(haze(shopIn(vP,n,V,vL,vQ.xy,vC.x*32.,int(vC.y*255.+.5),vC.z,floor(vQ.w*3.+.5),E,d,T),vP),1.);
+ if(ly==16){vec3 T=vec3(n.z,0.,-n.x);gBrk=vQ.z>.5?1.:0.;gl_FragColor=vec4(haze(shopIn(vP,n,V,vL,vQ.xy,vC.x*32.,int(vC.y*255.+.5),vC.z,floor(vQ.w*3.+.5),E,d,T),vP),1.);
   /*END*/
   return;}
  if(pat){float sd=fract(dot(vC.rgb,vec3(3.1,7.7,5.3)));vec2 s=surf(ly,vL,alb,ro,sd);bool fl=abs(n.y)>.985;vec3 tx=fl?vec3(1.,0.,0.):normalize(vec3(n.z,0.,-n.x)),ty=fl?vec3(0.,0.,1.):cross(n,tx);N=normalize(n+tx*s.x+ty*s.y);if(abs(n.y)<.5){vec2 w=vec2(dot(vP.xz,vec2(n.z,-n.x)),vP.y);float g=fbm(vec2(w.x*1.1,w.y*.3)+n.xz*9.);alb*=mix(.88,1.05,g)*mix(vec3(1.),vec3(.60,.57,.51),smoothstep(.75,.03,hb+g*.4)*.6);

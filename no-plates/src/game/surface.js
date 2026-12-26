@@ -22,7 +22,7 @@ vec2 surf(int k,vec2 st,inout vec3 al,inout float ro,float sd){vec2 fw=fwidth(st
  return s;}
 uniform mediump sampler2DArray tRoom;
 // what is behind a shop window: the back wall, a row of fittings halfway, and the goods in the window, each a painted layer at its own depth
-vec3 shopIn(vec3 p,vec3 n,vec3 V,vec2 x,vec2 uv,float x0,int art,float sd,float on,vec3 E,float dist,vec3 T){vec3 rd=vec3(-dot(V,T),-V.y,max(.05,dot(V,n)));if(uProbe>.5)return on>2.5?vec3(.30,.24,.17):E*.02;float D=5.2,H=3.05,fl=.02;float bx=(sd*37.+x0)*1.;
+float gBrk=0.;vec3 shopIn(vec3 p,vec3 n,vec3 V,vec2 x,vec2 uv,float x0,int art,float sd,float on,vec3 E,float dist,vec3 T){vec3 rd=vec3(-dot(V,T),-V.y,max(.05,dot(V,n)));if(uProbe>.5)return on>2.5?vec3(.30,.24,.17):E*.02;float D=5.2,H=3.05,fl=.02;float bx=(sd*37.+x0)*1.;
  vec3 lc=(art==4||art==7||art==8||art==11)?vec3(.86,.96,1.):art==3?vec3(1.,.42,.20):(art==2||art==1)?vec3(1.,.72,.42):vec3(1.,.86,.66);float k=on>2.5?1.:on>1.5?.55:on>.5?.10:.0;if(art==3)k*=.45;vec3 st=E*.10+vec3(.002);
  float ty=(rd.y>0.?H-x.y:fl-x.y)/(abs(rd.y)+1e-4)*sign(rd.y),tz=D/rd.z,t=min(ty,tz);vec2 q=x+rd.xy*t;float z=rd.z*t;vec3 c;vec2 g0=dFdx(x)/6.4,g1=dFdy(x)/6.4;g0.y*=-2.;g1.y*=-2.;
  #define LAYER(q,l) textureGrad(tRoom,vec3((q.x+bx)/6.4,clamp((q.y)/3.2,.004,.996),float(art*3+l)),g0*(1.+D*.15),g1*(1.+D*.15))
@@ -33,6 +33,7 @@ vec3 shopIn(vec3 p,vec3 n,vec3 V,vec2 x,vec2 uv,float x0,int art,float sd,float 
  {float t1=2.35/rd.z;if(t1<t){vec2 r=x+rd.xy*t1;if(r.y>0.&&r.y<3.2){vec4 a=LAYER(r,1);c=mix(c,a.rgb*a.rgb*(lc*k*.72+st*.35),smoothstep(.35,.65,a.a));}}}
  {float t2=.42/rd.z;if(t2<t){vec2 r=x+rd.xy*t2;if(r.y>0.&&r.y<3.2){vec4 a=LAYER(r,2);c=mix(c,a.rgb*a.rgb*(lc*k*.50+E*.16+st),smoothstep(.35,.65,a.a));}}}
  c*=mix(1.,.82,smoothstep(.5,0.,min(uv.x,1.-uv.x)*2.));
+ if(gBrk>.5){float ex=min(uv.x,1.-uv.x)*length(vec2(dFdx(x.x),dFdy(x.x)))/max(length(vec2(dFdx(uv.x),dFdy(uv.x))),1e-5),ey=min(uv.y,1.-uv.y)*length(vec2(dFdx(x.y),dFdy(x.y)))/max(length(vec2(dFdx(uv.y),dFdy(uv.y))),1e-5);float g=x.x*3.1+sd*20.,h=x.y*2.7+sd*9.;float a=abs(fract(g)-.5)*2.,b=abs(fract(h)-.5)*2.;float tx=(.05+.30*h11(floor(h)))*(1.-b),ty=(.05+.34*h11(floor(g)+7.))*(1.-a);if(ex>tx&&ey>ty)return c;}
  float nv=max(.04,dot(n,V)),F=min(1.,.055+.9*pow(1.-nv,5.));vec3 N=normalize(n+T*(vn(x*1.3+sd*30.)-.5)*.02+vec3(0.,(vn(x*1.7+sd*50.)-.5)*.02,0.));vec3 R=reflect(-V,N);float di=smoothstep(.45,.95,fbm(x*1.6+sd*40.)+.3*smoothstep(.3,0.,uv.y));
  return c*(1.-F)*(1.-.22*di)+mirrorC(p,R,.05)*F+vec3(.09,.085,.075)*(E+carDiffuse(p,n))/PI*di*.25+lampSpec(p,N,V,vec3(.05),.12)+carSpec(p,N,V,vec3(.05),.14);}
 `;
