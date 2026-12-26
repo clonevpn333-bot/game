@@ -1,5 +1,5 @@
 // The law: one patrol in ordinary traffic, then pursuit, road blocks, a helicopter and an armoured truck. Everything they know, they saw.
-import * as T from 'three'; import { Driver, aim } from './drive.js'; import * as Rd from './roads.js'; import { blocked } from './collide.js'; import { Heli, Strip, Board } from './air.js'; import * as L from './layout.js'; import { Q } from './preset.js';
+import { nearCover } from './land.js'; import * as T from 'three'; import { Driver, aim } from './drive.js'; import * as Rd from './roads.js'; import { blocked } from './collide.js'; import { Heli, Strip, Board } from './air.js'; import * as L from './layout.js'; import { Q } from './preset.js';
 const WHITE = [.62, .62, .60], NAVY = [.018, .022, .030], STEP = [0, 28, 65, 110, 155], UNITS = [0, 1, 2, 2, 3, 3], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TEXT = ['', 'Patrol on you', 'Two units on you', 'Road blocks out', 'Helicopter up', 'Armoured truck called in'];
 export class Police {
@@ -65,5 +65,5 @@ export class Police {
   // red and blue on the wet street, and the searchlight
   lights(list, cam) { const t = this.g.time, v = (this.v ??= []); let n = 0; for (const u of [...this.units, ...this.block]) { const s = u.siren && !u.rig.dead, B = u.rig.view.u.uBcn.value, p = t * 2.1 + u.k * .37, r = s ? Math.max(0, Math.sin(p * 6.283)) ** .5 * (Math.sin(p * 6.283 * 4) > -.2 ? 1 : .15) : 0, b = s ? Math.max(0, -Math.sin(p * 6.283)) ** .5 * (Math.sin(p * 6.283 * 4 + 1) > -.2 ? 1 : .15) : 0; B.set(r, b, s ? 26 : .15, 0); u.rl = r; u.bl = b; }
     const near = [...this.units, ...this.block].filter(u => u.siren && !u.rig.dead).map(u => { const c = u.rig.car; u.cd = Math.hypot(c.p[0] - cam.x, c.p[2] - cam.z); return u; }).sort((a, b) => a.cd - b.cd); for (const u of near.slice(0, 2)) { if (u.cd > 60) break; const top = u.rig.car.s.top + .18, e = v[n] ??= { p: new T.Vector3(), c: new T.Vector3(), r: 15 }; u.rig.world(u.rl > u.bl ? .4 : -.4, top, -.2, e.p); e.c.set(u.rl * 9 + u.bl * .15, u.bl * .9, u.bl * 10); e.r = 15; list.push(e); n++; }
-    if (this.heli.on > .5) { const h = this.hs ??= { p: new T.Vector3(), c: new T.Vector3(), r: 9 }; h.p.set(this.heli.spot.x, 4.2, this.heli.spot.z); const k = 34 * this.heli.on * (L.nearCover(h.p.x, h.p.z) ? 0 : 1); h.c.set(k * .82, k * .93, k); list.push(h); } }
+    if (this.heli.on > .5) { const h = this.hs ??= { p: new T.Vector3(), c: new T.Vector3(), r: 9 }; h.p.set(this.heli.spot.x, 4.2, this.heli.spot.z); const k = 34 * this.heli.on * (nearCover(h.p.x, h.p.z) ? 0 : 1); h.c.set(k * .82, k * .93, k); list.push(h); } }
 }

@@ -24,7 +24,7 @@ float sat(float x){return clamp(x,0.,1.);} float lum(vec3 c){return dot(c,vec3(.
 vec3 skyC(vec3 d){float h=exp(-max(0.,d.y)*5.2),sea=sat(-d.x*1.1),core=sat(dot(normalize(d.xz+vec2(1e-4)),vec2(.80,-.60)));core=core*core*core;vec3 c=vec3(.0105,.0150,.0245)+vec3(.030,.034,.040)*h;c+=h*(1.-sea*.8)*mix(vec3(.022,.017,.011),vec3(.082,.050,.026),core);return c;}
 vec3 hazeC(vec3 d){return skyC(normalize(vec3(d.x,max(.015,d.y),d.z)))*.86+vec3(.004,.0045,.005);}
 // thicker near the wet ground, clearer above the roofs
-vec3 haze(vec3 c,vec3 p){vec3 v=p-uCam;float d=length(v),y0=max(0.,uCam.y),y1=max(0.,p.y),dy=y1-y0;float m=abs(dy)>.05?(exp(-y0*.14)-exp(-y1*.14))/(.14*dy):exp(-y0*.14);return mix(hazeC(v/d),c,exp(-max(0.,d-5.)*(.0036+.0072*m)));}
+vec3 haze(vec3 c,vec3 p){vec3 v=p-uCam;float d=length(v),y0=max(0.,uCam.y),y1=max(0.,p.y),dy=y1-y0;float m=abs(dy)>.05?(exp(-y0*.14)-exp(-y1*.14))/(.14*dy):exp(-y0*.14);return mix(hazeC(v/d),c,exp(-(min(max(0.,d-5.),150.)*(.0036+.0072*m)+max(0.,d-155.)*(.00052+.0009*m))));}
 vec3 dfg(vec3 f0,float r,float nv){vec4 q=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;return f0*(-1.04*a+q.z)+(1.04*a+q.w);}
 vec3 env(vec3 r,float ro){float l=uEnvMax*ro*(2.-ro);vec3 a=textureLod(tEnvA,r,l).rgb; if(uEnvMix>.002)a=mix(a,textureLod(tEnvB,r,l).rgb,uEnvMix);return a;}
 // the same probes, corrected for where on the street the surface is
@@ -34,8 +34,12 @@ vec3 envP(vec3 p,vec3 r,float ro){float l=uEnvMax*ro*(2.-ro);vec3 a=textureLod(t
 const vec3 FILL=vec3(.036,.041,.054);
 // ambient cube on a 2 m grid, bilinear in plan
 vec3 gridDir(vec2 uv,float k){vec2 s=uGridB.zw;uv.y=clamp(uv.y,.5/s.y,1.-.5/s.y);return decL(texture(tGrid,vec2(uv.x,(uv.y+k)/6.)).rgb);}
-vec3 ambient(vec3 p,vec3 n){vec2 uv=((p.xz-uGridB.xy)*.5+.5)/uGridB.zw;vec3 q=n*n;return gridDir(uv,n.x>0.?0.:1.)*q.x+gridDir(uv,n.y>0.?2.:3.)*q.y+gridDir(uv,n.z>0.?4.:5.)*q.z+FILL*(.7+.3*n.y);}
-float roofed(vec3 p,vec3 l){float t=(4.72-p.y)/l.y;vec2 q=p.xz+l.xz*t;float a=bx(q,vec4(${M.canopy.map(f)}),.25);q=p.xz+l.xz*(4.35-p.y)/l.y;return 1.-max(a,bx(q,vec4(${M.bridge.map(f)}),.2));}
+vec3 cityE(vec3 p,vec3 n);
+vec3 ambient(vec3 p,vec3 n){vec2 uv=((p.xz-uGridB.xy)*.5+.5)/uGridB.zw;vec2 oe=abs(uv-.5);float ou=smoothstep(.47,.50,max(oe.x,oe.y));if(ou>=1.)return cityE(p,n);vec3 q=n*n;vec3 am=gridDir(uv,n.x>0.?0.:1.)*q.x+gridDir(uv,n.y>0.?2.:3.)*q.y+gridDir(uv,n.z>0.?4.:5.)*q.z+FILL*(.7+.3*n.y);return ou>0.?mix(am,cityE(p,n),ou):am;}
+// the rest of the city: lamplight on a coarse plan, one layer for the ground and one for decks and tunnels; alpha holds the height of the land
+uniform sampler2DArray tCity; uniform vec4 uCityB;
+vec3 cityE(vec3 p,vec3 n){vec2 uv=(p.xz+n.xz*1.5-uCityB.xy)*uCityB.zw;vec4 a=texture(tCity,vec3(uv,0.)),b=texture(tCity,vec3(uv,1.));float hy=p.y-(a.a*184.-8.),up=smoothstep(.3,.8,n.y),k=max(smoothstep(mix(4.,2.6,up),mix(9.,3.8,up),hy),smoothstep(2.6,3.8,-hy));return mix(decL(a.rgb),decL(b.rgb),k)*(.08+.40*(1.-abs(n.y))+.92*max(0.,n.y))+FILL*(.7+.3*n.y);}
+float roofed(vec3 p,vec3 l){if(abs(p.x+4.)>84.||abs(p.z)>76.)return 1.;float t=(4.72-p.y)/l.y;vec2 q=p.xz+l.xz*t;float a=bx(q,vec4(${M.canopy.map(f)}),.25);q=p.xz+l.xz*(4.35-p.y)/l.y;return 1.-max(a,bx(q,vec4(${M.bridge.map(f)}),.2));}
 float ggx(float nh,float a2){float d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 // street lamps as small spheres; colour is radiant intensity
 vec3 lampSpec(vec3 p,vec3 n,vec3 v,vec3 f0,float ro){vec3 s=vec3(0.);ro=max(ro,.085);float a=ro*ro,a2=a*a,nv=max(.02,dot(n,v));for(int i=0;i<${NL};i++){if(uLampP[i].w<=0.)continue;vec3 l=uLampP[i].xyz-p;float d2=dot(l,l);l/=sqrt(d2);float nl=dot(n,l);if(nl<=0.)continue;vec3 h=normalize(l+v);float nh=sat(dot(n,h)),vh=sat(dot(v,h));float vis=.5/mix(2.*nl*nv,nl+nv,a);float cl=sat(l.y*1.35);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);s+=uLampC[i]*uLampP[i].w*roofed(p,l)*F*min(60.,ggx(nh,a2)*vis*nl)*cl/d2;}return s;}
@@ -47,7 +51,11 @@ vec3 mirrorC(vec3 p,vec3 r,float ro){vec3 e=envP(p,r,ro);vec4 c=cards(p,r,ro);re
 // dipped beam of an old glass-lensed lamp: hot spot low and to the kerb, kinked cut-off, fluted spread, dim foreground
 float beam(vec3 p,int i,out vec3 l){vec3 q=p-uHP[i].xyz;float d2=dot(q,q);l=q/sqrt(d2);float z=dot(l,uHD[i]);if(z<.12)return 0.;vec3 up=cross(uHR[i],uHD[i]);float x=dot(l,uHR[i])/z,y=dot(l,up)/z;float cut=smoothstep(.013,-.010,y-clamp(x-.01,0.,.22)*.20);float fl=1.+.10*sin(x*29.+sin(y*24.)*1.6)+.05*sin(x*71.+y*40.+1.3);
  float hot=exp(-(x-.045)*(x-.045)*70.-(y+.028)*(y+.028)*700.)*1.25,mid=exp(-x*x*12.-(y+.055)*(y+.055)*190.)*.34*fl,fan=exp(-x*x*3.4)*exp(-(y+.12)*(y+.12)*46.)*.085*fl*fl,sp=.0022*exp(-x*x*2.-y*y*7.);float rag=.78+.22*smoothstep(-.9,.6,sin(x*17.+y*23.)*sin(y*61.-x*9.));return (cut*(hot+mid*rag+fan*rag)+sp)*uHP[i].w/(d2+.5);}
+#ifdef CITY
+const vec3 HLC=vec3(1.,.84,.62)*2300.;
+#else
 const vec3 HLC=vec3(1.,.84,.62)*1050.;
+#endif
 // tilt: rough ground throws grazing light back toward the lamp
 vec3 carDiffuse(vec3 p,vec3 n,float tilt){vec3 s=vec3(0.),l;for(int i=0;i<NB;i++){if(uHP[i].w<=0.)continue;float b=beam(p,i,l);if(b>0.)s+=HLC*b*max(0.,dot(normalize(n-uHD[i]*tilt),-l));}for(int i=0;i<NT;i++){if(uTail[i].w<=0.)continue;vec3 q=uTail[i].xyz-p;float d2=dot(q,q),R=uTail[i].w;if(d2>R*R)continue;float f=1.-d2/(R*R);q/=sqrt(d2);s+=uTailC[i]*max(0.,dot(n,q)*.85+.15)/(d2+.12)*f*f*sat(.55-dot(q,uTailD[i])*.9);}return s;}
 vec3 carDiffuse(vec3 p,vec3 n){return carDiffuse(p,n,0.);}

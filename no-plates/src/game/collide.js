@@ -2,12 +2,12 @@
 import * as L from './layout.js';
 const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const obox = (x, z, hx, hz, a) => { const c = Math.cos(a), s = Math.sin(a); return [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); };
-export function staticShapes() {
+export function staticShapes(joined) { // joined: the streets run on into the city, so the closed-road barriers are gone
   const o = [], add = (poly, mat = 'wall', extra = {}) => { let x = 0, z = 0; for (const p of poly) { x += p[0] / poly.length; z += p[1] / poly.length; } const r = Math.max(...poly.map(p => Math.hypot(p[0] - x, p[1] - z))); o.push({ poly, x, z, r, mat, ...extra }); };
   for (const [a, b, c, d] of L.WALLS) { const w = c - a, h = d - b; if (Math.max(w, h) > 26) { const n = Math.ceil(Math.max(w, h) / 18); for (let i = 0; i < n; i++) w > h ? add(box(a + w * i / n, b, a + w * (i + 1) / n, d)) : add(box(a, b + h * i / n, c, b + h * (i + 1) / n)); } else add(box(a, b, c, d)); }
   const G = L.GARAGE; add([[G.x0 + G.cham, G.z1], [G.x0, G.z1 - G.cham], [G.x0, G.z0], [G.x1, G.z0], [G.x1, G.z1 - 7.5], [-19, G.z1 - 7.5]], 'wall'); add(box(G.x1 - 1.4, G.z1 - 8, G.x1, G.z1)); add([[G.x0 + G.cham, G.z1], [G.x0 + G.cham, G.z1 - 1.2], [-26.2, G.z1 - 1.2], [-26.2, G.z1]]); add([[-26.2, G.z1], [-26.2, G.z1 - 9], [-27, G.z1 - 9], [-27, G.z1]]);
   for (const [x, z, r] of L.POLES) add(Array.from({ length: 8 }, (_, i) => [x + Math.cos(i / 8 * 6.2832) * r, z + Math.sin(i / 8 * 6.2832) * r]), 'pole');
-  for (const [x, z, h, a] of L.JERSEY) add(obox(x, z, h, .30, a), 'concrete');
+  if (!joined) for (const [x, z, h, a] of L.JERSEY) add(obox(x, z, h, .30, a), 'concrete');
   add(obox(66.4, 41.2, .5, 7.5, .62), 'concrete'); add(obox(59.5, 46.9, 7.5, .5, -.18), 'concrete');
   add(box(-80, -58, -68, -57.0), 'concrete'); add(box(-76, -28.5, -72.6, -27), 'concrete');
   return o;
@@ -43,4 +43,5 @@ export function solveCars(a, fa, b, fb, e = .18, mu = .30) {
   return { x: cx, z: cz, y: .5, nx: h.nx, nz: h.nz, vn: -vn0, vt: vt0, J };
 }
 // is anything solid between two points in plan? (height ignored: walls are tall, kerbs are not shapes)
-export function blocked(shapes, ax, az, bx, bz, skip) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; for (const s of shapes) { if (s === skip || s.low || s.mat === 'pole' && s.r < .4 || s.mat === 'concrete') continue; const t = Math.max(0, Math.min(1, ((s.x - ax) * dx + (s.z - az) * dz) / L2)), ex = ax + dx * t - s.x, ez = az + dz * t - s.z; if (ex * ex + ez * ez > s.r * s.r) continue; const P = s.poly; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], ux = q[0] - p[0], uz = q[1] - p[1], k = dx * uz - dz * ux; if (Math.abs(k) < 1e-9) continue; const u = ((p[0] - ax) * uz - (p[1] - az) * ux) / k, w = ((p[0] - ax) * dz - (p[1] - az) * dx) / k; if (u > 0 && u < 1 && w >= 0 && w <= 1) return true; } } return false; }
+export function blocked(shapes, ax, az, bx, bz, skip) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz, y = shapes.y, hit = s => { if (s === skip || s.low || s.fence || s.mat === 'pole' && s.r < .4 || s.mat === 'concrete' || s.y1 !== undefined && (s.y1 < y || s.y0 > y)) return false; const t = Math.max(0, Math.min(1, ((s.x - ax) * dx + (s.z - az) * dz) / L2)), ex = ax + dx * t - s.x, ez = az + dz * t - s.z; if (ex * ex + ez * ez > s.r * s.r) return false; const P = s.poly; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], ux = q[0] - p[0], uz = q[1] - p[1], k = dx * uz - dz * ux; if (Math.abs(k) < 1e-9) continue; const u = ((p[0] - ax) * uz - (p[1] - az) * ux) / k, w = ((p[0] - ax) * dz - (p[1] - az) * dx) / k; if (u > 0 && u < 1 && w >= 0 && w <= 1) return true; } return false; };
+  if (!shapes.world) { for (const s of shapes) if (hit(s)) return true; return false; } let r = false; shapes.world.along(ax, az, bx, bz, s => { if (hit(s)) { r = true; return false; } }); if (!r) for (let i = shapes.fixed; i < shapes.length; i++) if (hit(shapes[i])) return true; return r; }
