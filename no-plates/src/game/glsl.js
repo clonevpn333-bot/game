@@ -30,9 +30,11 @@ vec3 env(vec3 r,float ro){float l=uEnvMax*ro*(2.-ro);vec3 a=textureLod(tEnvA,r,l
 // the same probes, corrected for where on the street the surface is
 vec3 pbox(vec3 p,vec3 r,vec4 a[3]){vec3 k=mix(a[1].xyz-p,a[2].xyz-p,step(0.,r))/(abs(r)+1e-4)*sign(r);k=max(k,.6);float t=min(k.x,min(k.y,k.z));return normalize(p+r*t-a[0].xyz);}
 vec3 envP(vec3 p,vec3 r,float ro){float l=uEnvMax*ro*(2.-ro);vec3 a=textureLod(tEnvA,pbox(p,r,uPrA),l).rgb;if(uEnvMix>.002)a=mix(a,textureLod(tEnvB,pbox(p,r,uPrB),l).rgb,uEnvMix);return a;}
+// what the glowing cloud base puts into every shadow
+const vec3 FILL=vec3(.036,.041,.054);
 // ambient cube on a 2 m grid, bilinear in plan
 vec3 gridDir(vec2 uv,float k){vec2 s=uGridB.zw;uv.y=clamp(uv.y,.5/s.y,1.-.5/s.y);return decL(texture(tGrid,vec2(uv.x,(uv.y+k)/6.)).rgb);}
-vec3 ambient(vec3 p,vec3 n){vec2 uv=((p.xz-uGridB.xy)*.5+.5)/uGridB.zw;vec3 q=n*n;return gridDir(uv,n.x>0.?0.:1.)*q.x+gridDir(uv,n.y>0.?2.:3.)*q.y+gridDir(uv,n.z>0.?4.:5.)*q.z;}
+vec3 ambient(vec3 p,vec3 n){vec2 uv=((p.xz-uGridB.xy)*.5+.5)/uGridB.zw;vec3 q=n*n;return gridDir(uv,n.x>0.?0.:1.)*q.x+gridDir(uv,n.y>0.?2.:3.)*q.y+gridDir(uv,n.z>0.?4.:5.)*q.z+FILL*(.7+.3*n.y);}
 float roofed(vec3 p,vec3 l){float t=(4.72-p.y)/l.y;vec2 q=p.xz+l.xz*t;float a=bx(q,vec4(${M.canopy.map(f)}),.25);q=p.xz+l.xz*(4.35-p.y)/l.y;return 1.-max(a,bx(q,vec4(${M.bridge.map(f)}),.2));}
 float ggx(float nh,float a2){float d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 // street lamps as small spheres; colour is radiant intensity

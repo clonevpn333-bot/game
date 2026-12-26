@@ -35,7 +35,7 @@ vec3 pane(vec3 p,vec3 n,vec3 V,vec2 uv,vec2 s,float sd,int k,vec3 E,float dist){
  // the glass: every pane sits at its own slight angle
  vec2 pid=floor(uv*vec2(s.x>1.5?2.:1.,!shop&&s.y>1.1?2.:1.)),tl=(h22(pid+sd*77.)-.5)*.030+vec2(vn(x*1.9+sd*30.)-.5,vn(x*2.3+sd*50.)-.5)*.022;vec3 N=normalize(n+T*tl.x+vec3(0.,tl.y,0.));float nv=max(.04,dot(N,V)),F=min(1.,.075+.925*pow(1.-nv,5.));vec3 R=reflect(-V,N);float dirt=smoothstep(.35,.95,fbm(x*2.2+sd*60.)+.35*smoothstep(.25,0.,uv.y)+.2*smoothstep(.12,0.,min(uv.x,1.-uv.x)));float wet=openSky(p+n*.5);float dr=dist<9.?smoothstep(.80,.92,vn(vec2(x.x*70.,x.y*46.+sd*90.)))*wet*(1.-dist/9.):0.;
  c=c*(1.-F)*(1.-.35*dirt)+mirrorC(p,normalize(R+N*dr*.3),.05+.2*dirt)*F*(1.-.5*dirt)+vec3(.09,.085,.075)*(E+carDiffuse(p,n))/PI*(dirt*.30+dr*.25)+lampSpec(p,N,V,vec3(.06),.10)+carSpec(p,N,V,vec3(.05),.14);return c;}
-void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float d=length(V);V/=d;vec3 alb=vC.rgb*vC.rgb;float ro=vQ.x,me=vQ.y,e=exp2(vQ.z*6.)-1.;int ly=int(vC.a*255.+.5);vec3 E=decL(texture(tLW,vL).rgb);vec3 N=n;
+void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float d=length(V);V/=d;vec3 alb=vC.rgb*vC.rgb;float ro=vQ.x,me=vQ.y,e=exp2(vQ.z*6.)-1.;int ly=int(vC.a*255.+.5);vec3 E=decL(texture(tLW,vL).rgb)+FILL*(.7+.3*n.y);vec3 N=n;
  if(e>.01&&vQ.z>0.){gl_FragColor=vec4(haze(alb*e,vP),1.);
   /*END*/
   return;}
@@ -87,7 +87,7 @@ float boxd(vec2 q,vec2 h,float r){vec2 a=abs(q)-h+r;return length(max(a,0.))+min
 float carOcc(vec3 p){float o=0.;for(int i=0;i<NK;i++){if(uCarS[i].z<=0.)continue;vec2 d=p.xz-uCarM[i].xy;if(dot(d,d)>22.)continue;vec2 q=vec2(d.x*uCarM[i].z-d.y*uCarM[i].w,d.x*uCarM[i].w+d.y*uCarM[i].z);float s=boxd(q-vec2(0.,uCarW[i].z),uCarS[i].xy,.35),k=smoothstep(.62,-.42,s);k=k*k*(3.-2.*k)*.93*uCarS[i].z;vec2 e=abs(q)-uCarW[i].xy;k=max(k,uCarS[i].w*exp(-e.x*e.x*46.-e.y*e.y*26.));o=1.-(1.-o)*(1.-k);}return o;}
 float dblY(vec2 p){float d=1e3;if(p.x>40.&&p.y>18.)d=abs(length(p-vec2(40.,18.))-20.);else{if(p.x>-42.&&p.y>18.)d=abs(p.y-38.);if(p.y>-30.&&p.x>40.)d=min(d,abs(p.x-60.));}if(p.y>-24.&&p.y<34.)d=min(d,abs(p.x+62.));if(p.x>-53.4&&p.x<48.4)d=min(d,abs(p.y+38.4));return d;}
 float dblC(float d,float w){float a=d-w*.5,b=d+w*.5;return (max(0.,min(b,.16)-max(a,.06))+max(0.,min(b,-.06)-max(a,-.16)))/w;}
-void main(){vec3 p=vP;vec3 V=uCam-p;float dist=length(V);V/=dist;vec2 gu=(p.xz-uGB.xy)/uGB.zw;vec3 E=decL(texture(tLG,gu).rgb);vec3 mp=texture(tMP,gu).rgb,mw=texture(tMW,gu).rgb;float oc=carOcc(p);vec3 n=normalize(vN);
+void main(){vec3 p=vP;vec3 V=uCam-p;float dist=length(V);V/=dist;vec2 gu=(p.xz-uGB.xy)/uGB.zw;vec3 E=decL(texture(tLG,gu).rgb)+FILL*.8;vec3 mp=texture(tMP,gu).rgb,mw=texture(tMW,gu).rgb;float oc=carOcc(p);vec3 n=normalize(vN);
  float expo=mw.b,big=fbm(p.xz*.23),mid=fbm(p.xz*1.7+3.);vec3 alb;float ro=.8,film=0.,damp=mix(.30+.45*smoothstep(.35,.6,big),1.,expo);vec2 s=vec2(0.);float ne=1./(1.+dist*.045);
  if(vK<.5){vec2 u1=p.xz/2.7,u2=vec2(p.z,-p.x)/3.9;vec3 a1=texture(tRA,vec3(u1,0.)).rgb,b1=texture(tRB,vec3(u1,0.)).rgb;
   #ifdef HQ

@@ -1,0 +1,2 @@
+// where each printed thing sits on the props sheet (1024 square), shared by the bake and the page
+export const PR = { stripes: [0, 0, 1024, 170], closed: [0, 174, 560, 170], front: [564, 174, 220, 300], front2: [788, 174, 220, 300], mast: [0, 348, 560, 90], phone: [0, 442, 560, 100], mail: [0, 546, 400, 130], times: [404, 546, 150, 130], card: [564, 478, 220, 160], crate: [0, 680, 560, 170], keys: [788, 478, 160, 200], sticker: [564, 642, 150, 150], sticker2: [718, 682, 180, 100], meter: [902, 682, 110, 150], warn: [564, 796, 240, 60], rust: [0, 854, 300, 100] };
