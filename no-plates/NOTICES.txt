@@ -1,0 +1,25 @@
+NO PLATES, Step 1: third-party notices
+
+Code
+  three.js 0.188.0 (including BufferGeometryUtils), MIT License
+    Copyright (c) 2010-2026 three.js authors
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+    documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+    rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+    persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice
+    and this permission notice shall be included in all copies or substantial portions of the Software.
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+    WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+    COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  Shader pieces under the same MIT terms: hash functions after Dave Hoskins (Copyright (c) 2014 David Hoskins),
+    AgX curve fit after Benjamin Wrensch (Copyright (c) 2024 Missing Deadlines).
+
+Surface textures: Poly Haven (polyhaven.com), CC0 1.0, resized and repacked
+  asphalt_01, asphalt_02, painted_plaster_wall, concrete_wall_008, concrete_floor_worn_001, painted_brick,
+  rusty_painted_metal, long_white_tiles, damp_sand
+
+Lettering on signs was drawn with Inter (SIL Open Font License 1.1) and GNU FreeFont and is included as pixels only.
+
+Car, buildings, props, light baking, physics, effects and sound are original and made in code for this project.
+No third-party car, brand, logo, model, recording or music is used.
