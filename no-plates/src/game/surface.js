@@ -52,7 +52,7 @@ void main(){int k=int(vC.a*255.+.5);vec3 V=uCam-vP;float d=length(V);V/=d;vec3 n
  #ifdef DAY
  E+=vec3(.30,.38,.30)*ao;
  #endif
-c=al*(E*.72+bk*.38*vec3(1.05,1.1,.6)+carDiffuse(vP,n)*.8)/PI;
+c=al*(E*.95+bk*.62*vec3(1.05,1.1,.6)+carDiffuse(vP,n)*.8)/PI;
  #ifdef DAY
  c+=al*vec3(1.1,1.25,.45)*SUNC*sunVis(vP,n)*pow(max(0.,dot(-V,SUN)),2.)*.25*ao;
  #endif

@@ -237,7 +237,7 @@ export const facadeMat = () => mk('facade', WV, /* glsl */`
 uniform sampler2DArray tDA,tDB; varying vec3 vP,vN; varying vec2 vL; varying vec4 vC,vQ;
 ${PANE}
 vec3 tint(float h,int st){return st==1||st==2||st==4?(h<.55?vec3(1.,.86,.66):h<.85?vec3(.82,.93,1.):vec3(1.,.72,.44)):(h<.62?vec3(1.,.63,.32):h<.82?vec3(1.,.80,.56):h<.93?vec3(.72,.86,1.):vec3(.46,.62,1.));}
-void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float d=length(V);V/=d;int st=int(vC.a*255.+.5);float bay=floor(vQ.x*255.+.5)/255.*16.,fh=floor(vQ.y*255.+.5)/255.*16.,sd=floor(vQ.z*255.+.5)/255.,qw=floor(vQ.w*255.+.5),fl=floor(qw/32.),occ=(qw-fl*32.)/30.;vec3 wal=vC.rgb*vC.rgb;vec3 E=cityE(vP,n);
+void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float d=length(V);V/=d;int st=int(vC.a*255.+.5);bool su=st==17;if(su)st=6;float bay=floor(vQ.x*255.+.5)/255.*16.,fh=floor(vQ.y*255.+.5)/255.*16.,sd=floor(vQ.z*255.+.5)/255.,qw=floor(vQ.w*255.+.5),fl=floor(qw/32.),occ=(qw-fl*32.)/30.;vec3 wal=vC.rgb*vC.rgb;vec3 E=cityE(vP,n);
  // floodlight washing up the stone
  if(fl>.5&&st!=15){vec3 fc=fl<1.5?vec3(1.,.60,.27):fl<2.5?vec3(1.,.55,.10):fl<3.5?vec3(.70,.88,1.):fl<4.5?vec3(.12,.85,.80):fl<5.5?vec3(1.,.16,.38):fl<6.5?vec3(.14,.32,1.):vec3(1.,.90,.74);float y=vL.y*fh;E+=fc*(3.4*exp(-y*.10)+.55)*(.72+.28*cos(vL.x*6.2832));}
  vec2 cell=floor(vL),f=fract(vL),m=f*vec2(bay,fh),px=max(fwidth(vL),vec2(1e-5));float aw=max(px.x,px.y),far=smoothstep(.16,.42,aw);vec2 w=vec2(dot(vP.xz,vec2(n.z,-n.x)),vP.y);if(st==15)w=vP.xz;
@@ -264,7 +264,7 @@ void main(){vec3 n=normalize(vN);vec3 V=uCam-vP;float d=length(V);V/=d;int st=in
  else if(st==11){bool sl=m.y<fh-.32&&m.x>.35&&m.x<bay-.35&&vL.y>0.;if(sl){float wk=h>.86?1.:0.;c=vec3(.004,.005,.007)+vec3(1.,.80,.52)*wk*.16*exp(-length((m-vec2(bay*.5,fh*.7))*.5));vec3 net=vec3(.02,.09,.05)*(E/PI+.02)*step(.72,h2);c+=net;gl_FragColor=vec4(haze(c,vP),1.);
   /*END*/
   return;}}
- if(st!=12&&st!=7&&st!=14&&d<150.){int ly=st==6||st==8&&sd>.6?3:st==15||st==10||st==11?2:st==0||st==3||st==9?0:1;float sc=ly==3?1.9:3.;vec3 a=texture(tDA,vec3(w/sc,float(ly))).rgb,b=texture(tDB,vec3(w/sc,float(ly))).rgb;float k=1.-smoothstep(70.,150.,d);alb*=mix(vec3(1.),a*a*4.,k);vec2 s=(b.xy*2.-1.)*k*.8;if(st==15)N=normalize(n+vec3(s.x,0.,s.y));else N=normalize(n+T*s.x+vec3(0.,s.y,0.));ro=clamp(.82+(b.z-.5)*.6,.2,1.);}
+ if(st!=12&&st!=7&&st!=14&&d<150.){int ly=st==6&&!su||st==16||st==8&&sd>.6?3:st==15||st==10||st==11?2:st==0||st==3||st==9||su?0:1;float sc=ly==3?1.9:3.;vec3 a=texture(tDA,vec3(w/sc,float(ly))).rgb,b=texture(tDB,vec3(w/sc,float(ly))).rgb;float k=1.-smoothstep(70.,150.,d);alb*=mix(vec3(1.),a*a*4.,k);vec2 s=(b.xy*2.-1.)*k*.8;if(st==15)N=normalize(n+vec3(s.x,0.,s.y));else N=normalize(n+T*s.x+vec3(0.,s.y,0.));ro=clamp(.82+(b.z-.5)*.6,.2,1.);}
  if(st!=15){float g=fbm(vec2(w.x*.35,w.y*.06)+sd*9.);alb*=.72+.5*g;float y=vL.y*fh;alb*=mix(1.,.72,smoothstep(1.2,0.,y)*step(0.,y)*step(.5,1.));if(win&&(st==3||st==6||st==5)&&far<1.){float un=smoothstep(o.z,o.z-.9,m.y)*step(m.y,o.z)*step(abs(m.x-bay*.5),(o.y-o.x)*.5);alb*=1.-.35*un*vn(vec2(w.x*9.,w.y*.7));}if(st==1&&!inw)alb*=.8;
   if(st==6||st==5){float bd=smoothstep(.10,.04,abs(m.y-.06));alb*=1.+bd*.35;}}
  else{alb*=.55+.8*fbm(w*.5);float wet=smoothstep(.42,.62,vn(w*.21));ro=mix(ro,.18,wet);alb*=1.-.45*wet;}
