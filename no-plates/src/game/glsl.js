@@ -52,7 +52,7 @@ vec3 cityE(vec3 p,vec3 n){
 #ifdef DAY
 return SUNC*max(0.,dot(n,SUN))*sunVis(p,n)+vec3(.40,.52,.72)*(.55+.45*n.y)*1.05+vec3(.42,.38,.32)*(.5-.5*n.y)*.9;
 #endif
-vec2 uv=(p.xz+n.xz*1.5-uCityB.xy)*uCityB.zw;vec4 a=texture(tCity,vec3(uv,0.)),b=texture(tCity,vec3(uv,1.));float hy=p.y-(a.a*184.-8.),up=smoothstep(.3,.8,n.y),k=max(smoothstep(mix(4.,2.6,up),mix(9.,3.8,up),hy),smoothstep(2.6,3.8,-hy));return mix(decL(a.rgb),decL(b.rgb),k)*(.08+.40*(1.-abs(n.y))+.92*max(0.,n.y))+FILL*(1.25+.5*n.y);}
+vec2 uv=(p.xz+n.xz*1.5-uCityB.xy)*uCityB.zw;vec4 a=texture(tCity,vec3(uv,0.)),b=texture(tCity,vec3(uv,1.));float hy=p.y-(a.a*184.-8.),up=smoothstep(.3,.8,n.y),k=max(smoothstep(mix(4.,2.6,up),mix(9.,3.8,up),hy),smoothstep(2.6,3.8,-hy));return mix(decL(a.rgb),decL(b.rgb),k)*(.08+.40*(1.-abs(n.y))+.92*max(0.,n.y))+vec3(.040,.040,.047)*(2.7+1.1*n.y);}
 float roofed(vec3 p,vec3 l){if(abs(p.x+4.)>84.||abs(p.z)>76.)return 1.;float t=(4.72-p.y)/l.y;vec2 q=p.xz+l.xz*t;float a=bx(q,vec4(${M.canopy.map(f)}),.25);q=p.xz+l.xz*(4.35-p.y)/l.y;return 1.-max(a,bx(q,vec4(${M.bridge.map(f)}),.2));}
 float ggx(float nh,float a2){float d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 // street lamps as small spheres; colour is radiant intensity
@@ -62,9 +62,14 @@ vec4 cards(vec3 p,vec3 r,float ro){vec4 o=vec4(0.);for(int i=0;i<${NC};i++){floa
  if(i==0){vec2 cell=(a*.5+.5)*vec2(5.,6.),fc=abs(fract(cell)-.5)*vec2(4.84,4.667),id=floor(cell);vec2 ss=max(vec2(.02),b2);vec2 m=smoothstep(vec2(.62,.29)+ss,vec2(.62,.29)-ss,fc);float area=(.62+ss.x*.5)*(.29+ss.y*.5)/(.62*.29);float on=(id==vec2(3.,1.))?0.:(id==vec2(1.,4.))?.45:1.;float pk=m.x*m.y*on/max(1.,area*.6);e=e+vec3(1.,.965,.9)*32.*mix(pk,.0317,sat(bl*.5-.4));}
  o.rgb=mix(o.rgb,e,k);o.a=max(o.a,k);}return o;}
 vec3 mirrorC(vec3 p,vec3 r,float ro){vec3 e=envP(p,r,ro);vec4 c=cards(p,r,ro);return mix(e,c.rgb,c.a);}
+#ifdef CITY
+#define FANK 2.6
+#else
+#define FANK 1.
+#endif
 // dipped beam of an old glass-lensed lamp: hot spot low and to the kerb, kinked cut-off, fluted spread, dim foreground
 float beam(vec3 p,int i,out vec3 l){vec3 q=p-uHP[i].xyz;float d2=dot(q,q);l=q/sqrt(d2);float z=dot(l,uHD[i]);if(z<.12)return 0.;vec3 up=cross(uHR[i],uHD[i]);float x=dot(l,uHR[i])/z,y=dot(l,up)/z;float cut=smoothstep(.013,-.010,y-clamp(x-.01,0.,.22)*.20);float fl=1.+.10*sin(x*29.+sin(y*24.)*1.6)+.05*sin(x*71.+y*40.+1.3);
- float hot=exp(-(x-.045)*(x-.045)*70.-(y+.028)*(y+.028)*700.)*1.25,mid=exp(-x*x*12.-(y+.055)*(y+.055)*190.)*.34*fl,fan=exp(-x*x*3.4)*exp(-(y+.12)*(y+.12)*46.)*.085*fl*fl,sp=.0022*exp(-x*x*2.-y*y*7.);float rag=.78+.22*smoothstep(-.9,.6,sin(x*17.+y*23.)*sin(y*61.-x*9.));return (cut*(hot+mid*rag+fan*rag)+sp)*uHP[i].w/(d2+.5);}
+ float hot=exp(-(x-.045)*(x-.045)*70.-(y+.028)*(y+.028)*700.)*1.25,mid=exp(-x*x*12.-(y+.055)*(y+.055)*190.)*.34*fl,fan=exp(-x*x*3.4)*exp(-(y+.12)*(y+.12)*46.)*.085*FANK*fl*fl,sp=.0022*exp(-x*x*2.-y*y*7.);float rag=.78+.22*smoothstep(-.9,.6,sin(x*17.+y*23.)*sin(y*61.-x*9.));return (cut*(hot+mid*rag+fan*rag)+sp)*uHP[i].w/(d2+.5);}
 #ifdef CITY
 const vec3 HLC=vec3(1.,.84,.62)*2300.;
 #else
