@@ -31,7 +31,7 @@ Run in headless Chromium on a **software renderer with no graphics card**. That 
 | Get in, crash, steal a moving car | Works |
 | Pursuit through second unit, road block and helicopter to an arrest | Works |
 | Start over from inside the game (it crashed before) | Works |
-| Losing the police by driving away | The search state starts; a full escape has not yet happened in an automated run |
+| Losing the police by driving away | Yes. Several full getaways in the real game, plus hiding in the garage bay with the lights off, swapping cars unseen, and dropping the sign on a patrol car |
 
 The six-round memory check and the start-over check were run on builds from the same day that differ only in the shade of dark cloth; the rest were run on the shipped one.
 
@@ -61,7 +61,7 @@ The garments are from the Microsoft Rocketbox library (MIT licence), refitted to
 | Helicopter, rain, car fires, street furniture | Good; not yet compared by eye on a real screen |
 | Skyline, sea from the air, unlit end walls | Provisional |
 | Ambient occlusion setting | Not built: contact shadows are baked in and cannot be switched off |
-| Police escape balance | Working, not tuned |
+| Police escape balance | Tuned with a scripted driver, not yet with people. In 60 to 80 second simulated chases that driver got away about 60% of the time at levels 1 to 4 and 12% at level 5 (10 to 16 chases a level, so rough). Driving at traffic speed never got away |
 
 ## Rebuild
 
