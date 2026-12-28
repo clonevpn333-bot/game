@@ -1,0 +1,1 @@
+import { open } from './play.mjs'; const p = await open({ q: 'mid' }); for (const [k, kg] of [['e', 0], ['f', 30]]) { await p.evaluate(kg => { const P = T.players[0]; P.pos.set(-24, .2, 8.2); P.sync(); P.sack.kg = kg; P.sack.v = kg * 90; P.yaw = 2.5; P.by = 2.0; T.frame(20); }, kg); await p.shot('bag' + k); } await p.done();

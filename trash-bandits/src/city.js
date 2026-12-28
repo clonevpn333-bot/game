@@ -228,7 +228,7 @@ export function buildCity(scene) {
 }
 /* walkable grid for everyone who is not a player */
 export class Nav {
-  constructor() { this.s = .5; this.x0 = -78; this.z0 = -46; this.w = 318; this.h = 184; this.g = new Uint8Array(this.w * this.h); for (const b of LOC.boxes) this.mark(b[0], b[1], b[2], b[3], b[4], b[5], 1); for (const p of LOC.panels) p.ax === 'x' ? this.mark(p.a0, .3, p.f - .12, p.a1, 2, p.f + .12, 1) : this.mark(p.f - .12, .3, p.a0, p.f + .12, 2, p.a1, 1); }
+  constructor() { this.s = .5; this.x0 = -480; this.z0 = -440; this.w = 1130; this.h = 1650; this.g = new Uint8Array(this.w * this.h); for (const b of LOC.boxes) this.mark(b[0], b[1], b[2], b[3], b[4], b[5], 1); for (const p of LOC.panels) p.ax === 'x' ? this.mark(p.a0, .3, p.f - .12, p.a1, 2, p.f + .12, 1) : this.mark(p.f - .12, .3, p.a0, p.f + .12, 2, p.a1, 1); }
   mark(x0, y0, z0, x1, y1, z1, val) { if (y1 < .45 || y0 > 1.35) return; const r = .27; for (let i = Math.max(0, Math.ceil((x0 - r - this.x0) / this.s)); i <= Math.min(this.w - 1, Math.floor((x1 + r - this.x0) / this.s)); i++) for (let j = Math.max(0, Math.ceil((z0 - r - this.z0) / this.s)); j <= Math.min(this.h - 1, Math.floor((z1 + r - this.z0) / this.s)); j++) this.g[j * this.w + i] = Math.max(0, this.g[j * this.w + i] + (val ? 1 : -1)); }
   cell(x, z) { return [Math.round((x - this.x0) / this.s), Math.round((z - this.z0) / this.s)]; }
   free(i, j) { return i >= 0 && j >= 0 && i < this.w && j < this.h && !this.g[j * this.w + i]; }
@@ -238,5 +238,8 @@ export class Nav {
 }
 export const PADS = [];
 const RD = [[-76, -6, 81, 6], [-74, -42, -62, 42], [-26, -42, -14, 42], [30, -42, 42, 42], [64, -42, 76, 42], [-74, -42, 76, -32], [-74, 32, 76, 42]];
-export function ground(x, z) { if (x > -40.4 && x < -27.6 && z > 6 && z < 32) return z < 7.4 ? (z - 6) / 1.4 * .15 : z > 30.6 ? (32 - z) / 1.4 * .15 : .16; for (const r of RD) if (x > r[0] && x < r[2] && z > r[1] && z < r[3]) return 0; return .155; }
+function core(x, z) { if (x > -40.4 && x < -27.6 && z > 6 && z < 32) return z < 7.4 ? (z - 6) / 1.4 * .15 : z > 30.6 ? (32 - z) / 1.4 * .15 : .16; for (const r of RD) if (x > r[0] && x < r[2] && z > r[1] && z < r[3]) return 0; return .155; }
+/* one metre map of what is pavement and what is road, for everything past Mercer */
+const HX = -480, HZ = -440, HW = 570, HH = 830; let HM = null; export function mapGround(roads) { HM = new Uint8Array(HW * HH); const fill = (x0, z0, x1, z1, v) => { for (let j = Math.max(0, Math.round(z0 - HZ)); j < Math.min(HH, Math.round(z1 - HZ)); j++) for (let i = Math.max(0, Math.round(x0 - HX)); i < Math.min(HW, Math.round(x1 - HX)); i++) HM[j * HW + i] = v; }; for (const p of PADS) fill(...p, 1); for (const [a, c, u, w] of roads) a === 'x' ? fill(u, c - 6, w, c + 6, 0) : fill(c - 6, u, c + 6, w, 0); }
+export function ground(x, z) { if (x > -90 && x < 81 && z > -58 && z < 58) return core(x, z); if (!HM) return .155; const i = Math.round(x - HX - .5), j = Math.round(z - HZ - .5); if (i < 0 || j < 0 || i >= HW || j >= HH) return 0; return HM[j * HW + i] ? .155 : z > 342 && z < 378 ? .1 : 0; }
 export const ROADX = [-68, -20, 36, 70], ROADZ = [-37, 0, 37];

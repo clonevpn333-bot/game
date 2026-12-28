@@ -11,7 +11,9 @@ float S(float a,float b,float x){return smoothstep(a,b,x);}
 float box(vec2 f,vec2 j){vec2 d=min(f,1.-f)/j;return S(0.,1.,min(d.x,d.y));}
 // crack lines: thin where noise crosses its middle
 float crk(vec2 u,float f,float w){return 1.-S(0.,w,abs(F(u,f)-.5));}
-float hgt(vec2 u){ int k=int(L+.5);
+float bl(vec2 u,float f,float sd,float an){vec2 p=u*f,i=floor(p),q=fract(p);float o=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),c=mod(i+g,f)+sd;vec2 d=q-g-h22(c);float a=an+(h2(c+7.)-.5)*2.6;vec2 e=vec2(cos(a),sin(a));float t=dot(d,e),s=dot(d,vec2(-e.y,e.x))+t*t*(h2(c+3.)-.5)*.9;float w=.115*(1.-abs(t)/.95);if(abs(t)<.95)o=max(o,(1.-smoothstep(w*.3,w+.02,abs(s)))*(.45+.3*t+.3*h2(c+11.)));}return o;}
+float turf(vec2 u){return max(max(bl(u,20.,1.,1.2),bl(u,27.,31.,2.9)*.86),max(bl(u,34.,63.,.2)*.72,bl(u,23.,97.,4.4)*.95));}
+float hgt(vec2 u){ int k=int(L+.5); if(k==16)return turf(u);
  if(k==0){float s=1.-S(.0,.02,abs(N(u,vec2(3.,60.))-.5))*S(.6,.7,N(u+.3,vec2(6.)));return .5+.10*N(u,vec2(150.))+.12*F(u,6.)-.10*(1.-s);}
  if(k==1){vec2 g=u*vec2(4.,8.);g.x+=mod(floor(g.y),2.)*.5;vec2 id=mod(floor(g),vec2(4.,8.));vec2 f=fract(g);vec2 w=(vec2(N(u,vec2(40.)),N(u+.5,vec2(40.)))-.5)*vec2(.03,.10);float m=box(f+w,vec2(.055,.16));float r=h2(id+3.);float chip=S(.70,.80,F(u+r,24.));return m*(.62+.22*r)+m*.16*F(u,40.)-chip*m*.22+(1.-m)*.18*N(u,vec2(120.));}
  if(k==2){vec2 g=u*2.;vec2 id=mod(floor(g),2.);float m=box(fract(g),vec2(.014));float r=h2(id+9.);float pit=S(.74,.86,N(u,vec2(170.)));float cr=crk(u+r,3.,.010)*S(.52,.62,N(u,vec2(3.)));return m*(.7+.12*r)+m*.08*F(u,30.)-pit*.10*m-cr*.35*m;}
@@ -28,7 +30,7 @@ float hgt(vec2 u){ int k=int(L+.5);
  if(k==13){vec2 g=u*2.;float m=box(fract(g),vec2(.007));float sc=1.-S(0.,.012,abs(N(u+vec2(u.y,0.),vec2(4.,34.))-.5));return m*.7+.04*F(u,30.)-sc*.05*S(.5,.7,N(u,vec2(5.)));}
  if(k==14){return .4+.3*N(u,vec2(90.))+.2*F(u,12.);}
  float a=N(u,vec2(9.,16.)),b=V(u,18.).x;return .3+.5*a+.3*b; }
-void main(){ vec2 u=vUv; int k=int(L+.5); float h=hgt(u); float am=k==1?2.6:k==2?2.2:k==3?1.5:k==4?1.5:k==5?1.7:k==6?2.4:k==7?1.1:k==8?1.4:k==9?1.6:k==10?2.6:k==11?2.6:k==12?.55:k==13?1.:k==0?.8:1.2;
+void main(){ vec2 u=vUv; int k=int(L+.5); float h=hgt(u); float am=k==1?2.6:k==2?2.2:k==3?1.5:k==4?1.5:k==5?1.7:k==6?2.4:k==7?1.1:k==8?1.4:k==9?1.6:k==10?2.6:k==11?2.6:k==12?.55:k==13?1.:k==0?.8:k==16?1.5:1.2;
  float e=px*1.; vec2 d=vec2(hgt(u+vec2(e,0.))-hgt(u-vec2(e,0.)),hgt(u+vec2(0.,e))-hgt(u-vec2(0.,e)))*am*1.6; vec3 n=normalize(vec3(-d,1.));
  vec3 c=vec3(1.); float ro=.5,ao=1.,mk=0.; // ro is an offset around .5
  if(k==0){ro=.42+.22*F(u,5.);c*=.96+.08*F(u,4.);}
@@ -46,11 +48,12 @@ void main(){ vec2 u=vUv; int k=int(L+.5); float h=hgt(u); float am=k==1?2.6:k==2
  if(k==12){c*=.86+.24*N(u,vec2(4.,300.));ro=.38+.26*F(u,6.)+.10*N(u,vec2(4.,300.));}
  if(k==13){float m=S(.4,.62,h);c*=mix(.6,1.,m)*(.92+.13*F(u,9.));ro=mix(.8,.34+.30*F(u+.2,5.),m);ao=mix(.7,1.,m);mk=1.-m;}
  if(k==14){c*=.85+.3*F(u,14.);ro=.52;}
+ if(k==16){float t=bl(u,20.,1.,1.2),v=bl(u,27.,31.,2.9);c=mix(vec3(.30,.34,.26),vec3(1.12,1.10,.92),S(.05,.95,h));c*=t>v?vec3(1.10,1.02,.78):vec3(.88,1.02,.92);ro=.60-.2*h;ao=mix(.42,1.,S(.0,.55,h));mk=h;}
  if(k==15){c*=.72+.5*S(.3,.9,h);ro=.5;}
  gl_FragColor=out2==0?vec4(n.xy*.5+.5,clamp(ro,0.,1.),ao):vec4(clamp(c*.5,0.,1.),mk); }`;
 export function makePbr(r, size = 512) {
-  const mk = () => { const t = new THREE.WebGLArrayRenderTarget(size, size, 16, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, anisotropy: Math.min(8, r.capabilities.getMaxAnisotropy()) }); t.texture.colorSpace = THREE.NoColorSpace; return t; };
+  const mk = () => { const t = new THREE.WebGLArrayRenderTarget(size, size, 17, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, anisotropy: Math.min(8, r.capabilities.getMaxAnisotropy()) }); t.texture.colorSpace = THREE.NoColorSpace; return t; };
   const A = mk(), B = mk(), m = new THREE.ShaderMaterial({ uniforms: { L: { value: 0 }, px: { value: 1 / size }, out2: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, toneMapped: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), c = new THREE.Camera(); q.frustumCulled = false; s.add(q); const old = r.getRenderTarget(), au = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
-  for (const [t, o] of [[A, 0], [B, 1]]) for (let i = 0; i < 16; i++) { m.uniforms.L.value = i; m.uniforms.out2.value = o; t.texture.generateMipmaps = i === 15; r.setRenderTarget(t, i); r.render(s, c); }
+  for (const [t, o] of [[A, 0], [B, 1]]) for (let i = 0; i < 17; i++) { m.uniforms.L.value = i; m.uniforms.out2.value = o; t.texture.generateMipmaps = i === 16; r.setRenderTarget(t, i); r.render(s, c); }
   r.setRenderTarget(old); r.shadowMap.autoUpdate = au; TA.value = A.texture; TB.value = B.texture; m.dispose(); q.geometry.dispose();
 }
