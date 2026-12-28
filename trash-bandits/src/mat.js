@@ -61,7 +61,7 @@ void paint(inout vec3 c,inout float ro,inout float me,inout float al){
     float st=step(.5,fract(p.x/.72)); c=mix(c,c*vec3(1.45,1.32,1.3)+.015,st*.55); c*=mix(.86,1.08,smoothstep(.40,.44,fbm(q*vec2(.9,2.4)))); ro=.9; pbr(c,ro,p/.22,7.,.8,.8,.3); }
   else if(id<11.5){ ro=.24; pbr(c,ro,p/.64,11.,1.,.9,1.); }
   else if(id<12.5){ // upstairs window
-    vec2 u=p/max(s,vec2(.01)); float hh=h2(floor(vW.xz*1.7+vW.y*3.)); vec3 g=mix(vec3(.045,.07,.13),vec3(.22,.34,.52),smoothstep(.1,1.,u.y+u.x*.35)); g=mix(g,vec3(.50,.62,.78),smoothstep(.02,.0,abs(u.x*.8+u.y*.7-.86)-.055)*.55); g=mix(g,vec3(.4,.52,.7),smoothstep(.02,.0,abs(u.x*.8+u.y*.7-1.05)-.02)*.4);
+    vec2 u=p/max(s,vec2(.01)); float wh=dot(vW.xz,abs(normalize(vWN).zx)), ws=sign(dFdx(wh)*dFdx(p.x)+dFdy(wh)*dFdy(p.x)); float hh=h2(floor(vec2(wh-ws*p.x,vW.y-p.y)*2.+.37)); vec3 g=mix(vec3(.045,.07,.13),vec3(.22,.34,.52),smoothstep(.1,1.,u.y+u.x*.35)); g=mix(g,vec3(.50,.62,.78),smoothstep(.02,.0,abs(u.x*.8+u.y*.7-.86)-.055)*.55); g=mix(g,vec3(.4,.52,.7),smoothstep(.02,.0,abs(u.x*.8+u.y*.7-1.05)-.02)*.4);
     float bh=.35+.6*h1(hh*7.); if(hh<.42&&u.y>bh){g=mix(vec3(.55,.46,.36),vec3(.34,.26,.28),step(.5,fract(p.y/.09))*.5);} else if(hh>.8&&(u.x<.24||u.x>.78))g=vec3(.32,.11,.10)*(.8+.4*step(.5,fract(p.x/.07)));
     float lit=step(.5,h1(hh*13.))*uNight; g=mix(g,vec3(1.,.58,.22)*(1.1-.35*u.y),lit*.9); c=g; ro=.16; me=0.; al=lit; }
   else if(id<13.5){ ro=.84; pbr(c,ro,p/.26,9.,.22,.35,.3); }

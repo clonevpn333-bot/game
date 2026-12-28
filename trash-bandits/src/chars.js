@@ -284,5 +284,5 @@ export class Body {
       if (g) this.arm[i].copy(g); const tg = h.clone().lerp(this.arm[i], this.aw[i]); const pole = v3().copy(F).multiplyScalar(-1).addScaledVector(Lf, sd * .55); pole.y = -.55; const HQ = g && s.gripQ?.[i]; solve(up, lo, hn, tg, pole, RP_ARM, HQ || null); if (!HQ) hn.quaternion.slerp(q3.identity(), 1);
     }
   }
-  dispose() { this.root.removeFromParent(); this.mat.dispose(); }
+  dispose() { this.root.removeFromParent(); this.mat.dispose(); this.mesh.skeleton?.dispose(); }
 }
