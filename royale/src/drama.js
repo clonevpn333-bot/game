@@ -12,7 +12,7 @@ export class Drama {
   // the name across the picture, black bars above and below; you can move all the while
   entry(p) { const [r, c] = ROLE[p.boss] || ['', '#fff'], E = this.card; E.style.setProperty('--q', c); E.querySelector('em').textContent = r; E.querySelector('h2').replaceChildren(ltr(p.name)); E.querySelector('p').textContent = HQ[p.boss]?.say || ''; E.className = ''; void E.offsetWidth; E.className = 'on'; this.ct = 3.1; }
   keycard(t, icon) { const c = CARD[t], d = el('div'); d.style.setProperty('--q', c.c); if (icon) { const i = el('img'); i.src = icon; d.append(i); } d.append(el('b', '', c.name)); d.title = c.how; this.keys.append(d); }
-  spent(t) { void t; }
+  get talking() { return this.st > 0; }
   update(dt, g, me, cam, o) { const w = innerWidth, h = innerHeight; for (let i = this.L.length - 1; i >= 0; i--) { const q = this.L[i], p = q.p; q.t -= dt; const D = Math.hypot(p.x - cam.position.x, p.y + 1.6 - cam.position.y, p.z - cam.position.z); if (q.t <= 0 || p.st === 'dead' || D > 32) { q.d.remove(); this.L.splice(i, 1); continue; } V.set(p.x, p.y + 2.18 * p.H, p.z).project(cam); const ok = V.z < 1 && (D < 7 || !o.hid(p)); q.d.style.opacity = ok ? cl(q.t * 4) * cl((32 - D) / 8) : 0; if (ok) q.d.style.transform = `translate(-50%,-100%) translate(${((V.x + 1) / 2 * w).toFixed(1)}px,${((1 - V.y) / 2 * h).toFixed(1)}px) scale(${cl(1.12 - D / 60, .66, 1).toFixed(3)})`; }
     if (this.st > 0 && (this.st -= dt) <= 0) this.sub.className = ''; if (this.ct > 0 && (this.ct -= dt) <= 0) this.card.className = '';
     // breath: only there while it is not full

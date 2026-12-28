@@ -2,7 +2,7 @@
 import { build } from 'esbuild'; import { readFileSync as rd, readdirSync as ls, writeFileSync } from 'fs'; import { fileURLToPath } from 'url'; import { join } from 'path';
 const root = fileURLToPath(new URL('..', import.meta.url)), at = p => join(root, p), out = process.argv[2] || 'snowdrop-island.html', b64 = p => rd(at(p)).toString('base64'), b64s = s => Buffer.from(s).toString('base64');
 // only what the running game asks for
-const files = ['assets/lit.bin', ...ls(at('assets/paint')).filter(f => !/\.md$/.test(f)).map(f => 'assets/paint/' + f)];
+const files = ['assets/lit.bin', ...ls(at('assets/paint')).filter(f => !/\.md$/.test(f)).map(f => 'assets/paint/' + f), ...ls(at('assets/music')).filter(f => /mp3$/.test(f)).map(f => 'assets/music/' + f)];
 const three = { name: 'three', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: at('vendor/three/build/three.module.js') })); b.onResolve({ filter: /^three\// }, a => ({ path: at('vendor/three/' + a.path.slice(6)) })); } };
 const make = async (f, format) => (await build({ entryPoints: [at(f)], bundle: true, minify: true, format, target: 'es2022', write: false, plugins: [three], legalComments: 'inline', charset: 'utf8' })).outputFiles[0].text, js = await make('src/main.js', 'esm');
 // the threads that build the models start from text inside the page
