@@ -1,0 +1,30 @@
+import { THREE, v3, G } from './core.js';
+import { U } from './mat.js';
+export const SUN = v3(-.46, .74, .72).normalize(); // over the laundry's shoulder, so the el throws bars across Mercer
+export const BANDS = {
+  afternoon: { n: 'Afternoon', sun: '#ffd9a0', si: 4.3, sky: '#b3a8d8', gnd: '#94686a', hi: 1.62, top: '#2f6fe0', mid: '#79b2f5', hor: '#f6d9bd', fog: '#b9c4e6', night: 0, wet: 0, exp: 1, dir: [-.46, .74, .72] },
+  evening: { n: 'Evening', sun: '#ff9a4a', si: 3.7, sky: '#8a86d8', gnd: '#7a4450', hi: 1.15, top: '#3a4ba8', mid: '#a77fc0', hor: '#ff9d58', fog: '#c79aa6', night: .75, wet: 0, exp: 1.05, dir: [-.86, .50, .62] },
+  morning: { n: 'Morning', sun: '#ffe7c0', si: 3.5, sky: '#b3c4f2', gnd: '#93706a', hi: 1.7, top: '#4a90e4', mid: '#a8cff6', hor: '#ffeccd', fog: '#ccd6ea', night: 0, wet: 0, exp: 1, dir: [.62, .66, .60] },
+  rain: { n: 'Rain after dark', sun: '#7f94d8', si: .62, sky: '#4c5796', gnd: '#46344a', hi: .95, top: '#0c1230', mid: '#1c2450', hor: '#4a3a62', fog: '#2a2c4c', night: 1, wet: 1, exp: 1.25, dir: [-.4, .85, .5] },
+};
+export function light(r, s) {
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
+  const sun = new THREE.DirectionalLight('#ffd9a0', 4.3), hemi = new THREE.HemisphereLight('#9fb4f0', '#8a5a56', 1.55); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 1.6; s.add(sun, sun.target, hemi);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, sd: { value: SUN.clone() }, sc: { value: new THREE.Color() }, n: U.uNight, t: U.uT, w: U.uWet },
+    vertexShader: 'varying vec3 d; void main(){ d=normalize(position); vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p; }',
+    fragmentShader: `varying vec3 d; uniform vec3 a,b,c,sd,sc; uniform float n,t,w; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    float cl(vec3 q,float s,float o){ float az=atan(q.x,-q.z); float y=q.y; vec2 p=vec2(az*s+o+t*.0025,y*s*2.4); float cell=floor(p.x/2.6); float best=0.; for(int k=-1;k<=1;k++){ float id=cell+float(k); float hh=h(vec2(id,o)); if(hh<.30)continue; float cx=(id+.5)*2.6+(h(vec2(id,o+3.))-.5)*1.2; float cy=(.17+.55*h(vec2(id,o+9.)))*s*2.4*.45; float W=.55+.75*hh; float dx=(p.x-cx)/W; float base=cy; float top=0.; for(int j=0;j<5;j++){ float fj=float(j); float bx=-.72+fj*.36; float br=(.26+.20*h(vec2(id*7.+fj,o)))*(1.-abs(bx)*.55); float yy=(p.y-base)/(W*.62); float dd=length(vec2(dx-bx,yy-br*.35)); top=max(top,smoothstep(br,br-.03,dd)); } best=max(best,top*smoothstep(-.02,.02,p.y-base)); } return best; }
+    void main(){ vec3 q=normalize(d); float y=max(q.y,0.); vec3 k=mix(c,b,smoothstep(0.,.20,y)); k=mix(k,a,smoothstep(.12,.75,y)); float sg=max(0.,dot(q,sd)); k+=sc*(pow(sg,9.)*.16+pow(sg,900.)*3.)*(1.-w);
+      float c1=cl(q,2.6,0.),c2=cl(q+vec3(0,-.012,0),2.6,0.); vec3 lit=mix(mix(vec3(1.,.95,.88),sc,.30),k*1.6,n*.75); vec3 sh=mix(k,vec3(.72,.76,.95),.55*(1.-n)); k=mix(k,mix(sh,lit,clamp(c2+.12,0.,1.)),c1*.94*(1.-w*.6)); if(n>.5){ float st=step(.9975,h(floor(q.xy*260.)+floor(q.z*260.))); k+=st*(1.-w)*.5*smoothstep(.1,.5,y); } gl_FragColor=vec4(k,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` })); dome.renderOrder = -10; dome.frustumCulled = false; dome.layers.enableAll(); s.add(dome);
+  const pm = new THREE.PMREMGenerator(r); let env = null;
+  const api = { sun, hemi, dome, span: 34, band: null,
+    set(k) { const b = BANDS[k]; this.band = k; SUN.set(...b.dir).normalize(); sun.color.set(b.sun); sun.intensity = b.si; hemi.color.set(b.sky); hemi.groundColor.set(b.gnd); hemi.intensity = b.hi; const m = dome.material.uniforms; m.a.value.set(b.top); m.b.value.set(b.mid); m.c.value.set(b.hor); m.sd.value.copy(SUN); m.sc.value.set(b.sun); U.uNight.value = b.night; U.uWet.value = b.wet; U.uFogC.value.set(b.fog); r.toneMappingExposure = b.exp;
+      const es = new THREE.Scene(), dm = dome.clone(); dm.material = dome.material.clone(); dm.material.uniforms = dome.material.uniforms; dm.material.depthTest = false; es.add(dm); const fl = new THREE.Mesh(new THREE.CircleGeometry(400, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(b.gnd).multiplyScalar(b.night ? .35 : .85) })); fl.rotation.x = -Math.PI / 2; fl.position.y = -4; es.add(fl); for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(26, 9), new THREE.MeshBasicMaterial({ color: i % 2 ? '#a8604a' : '#5a4458', side: 2 })); const a = i / 5 * 6.283 + .4; w.position.set(Math.cos(a) * 30, 1, Math.sin(a) * 30); w.lookAt(0, 1, 0); es.add(w); }
+      const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; env?.dispose(); env = pm.fromScene(es, .02, .1, 1200); r.toneMapping = tm; s.environment = env.texture; s.environmentIntensity = b.night > .9 ? .55 : .62; },
+    focus(p, span = this.span) { const S = sun.shadow.camera; if (S.right !== span) { S.left = S.bottom = -span; S.right = S.top = span; S.near = 1; S.far = 190; S.updateProjectionMatrix(); } const tx = span * 2 / sun.shadow.mapSize.x; sun.target.position.copy(p); sun.position.copy(p).addScaledVector(SUN, 95); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); // lock to whole texels so edges never crawl
+      const X = v3().crossVectors(v3(0, 1, 0), SUN).normalize(), Y = v3().crossVectors(SUN, X), a = p.dot(X), b = p.dot(Y); const da = Math.round(a / tx) * tx - a, db = Math.round(b / tx) * tx - b; sun.target.position.addScaledVector(X, da).addScaledVector(Y, db); sun.position.copy(sun.target.position).addScaledVector(SUN, 95); sun.target.updateMatrixWorld(); } };
+  api.set('afternoon'); return api;
+}
