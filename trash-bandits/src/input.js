@@ -1,8 +1,8 @@
 import { G, clamp } from './core.js';
 /* Every player owns one device. A device answers move, look and named buttons, nothing else knows about hardware. */
-const KBM = { sprint: ['ShiftLeft'], jump: ['Space'], crouch: ['KeyC', 'ControlLeft'], use: ['KeyE'], drop: ['KeyQ'], reload: ['KeyR'], rotL: ['KeyZ'], rotR: ['KeyX'], bomb: ['KeyG'], holster: ['KeyH'], ping: ['Mouse1'], sheet: ['Tab'], pause: ['Escape'], fire: ['Mouse0'], aim: ['Mouse2'], w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], w4: ['Digit4'], w5: ['Digit5'], next: [], prev: [], horn: ['KeyF'], cam: ['KeyV'] };
-const KB2 = { sprint: ['ShiftRight'], jump: ['Slash'], crouch: ['Period'], use: ['Enter'], drop: ['Backspace'], reload: ['Quote'], rotL: ['BracketLeft'], rotR: ['BracketRight'], bomb: ['Equal'], holster: ['Minus'], ping: ['Backslash'], sheet: [], pause: [], fire: ['Semicolon'], aim: ['KeyP'], next: ['Digit0'], prev: ['Digit9'], horn: ['Comma'], cam: [] };
-const PAD = { jump: 0, crouch: 1, use: 2, reload: 3, prev: 4, next: 5, aim: 6, fire: 7, sheet: 8, pause: 9, sprint: 10, ping: 11, bomb: 12, drop: 13, holster: 14, cam: 15 };
+const KBM = { sprint: ['ShiftLeft'], jump: ['Space'], crouch: ['KeyC', 'ControlLeft'], use: ['KeyE'], drop: ['KeyQ'], reload: ['KeyR'], rotL: ['KeyZ'], rotR: ['KeyX'], bomb: ['KeyG'], holster: ['KeyH'], ping: ['Mouse1'], sheet: ['Tab'], pause: ['Escape'], fire: ['Mouse0'], aim: ['Mouse2'], w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], w4: ['Digit4'], w5: ['Digit5'], next: [], prev: [], horn: ['KeyF'] };
+const KB2 = { sprint: ['ShiftRight'], jump: ['Slash'], crouch: ['Period'], use: ['Enter'], drop: ['Backspace'], reload: ['Quote'], rotL: ['BracketLeft'], rotR: ['BracketRight'], bomb: ['Equal'], holster: ['Minus'], ping: ['Backslash'], sheet: [], pause: [], fire: ['Semicolon'], aim: ['KeyP'], next: ['Digit0'], prev: ['Digit9'], horn: ['Comma'] };
+const PAD = { jump: 0, crouch: 1, use: 2, reload: 3, prev: 4, next: 5, aim: 6, fire: 7, sheet: 8, pause: 9, sprint: 10, ping: 11, bomb: 12, drop: 13, holster: 14 };
 export const NAMES = [...Object.keys(KBM)];
 const keys = new Set(), hit = new Set(); let mdx = 0, mdy = 0, wheel = 0; export const mouse = { locked: false };
 export function initInput(el) {
@@ -40,9 +40,9 @@ export class Device {
   neutral() { for (const n of NAMES) this.lock.add(n); }
   rumble(a, b, ms) { if (G.cfg.rumble === false) return; try { this.pad?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: a, weakMagnitude: b }); } catch { } }
   glyph(n) {
-    if (this.kind === 'pad') return { use: 'X', drop: 'D-pad ↓', fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', reload: 'Y', bomb: 'D-pad ↑', holster: 'D-pad ←', sheet: 'View', cam: 'D-pad →' }[n] || n;
+    if (this.kind === 'pad') return { use: 'X', drop: 'D-pad ↓', fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', reload: 'Y', bomb: 'D-pad ↑', holster: 'D-pad ←', sheet: 'View' }[n] || n;
     if (this.kind === 'kb2') return { use: 'Enter', drop: '⌫', fire: ';', aim: 'P', jump: '/', crouch: '.', reload: "'", bomb: '=', holster: '-', sheet: '' }[n] || n;
-    return { use: 'E', drop: 'Q', fire: 'Click', aim: 'Right click', jump: 'Space', crouch: 'C', reload: 'R', bomb: 'G', holster: 'H', sheet: 'Tab', cam: 'V' }[n] || n;
+    return { use: 'E', drop: 'Q', fire: 'Click', aim: 'Right click', jump: 'Space', crouch: 'C', reload: 'R', bomb: 'G', holster: 'H', sheet: 'Tab' }[n] || n;
   }
 }
 export const endInput = () => hit.clear();

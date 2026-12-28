@@ -4,6 +4,7 @@ export const U = { tA: TA, tB: TB, uPbr: { value: 1 },
   uT: { value: 0 }, uWet: { value: 0 },
   uVn: { value: [] }, uVx: { value: [] }, uVc: { value: [] },          // rooms: min, max, ambient colour
   uLp: { value: [] }, uLc: { value: [] },                                   // lamps: xyz+radius, colour
+  uRf: { value: null }, uRm: { value: new THREE.Matrix4() }, uRk: { value: 0 },
   uNight: { value: 0 }, uFogC: { value: new THREE.Color(0x9fb6e8) }, uFogD: { value: .0016 },
 };
 export const NV = 12, NL = 14;
@@ -14,16 +15,23 @@ export function room(x0, y0, z0, x1, y1, z1, col) { const i = nv++; U.uVn.value[
 export function lamp(x, y, z, rad, col, k = 1) { const i = nl++; U.uLp.value[i].set(x, y, z, rad); U.uLc.value[i].set(col).multiplyScalar(k); return i; }
 export const flashIdx = () => NL - 1;
 
-const VS_HEAD = `attribute vec4 aM; attribute vec4 aF; varying vec4 vM; varying vec4 vF; varying vec3 vW; varying vec3 vWN;\n`;
+const VS_HEAD = `attribute vec4 aM; attribute vec4 aF; varying vec4 vM; varying vec4 vF; varying vec3 vW; varying vec3 vWN;\n#ifdef TB_SKIN\nvarying vec3 vBd;\n#endif\n`;
 const VS_BODY = `
-  vM = aM; vF = aF; { vec4 wp = vec4(transformed,1.);
+  vM = aM; vF = aF;
+  #ifdef TB_SKIN
+  vBd = position;
+  #endif
+  { vec4 wp = vec4(transformed,1.);
   #ifdef USE_INSTANCING
   wp = instanceMatrix*wp;
   #endif
   vW = (modelMatrix*wp).xyz; vWN = inverseTransformDirection(transformedNormal, viewMatrix); }
 `;
 const FS_HEAD = `
-varying vec4 vM; varying vec4 vF; varying vec3 vW; varying vec3 vWN; uniform float uPbr; uniform sampler2DArray tA; uniform sampler2DArray tB; vec2 gN=vec2(0.); float gAO=1.; uniform float uT,uWet,uNight,uFogD; uniform vec3 uFogC;
+#ifdef TB_SKIN
+varying vec3 vBd; uniform vec4 uWd[6]; uniform float uBurn;
+#endif
+varying vec4 vM; varying vec4 vF; varying vec3 vW; varying vec3 vWN; uniform float uPbr; uniform sampler2D uRf; uniform mat4 uRm; uniform float uRk; float gR=0.; uniform sampler2DArray tA; uniform sampler2DArray tB; vec2 gN=vec2(0.); float gAO=1.; uniform float uT,uWet,uNight,uFogD; uniform vec3 uFogC;
 uniform vec3 uVn[${NV}]; uniform vec3 uVx[${NV}]; uniform vec3 uVc[${NV}]; uniform vec4 uLp[${NL}]; uniform vec3 uLc[${NL}];
 float h1(float n){return fract(sin(n*127.1)*43758.5453);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -40,13 +48,13 @@ void paint(inout vec3 c,inout float ro,inout float me,inout float al){
   float bl=fbm(q*1.1); float bs=smoothstep(.36,.52,bl);
   if(id<.5){ c*=mix(.95,1.04,bs); if(me>.5)pbr(c,ro,p/.5,12.,.9,.8,.7); else pbr(c,ro,q,0.,.8,.55,.6); }
   else if(id<1.5){ pbr(c,ro,p/vec2(1.2,.84),1.,1.,1.,.8); float m=1.-gB.a; c=mix(c,mix(c,vec3(.42,.33,.30),.55),gB.a); c*=mix(vec3(1.),vec3(.80,.74,.84),smoothstep(.5,.62,fbm(q*.23+9.))*.7); c=mix(c,c*1.16+.012,smoothstep(.56,.64,fbm(q*.35+30.))*.6); }
-  else if(id<2.5) { pbr(c,ro,p/2.6,2.,1.,1.,.6); c*=mix(.94,1.05,bs); ro=mix(ro,ro*.4,uWet); c*=mix(1.,.68,uWet); }
+  else if(id<2.5) { pbr(c,ro,p/2.6,2.,1.,1.,.6); c*=mix(.94,1.05,bs); gR=uWet*.5; ro=mix(ro,ro*.4,uWet); c*=mix(1.,.68,uWet); }
   else if(id<3.5){ // road
     vec2 w=vW.xz; float a=smoothstep(.46,.51,fbm(w*.16)),b=smoothstep(.55,.57,fbm(w*.45+40.)); pbr(c,ro,w/3.,3.,1.,.9,.5); c*=mix(.90,1.08,a); c*=1.-.09*b;
-    float pud=smoothstep(.60,.63,fbm(w*.21+vec2(3.,8.)))*uWet; ro=mix(ro,ro*.6,uWet); ro=mix(ro,.05,pud); gN*=1.-pud; c*=mix(1.,.6,uWet*.7); }
+    float pt=mix(.625,.585,uWet); float pf=fbm(w*.21+vec2(3.,8.)); float pud=smoothstep(pt,pt+.02,pf); c*=1.-.30*smoothstep(pt-.05,pt,pf)*(1.-pud); gR=max(pud,uWet*.45); ro=mix(ro,ro*.6,uWet); ro=mix(ro,.04,pud); c=mix(c,c*.42,pud); gN*=1.-pud*.97; c*=mix(1.,.6,uWet*.7); }
   else if(id<4.5){ pbr(c,ro,p/vec2(1.2,.9),4.,1.,.9,.7); c*=.92+.14*h1(seed*7.+floor(p.y/.9)); }
   else if(id<5.5){ // checker
-    vec2 b=p/.46; float ck=mod(floor(b.x)+floor(b.y),2.); c=mix(c,c*vec3(.50,.42,.56),ck); ro=.42; pbr(c,ro,p/.92,13.,1.,.8,.9); c*=.95+.09*h2(floor(b)); }
+    vec2 b=p/.46; float ck=mod(floor(b.x)+floor(b.y),2.); c=mix(c,c*vec3(.50,.42,.56),ck); ro=.42; pbr(c,ro,p/.92,13.,1.,.8,.9); c*=.95+.09*h2(floor(b)); gR=.75; ro*=.62; }
   else if(id<6.5){ // chipped paint over rust
     pbr(c,ro,q/2.,6.,.9,.35,.7); float ed=face?min(min(p.x,s.x-p.x),min(p.y,s.y-p.y)):.3; float nz=gB.a*.72+.14+(fbm(q*2.1)-.5)*.35; float th=.665-.13*exp(-ed*16.)-(face?.10*(1.-smoothstep(0.,.22,p.y)):0.); float a=smoothstep(th,th+.014+fw*.5,nz);
     c*=mix(.93,1.05,bs); vec3 rs=mix(vec3(.24,.075,.028),vec3(.44,.18,.07),smoothstep(.35,.65,vn(q*13.))); c=mix(c,rs,a); c=mix(c,vec3(.55,.52,.47),smoothstep(th-.022,th-.012,nz)*(1.-a)*.55); ro=mix(ro,.88,a); me=mix(me,.0,a); gN*=1.+a*2.2; gN+=(vec2(vn(q*90.),vn(q*90.+9.))-.5)*.5*a*(1.-far); }
@@ -80,7 +88,8 @@ void paint(inout vec3 c,inout float ro,inout float me,inout float al){
     vec2 u=(p/s-.5)*2.; float r=length(u); float a=atan(u.x,u.y); c=mix(vec3(.80,.70,.50),vec3(.62,.50,.32),smoothstep(.55,1.,r)); float k=fract(a/6.28318*12.+.5)-.5; c=mix(c,vec3(.07,.04,.05),step(abs(k)*r,.065)*step(.62,r)*step(r,.84)); c=mix(c,vec3(.07,.04,.05),ln(abs(r-.90),.012,.02)); }
   else if(id<23.5){ float k=fract(p.y/.09); c*=.72+.4*step(.45,k); pbr(c,ro,p/.3,14.,.9,1.,.4); }
   else if(id<24.5){ pbr(c,ro,p/.085,7.,.42*(1.-far),.20,.25); c*=mix(.93,1.05,bs); }
-  else { pbr(c,ro,p/.26,8.,.8,.9,.9); }
+  else if(id<25.5){ pbr(c,ro,p/.26,8.,.8,.9,.9); }
+  else { float fn=1.-smoothstep(.0006,.003,fw); float a=vn(vec2(p.x*90.,p.y*420.+vn(p*40.)*3.)),b=vn(vec2(p.x*22.,p.y*90.)+9.); c*=1.+((a-.5)*.13+(b-.5)*.10)*fn; ro=clamp(ro+(a-.5)*.12*fn,.05,1.); }
   if(face&&min(s.x,s.y)>.05&&id<13.){ // brushed light on top edges, grime at the foot
     float ed=min(min(p.x,s.x-p.x),min(p.y,s.y-p.y)); float w=clamp(min(s.x,s.y)*.05,.004,.022); float e=ln(ed+(vn(q*7.)-.5)*w*1.3,w,fw)*(1.-smoothstep(w*1.,w*3.5,fw)); 
     if(id!=12.&&id!=9.&&id!=3.&&id!=2.&&id!=5.&&id!=11.)c=mix(c,c*1.42+.018,e*.62);
@@ -89,11 +98,11 @@ void paint(inout vec3 c,inout float ro,inout float me,inout float al){
 `;
 export function hook(m, extra) {
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U); if (m.userData.wounds) { sh.uniforms.uWd = m.userData.wounds; sh.uniforms.uBurn = m.userData.burn; }
     sh.vertexShader = VS_HEAD + sh.vertexShader.replace('#include <project_vertex>', VS_BODY + '#include <project_vertex>');
     let f = sh.fragmentShader;
     f = f.replace('#include <common>', '#include <common>\n' + FS_HEAD);
-    f = f.replace('#include <color_fragment>', `#include <color_fragment>\n float pR=vM.y,pM=vM.z,pA=0.; paint(diffuseColor.rgb,pR,pM,pA);\n #ifdef TB_GLASS\n vec2 gu=vF.xy; float gb=smoothstep(.02,.0,abs(fract((gu.x*.8+gu.y*.7)*.42)-.5)-.12)*.13+smoothstep(.02,.0,abs(fract((gu.x*.8+gu.y*.7)*.42+.2)-.5)-.03)*.10; float ge=min(min(gu.x,vF.z-gu.x),min(gu.y,vF.w-gu.y)); diffuseColor.a=.09+gb+smoothstep(.03,.0,ge)*.3; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.93,1.),.7); pR=.12;\n #endif`);
+    f = f.replace('#include <color_fragment>', `#include <color_fragment>\n float pR=vM.y,pM=vM.z,pA=0.; paint(diffuseColor.rgb,pR,pM,pA);\n #ifdef TB_SKIN\n for(int i=0;i<6;i++){ if(uWd[i].w>0.){ vec3 d=vBd-uWd[i].xyz; d.y*=d.y<0.?.55:1.; float r=length(d)/uWd[i].w+(vn(vBd.xy*70.+vBd.z*40.)-.5)*.9; float a=1.-smoothstep(.85,1.15,r); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.16,.008,.010),vec3(.02,.004,.006),1.-smoothstep(.12,.32,r)),a*.93); pR=mix(pR,.30,a); } }\n if(uBurn>.01){ float n=fbm(vBd.xy*14.+vBd.z*9.); float a=smoothstep(1.-uBurn*1.05,1.1-uBurn*.9,n+.25); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.014,.016),a*.92); pA+=0.; }\n #endif\n #ifdef TB_GLASS\n vec2 gu=vF.xy; float gb=smoothstep(.02,.0,abs(fract((gu.x*.8+gu.y*.7)*.42)-.5)-.12)*.13+smoothstep(.02,.0,abs(fract((gu.x*.8+gu.y*.7)*.42+.2)-.5)-.03)*.10; float ge=min(min(gu.x,vF.z-gu.x),min(gu.y,vF.w-gu.y)); diffuseColor.a=.09+gb+smoothstep(.03,.0,ge)*.3; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.93,1.),.7); pR=.12;\n #endif`);
     f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = pR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = pM*.8;');
     f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 e0=dFdx(-vViewPosition),e1=dFdy(-vViewPosition); vec2 u0=dFdx(vF.xy),u1=dFdy(vF.xy); vec3 r1=cross(e1,normal),r2=cross(normal,e0); vec3 T=r1*u0.x+r2*u1.x,B=r1*u0.y+r2*u1.y; float dt=max(dot(T,T),dot(B,B)); if(dt>1e-20&&uPbr>0.){ float k=inversesqrt(dt); vec2 g=gN*uPbr; normal=normalize(normal+(T*k*g.x+B*k*g.y)*faceDirection); } }`);
@@ -101,15 +110,25 @@ export function hook(m, extra) {
     f = f.replace('#include <lights_fragment_end>', `
       vec3 amb=roomAmb(vW); vec3 wn=normalize(vWN);
       { float up=wn.y*.5+.5; amb*=gAO; irradiance*=amb; radiance*=mix(vec3(1.),amb,.75);
+        #if defined(USE_ENVMAP)
+        if(uRk>.5&&gR>.01&&wn.y>.93&&vW.y<.5){ vec4 q=uRm*vec4(vW,1.); vec2 u=q.xy/q.w+gN*.018*(1.4-gR); if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ float bl=(.0015+.010*roughnessFactor); vec3 rf=texture2D(uRf,u).rgb*.4+(texture2D(uRf,u+vec2(bl,bl*.6)).rgb+texture2D(uRf,u+vec2(-bl,bl*.6)).rgb+texture2D(uRf,u+vec2(0.,-bl*1.6)).rgb)*.2; radiance=mix(radiance,min(rf,vec3(8.))*1.25,gR); } }
+        #endif
+        #if NUM_DIR_LIGHTS > 0
+        { float id=vM.x; float thin=id>25.5?.95:(id>16.5&&id<17.5)?1.25:(id>12.5&&id<13.5)?.75:(id>10.&&id<10.5)?.8:(id>23.5&&id<24.5)?.10:0.; if(thin>0.){ vec3 Ld=directionalLights[0].direction; float bk=pow(max(0.,dot(geometryViewDir,-normalize(Ld+normal*.35))),2.5)+.22*max(0.,-dot(normal,Ld)+.35); float o=smoothstep(.75,1.,min(amb.x/max(gAO,.01),1.)); reflectedLight.directDiffuse+=directionalLights[0].color*material.diffuseColor*vec3(1.25,.62,.36)*bk*thin*.42*o; }
+          #ifdef TB_SKIN
+          float rm=pow(1.-max(0.,dot(normal,geometryViewDir)),3.2); reflectedLight.indirectDiffuse+=irradiance*(material.diffuseColor*.55+.05)*rm*.42;
+          #endif
+        }
+        #endif
         irradiance+=vec3(.36,.19,.10)*max(0.,-wn.y*.6+.25)*amb*(1.-uNight*.8)*(1.-uWet*.7)*2.2; // sun off the pavement
         for(int i=0;i<${NL};i++){vec3 d=uLp[i].xyz-vW;float l=length(d);float k=max(0.,1.-l/uLp[i].w);irradiance+=uLc[i]*k*k*(.35+.65*max(0.,dot(wn,d/max(l,.05))))*3.14159;} }
       #include <lights_fragment_end>`);
     f = f.replace('#include <tonemapping_fragment>', `{ float fd=length(vW-cameraPosition); float fg=1.-exp(-fd*uFogD-max(0.,fd-90.)*uFogD*1.8); gl_FragColor.rgb=mix(gl_FragColor.rgb,uFogC,fg*.92); }\n#include <tonemapping_fragment>`);
     sh.fragmentShader = f; if (extra) extra(sh); m.userData.sh = sh;
   };
-  m.customProgramCacheKey = () => 'tb' + (extra ? extra.name : '') + (m.defines?.TB_GLASS ? 'g' : '');
+  m.customProgramCacheKey = () => 'tb' + (extra ? extra.name : '') + (m.defines?.TB_GLASS ? 'g' : '') + (m.defines?.TB_SKIN ? 's' : '');
   return m;
 }
 export const uber = hook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }));
-export const uberSkin = () => hook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }));
+export const uberSkin = () => { const m = hook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 })); m.defines = { ...m.defines, TB_SKIN: 1 }; m.userData.wounds = { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -9, 0, 0)) }; m.userData.burn = { value: 0 }; return m; };
 export const glass = hook(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 1, metalness: 1 })); glass.defines = { ...glass.defines, TB_GLASS: 1 };

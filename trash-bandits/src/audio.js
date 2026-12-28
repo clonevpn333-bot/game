@@ -20,11 +20,15 @@ function noise(o, t, dur, type, f0, f1, q, vol, at = .001) { const s = ac.create
 function tone(o, t, dur, type, f0, f1, vol, at = .002) { const s = ac.createOscillator(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(g); g.connect(o); s.start(t); s.stop(t + dur + .02); }
 const last = {};
 const S = {
+  ignite(o, t, k = 1) { noise(o, t, .5, 'lowpass', 300, 1600, .8, 1.1 * k, .06); noise(o, t + .1, .6, 'bandpass', 900, 300, .7, .5 * k, .05); },
+  burn(o, t, k = 1) { noise(o, t, .5, 'lowpass', 520, 260, .6, .28 * k, .1); for (let i = 0; i < 3; i++) noise(o, t + rr(0, .4), .012, 'highpass', 2600, 2000, 1, .30 * k); },
+  hitm(o, t, k = 1) { tone(o, t, .04, 'square', 1500 * k, 1100 * k, .16); noise(o, t, .02, 'highpass', 4200, 3500, .7, .3); },
+  cash(o, t) { noise(o, t, .06, 'highpass', 3000, 5200, .8, .3); tone(o, t + .02, .16, 'triangle', 1318, 1310, .14); tone(o, t + .07, .2, 'triangle', 1760, 1750, .12); },
   step(o, t, k) { const f = rr(.85, 1.15); if (k === 'metal') { tone(o, t, .12, 'triangle', 420 * f, 300, .10); noise(o, t, .05, 'bandpass', 1800 * f, 900, 1.2, .16); } else { noise(o, t, .07, 'lowpass', (k === 'tile' ? 1500 : 750) * f, 160, .7, .34); noise(o, t + .018, .04, 'highpass', 2600 * f, 2000, .5, k === 'tile' ? .08 : .045); } },
   land(o, t, k = 1) { noise(o, t, .14, 'lowpass', 500, 80, .8, .5 * k); tone(o, t, .12, 'sine', 120, 55, .4 * k); },
   slide(o, t) { noise(o, t, .42, 'bandpass', 1300, 500, .9, .26, .02); },
-  pistol(o, t) { const f = rr(.95, 1.05); noise(o, t, .035, 'highpass', 2500 * f, 1500, .5, 1.1); noise(o, t, .16, 'lowpass', 3600 * f, 280, .8, 1.2); tone(o, t, .11, 'triangle', 330 * f, 70, .9); noise(o, t + .075, .03, 'bandpass', 3400, 2600, 3, .22); },
-  rifle(o, t) { const f = rr(.94, 1.06); noise(o, t, .03, 'highpass', 1900 * f, 1200, .5, 1.); noise(o, t, .15, 'bandpass', 1300 * f, 260, .7, 1.7); tone(o, t, .10, 'square', 190 * f, 52, .42); },
+  pistol(o, t) { const f = rr(.95, 1.05); noise(o, t, .035, 'highpass', 2500 * f, 1500, .5, 1.1); noise(o, t, .16, 'lowpass', 3600 * f, 280, .8, 1.2); tone(o, t, .11, 'triangle', 330 * f, 70, .9); noise(o, t + .075, .03, 'bandpass', 3400, 2600, 3, .22); tone(o, t, .16, 'sine', 120, 42, 1.1); noise(o, t + .03, .38, 'lowpass', 900, 120, .6, .35); },
+  rifle(o, t) { const f = rr(.94, 1.06); noise(o, t, .03, 'highpass', 1900 * f, 1200, .5, 1.); noise(o, t, .15, 'bandpass', 1300 * f, 260, .7, 1.7); tone(o, t, .10, 'square', 190 * f, 52, .42); tone(o, t, .14, 'sine', 110, 40, 1.1); noise(o, t + .03, .30, 'lowpass', 800, 120, .6, .35); },
   pump(o, t) { noise(o, t, .05, 'highpass', 1500, 900, .5, 1.2); noise(o, t, .34, 'lowpass', 2600, 130, .7, 1.9); tone(o, t, .24, 'sine', 130, 38, 1.4); },
   rack(o, t) { noise(o, t, .07, 'bandpass', 1700, 1100, 3, .5); noise(o, t + .16, .06, 'bandpass', 2400, 1500, 3, .55); tone(o, t + .16, .05, 'triangle', 480, 300, .2); },
   revolver(o, t) { noise(o, t, .04, 'highpass', 3000, 1800, .5, 1.3); noise(o, t, .30, 'lowpass', 3000, 180, .8, 1.6); tone(o, t, .2, 'triangle', 260, 48, 1.2); },
@@ -35,7 +39,7 @@ const S = {
   metal(o, t, k = 1) { const f = rr(.8, 1.25); for (const m of [1, 2.76, 5.4]) tone(o, t, .22 / Math.sqrt(m) + .08, 'sine', 620 * f * m, 610 * f * m, .22 * k / m); noise(o, t, .03, 'highpass', 3000, 2500, .6, .4 * k); },
   wood(o, t, k = 1) { const f = rr(.85, 1.2); tone(o, t, .10, 'triangle', 240 * f, 130 * f, .7 * k); noise(o, t, .07, 'bandpass', 700 * f, 340, 1.4, .8 * k); },
   thud(o, t, k = 1) { tone(o, t, .16, 'sine', 125, 46, 1. * k); noise(o, t, .11, 'lowpass', 460, 90, .8, .8 * k); }, brick(o, t) { noise(o, t, .08, 'bandpass', 1500, 500, 1, .6); noise(o, t + .04, .2, 'highpass', 2500, 1700, .5, .07); },
-  flesh(o, t) { noise(o, t, .07, 'lowpass', 900, 200, 1, .9); tone(o, t, .07, 'sine', 190, 80, .5); },
+  flesh(o, t) { noise(o, t, .05, 'bandpass', 1500, 500, 1, .8); noise(o, t, .11, 'lowpass', 700, 120, 1, 1.4); tone(o, t, .11, 'sine', 170, 55, 1.0); },
   guitar(o, t) { for (const f of [82, 110, 147, 196, 247, 330]) tone(o, t + rr(0, .03), rr(.6, 1.5), 'sawtooth', f * rr(.97, 1.03), f * .96, .06); S.wood(o, t, .5); },
   chime(o, t) { for (const [m, v, d] of [[1, .5, 2.6], [2.0, .22, 2.], [2.76, .24, 1.6], [5.4, .09, .8]]) tone(o, t, d, 'sine', 392 * m, 391 * m, v); noise(o, t, .02, 'bandpass', 2200, 1800, 3, .3); },
   tick(o, t) { noise(o, t, .015, 'bandpass', 2300, 2100, 7, .3); }, reel(o, t) { for (let i = 0; i < 9; i++) noise(o, t + i * i * .0052 + i * .02, .014, 'bandpass', 3300 - i * 90, 2600, 5, .28 * (1 - i / 10)); },
