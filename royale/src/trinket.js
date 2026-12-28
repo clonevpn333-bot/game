@@ -1,0 +1,14 @@
+// Something small swinging from a gun: a weight on a chain, pulled along by every step, turn and shot.
+import * as THREE from 'three';
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), a = V(), r = V(), d = V(), x = V(), y = V(), z = V(), q = Q(), M = new THREE.Matrix4(), L = .055, spots = new Map();
+// where the ring goes: the left flank of the gun, high on the receiver, where you see it
+const spot = (T, key) => { let s = spots.get(key); if (s) return s; const P = T[key].lods[0].attributes.position; const pi = T[key].meta?.pistol, z0 = pi ? .055 : .125, y0 = pi ? .020 : .034; let m = 0; for (let i = 0; i < P.count; i++) { const Y = P.getY(i), Z = P.getZ(i); if (Math.abs(Y - y0) < .016 && Math.abs(Z - z0) < .022) m = Math.max(m, P.getX(i)); } s = new THREE.Vector3(m + .002, y0, z0); spots.set(key, s); return s; };
+export class Trinket {
+  constructor(W, name, key, at) { this.m = W.mesh('tk_' + name, 0); this.m.castShadow = false; this.m.scale.setScalar(1.25); this.at = spot(W.A.things, key); this.m.position.copy(this.at); at.add(this.m); this.b = V(); this.v = V(); this.p = V(); this.on = 0; this.tw = 0; this.tv = 0; }
+  // ref: what the gun is carried by. Its own travel only pulls a little, otherwise a sprint would leave the chain flat in the wind
+  update(dt, ref, k = .07) { const m = this.m, G = m.parent; if (!G || !(dt > 0)) return; G.updateWorldMatrix(true, false); a.copy(this.at).applyMatrix4(G.matrixWorld); const s = G.matrixWorld.getMaxScaleOnAxis(), l = L * s; r.copy(ref).multiplyScalar(k - 1).add(a); if (!this.on || r.distanceTo(this.p) > .8 * Math.max(1, s)) { this.on = 1; this.p.copy(r); this.b.set(0, -l, 0); this.v.set(0, 0, 0); }
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; d.subVectors(r, this.p).divideScalar(n); for (let i = 0; i < n; i++) { this.v.y -= 95 * l * h; this.v.multiplyScalar(Math.exp(-2.4 * h)); y.copy(this.b); this.b.addScaledVector(this.v, h).sub(d); x.copy(this.b).setLength(l); if (x.y > l * .35) x.y = l * .35, x.setLength(l); z.subVectors(x, y).add(d).divideScalar(h); this.v.copy(z).clampLength(0, 26 * l); this.b.copy(x); } this.p.copy(r);
+    // never through the gun
+    x.set(1, 0, 0).transformDirection(G.matrixWorld); const o = this.b.dot(x), lo = l * .16; if (o < lo) { this.b.addScaledVector(x, lo - o).setLength(l); const w = this.v.dot(x); if (w < 0) this.v.addScaledVector(x, -w * 1.35); }
+    this.tv += (-this.tw * 40 - this.tv * 1.6 + this.v.dot(z.set(0, 0, 1).transformDirection(G.matrixWorld)) / l * 7) * dt; this.tw += this.tv * dt; y.copy(this.b).normalize().negate(); z.set(1, 0, 0).transformDirection(G.matrixWorld); z.addScaledVector(y, -z.dot(y)).normalize(); x.crossVectors(y, z); M.makeBasis(x, y, z); m.quaternion.setFromRotationMatrix(M).premultiply(G.getWorldQuaternion(q).invert()); q.setFromAxisAngle(d.set(0, 1, 0), THREE.MathUtils.clamp(this.tw, -1.2, 1.2)); m.quaternion.multiply(q); }
+}
