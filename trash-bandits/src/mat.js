@@ -64,7 +64,7 @@ void paint(inout vec3 c,inout float ro,inout float me,inout float al){
     vec2 u=p/max(s,vec2(.01)); float hh=h2(floor(vW.xz*1.7+vW.y*3.)); vec3 g=mix(vec3(.045,.07,.13),vec3(.22,.34,.52),smoothstep(.1,1.,u.y+u.x*.35)); g=mix(g,vec3(.50,.62,.78),smoothstep(.02,.0,abs(u.x*.8+u.y*.7-.86)-.055)*.55); g=mix(g,vec3(.4,.52,.7),smoothstep(.02,.0,abs(u.x*.8+u.y*.7-1.05)-.02)*.4);
     float bh=.35+.6*h1(hh*7.); if(hh<.42&&u.y>bh){g=mix(vec3(.55,.46,.36),vec3(.34,.26,.28),step(.5,fract(p.y/.09))*.5);} else if(hh>.8&&(u.x<.24||u.x>.78))g=vec3(.32,.11,.10)*(.8+.4*step(.5,fract(p.x/.07)));
     float lit=step(.5,h1(hh*13.))*uNight; g=mix(g,vec3(1.,.58,.22)*(1.1-.35*u.y),lit*.9); c=g; ro=.16; me=0.; al=lit; }
-  else if(id<13.5){ ro=.84; pbr(c,ro,p/.26,9.,.5,.6,.3); }
+  else if(id<13.5){ ro=.84; pbr(c,ro,p/.26,9.,.22,.35,.3); }
   else if(id<14.5){ // river
     vec2 w=vW.xz; float a=sin(w.x*.35+uT*.6+sin(w.y*.22+uT*.4)*2.+vn(w*.25)*5.),b=sin(w.y*.8-uT*.8+vn(w*.5)*7.); float k=smoothstep(.55,.62,a*.5+b*.35+.18); c=mix(c,vec3(.34,.55,.80),k*.45); c=mix(c,vec3(1.,.86,.66),smoothstep(.93,.96,a*b)*.55); ro=.14; }
   else if(id<15.5){ // spines on a shelf
@@ -79,7 +79,7 @@ void paint(inout vec3 c,inout float ro,inout float me,inout float al){
   else if(id<22.5){ // clock face
     vec2 u=(p/s-.5)*2.; float r=length(u); float a=atan(u.x,u.y); c=mix(vec3(.80,.70,.50),vec3(.62,.50,.32),smoothstep(.55,1.,r)); float k=fract(a/6.28318*12.+.5)-.5; c=mix(c,vec3(.07,.04,.05),step(abs(k)*r,.065)*step(.62,r)*step(r,.84)); c=mix(c,vec3(.07,.04,.05),ln(abs(r-.90),.012,.02)); }
   else if(id<23.5){ float k=fract(p.y/.09); c*=.72+.4*step(.45,k); pbr(c,ro,p/.3,14.,.9,1.,.4); }
-  else if(id<24.5){ pbr(c,ro,p/.085,7.,.42*(1.-far),.42,.25); c*=mix(.93,1.05,bs); }
+  else if(id<24.5){ pbr(c,ro,p/.085,7.,.42*(1.-far),.20,.25); c*=mix(.93,1.05,bs); }
   else { pbr(c,ro,p/.26,8.,.8,.9,.9); }
   if(face&&min(s.x,s.y)>.05&&id<13.){ // brushed light on top edges, grime at the foot
     float ed=min(min(p.x,s.x-p.x),min(p.y,s.y-p.y)); float w=clamp(min(s.x,s.y)*.05,.004,.022); float e=ln(ed+(vn(q*7.)-.5)*w*1.3,w,fw)*(1.-smoothstep(w*1.,w*3.5,fw)); 
