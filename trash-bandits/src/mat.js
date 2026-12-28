@@ -4,15 +4,25 @@ export const U = { tA: TA, tB: TB, uPbr: { value: 1 },
   uT: { value: 0 }, uWet: { value: 0 },
   uVn: { value: [] }, uVx: { value: [] }, uVc: { value: [] },          // rooms: min, max, ambient colour
   uLp: { value: [] }, uLc: { value: [] },                                   // lamps: xyz+radius, colour
+  uVb: { value: [] }, uLn: { value: [] }, uLx: { value: [] },               // floor bounce per room; the room each lamp is shut in
+  uLs: { value: null }, uLm: { value: [] }, uLk: { value: [0, 0, 0, 0] },   // shadows for the four nearest lamps
   uRf: { value: null }, uRm: { value: new THREE.Matrix4() }, uRk: { value: 0 },
   uNight: { value: 0 }, uFogC: { value: new THREE.Color(0x9fb6e8) }, uFogD: { value: .0016 },
 };
 export const NV = 12, NL = 14;
-for (let i = 0; i < NV; i++) { U.uVn.value.push(new THREE.Vector3(1e4, 1e4, 1e4)); U.uVx.value.push(new THREE.Vector3(1e4, 1e4, 1e4)); U.uVc.value.push(new THREE.Color(1, 1, 1)); }
-for (let i = 0; i < NL; i++) { U.uLp.value.push(new THREE.Vector4(0, -99, 0, .01)); U.uLc.value.push(new THREE.Color(0, 0, 0)); }
-let nv = 0, nl = 0;
-export function room(x0, y0, z0, x1, y1, z1, col) { const i = nv++; U.uVn.value[i].set(x0, y0, z0); U.uVx.value[i].set(x1, y1, z1); U.uVc.value[i].setRGB(...col); return i; }
-export function lamp(x, y, z, rad, col, k = 1) { const i = nl++; U.uLp.value[i].set(x, y, z, rad); U.uLc.value[i].set(col).multiplyScalar(k); return i; }
+for (let i = 0; i < NV; i++) { U.uVn.value.push(new THREE.Vector3(1e4, 1e4, 1e4)); U.uVx.value.push(new THREE.Vector3(1e4, 1e4, 1e4)); U.uVc.value.push(new THREE.Color(1, 1, 1)); U.uVb.value.push(new THREE.Color(0, 0, 0)); }
+for (let i = 0; i < NL; i++) { U.uLp.value.push(new THREE.Vector4(0, -99, 0, .01)); U.uLc.value.push(new THREE.Color(0, 0, 0)); U.uLn.value.push(new THREE.Vector3(-1e4, -1e4, -1e4)); U.uLx.value.push(new THREE.Vector3(1e4, 1e4, 1e4)); }
+export const NS = 4; for (let i = 0; i < NS; i++) U.uLm.value.push(new THREE.Matrix4());
+/* the shader only knows a handful of rooms and lamps, so the nearest ones to anybody's camera get the slots */
+export const ROOMS = [], LAMPS = [];
+export function room(x0, y0, z0, x1, y1, z1, col) { return ROOMS.push({ a: [x0, y0, z0], b: [x1, y1, z1], c: col }) - 1; }
+export function lamp(x, y, z, rad, col, k = 1) { return LAMPS.push({ p: [x, y, z], rad, c: new THREE.Color(col).multiplyScalar(k) }) - 1; }
+/* who is nearest gets the slots. Lamps keep the slot they have, so nothing flickers when the order changes */
+export const slots = new Array(NL - 1).fill(null);
+function wire() { for (const l of LAMPS) if (l.room === undefined) { l.room = null; let bv = 1e9; for (const r of ROOMS) if (l.p[0] > r.a[0] - .1 && l.p[0] < r.b[0] + .1 && l.p[1] > r.a[1] - .5 && l.p[1] < r.b[1] + .3 && l.p[2] > r.a[2] - .1 && l.p[2] < r.b[2] + .1) { const v = (r.b[0] - r.a[0]) * (r.b[2] - r.a[2]); if (v < bv) { bv = v; l.room = r; } } if (l.room) { const r = l.room, A = Math.max(12, (r.b[0] - r.a[0]) * (r.b[2] - r.a[2])); (r.bn ??= new THREE.Color(0, 0, 0)).add(l.c.clone().multiplyScalar(26 / (A + 26))); } } }
+export function tickLights(P) { wire(); const dr = (p, r) => Math.hypot(Math.max(r.a[0] - p.x, 0, p.x - r.b[0]), Math.max((r.a[1] - (p.y ?? 1)) * 1.5, 0, ((p.y ?? 1) - r.b[1]) * 1.5), Math.max(r.a[2] - p.z, 0, p.z - r.b[2])); for (const r of ROOMS) r.d = Math.min(...P.map(p => dr(p, r))); const R = [...ROOMS].sort((a, b) => a.d - b.d).slice(0, NV); for (let i = 0; i < NV; i++) { const r = R[i]; if (!r) { U.uVn.value[i].setScalar(1e4); U.uVx.value[i].setScalar(1e4); continue; } U.uVn.value[i].fromArray(r.a); U.uVx.value[i].fromArray(r.b); U.uVc.value[i].setRGB(...r.c); r.bn ? U.uVb.value[i].copy(r.bn) : U.uVb.value[i].setRGB(0, 0, 0); }
+  for (const l of LAMPS) l.d = Math.min(...P.map(p => Math.hypot(l.p[0] - p.x, l.p[2] - p.z, (l.p[1] - (p.y ?? 1)) * .7) + (l.room ? Math.min(6, dr(p, l.room)) * 1.6 : 2))); const L = [...LAMPS].sort((a, b) => a.d - b.d).slice(0, NL - 1), top = L.slice(0, NS); for (let i = 0; i < NL - 1; i++) { const s = slots[i]; if (s && (i < NS ? !top.includes(s) : top.includes(s) || !L.includes(s))) slots[i] = null; } for (const l of L) { if (slots.includes(l)) continue; const t = top.includes(l), k = slots.findIndex((s, i) => !s && (t ? i < NS : i >= NS)); if (k >= 0) { slots[k] = l; if (k < NS) { l.fresh = 1; U.uLk.value[k] = 0; } } }
+  for (let i = 0; i < NL - 1; i++) { const l = slots[i]; if (!l) { U.uLp.value[i].w = .01; continue; } U.uLp.value[i].set(...l.p, l.rad); U.uLc.value[i].copy(l.c); if (l.room) { U.uLn.value[i].fromArray(l.room.a); U.uLx.value[i].fromArray(l.room.b); } else { U.uLn.value[i].setScalar(-1e4); U.uLx.value[i].setScalar(1e4); } } }
 export const flashIdx = () => NL - 1;
 
 const VS_HEAD = `attribute vec4 aM; attribute vec4 aF; varying vec4 vM; varying vec4 vF; varying vec3 vW; varying vec3 vWN;\n#ifdef TB_SKIN\nvarying vec3 vBd;\n#endif\n`;
@@ -32,14 +42,17 @@ const FS_HEAD = `
 varying vec3 vBd; uniform vec4 uWd[6]; uniform float uBurn;
 #endif
 varying vec4 vM; varying vec4 vF; varying vec3 vW; varying vec3 vWN; uniform float uPbr; uniform sampler2D uRf; uniform mat4 uRm; uniform float uRk; float gR=0.; uniform sampler2DArray tA; uniform sampler2DArray tB; vec2 gN=vec2(0.); float gAO=1.; uniform float uT,uWet,uNight,uFogD; uniform vec3 uFogC;
-uniform vec3 uVn[${NV}]; uniform vec3 uVx[${NV}]; uniform vec3 uVc[${NV}]; uniform vec4 uLp[${NL}]; uniform vec3 uLc[${NL}];
+uniform vec3 uVn[${NV}]; uniform vec3 uVx[${NV}]; uniform vec3 uVc[${NV}]; uniform vec4 uLp[${NL}]; uniform vec3 uLc[${NL}]; uniform vec3 uVb[${NV}]; uniform vec3 uLn[${NL}]; uniform vec3 uLx[${NL}]; uniform sampler2D uLs; uniform mat4 uLm[4]; uniform float uLk[4];
 float h1(float n){return fract(sin(n*127.1)*43758.5453);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}
 float ln(float d,float w,float a){return 1.-smoothstep(w-a,w+a,d);}       // antialiased line
 float grid(float x,float w,float fw){float d=abs(fract(x-.5)-.5);return 1.-smoothstep(w-fw,w+fw,d);}
 vec3 pal(float h){return h<.16?vec3(.52,.10,.07):h<.32?vec3(.07,.13,.24):h<.46?vec3(.70,.42,.14):h<.6?vec3(.10,.25,.20):h<.74?vec3(.70,.60,.42):h<.88?vec3(.09,.07,.10):vec3(.58,.24,.08);}
-vec3 roomAmb(vec3 p){vec3 a=vec3(1.);for(int i=0;i<${NV};i++){vec3 q=max(uVn[i]-p,p-uVx[i]);float d=max(q.x,max(q.y,q.z));a=mix(a,uVc[i],1.-smoothstep(-.7,.05,d));}return a;}
+/* light that has already bounced: dim fill, darker where two surfaces meet, with the lit floor glowing back up at whatever faces it */
+vec3 roomAmb(vec3 p,vec3 n,out vec3 bn,out float ins){vec3 a=vec3(1.);bn=vec3(0.);ins=0.;vec3 an=1.-abs(n);for(int i=0;i<${NV};i++){vec3 q=max(uVn[i]-p,p-uVx[i]);float d=max(q.x,max(q.y,q.z));float w=1.-smoothstep(-.7,.05,d);if(w<=0.)continue;vec3 lo=max(p-uVn[i],0.),hi=max(uVx[i]-p,0.);vec3 e=min(lo,hi);float oc=(1.-.42*an.x*exp(-e.x*2.2))*(1.-.42*an.z*exp(-e.z*2.2))*(1.-.34*an.y*exp(-lo.y*2.6))*(1.-.40*an.y*exp(-hi.y*1.7)); float H=max(uVx[i].y-uVn[i].y,.1); a=mix(a,uVc[i]*.30*oc,w); ins=max(ins,w); bn=mix(bn,uVb[i]*(.10+.55*max(0.,.5-n.y*.5))*exp(-lo.y/H*1.3)*oc,w);}return a;}
+/* four taps of the lamp's own depth map, spread in a turning cross */
+float lampSh(int i,vec3 p){vec4 q=uLm[i]*vec4(p,1.);if(q.w<=.05)return 1.;vec3 s=q.xyz/q.w;if(abs(s.x)>.985||abs(s.y)>.985)return 1.;float a=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*1.5708;vec2 o=vec2(cos(a),sin(a))*.0065,b=vec2(float(i%2),float(i/2))*.5;float z=s.z*.5+.5-.0016,r=0.;for(int k=0;k<4;k++){vec2 u=s.xy+o*(k<2?1.6:.7);o=vec2(-o.y,o.x);r+=step(z,texture2D(uLs,b+(clamp(u,-.99,.99)*.5+.5)*.5).r);}return r*.25;}
 vec4 gB; // one PBR surface: colour, normal, roughness, occlusion
 void pbr(inout vec3 c,inout float ro,vec2 uv,float l,float cs,float ns,float rs){ vec4 a=texture(tA,vec3(uv,l)); gB=texture(tB,vec3(uv,l)); c*=mix(vec3(1.),gB.rgb*2.,cs); gN+=(a.xy*2.-1.)*ns; ro=clamp(ro+(a.z-.5)*rs,.05,1.); gAO*=a.w; }
 void paint(inout vec3 c,inout float ro,inout float me,inout float al){
@@ -89,6 +102,13 @@ void paint(inout vec3 c,inout float ro,inout float me,inout float al){
   else if(id<23.5){ float k=fract(p.y/.09); c*=.72+.4*step(.45,k); pbr(c,ro,p/.3,14.,.9,1.,.4); }
   else if(id<24.5){ pbr(c,ro,p/.085,7.,.42*(1.-far),.20,.25); c*=mix(.93,1.05,bs); }
   else if(id<25.5){ pbr(c,ro,p/.26,8.,.8,.9,.9); }
+  else if(id>26.5&&id<27.5){ // a whole wall of windows, for buildings you see from three streets away
+    if(abs(vWN.y)>.5){ c*=.55; ro=.95; } else { float cols=max(1.,floor(s.x/2.7)),rows=max(1.,floor((s.y-4.)/3.2)); vec2 u=vec2(p.x/s.x*cols,(p.y-4.)/3.2); vec2 f=fract(u),k=floor(u); float on=step(.27,f.x)*step(f.x,.73)*step(.16,f.y)*step(f.y,.74)*step(0.,u.y)*step(u.y,rows); float hh=h2(k+floor(s*2.+.37)); float lit=step(.56,hh)*uNight; vec3 g=mix(vec3(.05,.075,.13),vec3(.20,.31,.48),f.y); if(hh<.35)g=vec3(.42,.35,.28); g=mix(g,vec3(1.,.60,.24),lit); float sh=step(p.y,3.6)*step(.1,fract(p.x/4.))*step(.6,p.y); g=mix(g,mix(vec3(.25,.17,.10),vec3(1.,.62,.28),.25+.6*uNight),sh); on=max(on,sh); c=mix(c*(.92+.08*step(.5,f.y)),g,on); ro=mix(.86,.2,on); al=on*max(lit,sh*(.3+uNight*.6)); } }
+  else if(id>27.5&&id<28.5){ // curtain wall
+    if(abs(vWN.y)>.5){ c*=.5; } else { vec2 u=vec2(p.x/1.5,p.y/3.5); vec2 f=fract(u),k=floor(u); float hh=h2(k+floor(s*2.+.37)); float sp=step(.80,f.y); float am=clamp(fw*1.2,0.,1.); vec3 g=mix(c*.42,c*1.1,hh*.5+.25*f.y); float lit=step(.62,h1(hh*17.))*uNight*(1.-sp); g=mix(g,c*.55,sp*.7); g=mix(g,vec3(1.,.70,.36),lit*.85); float mu=max(1.-smoothstep(.02,.045,min(f.x,1.-f.x)),1.-smoothstep(.01,.025,min(f.y,1.-f.y))); c=mix(g,vec3(.10,.11,.13),mu*(1.-am*.7)); ro=mix(.05+.05*hh,.45,mu); me=mix(.75,.4,mu)*(1.-lit); al=lit*(1.-mu); gN+=(vec2(h2(k+3.),h2(k+8.))-.5)*.035*(1.-mu); } }
+  else if(id>28.5&&id<29.5){ vec2 w=vW.xz; float a=fbm(w*.09),b=fbm(w*.7+20.),d=vn(w*vec2(21.,17.)); c*=mix(.78,1.18,a)*mix(.9,1.1,b); c=mix(c,c*vec3(1.28,1.12,.62),smoothstep(.52,.62,fbm(w*.25+60.))*.5); c*=mix(1.,.72+.56*d,1.-far); ro=.92; gN+=(vec2(vn(w*34.),vn(w*34.+7.))-.5)*.9*(1.-far); }
+  else if(id>30.5&&id<31.5){ vec2 w=vW.xz; vec2 f1=w*1.3+vec2(uT*.22,uT*.13),f2=w*3.1-vec2(uT*.18,-uT*.26); gN+=vec2(vn(f1)-.5+(vn(f2)-.5)*.5,vn(f1+31.)-.5+(vn(f2+17.)-.5)*.5)*.42*(1.-far*.7); c*=mix(.75,1.15,fbm(w*.10+uT*.01)); float cg=1.-smoothstep(.02,.09,abs(vn(w*2.2+uT*.3)-vn(w*2.2-uT*.25+9.))); c+=vec3(.10,.16,.15)*cg*(1.-far); ro=.05; me=.15; }
+  else if(id>29.5&&id<30.5){ vec2 w=vW.xz; float a=fbm(w*.12),b=sin(w.y*4.2+fbm(w*.8)*7.+w.x*.6); c*=mix(.90,1.08,a)*(1.+b*.035*(1.-far)); c*=mix(1.,.62,smoothstep(368.,376.,w.y)); ro=.95; gN+=(vec2(vn(w*26.),vn(w*26.+5.))-.5)*.6*(1.-far)+vec2(0.,b*.12*(1.-far)); }
   else { float fn=1.-smoothstep(.0006,.003,fw); float a=vn(vec2(p.x*90.,p.y*420.+vn(p*40.)*3.)),b=vn(vec2(p.x*22.,p.y*90.)+9.); c*=1.+((a-.5)*.13+(b-.5)*.10)*fn; ro=clamp(ro+(a-.5)*.12*fn,.05,1.); }
   if(face&&min(s.x,s.y)>.05&&id<13.){ // brushed light on top edges, grime at the foot
     float ed=min(min(p.x,s.x-p.x),min(p.y,s.y-p.y)); float w=clamp(min(s.x,s.y)*.05,.004,.022); float e=ln(ed+(vn(q*7.)-.5)*w*1.3,w,fw)*(1.-smoothstep(w*1.,w*3.5,fw)); 
@@ -108,22 +128,27 @@ export function hook(m, extra) {
       { vec3 e0=dFdx(-vViewPosition),e1=dFdy(-vViewPosition); vec2 u0=dFdx(vF.xy),u1=dFdy(vF.xy); vec3 r1=cross(e1,normal),r2=cross(normal,e0); vec3 T=r1*u0.x+r2*u1.x,B=r1*u0.y+r2*u1.y; float dt=max(dot(T,T),dot(B,B)); if(dt>1e-20&&uPbr>0.){ float k=inversesqrt(dt); vec2 g=gN*uPbr; normal=normalize(normal+(T*k*g.x+B*k*g.y)*faceDirection); } }`);
     f = f.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*(vM.w+pA*1.6);');
     f = f.replace('#include <lights_fragment_end>', `
-      vec3 amb=roomAmb(vW); vec3 wn=normalize(vWN);
+      vec3 wn=normalize(vWN); vec3 bnc; float ins; vec3 amb=roomAmb(vW,wn,bnc,ins); irradiance=mix(irradiance,vec3(dot(irradiance,vec3(.3,.6,.1)))*vec3(1.05,1.,.93),ins*.85);
       { float up=wn.y*.5+.5; amb*=gAO; irradiance*=amb; radiance*=mix(vec3(1.),amb,.75);
         #if defined(USE_ENVMAP)
         if(uRk>.5&&gR>.01&&wn.y>.93&&vW.y<.5){ vec4 q=uRm*vec4(vW,1.); vec2 u=q.xy/q.w+gN*.018*(1.4-gR); if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ float bl=(.0015+.010*roughnessFactor); vec3 rf=texture2D(uRf,u).rgb*.4+(texture2D(uRf,u+vec2(bl,bl*.6)).rgb+texture2D(uRf,u+vec2(-bl,bl*.6)).rgb+texture2D(uRf,u+vec2(0.,-bl*1.6)).rgb)*.2; radiance=mix(radiance,min(rf,vec3(8.))*1.25,gR); } }
         #endif
         #if NUM_DIR_LIGHTS > 0
-        { float id=vM.x; float thin=id>25.5?.95:(id>16.5&&id<17.5)?1.25:(id>12.5&&id<13.5)?.75:(id>10.&&id<10.5)?.8:(id>23.5&&id<24.5)?.10:0.; if(thin>0.){ vec3 Ld=directionalLights[0].direction; float bk=pow(max(0.,dot(geometryViewDir,-normalize(Ld+normal*.35))),2.5)+.22*max(0.,-dot(normal,Ld)+.35); float o=smoothstep(.75,1.,min(amb.x/max(gAO,.01),1.)); reflectedLight.directDiffuse+=directionalLights[0].color*material.diffuseColor*vec3(1.25,.62,.36)*bk*thin*.42*o; }
+        { float id=vM.x; float thin=(id>25.5&&id<26.5)?.95:(id>16.5&&id<17.5)?1.25:(id>12.5&&id<13.5)?.75:(id>10.&&id<10.5)?.8:(id>23.5&&id<24.5)?.10:0.; if(thin>0.){ vec3 Ld=directionalLights[0].direction; float bk=pow(max(0.,dot(geometryViewDir,-normalize(Ld+normal*.35))),2.5)+.22*max(0.,-dot(normal,Ld)+.35); float o=smoothstep(.75,1.,min(amb.x/max(gAO,.01),1.)); reflectedLight.directDiffuse+=directionalLights[0].color*material.diffuseColor*vec3(1.25,.62,.36)*bk*thin*.42*o; }
           #ifdef TB_SKIN
           float rm=pow(1.-max(0.,dot(normal,geometryViewDir)),3.2); reflectedLight.indirectDiffuse+=irradiance*(material.diffuseColor*.55+.05)*rm*.42;
           #endif
         }
         #endif
         irradiance+=vec3(.36,.19,.10)*max(0.,-wn.y*.6+.25)*amb*(1.-uNight*.8)*(1.-uWet*.7)*2.2; // sun off the pavement
-        for(int i=0;i<${NL};i++){vec3 d=uLp[i].xyz-vW;float l=length(d);float k=max(0.,1.-l/uLp[i].w);irradiance+=uLc[i]*k*k*(.35+.65*max(0.,dot(wn,d/max(l,.05))))*3.14159;} }
+        irradiance+=bnc*3.14159*gAO;
+        #if NUM_DIR_LIGHTS > 0
+        IncidentLight ll; for(int i=0;i<${NL};i++){ vec3 d=uLp[i].xyz-vW; float l=length(d),R=uLp[i].w; if(l>=R||R<.1)continue; vec3 q=max(uLn[i]-vW,vW-uLx[i]); float inn=1.-smoothstep(.05,1.,max(q.x,max(q.y,q.z))); if(inn<=0.)continue; vec3 Lw=d/max(l,.05); float w=l/R; w=1.-w*w*w*w; float cone=i==${NL-1}?1.:mix(.13,1.,smoothstep(-.12,.62,Lw.y)); float sh=1.; if(i<4){ if(uLk[i]>.5&&dot(Lw,wn)>-.1&&Lw.y>.2)sh=lampSh(i,vW+wn*.022); }
+          vec3 col=uLc[i]*(w*w*inn*cone*21./(l*l+.7)); irradiance+=col*(.055+.05*sh)*gAO; if(dot(Lw,wn)>-.12){ ll.color=col*sh; ll.direction=normalize((viewMatrix*vec4(Lw,0.)).xyz); ll.visible=true; RE_Direct(ll,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } }
+        #endif
+      }
       #include <lights_fragment_end>`);
-    f = f.replace('#include <tonemapping_fragment>', `{ float fd=length(vW-cameraPosition); float fg=1.-exp(-fd*uFogD-max(0.,fd-90.)*uFogD*1.8); gl_FragColor.rgb=mix(gl_FragColor.rgb,uFogC,fg*.92); }\n#include <tonemapping_fragment>`);
+    f = f.replace('#include <tonemapping_fragment>', `{ float fd=length(vW-cameraPosition); float fg=1.-exp(-fd*uFogD*.34-max(0.,fd-220.)*uFogD*.42); gl_FragColor.rgb=mix(gl_FragColor.rgb,uFogC,fg*.92); }\n#include <tonemapping_fragment>`);
     sh.fragmentShader = f; if (extra) extra(sh); m.userData.sh = sh;
   };
   m.customProgramCacheKey = () => 'tb' + (extra ? extra.name : '') + (m.defines?.TB_GLASS ? 'g' : '') + (m.defines?.TB_SKIN ? 's' : '');

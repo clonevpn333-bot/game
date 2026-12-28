@@ -5,7 +5,7 @@ const cc = new Map();
 export function hex(c) { if (Array.isArray(c)) return c; let r = cc.get(c); if (!r) { const k = new THREE.Color(c); r = [k.r, k.g, k.b]; cc.set(c, r); } return r; }
 export const shade = (c, k) => { c = hex(c); return [c[0] * k, c[1] * k, c[2] * k]; };
 export const mixc = (a, b, t) => { a = hex(a); b = hex(b); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
-export const P = { plain: 0, brick: 1, slab: 2, road: 3, wood: 4, checker: 5, rust: 6, rib: 7, stone: 8, rug: 9, awning: 10, tile: 11, window: 12, fur: 13, water: 14, books: 15, goods: 16, leaf: 17, dash: 18, paper: 19, weave: 20, plaster: 21, clock: 22, tread: 23, cloth: 24, leather: 25, face: 26 };
+export const P = { plain: 0, brick: 1, slab: 2, road: 3, wood: 4, checker: 5, rust: 6, rib: 7, stone: 8, rug: 9, awning: 10, tile: 11, window: 12, fur: 13, water: 14, books: 15, goods: 16, leaf: 17, dash: 18, paper: 19, weave: 20, plaster: 21, clock: 22, tread: 23, cloth: 24, leather: 25, face: 26, facade: 27, curtain: 28, grass: 29, sand: 30, water2: 31 };
 const a = v3(), b = v3(), c = v3(), n = v3(), e1 = v3(), e2 = v3(), o = v3();
 export class Geo {
   constructor() { this.P = []; this.N = []; this.C = []; this.M = []; this.F = []; this.SI = []; this.SW = []; this.mx = new M4(); this.st = []; this.skin = null; this.o = {}; }
@@ -135,6 +135,8 @@ export class Geo {
     for (let i = 0; i < g.P.length; i += 3) { a.set(g.P[i], g.P[i + 1], g.P[i + 2]).applyMatrix4(mm); this.P.push(a.x, a.y, a.z); n.set(g.N[i], g.N[i + 1], g.N[i + 2]).applyMatrix3(nm).normalize(); this.N.push(n.x, n.y, n.z); }
     for (const k of ['C', 'M', 'F', 'SI', 'SW']) { const s = g[k], d = this[k]; for (let i = 0; i < s.length; i++) d.push(s[i]); } return this;
   }
+  /* compact arrays for the big city: 40 bytes a vertex instead of 68, and ready to hand over between threads */
+  pack() { const n = this.P.length / 3, H = THREE.DataUtils.toHalfFloat, hc = new Map(), h = x => { let r = hc.get(x); if (r === undefined) hc.set(x, r = H(x)); return r; }, p = new Float32Array(this.P), nn = new Int8Array(n * 4), c = new Uint16Array(n * 4), m = new Uint16Array(n * 4), f = new Uint16Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { nn[i * 4 + k] = Math.round(this.N[i * 3 + k] * 127); c[i * 4 + k] = Math.min(65535, Math.max(0, this.C[i * 3 + k]) * 65535); } c[i * 4 + 3] = 65535; for (let k = 0; k < 4; k++) { m[i * 4 + k] = h(this.M[i * 4 + k]); f[i * 4 + k] = H(this.F[i * 4 + k]); } } return { p, n: nn, c, m, f }; }
   build(skinned = false) {
     const g = new THREE.BufferGeometry(), A = (T, k, n, nz) => new THREE.BufferAttribute(T.from(k), n, nz);
     g.setAttribute('position', A(Float32Array, this.P, 3)); g.setAttribute('normal', A(Float32Array, this.N, 3)); g.setAttribute('color', A(Float32Array, this.C, 3));
@@ -143,3 +145,5 @@ export class Geo {
     g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
+
+export function unpack(a) { const g = new THREE.BufferGeometry(), H = x => new THREE.BufferAttribute(typeof Float16Array !== 'undefined' ? new Float16Array(x.buffer) : Float32Array.from(x, THREE.DataUtils.fromHalfFloat), 4); g.setAttribute('position', new THREE.BufferAttribute(a.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(a.n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(a.c, 4, true)); g.setAttribute('aM', H(a.m)); g.setAttribute('aF', H(a.f)); g.computeBoundingSphere(); g.computeBoundingBox(); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; }); return g; }
