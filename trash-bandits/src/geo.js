@@ -65,7 +65,7 @@ export class Geo {
     const ref = v3(...(opt.ref || [0, 0, 1])), R = [], N = rings.length, t = v3(), u = v3(), w = v3();
     for (let i = 0; i < N; i++) {
       const g = rings[i], p = rings[Math.max(0, i - 1)].c, q = rings[Math.min(N - 1, i + 1)].c;
-      if (g.t) t.fromArray(g.t); else t.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); t.normalize();
+      if (g.t) t.fromArray(g.t); else { t.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); for (let j = 2; t.lengthSq() < 1e-10 && j < N; j++) { const a = rings[Math.max(0, i - j)].c, b = rings[Math.min(N - 1, i + j)].c; t.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); } } t.normalize();
       w.copy(ref).addScaledVector(t, -ref.dot(t)); if (w.lengthSq() < 1e-6) w.set(1, 0, 0).addScaledVector(t, -t.x); w.normalize(); u.crossVectors(w, t);
       const pts = [], rx = Array.isArray(g.r) ? g.r[0] : g.r, ry = Array.isArray(g.r) ? g.r[1] : g.r, pw = 2 / (g.n || opt.n || 2);
       for (let k = 0; k < seg; k++) {
