@@ -18,7 +18,7 @@ export class Device {
   get pad() { return this.kind === 'pad' ? navigator.getGamepads?.()[this.idx] : null; }
   poll(dt) {
     const was = this.b, now = {}; let mv = [0, 0], lk = [0, 0]; this.wh = 0; const inv = G.cfg.invert ? -1 : 1, S = (G.cfg.sens || 1);
-    if (this.kind === 'bot') { Object.assign(now, this.want || {}); mv = this.wmv || [0, 0]; lk = this.wlk || [0, 0]; this.wlk = [0, 0]; }
+    if (this.kind === 'bot') { for (const n of NAMES) now[n] = false; Object.assign(now, this.want || {}); mv = this.wmv || [0, 0]; lk = this.wlk || [0, 0]; this.wlk = [0, 0]; }
     else if (this.kind === 'pad') {
       const g = this.pad; if (g) {
         const dz = (x, y) => { const l = Math.hypot(x, y); if (l < .16) return [0, 0]; const k = Math.min(1, (l - .16) / .8) / l; return [x * k, y * k]; };

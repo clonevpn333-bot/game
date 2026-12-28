@@ -2,16 +2,16 @@ import { THREE, v3, G } from './core.js';
 import { U } from './mat.js';
 export const SUN = v3(-.46, .74, .72).normalize(); // over the laundry's shoulder, so the el throws bars across Mercer
 export const BANDS = {
-  afternoon: { n: 'Afternoon', sun: '#ffd9a0', si: 4.3, sky: '#b3a8d8', gnd: '#94686a', hi: 1.62, top: '#2f6fe0', mid: '#79b2f5', hor: '#f6d9bd', fog: '#b9c4e6', night: 0, wet: 0, exp: 1, dir: [-.46, .74, .72] },
-  evening: { n: 'Evening', sun: '#ff9a4a', si: 3.7, sky: '#8a86d8', gnd: '#7a4450', hi: 1.15, top: '#3a4ba8', mid: '#a77fc0', hor: '#ff9d58', fog: '#c79aa6', night: .75, wet: 0, exp: 1.05, dir: [-.86, .50, .62] },
+  afternoon: { n: 'Afternoon', sun: '#ffd9a0', si: 4.3, sky: '#cdbfd4', gnd: '#a67a6c', hi: 2.15, top: '#2f6fe0', mid: '#79b2f5', hor: '#f6d9bd', fog: '#b9c4e6', night: 0, wet: 0, exp: 1, dir: [-.46, .74, .72] },
+  evening: { n: 'Evening', sun: '#ff9a4a', si: 3.7, sky: '#a69ad6', gnd: '#8a5458', hi: 1.55, top: '#3a4ba8', mid: '#a77fc0', hor: '#ff9d58', fog: '#c79aa6', night: .75, wet: 0, exp: 1.05, dir: [-.86, .50, .62] },
   morning: { n: 'Morning', sun: '#ffe7c0', si: 3.5, sky: '#b3c4f2', gnd: '#93706a', hi: 1.7, top: '#4a90e4', mid: '#a8cff6', hor: '#ffeccd', fog: '#ccd6ea', night: 0, wet: 0, exp: 1, dir: [.62, .66, .60] },
-  rain: { n: 'Rain after dark', sun: '#7f94d8', si: .62, sky: '#4c5796', gnd: '#46344a', hi: .95, top: '#0c1230', mid: '#1c2450', hor: '#4a3a62', fog: '#2a2c4c', night: 1, wet: 1, exp: 1.25, dir: [-.4, .85, .5] },
+  rain: { n: 'Rain after dark', sun: '#7f94d8', si: 1.5, sky: '#8290d6', gnd: '#6b5468', hi: 2.0, top: '#0c1230', mid: '#1c2450', hor: '#4a3a62', fog: '#2a2c4c', night: 1, wet: 1, exp: 1.45, dir: [-.4, .85, .5] },
 };
 export function light(r, s) {
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
   const sun = new THREE.DirectionalLight('#ffd9a0', 4.3), hemi = new THREE.HemisphereLight('#9fb4f0', '#8a5a56', 1.55); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 1.6; s.add(sun, sun.target, hemi);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, sd: { value: SUN.clone() }, sc: { value: new THREE.Color() }, n: U.uNight, t: U.uT, w: U.uWet },
-    vertexShader: 'varying vec3 d; void main(){ d=normalize(position); vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p; }',
+    vertexShader: 'varying vec3 d; void main(){ d=normalize(position); vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); p.z=0.; gl_Position=p; }',
     fragmentShader: `varying vec3 d; uniform vec3 a,b,c,sd,sc; uniform float n,t,w; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float cl(vec3 q,float s,float o){ float az=atan(q.x,-q.z); float y=q.y; vec2 p=vec2(az*s+o+t*.0025,y*s*2.4); float cell=floor(p.x/2.6); float best=0.; for(int k=-1;k<=1;k++){ float id=cell+float(k); float hh=h(vec2(id,o)); if(hh<.30)continue; float cx=(id+.5)*2.6+(h(vec2(id,o+3.))-.5)*1.2; float cy=(.17+.55*h(vec2(id,o+9.)))*s*2.4*.45; float W=.55+.75*hh; float dx=(p.x-cx)/W; float base=cy; float top=0.; for(int j=0;j<5;j++){ float fj=float(j); float bx=-.72+fj*.36; float br=(.26+.20*h(vec2(id*7.+fj,o)))*(1.-abs(bx)*.55); float yy=(p.y-base)/(W*.62); float dd=length(vec2(dx-bx,yy-br*.35)); top=max(top,smoothstep(br,br-.03,dd)); } best=max(best,top*smoothstep(-.02,.02,p.y-base)); } return best; }
     void main(){ vec3 q=normalize(d); float y=max(q.y,0.); vec3 k=mix(c,b,smoothstep(0.,.20,y)); k=mix(k,a,smoothstep(.12,.75,y)); float sg=max(0.,dot(q,sd)); k+=sc*(pow(sg,9.)*.16+pow(sg,900.)*3.)*(1.-w);
