@@ -17,4 +17,4 @@ Object.assign(DYN, {
 });
 export const put = (L, kind, x, y, z, o = {}) => L.props.push({ kind, x, y, z, h: 0, s: 1, nap: 1, ...o });
 // what the wind and people leave beside the way: see tools/litter.mjs
-export const litter = L => { for (const [kind, x, y, z, h, lie, k, r] of LITTER[L.name] || []) put(L, kind, x, y, z, { h, lie, k, ...(r ? { r } : {}) }); };
+export const litter = L => { for (const [kind, x, y, z, h, lie, k, r] of LITTER[L.map || L.name] || []) if (!L.clear?.([x, y, z])) put(L, kind, x, y, z, { h, lie, k, ...(r ? { r } : {}) }); };

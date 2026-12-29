@@ -74,3 +74,12 @@ Next: the factory (golden dome). The girl in the yellow raincoat is first seen T
 - `tools/weight.mjs PORT SECONDS "<js>"`: flags take-offs without a crouch, stiff landings, skating feet, hanging without swing, and jolts. Run it on every new scene.
 - Motion blur: `Post.mb` (per pixel, from depth and the last camera), `Soft.rush` (light version, one pass). `Game.shutter()` sets the strength; reduced motion turns it off.
 - Next: the factory (golden dome). `src/child.js` must be redone first.
+
+## The ending: Downstream and The Ride Home (2026-12-29)
+- Chain is now complete: factory -> `gutter` -> `home` (both in `src/levels/home.js`, scenes in `src/home-story.js`). `gutter` reuses the baked map `flood`, `home` reuses `sewer`.
+- Story: NO reunion. The little one stayed for the food. The box is found open at the roadside, sauce paw prints go back up the hill. Never said out loud. One quiet cause: teal grains by the yellow box in `under` (`src/snack.js`).
+- `src/nest.js`: the nest's furniture, plants along the way, glow-worms. `src/frail.js`: he gets weaker on the way home without getting harder to steer.
+- `L.more` = extra materials for a chapter, `l.pri` = a light that wins one of the three live slots, `G.endCam` = camera behind the end menu.
+- `Rig.melt`: swapping between riding and standing no longer hops (the reference point changes, the body does not).
+- Tests: `node test/simhome.mjs`; `tools/weight.mjs` on every scene.
+- Left: real sounds for the placeholders, keepsakes for car/pier/diner, licences list, README, a run on a real Chromebook and Mac.
