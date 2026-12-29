@@ -86,3 +86,4 @@ export const GUNS = {
   'frostbite.pump': { make(M) { // the drum: six chambers of packed snow under frosted caps
       M.lathe('steelD', [0, 0, 0], [[0, -.070], [.0480, -.070], [.0520, -.066, 1], [.0520, -.040, 1], [.0490, -.036], [.0490, .036], [.0520, .040, 1], [.0520, .066, 1], [.0480, .070], [0, .070]], { n: 36, r: [H, 0, 0], w: (a, y) => 1 - .10 * pow(max(0, cos(a * 6)), 6) }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .5, x = cos(a) * .0320, y = sin(a) * .0320; M.rod('ice', [x, y, .070], .0118, .010, { n: 18 }); M.rod('brass', [x, y, -.071], .0122, .004, { n: 18 }); M.rod('steelD', [x, y, -.0732], .0034, .002, { n: 10, b: 0 }); } if (!M.d) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, x = cos(a) * .0494, y = sin(a) * .0494; M.box('blueW', [x, y, 0], [.0016, .010, .052], { b: .0005, r: [0, 0, a] }); } } }
 };
+export { round2, inset, soft, rail, pin, hex, guardrail, grip, trigger, brake, reddot, round, sling, both };

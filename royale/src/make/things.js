@@ -1,5 +1,5 @@
 // Guns, tools, loot and everything you can pick up, open or throw. +z is forward, the right hand is the origin.
-import { FT } from './fair.js'; import { TRINKETS } from './trinkets.js'; import { airship, PROPS } from './airship.js'; import * as K from './lib.js'; import { Solid } from './solid.js'; import { GUNS } from './guns.js';
+import { FT } from './fair.js'; import { TRINKETS } from './trinkets.js'; import { airship, PROPS } from './airship.js'; import * as K from './lib.js'; import { Solid } from './solid.js'; import { GUNS } from './guns.js'; import { ARMS2, KIT2 } from './more.js';
 const { mix, sin, cos, PI, TAU, abs, min, max, pow, seed, rr, ss, add } = K;
 const both = (M, f) => { for (const s of [1, -1]) f(s); }, screw = (M, x, y, z, r = .006, t = 'steel') => both(M, s => { M.cyl(t, [s * x, y, z], r, .005, { n: 8, b: .0015, r: [0, 0, PI / 2] }); M.box('black', [s * (x + .0024), y, z], [.001, r * 1.3, r * .35], { b: 0, r: [.6, 0, 0] }); });
 const rail = (M, z0, z1, y, w = .022, t = 'gun') => { M.box(t, [0, y, (z0 + z1) / 2], [w * .8, .008, z1 - z0], { b: .002 }); const n = Math.round((z1 - z0) / .018); for (let i = 0; i < n; i++) M.box(t, [0, y + .006, mix(z0, z1, (i + .5) / n)], [w, .008, .010], { b: .002 }); };
@@ -70,7 +70,8 @@ export const THINGS = {
   'zip.post': { make(M) { for (const s of [1, -1]) { M.box('steelD', [s * .84, 1.8, 0], [.14, 3.7, .14], { b: .02 }); M.box('concrete', [s * .84, .10, 0], [.5, .3, .6], { b: .03 }); M.pipe('steelD', [[s * .84, 2.4, 0], [s * .84, .1, .9]], .04, { n: 7 }); } M.box('yellowW', [0, 3.58, 0], [2.0, .18, .22], { b: .03 }); M.cyl('steelW', [0, 3.52, .12], .12, .08, { n: 20, r: [0, 0, PI / 2] }); M.box('gGreen', [0, 3.58, .115], [.5, .05, .008], { b: 0 }); } },
   'zip.car': { make(M) { M.box('steelD', [0, 0, 0], [.09, .15, .34], { b: .02 }); for (const z of [-.10, .10]) M.cyl('steelW', [0, .04, z], .055, .05, { n: 18, r: [0, 0, PI / 2] }); M.pipe('steelD', [[0, -.06, 0], [0, -.26, 0]], .02, { n: 8 }); M.cyl('rubber', [0, -.28, 0], .022, .46, { n: 12, r: [0, 0, PI / 2] }); for (const s of [1, -1]) M.cyl('orange', [s * .24, -.28, 0], .03, .03, { n: 12, r: [0, 0, PI / 2] }); } },
   ...Object.fromEntries([['baron', 'orange', 'gFire'], ['cracker', 'navyW', 'gWarm'], ['rime', 'whiteW', 'gTeal']].map(([n, t, g]) => ['card_' + n, { make(M) { M.box(t, [0, 0, 0], [.086, .124, .005], { b: .003 }); M.box('black', [0, .036, .0028], [.074, .020, .001], { b: 0 }); M.box('brass', [-.022, -.004, .0030], [.022, .018, .0016], { b: .0006 }); M.box(g, [0, -.034, .0030], [.070, .008, .0012], { b: 0 }); M.box('sheetW', [.016, -.006, .0029], [.030, .004, .001], { b: 0 }); M.box('sheetW', [.012, -.015, .0029], [.022, .004, .001], { b: 0 }); M.ringZ('steelW', [0, .066, 0], .010, .0022, { nt: 16, n: 6 }); M.pipe('clothB', p => [sin(p * TAU) * .042, .074 + (1 - Math.cos(p * TAU)) * .050, 0], .0035, { nt: 24, n: 6 }); } }])),
-  ...Object.fromEntries(Object.entries(TRINKETS).map(([n, make]) => ['tk_' + n, { make }]))
+  ...Object.fromEntries(Object.entries(TRINKETS).map(([n, make]) => ['tk_' + n, { make }])),
+  ...ARMS2, ...KIT2
 };
 function star(a, b, n = 5) { return Array.from({ length: n * 2 }, (_, i) => { const t = i / n / 2 * TAU, r = i % 2 ? b : a; return [sin(t) * r, cos(t) * r]; }); }
 export { star, screw, both };
