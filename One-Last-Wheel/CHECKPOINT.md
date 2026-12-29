@@ -2,6 +2,13 @@
 
 Playable from start to finish: sewer, park, car, pier, diner. The diner ends in the drain; the flood is not built yet.
 
+## The rooftops, second pass (29 December 2026)
+- The vulture: `src/roofs-story.js` (swoop), `src/hunted.js` (landing scene, chase, being carried off, the vent). A hit is contact with the talons or the beak; it is always `snatched()`, never a knock-over.
+- The swoop goes on aiming until 0.30 before the strike. In the robot test, not steering is always caught, a reaction of 0.3 to 0.5 s always gets clear, 0.8 s never does.
+- The chapter ends in the vent (`ventIn`), after a slow-motion slide. The slot cannot be passed without the slide (`rider.stiff`). The jump off the roof is gone. The chapter has no `L.next` yet: the factory follows.
+- The chase gives way when the beak is close: one mistake is a fright, two are the end.
+- Scenes move him with `Player` (`src/players.js`) on the real wheel. The food scenes (`src/snack.js`) do too now.
+
 ## The Mac crash
 The player reports the crash-safety build works on their M4 Mac. If the game stops suddenly, the next start shows a line about what happened; ask for a photo of it. The exact cause was never proven, so keep the guard (`src/guard.js`), the 60 fps limit and the pixel limits.
 

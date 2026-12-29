@@ -21,7 +21,7 @@ export class Player {
       else { const v = last && !q[2] ? Math.min(this.v, 1.0 + 1.45 * Math.max(0, d - .5 * this.k)) : this.v, s = Math.abs(r.v), c = Math.abs(e) > 1.15 && s < 2.6 ? 0 : lerp(.35, 1, sat(Math.cos(e))); thr = s > v + 2.2 && last && r.on ? -.7 : v / k.max * c * (this.rev ? -1 / .36 : 1); if (this.rev) thr = Math.max(-1, thr); st = clamp(-(e * 2.5 - (r.yr || 0) * .22), -1, 1) * (this.rev ? -.6 : 1); if (k.foot) st = clamp(-e * 2.2, -1, 1); } }
     else { this.pd = undefined; if (this.h !== null) { const e = wrap(this.h - r.h); if (Math.abs(e) > .05 && Math.abs(r.v) < 2) st = k.foot ? clamp(-e * 1.5, -.8, .8) : ws(this.h, 2.3); } if (r.v > 2.6 && this.h !== null) thr = -.6; }
     if (!r.on) { thr = Math.max(thr, .5 * +!!this.path.length); st = 0; }
-    r.step({ throttle: thr, steer: st, jump: this.jt > 0 }); this.jt -= DT; for (const e of r.ev) this.hear?.(e); if (this.hear) r.ev.length = 0;
+    if (thr < 0) r.dr = 0; r.step({ throttle: thr, steer: st, jump: this.jt > 0, slide: !!this.sl }); this.jt -= DT; for (const e of r.ev) this.hear?.(e); if (this.hear) r.ev.length = 0;
   }
   // between two steps, for the big one: his own code has already read the rider
   mood(dt, H) { for (const n of MOOD) { const w = this.want[n] || 0, v = this.m[n] = damp(this.m[n] || 0, w, (w > (this.m[n] || 0) ? UP[n] : DN[n]) || 6, dt); if (v > .004 || H[n]) H[n] = n === 'scare' ? Math.max(H.scare || 0, v) : v; } if (this.hands) H.hands = this.hands; if (!this.hands) H.handK = 0; }
