@@ -39,3 +39,10 @@ This was never run on a real Mac or any real graphics chip. The crash itself was
 Chapter `roofs` follows `under`. Hunter and scenes: `src/roofs-story.js`; bird: `src/vulture.js`; test: `node test/simroofs.mjs [--cp name]`.
 Live preview without rebuilding: `node tools/hot.mjs`.
 Next: the factory (golden dome). The girl in the yellow raincoat is first seen THERE, through the vents and ceiling tiles, holding the takeout box; `src/child.js` needs new shoulders, a smaller hood and looser animation first. No `L.next` on `roofs` yet. Keep the Italian flavor in the music.
+
+## Mechanics pass shipped
+- Jump is a wind-up: hold to charge, let go to jump (`rider.winding`, RIDES `jump:[none, full]`, `wind`). Scripted riders and test robots use `bot = 1` (press and go, speed `hop`).
+- Tipping by wheel size: RIDES `tippy` (cap 1.5, cog .9, yoyo .7, donut .2). The big wheel never trips sideways on landing.
+- `src/squash.js`: squash, stretch and smear, picture only; bends wheel, mouse and scarf together.
+- Flat slide (`I.slide`, Shift / circle): only in levels with `L.flat` (under, roofs). A fresh kick (1.3 s) ducks the vulture.
+- Next: the factory. Girl first seen there through vents and ceiling tiles (fix `src/child.js` first), and the cheese wheel (big jumps, lovely radius).

@@ -1,6 +1,6 @@
 // A robot plays the chapter start to finish on the real physics. node test/sim.mjs [-v]
 import { home } from '../src/stops.js'; import { LEVELS } from '../src/levels/index.js'; import { placeProps } from '../src/props.js'; import { World, initPhysics, DT } from '../src/physics.js'; import { Rider } from '../src/rider.js'; import { V, wrap, clamp } from '../src/math.js';
-const v = process.argv.includes('-v'), from = +(process.argv.find(a => /^\d+$/.test(a)) || 0); await initPhysics(); const L = placeProps(LEVELS[process.argv.find(a => LEVELS[a]) || 'sewer']()), w = new World(L), r = new Rider(w, L.start); let jh = -1, skips = 0, i = from, t = 0, cp = L.start, falls = 0, stuck = 0, jt = 0, last = 0, bad = null; const log = [], T0 = performance.now();
+const v = process.argv.includes('-v'), from = +(process.argv.find(a => /^\d+$/.test(a)) || 0); await initPhysics(); const L = placeProps(LEVELS[process.argv.find(a => LEVELS[a]) || 'sewer']()), w = new World(L), r = Object.assign(new Rider(w, L.start), { bot: 1 }); let jh = -1, skips = 0, i = from, t = 0, cp = L.start, falls = 0, stuck = 0, jt = 0, last = 0, bad = null; const log = [], T0 = performance.now();
 if (L.ride) { r.set(L.ride); r.reset(L.start); }
 if (from) { r.set(L.way.findIndex(q => q.donut) < from && L.ride ? 'donut' : 'cap'); const q = L.way[from - 1].p, n = L.way[from].p; r.reset({ x: q[0], y: q[1] + .1, z: q[2], h: Math.atan2(n[0] - q[0], n[2] - q[2]) }); }
 while (i < L.way.length && t < 600) {

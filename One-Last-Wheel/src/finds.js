@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { Geo } from './geo.js'; import { V, TAU, Curve, noise, clamp } from './math.js'; import { toBuf } from './render/engine.js'; import { load, store } from './save.js'; import { RIDES } from './rider.js';
 const P = (r, m = 0) => [0, 0, r, m], STEEL = [.70, .71, .74];
 export const FINDS = {
-  band: { t: ['A Rubber Band', 'Round the rim it goes. He jumps higher now.'], up: k => ({ jump: [k.jump[0] * 1.03, k.jump[1] * 1.10] }) },
+  band: { t: ['A Rubber Band', 'Round the rim it goes. He jumps higher now.'], up: k => ({ jump: [k.jump[0] * 1.03, k.jump[1] * 1.06] }) },
   wax: { t: ['A Birthday Candle', 'A little wax on the axle. He rolls faster now.'], up: k => ({ max: k.max * 1.09, acc: k.acc * 1.16 }) },
   bead: { t: ['A Ball Bearing', 'Heavy, and right in the middle. He is steadier now.'], up: k => ({ tippy: (k.tippy ?? 1) * .55, turn: k.turn.map(v => v * 1.07) }) },
   thread: { t: ['Gold Thread', 'Knotted to the end of the string. It reaches further now.'], up: k => ({ string: (k.string || 0) + 3.5 }) }
