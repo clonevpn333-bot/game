@@ -60,3 +60,10 @@ Next: the factory (golden dome). The girl in the yellow raincoat is first seen T
 - Feet and wheel poses melt into each other (`Rig.melt`); do not call `rig.snap()` unless there is a real cut.
 - Car chapter: `L.air` (hose curves) was read as fog, so every light there was not a number. Fog override is now `L.murk`. Check: `node test/nan.mjs game.html <chapter>`.
 - Guard waits 30 s for the first pictures after a load (was 5 s, slow machines were switched off).
+
+## Weight pass and motion blur (2026-12-29)
+- `src/weight.js`: `Dangle` (a held body as a simulated two-part pendulum) and `Hopper` (a heavy body that can only rise by pushing with planted feet). Use these for every grab, jump and landing.
+- `Vulture.plant(feet, w, heelLift)`: leg IK, feet stay put, joints bend backwards.
+- `tools/weight.mjs PORT SECONDS "<js>"`: flags take-offs without a crouch, stiff landings, skating feet, hanging without swing, and jolts. Run it on every new scene.
+- Motion blur: `Post.mb` (per pixel, from depth and the last camera), `Soft.rush` (light version, one pass). `Game.shutter()` sets the strength; reduced motion turns it off.
+- Next: the factory (golden dome). `src/child.js` must be redone first.
