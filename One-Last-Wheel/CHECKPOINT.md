@@ -46,3 +46,10 @@ Next: the factory (golden dome). The girl in the yellow raincoat is first seen T
 - `src/squash.js`: squash, stretch and smear, picture only; bends wheel, mouse and scarf together.
 - Flat slide (`I.slide`, Shift / circle): only in levels with `L.flat` (under, roofs). A fresh kick (1.3 s) ducks the vulture.
 - Next: the factory. Girl first seen there through vents and ceiling tiles (fix `src/child.js` first), and the cheese wheel (big jumps, lovely radius).
+
+## Rooftops rework, one-shot scenes, car fix
+- Vulture is now slow-motion swoops you dodge on big roofs (`src/roofs-story.js`). First hit knocks him over, a second soon after kills.
+- Camera glides between shots by itself (`Scene.flow` in `src/scenes.js`): only if nobody teleports and the way is clear. One-shot scenes use `take` / `film` / `still`.
+- Feet and wheel poses melt into each other (`Rig.melt`); do not call `rig.snap()` unless there is a real cut.
+- Car chapter: `L.air` (hose curves) was read as fog, so every light there was not a number. Fog override is now `L.murk`. Check: `node test/nan.mjs game.html <chapter>`.
+- Guard waits 30 s for the first pictures after a load (was 5 s, slow machines were switched off).
