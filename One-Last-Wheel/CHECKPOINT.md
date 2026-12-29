@@ -34,3 +34,8 @@ This was never run on a real Mac or any real graphics chip. The crash itself was
 4. Try it on a real computer, Light first.
 5. Then the story: Flood, Forgotten District, Rooftops, Other Colony, Night Market, Grand Restaurant, Ride Home, and the short bits between them.
 6. Real sounds for the storm, cat and small mouse (placeholders now).
+
+## Rooftops shipped (2026-12-29)
+Chapter `roofs` follows `under`. Hunter and scenes: `src/roofs-story.js`; bird: `src/vulture.js`; test: `node test/simroofs.mjs [--cp name]`.
+Live preview without rebuilding: `node tools/hot.mjs`.
+Next: the factory (golden dome). The girl in the yellow raincoat is first seen THERE, through the vents and ceiling tiles, holding the takeout box; `src/child.js` needs new shoulders, a smaller hood and looser animation first. No `L.next` on `roofs` yet. Keep the Italian flavor in the music.
