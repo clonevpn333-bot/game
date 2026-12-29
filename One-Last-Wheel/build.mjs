@@ -1,6 +1,7 @@
 // node build.mjs [--dev] [--small] [entry.js] [out.html]
 // Everything ends up in one file. The finished versions are squeezed: the page unpacks itself when opened.
 import { build } from 'esbuild'; import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { execFileSync } from 'child_process'; import { createHash } from 'crypto'; import { tuck, UNTUCK, plain } from './tools/bytes.mjs';
+import { list } from './tools/sfx.mjs'; list();
 const arg = process.argv, dev = arg.includes('--dev'), small = arg.includes('--small'), entry = arg.find(a => /^(src|test)\/.*\.js$/.test(a)) || 'src/main.js', out = arg.find(a => a.endsWith('.html')) || (small ? 'dist/OneLastWheel-Chromebook.html' : 'dist/OneLastWheel.html');
 // Squeezed copies are kept, so the next build is quick
 const DIR = 'node_modules/.cache/olw'; fs.mkdirSync(DIR, { recursive: true });
