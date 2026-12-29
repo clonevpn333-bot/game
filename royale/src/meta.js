@@ -21,6 +21,8 @@ export class Meta {
   count(k, n = 1) { for (const q of this.d.q) if (q.k === k && q.g < q.n) { q.g = Math.min(q.n, q.g + n); if (q.g >= q.n) { this.pay(q.c, 120); this.fin.push(q); this.done?.(q); } } }
   charm() { return this.d.tk !== 'none' && TRINKET[this.d.tk] && this.owns('k:' + this.d.tk) ? this.d.tk : null; }
   prize(w) { const k = PRIZE[w]; if (!k || this.owns('k:' + k)) return null; this.d.own.push('k:' + k); this.d.tk = k; this.save(); return k; }
+  // the winner may unwrap something: nothing they own already, big names only when the small things are gone
+  gift() { const L = Object.keys(PRICE).filter(k => !this.owns(k)), S = L.filter(k => PRICE[k] <= 600), P = S.length ? S : L; if (!P.length) return null; const k = P[Math.random() * P.length | 0]; this.d.own.push(k); this.save(); return k; }
   begin() { this.got = this.gx = 0; this.up = 0; this.fin = []; }
   end(place, kills, total) { const w = place === 1 ? 200 : place <= 5 ? 80 : place <= 10 ? 40 : 10; if (place <= 10) this.count('top10'); this.pay(w + kills * 15, 40 + kills * 25 + Math.round((total - place) / total * 160) + (place === 1 ? 150 : 0)); this.save(); return { c: this.got, x: this.gx, up: this.up }; }
 }

@@ -12,6 +12,8 @@ export const NADE = { ornament: { name: 'Bang Bauble', dmg: 78, rad: 4.4, bd: 20
 export const AMMO = { light: [60, 'Light rounds'], heavy: [40, 'Heavy rounds'], shells: [10, 'Shells'], boom: [5, 'Big shots'] };
 // opens a vault; every boss carries their own
 export const CARD = { card_baron: { name: 'Orange keycard', how: 'Opens the vault in Cinder Division', c: '#ff8a3c' }, card_cracker: { name: 'Gold keycard', how: 'Opens the vault in Cracker Command', c: '#ffd35a' }, card_rime: { name: 'Ice keycard', how: 'Opens the vault in the Rime Institute', c: '#8fe0ff' } };
+// the shape on the screen: rifle cross, shotgun square, and so on
+export const cross = t => { const G = GUN[t]; return !G ? 'dot' : G.cr || (G.shell ? 'boom' : G.pel ? 'shot' : G.scope ? 'snipe' : G.snd === 'smg' ? 'smg' : G.len < .3 ? 'pistol' : 'ar'); };
 export const kind = t => t in CARD ? 'card' : t in GUN ? 'gun' : t in HEAL ? 'heal' : t in NADE ? 'nade' : t in AMMO ? 'ammo' : t in CHARM ? 'charm' : /^(wood|brick|metal)$/.test(t) ? 'mat' : '';
 const pick = (R, L) => { let s = 0; for (const x of L) s += x[1]; let r = R() * s; for (const x of L) if ((r -= x[1]) <= 0) return x[0]; return L[0][0]; };
 export const rarity = (R, up = 0) => { const L = [[0, 34 - up * 34], [1, 32 - up * 22], [2, 20 + up * 14], [3, 9 + up * 24], [4, 3 + up * 16]]; return pick(R, L.map(([k, w]) => [k, Math.max(0, w)])); };
@@ -19,5 +21,7 @@ export const gun = (t, r) => ({ t, r, n: 1, mag: GUN[t].mag });
 export const rollGun = (R, up) => { const r = rarity(R, up), t = pick(R, [['ranger', 26], ['rattler', 24], ['thumper', 22], ['pepper', 17 - r * 4], ['longshot', r > 0 ? 9 : 0], ['frostbite', r > 1 ? 7 : 0]]); return gun(t, r); };
 export const rollHeal = R => { const t = pick(R, [['bandage', 28], ['fizz', 30], ['glowjar', 16], ['medkit', 11], ['ornament', 15]]); return { t, r: { bandage: 0, fizz: 1, glowjar: 2, medkit: 2, ornament: 1 }[t], n: (HEAL[t] || NADE[t]).give }; };
 export const ammoFor = (t, k = 1) => { const a = GUN[t].ammo; return { t: a, r: 0, n: Math.round(AMMO[a][0] * k) }; };
-export const chest = (R, up = .25) => { const g = rollGun(R, up); return [g, ammoFor(g.t, 1.2), rollHeal(R), { t: pick(R, [['wood', 5], ['brick', 3], ['metal', 2]]), r: 0, n: 30 }]; };
-export const floorLoot = R => { const k = R(); if (k < .52) { const g = rollGun(R, 0); return [g, ammoFor(g.t, .8)]; } if (k < .80) return [rollHeal(R)]; if (k < .92) { const a = Object.keys(AMMO)[R() * 3.4 | 0]; return [{ t: a, r: 0, n: AMMO[a][0] }]; } return [{ t: ['wood', 'brick', 'metal'][R() * 3 | 0], r: 0, n: 20 }]; };
+// chests are where the good things are: never a common gun, and often two things that heal
+export const chest = (R, up = .30) => { const g = rollGun(R, up); if (g.r < 1) g.r = 1 + (R() < .4 ? 1 : 0); return [g, ammoFor(g.t, 1.2), rollHeal(R), { t: pick(R, [['wood', 5], ['brick', 3], ['metal', 2]]), r: 0, n: 30 }]; };
+// what lies about is only ever good enough to get started with
+export const floorLoot = R => { const k = R(); if (k < .46) { const g = gun(pick(R, [['ranger', 20], ['rattler', 28], ['thumper', 20], ['pepper', 32]]), R() < .26 ? 1 : 0); return [g, ammoFor(g.t, .8)]; } if (k < .76) return [pick(R, [[{ t: 'bandage', r: 0, n: 3 }, 55], [{ t: 'fizz', r: 1, n: 2 }, 35], [{ t: 'ornament', r: 1, n: 2 }, 10]])]; if (k < .92) { const a = Object.keys(AMMO)[R() * 3.4 | 0]; return [{ t: a, r: 0, n: AMMO[a][0] }]; } return [{ t: ['wood', 'brick', 'metal'][R() * 3 | 0], r: 0, n: 20 }]; };
