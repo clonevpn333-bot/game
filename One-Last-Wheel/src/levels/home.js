@@ -12,7 +12,7 @@ export function home() {
   // daylight has gone out of the shafts; what comes down them now is the end of the night
   for (const l of L.lights) if (l.kind === 'spot' && l.c[0] === 1 && l.c[1] > .7) { l.c = [.42, .60, 1]; l.i *= .42; }
   // at home: a stub of candle, and one crack in the roof that has always let something in
-  L.more = ['bark', 'card']; for (const l of L.lights) if (l.nest) { l.c = [1, .66, .36]; l.i = 105; l.pri = 14; } L.lights.push({ kind: 'spot', p: [-26.3, 5.0, 21.9], d: [4.1, -5.0, -2.5], c: [.46, .66, 1], i: 300, r: 17, a: .50, moon: 1, pri: 24 }, { kind: 'point', nest: 1, p: [-32.15, 2.75, 13.4], c: [1, .60, .26], i: 30, r: 15, pri: 24 });
+  L.more = ['bark', 'card'];
   // and under the hall, whatever comes off all those small lights
   L.lights.push({ kind: 'spot', p: [12, 21, 138], d: [0, -1, .02], c: [.12, .80, .74], i: 300, r: 44, a: 1.0 });
   const mv = (pose, len, w, sd) => L.movers.push({ st: {}, surf: 'wood', make: g => planks(g, len, w, xf(0, 0, -len / 2, 0), 2, sd), col: [{ box: [w / 2, .15, len / 2], at: [0, -.14, -len / 2] }], pose });

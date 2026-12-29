@@ -83,3 +83,10 @@ Next: the factory (golden dome). The girl in the yellow raincoat is first seen T
 - `Rig.melt`: swapping between riding and standing no longer hops (the reference point changes, the body does not).
 - Tests: `node test/simhome.mjs`; `tools/weight.mjs` on every scene.
 - Left: real sounds for the placeholders, keepsakes for car/pier/diner, licences list, README, a run on a real Chromebook and Mac.
+
+## Polish pass on the older chapters
+- `src/nook.js`: runtime dressing (not baked). Sewer start gets the same nest as the last chapter; the car gets a hood lining, cabin roof, front seats, rear window, inner wings, firewall and the wire mat that carries the seat springs.
+- Nest lights live in `src/levels/sewer.js` now; `home.js` inherits them.
+- The last crumb (`tools/crumb.mjs`) is smooth waxy cheese with round eyes, like the wheel in the factory.
+- `factory(..., day = 1)` is the version seen from the pier: brighter gold and a cheese with a slice out.
+- Task line sits lower so it never runs into the place name.
