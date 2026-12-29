@@ -497,5 +497,27 @@
   ],
   "source": "https://polyhaven.com/a/the_sky_is_on_fire",
   "licence": "CC0"
+ },
+ "clay_plaster": {
+  "mm": [
+   1999.9996423721313,
+   1999.9996423721313
+  ],
+  "by": [
+   "Amal Kumar"
+  ],
+  "source": "https://polyhaven.com/a/clay_plaster",
+  "licence": "CC0"
+ },
+ "brown_planks_09": {
+  "mm": [
+   1000,
+   1000
+  ],
+  "by": [
+   "Rob Tuytel"
+  ],
+  "source": "https://polyhaven.com/a/brown_planks_09",
+  "licence": "CC0"
  }
 }

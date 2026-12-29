@@ -4,7 +4,7 @@ export const NS = 3;
 const v4 = () => new THREE.Vector4(), v3 = () => new THREE.Vector3();
 export const U = { uTime: { value: 0 }, uPx: { value: .001 }, uGI: { value: null }, uGIo: { value: new THREE.Vector3() }, uGIs: { value: 0 }, uGIn: { value: new THREE.Vector3(1, 1, 1) }, uGIc: { value: 2 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uFogC: { value: new THREE.Vector4() }, uGIk: { value: 1.7 },
   uSp: { value: [...Array(NS)].map(v4) }, uSd: { value: [...Array(NS)].map(v4) }, uSc: { value: [...Array(NS)].map(v4) }, uSm: { value: [...Array(NS)].map(() => new THREE.Matrix4()) }, uS0: { value: null }, uS1: { value: null }, uS2: { value: null },
-  uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 0) }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDamp: { value: 0 }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() }, uNear: { value: 0 }, uFlat: { value: 0 }, uEyes: { value: 0 } };
+  uPrev: { value: null }, uPV: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uEnvC: { value: 999 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 0) }, uOcc: { value: [...Array(4)].map(v4) }, uFog: { value: new THREE.Vector4(.012, 0, 0, 0) }, uRes: { value: new THREE.Vector2() }, uDamp: { value: 0 }, uDay: { value: new THREE.Vector4(0, 0, 0, 0) }, uCam: { value: v3() }, uNear: { value: 0 }, uFlat: { value: 0 }, uEyes: { value: 0 } };
 export const LIB = /* glsl */`
 precision highp float; precision highp sampler3D;
 #define CLEAN(c) (((c).r+(c).g+(c).b >= 0. && (c).r+(c).g+(c).b < 1e5) ? max(c, vec3(0.)) : vec3(0.))
@@ -15,7 +15,7 @@ precision highp float; precision highp sampler3D;
 #define OC0 0
 #endif
  precision highp sampler2DShadow; precision highp samplerCube;
-uniform float uNear, uFlat, uEyes, uTime, uDamp, uGIs, uGIc, uGIk, uHas, uEnvK; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec4 uBolt; uniform vec2 uRes;
+uniform float uNear, uFlat, uEyes, uTime, uDamp, uGIs, uGIc, uGIk, uHas, uEnvK, uEnvC; uniform sampler3D uGI; uniform vec3 uGIo, uGIn, uCam; uniform vec4 uSp[${NS}], uSd[${NS}], uSc[${NS}]; uniform mat4 uSm[${NS}]; uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uPrev; uniform mat4 uPV; uniform samplerCube uEnv; uniform vec4 uOcc[4]; uniform vec4 uFog, uFogC; uniform vec3 uSun; uniform vec4 uBolt; uniform vec2 uRes;
 #define PI 3.14159265
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
@@ -47,7 +47,7 @@ vec4 ssr(vec3 p, vec3 r, float ro){
   return hid;
 #endif
   return vec4(0.); }
-vec3 envR(vec3 p, vec3 r, float ro, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); vec3 s = vec3(giCh(L.r, a, r), giCh(L.g, b, r), giCh(L.b, c, r)); if (uEnvK > 0.) { vec3 e = textureLod(uEnv, r, 1.+ro*6.).rgb, m = textureLod(uEnv, r, 7.).rgb; s = mix(s, min(vec3(12.), e/max(vec3(.004), m)*s), uEnvK*(1.-ro*.5)); } return s; }
+vec3 envR(vec3 p, vec3 r, float ro, vec3 n){ vec3 L, a, b, c; giRaw(p, L, a, b, c); vec3 s = vec3(giCh(L.r, a, r), giCh(L.g, b, r), giCh(L.b, c, r)); if (uEnvK > 0.) { vec3 e = textureLod(uEnv, r, 1.+ro*6.).rgb, m = textureLod(uEnv, r, 7.).rgb; s = mix(s, min(vec3(12.), min(e/max(vec3(.004), m), vec3(uEnvC))*s), uEnvK*(1.-ro*.5)); } return s; }
 // very tall things: sharp by the ground, then a dark shape against the light whose edges melt into it
 vec3 loom(vec3 c, vec3 p, float nv, float lo, float hi, float far){ vec3 d = normalize(p-uCam); float s = pow(max(0., .5+.5*dot(d, uSun)), 6.), y = p.y-max(0., uCam.y-3.)*.9, h = smoothstep(lo, hi, y); vec3 hz = uFogC.rgb*mix(vec3(.72,.86,1.05), vec3(1.7,1.3,.85), s); c = mix(c, hz*vec3(.030,.037,.060)+c*.07, h*.95); c = mix(c, hz*.62, smoothstep(hi, hi*far, y)*.60); return mix(c, hz*.85, h*pow(max(0., 1.-nv), 3.)*.26); }
 vec3 fogIt(vec3 c, vec3 p){ float d = distance(p, uCam), k = 1.-exp(-d*uFog.x); if (uFogC.a > 0.) { float s = pow(max(0., .5+.5*dot((p-uCam)/d, uSun)), 6.); return mix(c, uFogC.rgb*mix(vec3(.62,.80,1.05), vec3(1.7,1.3,.85), s), k); } vec3 L, a, b, e; giRaw(mix(uCam, p, .6), L, a, b, e); return mix(c, L*.85, k); }
@@ -100,6 +100,9 @@ void main(){
   float big = vn(vW*.15), mt = .5;
 #else
   float big = vn(vW*.11)*.6+vn(vW*.37)*.4, mt = vn(vW*3.1);
+#endif
+#ifdef LOCAL
+  big = .5+.5*(vn(vL*.7+3.)-.5); mt = vn(vL*3.1); wet = max(0., vA.x); // a thing that moves keeps its own stains
 #endif
   c.rgb *= .72+.56*big; base *= c.rgb; ro = om.g; ao = mix(1., om.r, .85); me = om.b*uK.x; 
   // moss and slime where it is damp

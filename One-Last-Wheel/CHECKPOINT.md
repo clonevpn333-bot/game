@@ -1,11 +1,18 @@
-# One Last Wheel: where it stands (25 December 2026)
+# One Last Wheel: where it stands (29 December 2026)
 
-Playable from start to finish: sewer, park, car, pier, diner. The diner ends in the drain; the flood is not built yet.
+Playable: sewer, park, car, pier, diner, flood, under the street, rooftops, factory. Only The Ride Home (the ending) is missing.
+
+## Gold Dome Cheese (29 December 2026)
+- Fourth of the new chapters: flood, under, roofs, factory (`src/levels/factory.js`, `src/factory-story.js`, the girl in `src/girl.js`, the box in `src/takeout.js`). It has no `L.next` yet: The Ride Home follows and ends the game.
+- Food, card and wax textures are painted by `tools/paint.py`; planks and plaster are Poly Haven (CC0).
+- The cheese wheel (`MAKE.cheese` in `src/ride.js`) copies the player's picture: smooth wax, brown band, ROLLY. Keep it smooth.
+- `L.hall` keeps big far pieces drawn on Low, `L.lowX` holds the exposure down there.
+- Robot: `test/simfac.mjs 0` finishes in 150.5 s with 5 falls.
 
 ## The rooftops, second pass (29 December 2026)
 - The vulture: `src/roofs-story.js` (swoop), `src/hunted.js` (landing scene, chase, being carried off, the vent). A hit is contact with the talons or the beak; it is always `snatched()`, never a knock-over.
 - The swoop goes on aiming until 0.30 before the strike. In the robot test, not steering is always caught, a reaction of 0.3 to 0.5 s always gets clear, 0.8 s never does.
-- The chapter ends in the vent (`ventIn`), after a slow-motion slide. The slot cannot be passed without the slide (`rider.stiff`). The jump off the roof is gone. The chapter has no `L.next` yet: the factory follows.
+- The chapter ends in the vent (`ventIn`), after a slow-motion slide. The slot cannot be passed without the slide (`rider.stiff`). The jump off the roof is gone. The factory follows.
 - The chase gives way when the beak is close: one mistake is a fright, two are the end.
 - Scenes move him with `Player` (`src/players.js`) on the real wheel. The food scenes (`src/snack.js`) do too now.
 
