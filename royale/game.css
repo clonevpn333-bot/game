@@ -119,3 +119,4 @@ h1,h2{margin:0}
 
 #vic .keys{position:absolute;left:0;right:0;bottom:3.2vh;text-align:center;font-size:21px;text-shadow:0 1px 4px #000}#vic .keys kbd{margin:0 8px 0 20px;text-shadow:none}#hud.party>:not(#feed):not(#comp){opacity:0!important;transition:opacity .3s}
 .live{display:inline-flex;align-items:center;gap:9px;margin:-6px 0 0;font-size:20px;color:#ffb3a8}.live:before{content:"";width:10px;height:10px;border-radius:50%;background:#ff4a4a;animation:beat .6s infinite alternate}
+#slots div::after{content:"";position:absolute;inset:0;background:#0b0620b8;transform:scaleY(var(--cd,0));transform-origin:bottom;pointer-events:none}
