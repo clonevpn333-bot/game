@@ -83,3 +83,12 @@ cave_drip, crack, crate, glass, gravel, land, part, scrape, spray, wind, wrench
 
 ## Narrator, waiting: `vo_<name>_1.mp3`
 An old, quiet storyteller. Names and exact words are in `src/voice.js`.
+
+## Recordings that are in, and the ones to do again
+In: everything the sound session delivered, except these, which still use the old sound. Measured, not listened to:
+- `rain`: 70 % of it is below 400 Hz, a rumble with no drops or hiss.
+- `sq_hm`: hum around 60 Hz, no squeak in it. Should sit near 1.5 kHz.
+- `sq_effort` (both): mostly below 400 Hz, a thud and not a squeak. Should sit near 2.5 kHz.
+- `sq_sad` (both): sits near 10 kHz, too high to hear well. Should sit near 2 kHz, falling.
+- `sq_scared_3`: noise near 8 kHz. Takes 1 and 2 are fine.
+The game sets each recording to the loudness of the sound it replaces.
