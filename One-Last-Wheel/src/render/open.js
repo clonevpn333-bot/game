@@ -55,7 +55,7 @@ export class Grass {
 }
 
 // ---- foliage: painted sprays of leaves on cards, lit as one soft crown, with the sun coming through them
-export function sprays(sz = 1024) { const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d'), q = rng(77), h = sz / 2, hue = [['#4f5f22', '#6b7a2e', '#3f4f1c'], ['#77722a', '#8f8433', '#5f6427'], ['#8f6a28', '#a88132', '#74622a'], ['#43571f', '#5a6e2a', '#35481a']];
+export function sprays(sz = 1024) { const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d', { willReadFrequently: true }), q = rng(77), h = sz / 2, hue = [['#4f5f22', '#6b7a2e', '#3f4f1c'], ['#77722a', '#8f8433', '#5f6427'], ['#8f6a28', '#a88132', '#74622a'], ['#43571f', '#5a6e2a', '#35481a']];
   for (let k = 0; k < 4; k++) { const X = (k & 1) * h, Y = (k >> 1) * h, L = []; g.save(); g.beginPath(); g.rect(X + 2, Y + 2, h - 4, h - 4); g.clip(); g.strokeStyle = '#3a2c1f'; g.lineCap = 'round';
     const tw = (x, y, a, l, w, n) => { const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x2) / 2 + q.r(-.1, .1) * l, (y + y2) / 2 + q.r(-.1, .1) * l, x2, y2); g.stroke(); const m = 9 + n * 2; for (let i = 0; i < m; i++) { const t = q.r(.2, 1.08), s = i % 2 ? 1 : -1; L.push([lerp2(x, x2, t) + q.r(-.012, .012) * h, lerp2(y, y2, t) + q.r(-.012, .012) * h, a + s * q.r(.25, 1.3), h * q.r(.040, .072)]); } if (n) for (let i = 0; i < 4; i++) { const t = .22 + i * .22; tw(lerp2(x, x2, t), lerp2(y, y2, t), a + (i % 2 ? 1 : -1) * q.r(.45, 1.05), l * q.r(.42, .66), w * .6, n - 1); } };
     for (let i = 0; i < 7; i++) tw(X + h / 2, Y + h / 2, i / 7 * TAU + q.r(-.3, .3), h * .27, h * .008, 2); L.sort(() => q() - .5);
