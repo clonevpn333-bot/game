@@ -15,7 +15,7 @@ export class World {
   waterAt(x, z) { for (const w of this.L.water) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && (!w.round || Math.hypot(x - w.round[0], z - w.round[1]) < w.round[2])) return w; return null; }
   jet(j) { const t = ((this.t + j.off) % j.per + j.per) % j.per; return { k: t < j.on ? sat(t / .12) * sat((j.on - t) / .25) : 0, warn: t > j.per - .7 ? (t - j.per + .7) / .7 : 0 }; }
   // how fast the belt under this point runs
-  beltAt(p) { for (const b of this.L.belts || []) { if (Math.abs(p[2] - b.a[2]) > b.w / 2 + .6) continue; const d = V.sub(b.b, b.a), k = V.dot(V.sub(p, b.a), d) / V.dot(d, d); if (k < -.04 || k > 1.04) continue; if (Math.abs(p[1] - lerp(b.a[1], b.b[1], k)) < 1.8) return b.v; } return null; }
+  beltAt(p) { for (const b of this.L.belts || []) { if (b.hw && Math.abs(p[0] - b.a[0]) > b.hw) continue; if (Math.abs(p[2] - b.a[2]) > b.w / 2 + .6) continue; const d = V.sub(b.b, b.a), k = V.dot(V.sub(p, b.a), d) / V.dot(d, d); if (k < -.04 || k > 1.04) continue; if (Math.abs(p[1] - lerp(b.a[1], b.b[1], k)) < 1.8) return b.v; } return null; }
   // is a spark standing across this point
   zapAt(p) { for (const z of this.L.zaps || []) if (this.zapOn(z) > .5) { const d = V.sub(z.b, z.a), k = sat(V.dot(V.sub(p, z.a), d) / V.dot(d, d)); if (V.len(V.sub(p, V.mad(z.a, d, k))) < 1.05) return z; } return null; }
   zapOn(z) { const t = ((this.t + z.off) % z.per + z.per) % z.per; return t < z.on ? 1 : t > z.per - .55 ? .3 * (t - z.per + .55) / .55 : 0; }

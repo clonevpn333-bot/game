@@ -93,4 +93,5 @@ Next: the factory (golden dome). The girl in the yellow raincoat is first seen T
 
 ## The last act, rebuilt (in progress, see PLAN-LAST-ACT.md)
 Done: feeding and leaving scenes, falling wheel and the climb, the trip mission in the packing hall (`Hunter`, `Walker` in src/walker.js; string round PA and PB), the fall and the getting up, the chase under the closing gate, the mom scene (`curb`).
-Next: the long works hall between the canteen and the dome (she hunts below, bad cheese), then the new way home through the city with the big cheese, then the ending.
+The works hall between the canteen and the dome (src/levels/works.js, src/works-story.js): swings, three vats with turning arms, four presses on a two-way belt, floating cheeses she can grab at, two tray lifts, cheese wires over a girder, swings and swaying boards, then the bad cheese (snack which 3) and the pipe back. `L.noduck` boxes switch off ducking. Robot: `node test/simworks.mjs [way] [to N] [@seconds] [-v]`; `simfac.mjs` skips the works.
+Next: the new way home through the city with the big cheese, then the ending.
