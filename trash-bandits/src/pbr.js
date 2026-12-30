@@ -1,7 +1,7 @@
-import { THREE } from './core.js';
+import { THREE } from './core.js'; import { TEX } from './tex.js';
 /* Sixteen tiling PBR surfaces, drawn once on the graphics card at start-up: height -> normal, plus roughness, occlusion, colour and a wear mask.
-   Nothing is downloaded. tA = normal.xy, roughness, occlusion. tB = colour multiplier (x.5), mask. */
-export const TA = { value: null }, TB = { value: null };
+   The solid ones (brick, concrete, asphalt, wood, stone...) are then replaced by scanned photographs that travel inside the file, see tools/textures.py. tA = normal.xy, roughness, occlusion. tB = colour multiplier (x.5), mask. */
+import { TA, TB } from './surf.js'; export { TA, TB };
 const FS = `precision highp float; precision highp int; varying vec2 vUv; uniform float L; uniform float px; uniform int out2;
 float h1(float n){return fract(sin(n*127.1)*43758.5453);} float h2(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} vec2 h22(vec2 p){return vec2(h2(p),h2(p+17.3));}
 float N(vec2 u,vec2 f){vec2 p=u*f;vec2 i=floor(p),q=fract(p);q=q*q*q*(q*(q*6.-15.)+10.);vec2 a=mod(i,f),b=mod(i+1.,f);return mix(mix(h2(a),h2(vec2(b.x,a.y)),q.x),mix(h2(vec2(a.x,b.y)),h2(b),q.x),q.y);}
@@ -50,10 +50,16 @@ void main(){ vec2 u=vUv; int k=int(L+.5); float h=hgt(u); float am=k==1?2.6:k==2
  if(k==14){c*=.85+.3*F(u,14.);ro=.52;}
  if(k==16){float t=bl(u,20.,1.,1.2),v=bl(u,27.,31.,2.9);c=mix(vec3(.30,.34,.26),vec3(1.12,1.10,.92),S(.05,.95,h));c*=t>v?vec3(1.10,1.02,.78):vec3(.88,1.02,.92);ro=.60-.2*h;ao=mix(.42,1.,S(.0,.55,h));mk=h;}
  if(k==15){c*=.72+.5*S(.3,.9,h);ro=.5;}
- gl_FragColor=out2==0?vec4(n.xy*.5+.5,clamp(ro,0.,1.),ao):vec4(clamp(c*.5,0.,1.),mk); }`;
-export function makePbr(r, size = 512) {
-  const mk = () => { const t = new THREE.WebGLArrayRenderTarget(size, size, 17, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, anisotropy: Math.min(8, r.capabilities.getMaxAnisotropy()) }); t.texture.colorSpace = THREE.NoColorSpace; return t; };
-  const A = mk(), B = mk(), m = new THREE.ShaderMaterial({ uniforms: { L: { value: 0 }, px: { value: 1 / size }, out2: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, toneMapped: false }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), c = new THREE.Camera(); q.frustumCulled = false; s.add(q); const old = r.getRenderTarget(), au = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
-  for (const [t, o] of [[A, 0], [B, 1]]) for (let i = 0; i < 17; i++) { m.uniforms.L.value = i; m.uniforms.out2.value = o; t.texture.generateMipmaps = i === 16; r.setRenderTarget(t, i); r.render(s, c); }
-  r.setRenderTarget(old); r.shadowMap.autoUpdate = au; TA.value = A.texture; TB.value = B.texture; m.dispose(); q.geometry.dispose();
+ gl_FragColor=out2==0?vec4(n.xy*.5+.5,clamp(ro,0.,1.),ao):vec4(sqrt(clamp(c*.25,0.,1.)),mk); }`;
+const SETS = Object.fromEntries(Object.entries({ brick: 1, slab: 2, road: 3, wood: 4, plaster: 5, cloth: 7, leather: 8, stone: 10, tile: 11, steel: 12, marble: 13, grass: 16, brickb: 17, rust: 18, stain: 19 }).map(([k, l]) => [k, [l, TEX[k + 'c'], TEX[k + 'n'], TEX[k + 'h']]])), LAY = 20;
+const VS2 = 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', CP = 'precision highp float; varying vec2 vUv; uniform sampler2D c,n,h; uniform int out2; void main(){ vec4 q=texture2D(h,vUv); gl_FragColor=out2==0?vec4(texture2D(n,vUv).rgb,q.r):vec4(texture2D(c,vUv).rgb,q.g); }';
+/* returns when the scans are on the card; the drawn versions stand in until then */
+export async function makePbr(r, size = 512) {
+  const an = Math.min(size > 512 ? 16 : 8, r.capabilities.getMaxAnisotropy()), mk = () => { const t = new THREE.WebGLArrayRenderTarget(size, size, LAY, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, anisotropy: an }); t.texture.colorSpace = THREE.NoColorSpace; return t; };
+  const A = mk(), B = mk(), o = { vertexShader: VS2, depthTest: false, depthWrite: false, toneMapped: false }, m = new THREE.ShaderMaterial({ ...o, uniforms: { L: { value: 0 }, px: { value: 1 / size }, out2: { value: 0 } }, fragmentShader: FS }), m2 = new THREE.ShaderMaterial({ ...o, uniforms: { c: { value: null }, n: { value: null }, h: { value: null }, out2: { value: 0 } }, fragmentShader: CP }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), c = new THREE.Camera(); q.frustumCulled = false; s.add(q);
+  const each = (list, mat, set) => { const old = r.getRenderTarget(), au = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; q.material = mat; list.forEach((l, i) => { set(l); for (const [t, k] of [[A, 0], [B, 1]]) { mat.uniforms.out2.value = k; t.texture.generateMipmaps = i === list.length - 1; r.setRenderTarget(t, Array.isArray(l) ? l[0] : l); r.render(s, c); } }); r.setRenderTarget(old); r.shadowMap.autoUpdate = au; };
+  const ph = Object.values(SETS); each([0, 6, 9, 14, 15, ...ph.map(a => a[0]).filter(l => l < 17)], m, l => m.uniforms.L.value = l); TA.value = A.texture; TB.value = B.texture;
+  const img = async u => { const i = new Image(); i.src = u; await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+  try { const L = await Promise.all(ph.map(async a => [a[0], ...await Promise.all(a.slice(1).map(img))])); each(L, m2, l => { m2.uniforms.c.value = l[1]; m2.uniforms.n.value = l[2]; m2.uniforms.h.value = l[3]; }); for (const l of L) for (const t of l.slice(1)) t.dispose(); } catch (e) { console.warn('scans unavailable', e); }
+  m.dispose(); m2.dispose(); q.geometry.dispose();
 }

@@ -5,7 +5,7 @@ const cc = new Map();
 export function hex(c) { if (Array.isArray(c)) return c; let r = cc.get(c); if (!r) { const k = new THREE.Color(c); r = [k.r, k.g, k.b]; cc.set(c, r); } return r; }
 export const shade = (c, k) => { c = hex(c); return [c[0] * k, c[1] * k, c[2] * k]; };
 export const mixc = (a, b, t) => { a = hex(a); b = hex(b); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
-export const P = { plain: 0, brick: 1, slab: 2, road: 3, wood: 4, checker: 5, rust: 6, rib: 7, stone: 8, rug: 9, awning: 10, tile: 11, window: 12, fur: 13, water: 14, books: 15, goods: 16, leaf: 17, dash: 18, paper: 19, weave: 20, plaster: 21, clock: 22, tread: 23, cloth: 24, leather: 25, face: 26, facade: 27, curtain: 28, grass: 29, sand: 30, water2: 31 };
+export const P = { plain: 0, brick: 1, slab: 2, road: 3, wood: 4, checker: 5, rust: 6, rib: 7, stone: 8, rug: 9, awning: 10, tile: 11, window: 12, fur: 13, water: 14, books: 15, goods: 16, leaf: 17, dash: 18, paper: 19, weave: 20, plaster: 21, clock: 22, tread: 23, cloth: 24, leather: 25, face: 26, facade: 27, curtain: 28, grass: 29, sand: 30, water2: 31, sprig: 32 };
 const a = v3(), b = v3(), c = v3(), n = v3(), e1 = v3(), e2 = v3(), o = v3();
 export class Geo {
   constructor() { this.P = []; this.N = []; this.C = []; this.M = []; this.F = []; this.SI = []; this.SW = []; this.mx = new M4(); this.st = []; this.skin = null; this.o = {}; }

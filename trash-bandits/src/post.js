@@ -17,10 +17,10 @@ const BLUR = HEAD + `uniform sampler2D tA,tD; uniform vec2 px; uniform vec2 nf; 
 const DOWN = HEAD + `uniform sampler2D tA; uniform vec2 px; uniform float th; vec3 f(vec2 u){ vec3 c=min(texture2D(tA,u).rgb,vec3(24.)); if(th>0.){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(th*.55,th*1.7,l); c/=1.+l*.12; } return c; } void main(){ vec2 p=px; vec3 c=f(vUv)*.25; c+=(f(vUv+p*vec2(1,1))+f(vUv+p*vec2(-1,1))+f(vUv+p*vec2(1,-1))+f(vUv+p*vec2(-1,-1)))*.125; c+=(f(vUv+p*vec2(2,0))+f(vUv+p*vec2(-2,0))+f(vUv+p*vec2(0,2))+f(vUv+p*vec2(0,-2)))*.0625; gl_FragColor=vec4(c,1.); }`;
 const UPS = HEAD + `uniform sampler2D tA; uniform vec2 px; void main(){ vec3 c=texture2D(tA,vUv).rgb*4.; for(int i=0;i<4;i++){ vec2 a=vec2(i<2?1.:-1.,i%2==0?1.:-1.); c+=texture2D(tA,vUv+a*px).rgb; c+=texture2D(tA,vUv+(i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1))*px).rgb*2.; } gl_FragColor=vec4(c/16.,1.); }`;
 const FIN = HEAD + `uniform sampler2D tC,tA,tB; uniform vec4 rc; uniform vec2 px; uniform float t,nite,hurt; float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){ vec2 u=rc.xy+vUv*rc.zw; vec3 c=texture2D(tC,u).rgb; vec4 a=texture2D(tA,u); float l0=dot(c,vec3(.3,.6,.1)); float ao=mix(a.a,1.,smoothstep(1.2,4.,l0)*.7); c*=mix(vec3(.13,.10,.12),vec3(1.),pow(ao,1.45)); c+=a.rgb; c*=1.17; c+=texture2D(tB,u).rgb*mix(.16,.24,nite);
+void main(){ vec2 u=rc.xy+vUv*rc.zw; vec3 c=texture2D(tC,u).rgb; vec4 a=texture2D(tA,u); float l0=dot(c,vec3(.3,.6,.1)); float ao=mix(a.a,1.,smoothstep(1.2,4.,l0)*.7); c*=mix(vec3(.10),vec3(1.),pow(ao,1.45)); c+=a.rgb; c+=texture2D(tB,u).rgb*mix(.16,.24,nite);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
- c=gl_FragColor.rgb; float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.02); c=mix(c*vec3(1.03,.99,1.01),c*vec3(1.04,1.01,.96),smoothstep(.02,.45,l)); c=mix(c,c*c*(3.-2.*c),.10); vec2 q=vUv-.5; float vg=dot(q,q); c*=1.-vg*.42; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.1,.75,.72),hurt*smoothstep(.05,.45,vg)); gl_FragColor.rgb=max(c,0.);
+ c=gl_FragColor.rgb; float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(c*vec3(.97,1.,1.04),c*vec3(1.02,1.005,.98),smoothstep(.02,.4,l)); vec2 q=vUv-.5; float vg=dot(q,q); c*=1.-vg*.42; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.1,.75,.72),hurt*smoothstep(.05,.45,vg)); gl_FragColor.rgb=max(c,0.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(h(gl_FragCoord.xy+t)-.5)*.014; }`;
 export class Post {
