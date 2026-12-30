@@ -106,6 +106,9 @@ void main(){
 #ifdef LOCAL
   big = .5+.5*(vn(vL*.7+3.)-.5); mt = vn(vL*3.1); wet = max(0., vA.x); // a thing that moves keeps its own stains
 #endif
+#ifdef SILK
+  big = mix(.5, big, .45); c.rgb = mix(vec3(.90), c.rgb, .6); nn *= .5; om.g = mix(.41, om.g, .5); // nearly smooth: the stains and scratches only just there
+#endif
   c.rgb *= .72+.56*big; base *= c.rgb; ro = om.g; ao = mix(1., om.r, .85); me = om.b*uK.x; 
   // moss and slime where it is damp
   float ms = smoothstep(.25, .62, vA.y*(.55+.75*big)+(H-.5)*.35*vA.y); vec3 mc = mix(vec3(.045,.050,.018), vec3(.13,.15,.045), mt*fn.b*1.6); base = mix(base, mc, ms*.82); ro = mix(ro, .92, ms); nn = mix(nn, nn*.5+(fn.rg-.5)*1.4, ms); me *= 1.-ms;
