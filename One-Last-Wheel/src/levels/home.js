@@ -1,10 +1,5 @@
 // The way home: the same street and the same drain as before, the other way round, at the end of the night. Nothing is built again; only what is loose, what is lit and where he is going.
 import { flood, slab0, wy, WP } from './flood.js'; import { sewer } from './sewer.js'; import { planks, DYN } from '../props.js'; import { xf } from '../level.js'; import { V, Curve, smooth } from '../math.js';
-export function gutter() {
-  const L = flood(); L.map = 'flood'; L.name = 'gutter'; L.next = 'home'; L.finds = []; const calm = L.cps.find(c => c.name === 'calm'); L.cps.length = 0;
-  L.cps.push({ name: 'nest', x: -127, y: WP - .6, z: 1392, h: -.1, r: 0 }, { ...calm }); L.start = L.cps[0]; L.way = L.way.filter(q => q.p[2] > 1400); L.places = { nest: ['Marlow Street', 'later, in the dark'] }; L.goals = [{ at: () => L.tinAt || [-120, 0, 1500] }];
-  L.end = { p: [-128, wy(-128, 1948), 1948], r: 15 }; L.sun = { ...L.sun, c: [.62, .78, 1.15], hz: [[.10, .13, .20], [.30, .34, .44]], air: { up: [.08, .11, .18], rim: [.16, .20, .28], sun: [.34, .40, .55], k: .9, down: [.03, .035, .05] }, k: .22 }; L.fog = { d: .0006, c: [.085, .11, .16], g: .05 }; L.ex = 1.6; L.night = 1; L.pave = z => slab0(z); L.more = ['card', 'pasta', 'meat', 'paste', 'bread', 'crumb']; L.title = { ...L.title };
-  return L; }
 // from the upper pipe, down to the big hall, along Tin alley, over the planks, home
 export const BOARD = [-9.6, -.02, 64.2], SPOT = [-21.9, .1, 19.4];
 export function home() {

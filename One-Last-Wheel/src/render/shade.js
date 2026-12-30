@@ -82,7 +82,7 @@ void main(){
 
 #ifdef FURSKIN_OLD
   // skin under a coat is lit exactly like the hairs above it, so gaps never show as specks
-  if (vA.y <= .3) { base = pow(max(vC, vec3(0.)), vec3(1., 1.05, 1.13))*uTint*.95*(.94+.14*vn(vL*46.)); vec3 E = giE(vW+N*.25, N); E *= 1.+1.9*exp(-max(E.r, E.g)*4.5); vec3 col = base*E*1.28; for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); if (c.r+c.b < 1e-4) continue; float wr = clamp((dot(N, l)+.42)/1.42, 0., 1.); col += c*shadow(i, vW+N*.10+l*.30, N, 2.)/PI*base*mix(wr*wr*1.15, wr*.85, .55)*1.10; } gl_FragColor = vec4(fogIt(col, vW), 1.); return; }
+  if (vA.y <= .3) { base = pow(max(vC, vec3(0.)), vec3(1., 1.05, 1.13))*uTint*.95*(.94+.14*vn(vL*46.)); vec3 E = giE(vW+N*.25, N); E *= 1.+1.9*exp(-max(E.r, E.g)*4.5); vec3 col = base*E*1.28; for (int i = 0; i < SPOTS; i++) { if (uSc[i].r+uSc[i].b <= 0.) continue; vec3 l, c = spotL(i, vW, l); if (c.r+c.b < 1e-4) continue; float wr = clamp((dot(N, l)+.42)/1.42, 0., 1.); col += c*shadow(i, vW+N*.10+l*.30, N, 2.)/PI*base*mix(wr*wr*1.15, wr*.85, .55)*1.10; } gl_FragColor = vec4(fogIt(col, vW), 1.); if (!(gl_FragColor.r+gl_FragColor.g+gl_FragColor.b < 1e6 && gl_FragColor.r+gl_FragColor.g+gl_FragColor.b > -1e3)) gl_FragColor.rgb = vec3(0.); return; }
 #endif
 #ifdef TEXD
   vec2 uv = vUv/uTex.x; vec3 dp1 = dFdx(vW), dp2 = dFdy(vW); vec2 du1 = dFdx(uv), du2 = dFdy(uv); vec3 p2 = cross(dp2, N), p1 = cross(N, dp1), T = p2*du1.x+p1*du2.x, B = p2*du1.y+p1*du2.y; float im = inversesqrt(max(1e-12, max(dot(T,T), dot(B,B)))); T *= im; B *= im;
@@ -193,9 +193,9 @@ void main(){
   }
 #endif
 #if defined(LITE) && !defined(FOGR)
-  gl_FragColor = vec4(uFogC.a > 0. ? fogIt(col, vW) : mix(col, gL*.85, 1.-exp(-dist*uFog.x)), sf); }
+  gl_FragColor = vec4(uFogC.a > 0. ? fogIt(col, vW) : mix(col, gL*.85, 1.-exp(-dist*uFog.x)), sf); if (!(gl_FragColor.r+gl_FragColor.g+gl_FragColor.b < 1e6 && gl_FragColor.r+gl_FragColor.g+gl_FragColor.b > -1e3)) gl_FragColor.rgb = vec3(0.); }
 #else
-  gl_FragColor = vec4(fogIt(col, vW), sf); }
+  gl_FragColor = vec4(fogIt(col, vW), sf); if (!(gl_FragColor.r+gl_FragColor.g+gl_FragColor.b < 1e6 && gl_FragColor.r+gl_FragColor.g+gl_FragColor.b > -1e3)) gl_FragColor.rgb = vec3(0.); }
 #endif
 `;
 export const Q = { SHT: 6, SSRN: 20, POM: 12, SPOTS: 3 };
