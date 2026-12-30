@@ -7,9 +7,10 @@ export const U = { tA: TA, tB: TB, uPbr: { value: 1 },
   uVb: { value: [] }, uLn: { value: [] }, uLx: { value: [] },               // floor bounce per room; the room each lamp is shut in
   uLs: { value: null }, uLm: { value: [] }, uLk: { value: [0, 0, 0, 0] },   // shadows for the four nearest lamps
   uRf: { value: null }, uRm: { value: new THREE.Matrix4() }, uRk: { value: 0 },
+  uSl: { value: [] }, uSd: { value: [] },                                   // street lamps and headlights: position + strength, direction + cone
   uNight: { value: 0 }, uFogC: { value: new THREE.Color(0x9fb6e8) }, uFogD: { value: .0011 },
 };
-export const NV = 12, NL = 14;
+export const NV = 12, NL = 14, NO = 10, NH = 3; for (let i = 0; i < NO; i++) { U.uSl.value.push(new THREE.Vector4(0, -99, 0, 0)); U.uSd.value.push(new THREE.Vector4(0, -1, 0, .4)); }
 for (let i = 0; i < NV; i++) { U.uVn.value.push(new THREE.Vector3(1e4, 1e4, 1e4)); U.uVx.value.push(new THREE.Vector3(1e4, 1e4, 1e4)); U.uVc.value.push(new THREE.Color(1, 1, 1)); U.uVb.value.push(new THREE.Color(0, 0, 0)); }
 for (let i = 0; i < NL; i++) { U.uLp.value.push(new THREE.Vector4(0, -99, 0, .01)); U.uLc.value.push(new THREE.Color(0, 0, 0)); U.uLn.value.push(new THREE.Vector3(-1e4, -1e4, -1e4)); U.uLx.value.push(new THREE.Vector3(1e4, 1e4, 1e4)); }
 export const NS = 4; for (let i = 0; i < NS; i++) U.uLm.value.push(new THREE.Matrix4());
@@ -23,6 +24,9 @@ function wire() { for (const l of LAMPS) if (l.room === undefined) { l.room = nu
 export function tickLights(P) { wire(); const dr = (p, r) => Math.hypot(Math.max(r.a[0] - p.x, 0, p.x - r.b[0]), Math.max((r.a[1] - (p.y ?? 1)) * 1.5, 0, ((p.y ?? 1) - r.b[1]) * 1.5), Math.max(r.a[2] - p.z, 0, p.z - r.b[2])); for (const r of ROOMS) r.d = Math.min(...P.map(p => dr(p, r))); const R = [...ROOMS].sort((a, b) => a.d - b.d).slice(0, NV); for (let i = 0; i < NV; i++) { const r = R[i]; if (!r) { U.uVn.value[i].setScalar(1e4); U.uVx.value[i].setScalar(1e4); continue; } U.uVn.value[i].fromArray(r.a); U.uVx.value[i].fromArray(r.b); U.uVc.value[i].setRGB(...r.c); r.bn ? U.uVb.value[i].copy(r.bn) : U.uVb.value[i].setRGB(0, 0, 0); }
   for (const l of LAMPS) l.d = Math.min(...P.map(p => Math.hypot(l.p[0] - p.x, l.p[2] - p.z, (l.p[1] - (p.y ?? 1)) * .7) + (l.room ? Math.min(6, dr(p, l.room)) * 1.6 : 2))); const L = [...LAMPS].sort((a, b) => a.d - b.d).slice(0, NL - 1), top = L.slice(0, NS); for (let i = 0; i < NL - 1; i++) { const s = slots[i]; if (s && (i < NS ? !top.includes(s) : top.includes(s) || !L.includes(s))) slots[i] = null; } for (const l of L) { if (slots.includes(l)) continue; const t = top.includes(l), k = slots.findIndex((s, i) => !s && (t ? i < NS : i >= NS)); if (k >= 0) { slots[k] = l; if (k < NS) { l.fresh = 1; U.uLk.value[k] = 0; } } }
   for (let i = 0; i < NL - 1; i++) { const l = slots[i]; if (!l) { U.uLp.value[i].w = .01; continue; } U.uLp.value[i].set(...l.p, l.rad); U.uLc.value[i].copy(l.c); if (l.room) { U.uLn.value[i].fromArray(l.room.a); U.uLx.value[i].fromArray(l.room.b); } else { U.uLn.value[i].setScalar(-1e4); U.uLx.value[i].setScalar(1e4); } } }
+/* outside after dark: the seven nearest posts, and the beams of the three nearest cars somebody is driving */
+let OL = null; export function streetLights(P, posts, cars, slow) { const V = U.uSl.value, D = U.uSd.value; if (U.uNight.value < .3) return; if (slow || !OL) { OL = posts.map(l => [Math.min(...P.map(p => Math.hypot(l[0] - p.x, l[2] - p.z))), l]).filter(q => q[0] < 75).sort((a, b) => a[0] - b[0]).slice(0, NO - NH); for (let i = 0; i < NO - NH; i++) { const q = OL[i]; if (!q) { V[i].w = 0; continue; } V[i].set(q[1][0], q[1][1], q[1][2], (U.uNight.value > .9 ? 620 : 260) * Math.min(1, (75 - q[0]) / 20)); D[i].set(0, -1, 0, .34); } }
+  const C = cars.map(c => [Math.min(...P.map(p => Math.hypot(c.p1.x - p.x, c.p1.z - p.z))), c]).filter(q => q[0] < 55).sort((a, b) => a[0] - b[0]); for (let i = 0; i < NH; i++) { const q = C[i], k = NO - NH + i; if (!q) { V[k].w = 0; continue; } const m = q[1].mesh, f = tv.set(0, -.07, -1).normalize().applyQuaternion(m.quaternion); D[k].set(f.x, f.y, f.z, .80); V[k].set(m.position.x + f.x * (q[1].hl - .1), m.position.y + .72, m.position.z + f.z * (q[1].hl - .1), 150 * Math.min(1, (55 - q[0]) / 10)); } } const tv = new THREE.Vector3();
 export const flashIdx = () => NL - 1;
 
 const VS_HEAD = `attribute vec4 aM; attribute vec4 aF; varying vec4 vM; varying vec4 vF; varying vec3 vW; varying vec3 vWN;\n#ifdef TB_SKIN\nvarying vec3 vBd;\n#endif\n`;
@@ -42,7 +46,7 @@ const FS_HEAD = `
 varying vec3 vBd; uniform vec4 uWd[6]; uniform float uBurn;
 #endif
 varying vec4 vM; varying vec4 vF; varying vec3 vW; varying vec3 vWN; uniform float uPbr; uniform sampler2D uRf; uniform mat4 uRm; uniform float uRk; float gR=0.; uniform sampler2DArray tA; uniform sampler2DArray tB; vec2 gN=vec2(0.); float gAO=1.; uniform float uT,uWet,uNight,uFogD; uniform vec3 uFogC;
-uniform vec3 uVn[${NV}]; uniform vec3 uVx[${NV}]; uniform vec3 uVc[${NV}]; uniform vec4 uLp[${NL}]; uniform vec3 uLc[${NL}]; uniform vec3 uVb[${NV}]; uniform vec3 uLn[${NL}]; uniform vec3 uLx[${NL}]; uniform sampler2D uLs; uniform mat4 uLm[4]; uniform float uLk[4];
+uniform vec3 uVn[${NV}]; uniform vec3 uVx[${NV}]; uniform vec3 uVc[${NV}]; uniform vec4 uLp[${NL}]; uniform vec3 uLc[${NL}]; uniform vec3 uVb[${NV}]; uniform vec3 uLn[${NL}]; uniform vec3 uLx[${NL}]; uniform vec4 uSl[${NO}]; uniform vec4 uSd[${NO}]; uniform sampler2D uLs; uniform mat4 uLm[4]; uniform float uLk[4];
 float h1(float n){return fract(sin(n*127.1)*43758.5453);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}
@@ -165,6 +169,7 @@ export function hook(m, extra) {
         #if NUM_DIR_LIGHTS > 0
         IncidentLight ll; for(int i=0;i<${NL};i++){ vec3 d=uLp[i].xyz-vW; float l=length(d),R=uLp[i].w; if(l>=R||R<.1)continue; vec3 q=max(uLn[i]-vW,vW-uLx[i]); float inn=1.-smoothstep(.05,1.,max(q.x,max(q.y,q.z))); if(inn<=0.)continue; vec3 Lw=d/max(l,.05); float w=l/R; w=1.-w*w*w*w; float cone=i==${NL-1}?1.:mix(.13,1.,smoothstep(-.12,.62,Lw.y)); float sh=1.; if(i<4){ if(uLk[i]>.5&&dot(Lw,wn)>-.1&&Lw.y>.2)sh=lampSh(i,vW+wn*(.03+.012*l)); }
           vec3 col=uLc[i]*(w*w*inn*cone*21./(l*l+.7)); irradiance+=col*(.055+.05*sh)*gAO; if(dot(Lw,wn)>-.12){ ll.color=col*sh; ll.direction=normalize((viewMatrix*vec4(Lw,0.)).xyz); ll.visible=true; RE_Direct(ll,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } }
+        if(uNight>.3){ for(int i=0;i<${NO};i++){ float s=uSl[i].w; if(s<.01)continue; vec3 d=uSl[i].xyz-vW; float l2=dot(d,d); if(l2>1600.)continue; vec3 Lw=d/sqrt(l2+.0001); float hd=step(${NO-NH}.,float(i)); float cs=dot(-Lw,uSd[i].xyz); float cn=smoothstep(uSd[i].w,mix(.86,.985,hd),cs); if(cn<=0.)continue; float fall=mix(1./(l2+3.),1./(l2*.22+9.),hd)*(1.-smoothstep(900.,1600.,l2)); vec3 col=mix(vec3(1.,.80,.56),vec3(1.,.95,.86),hd)*(s*cn*fall*(1.-ins)); irradiance+=col*.10*gAO; if(dot(Lw,wn)>-.05){ ll.color=col; ll.direction=normalize((viewMatrix*vec4(Lw,0.)).xyz); ll.visible=true; RE_Direct(ll,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } } }
         #endif
       }
       #include <lights_fragment_end>`);

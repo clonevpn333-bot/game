@@ -3,7 +3,7 @@ import { U } from './mat.js';
 export const SUN = v3(-.46, .74, .72).normalize(); // over the laundry's shoulder, so the el throws bars across Mercer
 export const BANDS = {
   afternoon: { n: 'Afternoon', sun: '#ffedd2', si: 5.6, sky: '#a3bbdc', gnd: '#8d877e', hi: 1.35, top: '#2d5f9f', mid: '#6f9dcb', hor: '#cfdbe2', fog: '#b3c2cf', night: 0, wet: 0, exp: 1.05, dir: [-.46, .74, .72] },
-  evening: { n: 'Evening', sun: '#ffb476', si: 3.9, sky: '#8d9cc4', gnd: '#7a6a66', hi: 1.35, top: '#2c4478', mid: '#8d8fae', hor: '#eab58a', fog: '#b09a98', night: .75, wet: 0, exp: 1.15, dir: [-.86, .42, .62] },
+  evening: { n: 'Evening', sun: '#ffd2a8', si: 3.6, sky: '#a3abc6', gnd: '#77706c', hi: 1.5, top: '#2f4a7c', mid: '#8f97b4', hor: '#e6bf9e', fog: '#aaa3a6', night: .75, wet: 0, exp: 1.15, dir: [-.86, .42, .62] },
   morning: { n: 'Morning', sun: '#fff0da', si: 3.8, sky: '#a9bfe0', gnd: '#857f78', hi: 1.6, top: '#3f76b4', mid: '#93b7d8', hor: '#e9e6dc', fog: '#c6d0d8', night: 0, wet: 0, exp: 1.05, dir: [.62, .60, .60] },
   rain: { n: 'Rain after dark', sun: '#8fa3d0', si: 1.1, sky: '#6f82b4', gnd: '#4a4a54', hi: 1.5, top: '#0a0f1e', mid: '#151d30', hor: '#2c3040', fog: '#1e2433', night: 1, wet: 1, exp: 1.6, dir: [-.4, .85, .5] },
 };
