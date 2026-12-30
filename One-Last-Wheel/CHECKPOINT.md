@@ -90,3 +90,7 @@ Next: the factory (golden dome). The girl in the yellow raincoat is first seen T
 - The last crumb (`tools/crumb.mjs`) is smooth waxy cheese with round eyes, like the wheel in the factory.
 - `factory(..., day = 1)` is the version seen from the pier: brighter gold and a cheese with a slice out.
 - Task line sits lower so it never runs into the place name.
+
+## The last act, rebuilt (in progress, see PLAN-LAST-ACT.md)
+Done: feeding and leaving scenes, falling wheel and the climb, the trip mission in the packing hall (`Hunter`, `Walker` in src/walker.js; string round PA and PB), the fall and the getting up, the chase under the closing gate, the mom scene (`curb`).
+Next: the long works hall between the canteen and the dome (she hunts below, bad cheese), then the new way home through the city with the big cheese, then the ending.
