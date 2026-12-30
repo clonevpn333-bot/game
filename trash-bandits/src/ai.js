@@ -80,7 +80,7 @@ export function initAi(s) {
   for (let i = 0; i < FLOW.length; i++) flow(edgeNear(at0, 20 + i * 8, 90 + i * 10)); initRides(s, Npc);
 }
 /* what drives around: mostly people going home, some of them rich, some of them working */
-const FLOW = G.cfg.low ? ['taxi', 'sedan', 'parcel', 'bruno', 'garbage'] : ['taxi', 'sedan', 'parcel', 'bruno', 'garbage', 'police', 'semi', 'marlowe', 'pickup', 'taxi', 'vespid', 'sedan', 'regent', 'parcel', 'falkirk']; let fi = 0;
+const FLOW = G.cfg.low ? ['taxi', 'sedan', 'parcel', 'hatch', 'garbage', 'wagon'] : ['taxi', 'sedan', 'parcel', 'bruno', 'garbage', 'police', 'semi', 'marlowe', 'pickup', 'taxi', 'hatch', 'wagon', 'vespid', 'muscle', 'sedan', 'regent', 'parcel', 'offroad', 'falkirk', 'rally']; let fi = 0;
 function flow(e) { if (!e) return; const have = {}; for (const c of G.cars) if (c.amb) have[c.type] = (have[c.type] || 0) + 1; const need = {}; let k = null; for (let i = 0; i < FLOW.length && !k; i++) { const t = FLOW[(fi + i) % FLOW.length]; need[t] = FLOW.filter(q => q === t).length; if ((have[t] || 0) < need[t]) k = t; } fi++; if (!k) return; const T = { semi: 7, garbage: 5.5, parcel: 7.5, vespid: 11, falkirk: 10 }[k] || rr(6.8, 9), c = new Car(scene, k, e[0], e[1], T); c.amb = 1; if (k === 'police') c.crew = 0; G.cars.push(c); }
 /* whoever is far behind you turns up ahead of you as somebody else */
 function crowd(dt) { if ((crowdT -= dt) > 0 || !G.players.length) return; crowdT = .3; const D = p => Math.min(...G.players.map(q => Math.hypot(q.pos.x - p.x, q.pos.z - p.z))), hid = q => G.players.every(p => { const dx = q[0] - p.pos.x, dz = q[1] - p.pos.z, d = Math.hypot(dx, dz); return d > 62 || d > 26 && Math.abs(wrapA(Math.atan2(dx, dz) - p.yaw)) > 1.1; }); const me = pick(G.players);
