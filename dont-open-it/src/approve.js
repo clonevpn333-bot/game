@@ -15,7 +15,7 @@ const NODES={
  n:{t:["(He doesn't mind. He's got nowhere to be.)"],stare:1,o:[['Why is it funny?','b'],['Can you smile for me?','s'],['(Step back.)','x']]},
  n2:{smile:1,stare:1,long:1,t:["(He's stopped breathing. You're not sure when.)"],o:[['Stop.','b'],['(Step back.)','x']]}};
 export async function start(){
- const lt=await gun(L);const V=new View($('#c'),ART,lt);window.V=V;V.quality(+(q.get('q')??2));const au=new Audio;const P=new Painted(V,'super'),M=new Manner(P);window.P=P;window.M=M;// where he is. he has never once been seen going from one to the other
+ const lt=await gun(L);const V=new View($('#c'),ART,lt);window.V=V;let ql=+(q.get('q')??2),slow=0,cnt=0;V.quality(ql);const au=new Audio;const P=new Painted(V,'super'),M=new Manner(P);window.P=P;window.M=M;// where he is. he has never once been seen going from one to the other
  const SPOT={sit:{p:[-.18,4.42],f:1.5708},lean:{p:[2.42,2.62],f:.10},n:{p:[2.15,6.35],f:-2.72}};const be=k=>{P.be(k);P.pos.set(SPOT[k].p[0],0,SPOT[k].p[1]);P.face=SPOT[k].f};window.be=be;// in front of you he moves in held drawings, four to an action
  const UP=['up1','up2','up3','n'],WK=['wa','wb','wc','wd'],HOLD=[.42,.30,.26,.5];let act=null;const has=k=>POSE[k];
  const still=k=>{const f=P.face,d=((POSE[P.pose]||{}).foot-(POSE[k]||{}).foot||0)*U*P.s;P.be(k);P.pos.x+=Math.sin(f)*d;P.pos.z+=Math.cos(f)*d}; // his feet stay where they are
@@ -28,10 +28,11 @@ export async function start(){
   if(a.k=='up'){if(a.t<=0){a.i++;if(a.i>3){act=null;a.then&&a.then();return}still(UP[a.i]);a.t=HOLD[a.i]}}
   else if(a.k=='down'){if(a.t<=0){a.i--;if(a.i<0){act=null;still('sit');P.pos.set(SPOT.sit.p[0],0,SPOT.sit.p[1]);P.face=SPOT.sit.f;return}still(UP[a.i]);a.t=.24}}
   else if(a.k=='turn'){const e=((a.f-P.face+Math.PI*3)%(Math.PI*2))-Math.PI;if(a.t<=0){a.t=.2;if(Math.abs(e)<.12){P.face=a.f;P.be('n');act=null;a.then&&a.then();return}P.be(P.pose=='wb'?'wd':'wb');P.face+=Math.sign(e)*Math.min(Math.abs(e),.55)}}
+  else if(near()<.62){P.be('n');a.t=.3} // you're in his way. he'll wait
   else{const w=a.way[0],dx=w[0]-P.pos.x,dz=w[1]-P.pos.z,l=Math.hypot(dx,dz);if(l<.09){a.way.shift();if(!a.way.length){act=null;P.be('n');a.then&&a.then()}return}const f=Math.atan2(dx,dz),e=((f-P.face+Math.PI*3)%(Math.PI*2))-Math.PI;
    if(a.t<=0){a.t=a.i%2?.20:.27;P.face+=Math.sign(e)*Math.min(Math.abs(e),.6);P.be(WK[a.i++%4]);if(Math.abs(e)<.9){const s=Math.min(l,a.i%2?.16:.21);P.pos.x+=dx/l*s;P.pos.z+=dz/l*s}if(au.on&&a.i%2)au.step([P.pos.x,0,P.pos.z],false)}}};
  const sn={m:'rest',t:6,s:0,a:0};window.sn=sn;const snapSound=g=>{if(!au.on)return;const w=au.at([P.pos.x,1.5,P.pos.z],g*1.1),t=au.c.currentTime;for(const[d,f,l]of[[0,2600,.02],[.035,1500,.03],[.06,3200,.015]])au.noise(w,t+d,l,f,3,.8*g);au.tone(w,t,.5,58,.55*g,{to:36})};let boredom=0;let unseen=0,seen=0,moved=0;be('sit');
- const cam=V.cam;let pos=[1.2,0,3.75],yaw=Math.PI+.30,pit=-.02,keys={},torch=false,mode=0,talk=null,talkK=0,friend=false,fov=72,step=0,line=0,chars=0,full='',node=null,opts=false,lean=0;
+ const cam=V.cam;let pos=[2.9,0,5.0],yaw=1.42,pit=-.08,keys={},torch=false,mode=0,talk=null,talkK=0,friend=false,fov=72,step=0,line=0,chars=0,full='',node=null,opts=false,lean=0;
  const MODE=[{n:'Warm house lamps',c:[1,.70,.44],k:1.0,e:[.98,.80,.62]},{n:'Cold kitchen tube',c:[.74,.98,.90],k:1.05,e:[.72,.92,.86]},{n:'Power cut, torch',c:[1,.7,.44],k:0,e:[.030,.075,.072]},{n:'Green night camera',c:[1,1,1],k:.75,e:[.85,.85,.85],nv:1}];
  const setMode=i=>{mode=i;const m=MODE[i];V.u.uLC.value.set(...m.c);V.pu.nv.value=m.nv?1:0;torch=i==2;[...document.querySelectorAll('#light button')].forEach((b,j)=>b.classList.toggle('on',i==j))};
  MODE.forEach((m,i)=>{const b=document.createElement('button');b.innerHTML=`<i>${i+1}</i>${m.n}`;b.onclick=()=>setMode(i);$('#light').appendChild(b)});setMode(+(q.get('m')||0));
@@ -48,7 +49,7 @@ export async function start(){
  const hit=(x,z)=>{for(const s of V.solids)if(s.y0<1.5&&s.y1>.25&&x>s.x0-.22&&x<s.x1+.22&&z>s.z0-.22&&z<s.z1+.22)return 1;return Math.hypot(x-P.pos.x,z-P.pos.z)<(P.pose=='sit'?.75:.48)||x<-.75||x>10.75||z<.25||z>7.75};
  const cam2=new THREE.PerspectiveCamera(50,1.3,.05,60);cam2.rotation.order='YXZ';let last=performance.now(),T=0;window.st={get:()=>({pos,yaw,pit}),set:(p,y,pt)=>{pos=p;yaw=y;pit=pt||0},mode:setMode,friend:v=>{friend=v},end};
  const aimAt=(c,x,y,z)=>{const d=[x-c.position.x,y-c.position.y,z-c.position.z];c.rotation.set(Math.atan2(d[1],Math.hypot(d[0],d[2])),Math.atan2(-d[0],-d[2]),0)};
- function frame(now){requestAnimationFrame(frame);if(!V.ready)return;const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;V.u.uT.value=T;
+ function frame(now){requestAnimationFrame(frame);if(!V.ready)return;if(ql>0&&!q.has('q')&&!document.hidden&&now>4000){cnt++;if(now-last>24)slow++;if(cnt>=90){if(slow>50)V.quality(--ql);cnt=slow=0}}const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;V.u.uT.value=T;
   if(keys.arrowleft)yaw+=dt*1.8;if(keys.arrowright)yaw-=dt*1.8;if(keys.arrowup)pit=Math.min(1.2,pit+dt);if(keys.arrowdown)pit=Math.max(-1.2,pit-dt);
   let mx=(keys.d?1:0)-(keys.a?1:0),mz=(keys.w?1:0)-(keys.s?1:0);if(node)mx=mz=0;const l=Math.hypot(mx,mz);if(l){const sp=(keys.shift?2.9:1.75)*dt/l;const dx=(Math.cos(yaw)*mx-Math.sin(yaw)*mz)*sp,dz=(-Math.sin(yaw)*mx-Math.cos(yaw)*mz)*sp;if(!hit(pos[0]+dx,pos[2]))pos[0]+=dx;if(!hit(pos[0],pos[2]+dz))pos[2]+=dz;step+=sp*l/ l;if(step>.72){step=0;au.step(pos,true)}}
   talkK+=((node?1:0)-talkK)*(1-Math.exp(-dt*2.2));fov=72-talkK*43;const bob=l?Math.sin(T*8.5)*.014:Math.sin(T*1.2)*.004;cam.position.set(pos[0],1.62+bob-talkK*(P.pose=='sit'?.42:0),pos[2]);cam.rotation.set(pit,yaw,0);
@@ -73,6 +74,6 @@ export async function start(){
   if(friend){const ox=P.pos.x-Math.sin(a)*1.75,oz=P.pos.z-Math.cos(a)*1.75;cam2.position.set(Math.max(-.6,Math.min(3.7,ox)),1.6,Math.max(2.3,Math.min(7.75,oz)));aimAt(cam2,P.pos.x,P.pose=='sit'?.85:1.28,P.pos.z);const ks=P.side,sw=P.sw;P.sw=0;P.side=null;P.update(0,cam2);const R=V.r,W=V.wh[0],H=V.wh[1],w=W*.30|0,h=w/1.3|0;V.pu.focus.value=0;const keep=V.cam;V.cam=cam2;R.setViewport(W-w-14,14,w,h);R.setScissor(W-w-14,14,w,h);R.setScissorTest(true);V.small(w,h);R.setScissorTest(false);R.setViewport(0,0,W,H);V.cam=keep;P.side=ks;P.sw=sw}
   au.listen([cam.position.x,cam.position.y,cam.position.z],yaw,pit);
   if(node){chars+=dt*38;$('#say').textContent=full.slice(0,chars|0);if(chars>=full.length&&line>=node.t.length-1&&!opts){opts=true;node.o.forEach((o,i)=>{if(o[1]=='up')o=[P.pose=='sit'?'Get up.':'Sit back down.','up'];const b=document.createElement('button');b.innerHTML=`<i>${i+1}</i>${o[0]}`;b.onclick=()=>pick(i);$('#opts').appendChild(b)})}$('#more').style.display=chars>=full.length&&line<node.t.length-1?'block':'none'}
-  $('#hint').textContent=node?'':near()<2.3&&!act?'E  talk to him':'WASD walk   mouse or arrows look   E talk   walk all the way round him';}
+  $('#hint').textContent=node?'':near()<2.3&&!act?'E  talk to him':T<14?'WASD  walk     mouse or arrows  look     get close and press E':'';}
  requestAnimationFrame(frame)}
 start();
