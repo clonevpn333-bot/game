@@ -30,7 +30,7 @@ export async function start(){
   else if(a.k=='turn'){const e=((a.f-P.face+Math.PI*3)%(Math.PI*2))-Math.PI;if(a.t<=0){a.t=.2;if(Math.abs(e)<.12){P.face=a.f;P.be('n');act=null;a.then&&a.then();return}P.be(P.pose=='wb'?'wd':'wb');P.face+=Math.sign(e)*Math.min(Math.abs(e),.55)}}
   else{const w=a.way[0],dx=w[0]-P.pos.x,dz=w[1]-P.pos.z,l=Math.hypot(dx,dz);if(l<.09){a.way.shift();if(!a.way.length){act=null;P.be('n');a.then&&a.then()}return}const f=Math.atan2(dx,dz),e=((f-P.face+Math.PI*3)%(Math.PI*2))-Math.PI;
    if(a.t<=0){a.t=a.i%2?.20:.27;P.face+=Math.sign(e)*Math.min(Math.abs(e),.6);P.be(WK[a.i++%4]);if(Math.abs(e)<.9){const s=Math.min(l,a.i%2?.16:.21);P.pos.x+=dx/l*s;P.pos.z+=dz/l*s}if(au.on&&a.i%2)au.step([P.pos.x,0,P.pos.z],false)}}};
- let boredom=0;let unseen=0,seen=0,moved=0;be('sit');
+ const sn={m:'rest',t:6,s:0,a:0};window.sn=sn;const snapSound=g=>{if(!au.on)return;const w=au.at([P.pos.x,1.5,P.pos.z],g*1.1),t=au.c.currentTime;for(const[d,f,l]of[[0,2600,.02],[.035,1500,.03],[.06,3200,.015]])au.noise(w,t+d,l,f,3,.8*g);au.tone(w,t,.5,58,.55*g,{to:36})};let boredom=0;let unseen=0,seen=0,moved=0;be('sit');
  const cam=V.cam;let pos=[1.2,0,3.75],yaw=Math.PI+.30,pit=-.02,keys={},torch=false,mode=0,talk=null,talkK=0,friend=false,fov=72,step=0,line=0,chars=0,full='',node=null,opts=false,lean=0;
  const MODE=[{n:'Warm house lamps',c:[1,.70,.44],k:1.0,e:[.98,.80,.62]},{n:'Cold kitchen tube',c:[.74,.98,.90],k:1.05,e:[.72,.92,.86]},{n:'Power cut, torch',c:[1,.7,.44],k:0,e:[.030,.075,.072]},{n:'Green night camera',c:[1,1,1],k:.75,e:[.85,.85,.85],nv:1}];
  const setMode=i=>{mode=i;const m=MODE[i];V.u.uLC.value.set(...m.c);V.pu.nv.value=m.nv?1:0;torch=i==2;[...document.querySelectorAll('#light button')].forEach((b,j)=>b.classList.toggle('on',i==j))};
@@ -60,7 +60,14 @@ export async function start(){
   const a=Math.atan2(cam.position.x-P.pos.x,cam.position.z-P.pos.z);let r=((a-P.face+Math.PI*3)%(Math.PI*2))-Math.PI;
   // he only moves when nobody's looking
   {const dx=P.pos.x-cam.position.x,dz=P.pos.z-cam.position.z,L_=Math.hypot(dx,dz),c=(dx*-Math.sin(yaw)+dz*-Math.cos(yaw))/L_,vis=c>Math.cos((fov/2*cam.aspect+16)*Math.PI/180);if(vis){seen+=dt;unseen=0;moved=0}else unseen+=dt;acting(dt);if(!node&&!act&&!window.stay){boredom=vis&&P.pose!='lean'?boredom+dt:Math.max(0,boredom-dt*.2);if(boredom>11&&near()>1.5){boredom=0;go2(P.pose=='sit'?'n':'sit')}}if(!node&&!act&&!friend&&!window.stay&&!moved&&unseen>.9&&seen>2){const ok=Object.keys(SPOT).filter(k=>{if(k==P.pose)return 0;const s=SPOT[k].p,x=s[0]-cam.position.x,z=s[1]-cam.position.z,l=Math.hypot(x,z);return l>1.1&&(x*-Math.sin(yaw)+z*-Math.cos(yaw))/l<Math.cos((fov/2*cam.aspect+18)*Math.PI/180)});if(ok.length){be(ok[Math.random()*ok.length|0]);moved=1;seen=0;if(au.on&&Math.random()<.7)au.creak(au.at([P.pos.x,.2,P.pos.z],.7),au.c.currentTime)}}}
-  M.step(dt,{look:node||near()<3?Math.max(-.30,Math.min(.30,r*.5)):0,stare:node&&node.stare,uneasy:node&&node.long,smile:node&&node.smile,linger:1,tilt:node&&node.smile?.05:0,longblink:node&&node.stare&&Math.random()<dt*.12});
+  // sudden things. his head goes somewhere else for a while, and then it's looking at you
+  {const lim=1.45,at=Math.max(-lim,Math.min(lim,r));sn.t-=dt;const to=(v,st)=>{const e=v-P.hy;sn.s-=dt;if(sn.s<=0){sn.s=.16;P.hy+=Math.sign(e)*Math.min(Math.abs(e),st)}};
+   if(act){sn.m='rest';sn.t=3;to(0,.4)}
+   else if(node){to(at,.45);if(node.stare){sn.c=(sn.c||0)+dt;M.cock=sn.c>2.6?.34*(sn.d||(sn.d=Math.random()<.5?-1:1)):0;if(M.cock&&!sn.q){sn.q=1;snapSound(.5)}}else{M.cock=0;sn.c=0;sn.q=0;sn.d=0}sn.m='rest';sn.t=5}
+   else{M.cock=0;if(sn.m=='rest'){to(Math.abs(at)<.9&&near()<3?at*.6:0,.35);if(sn.t<0){sn.m='away';sn.a=(at>0?-1:1)*(.8+Math.random()*.6);sn.t=4+Math.random()*5}}
+    else if(sn.m=='away'){to(sn.a,.4);if(sn.t<0||(near()<1.35&&sn.t<4)){if(near()<4.5){sn.m='snap';P.hy=at;P.jump=1;M.still=4;M.b=0;M.bl=5;M.gz='';M.gt=5;P.turn=0;sn.t=3.2;snapSound(1)}else sn.t=2}}
+    else if(sn.m=='snap'){P.hy=at;if(sn.t<0){sn.m='rest';sn.t=9+Math.random()*16}}}}
+  M.step(dt,{look:node||near()<3?Math.max(-.30,Math.min(.30,(r-P.hy)*.5)):0,stare:node&&node.stare,uneasy:node&&node.long,smile:node&&node.smile,linger:1,tilt:node&&node.smile?.05:0,longblink:node&&node.stare&&Math.random()<dt*.12});
   if(!window.noRot&&Math.abs(r)>1.9&&near()<2.2&&!friend){/* he lets you walk behind him */}
   P.update(dt,cam);V.render(0);
   if(friend){const ox=P.pos.x-Math.sin(a)*1.75,oz=P.pos.z-Math.cos(a)*1.75;cam2.position.set(Math.max(-.6,Math.min(3.7,ox)),1.6,Math.max(2.3,Math.min(7.75,oz)));aimAt(cam2,P.pos.x,P.pose=='sit'?.85:1.28,P.pos.z);const ks=P.side,sw=P.sw;P.sw=0;P.side=null;P.update(0,cam2);const R=V.r,W=V.wh[0],H=V.wh[1],w=W*.30|0,h=w/1.3|0;V.pu.focus.value=0;const keep=V.cam;V.cam=cam2;R.setViewport(W-w-14,14,w,h);R.setScissor(W-w-14,14,w,h);R.setScissorTest(true);V.small(w,h);R.setScissorTest(false);R.setViewport(0,0,W,H);V.cam=keep;P.side=ks;P.sw=sw}
