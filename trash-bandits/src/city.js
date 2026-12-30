@@ -229,7 +229,7 @@ export function buildCity(scene) {
 }
 /* walkable grid for everyone who is not a player */
 export class Nav {
-  constructor() { this.s = .5; this.x0 = -1180; this.z0 = -440; this.w = 2530; this.h = 1650; this.g = new Uint8Array(this.w * this.h); for (const b of LOC.boxes) this.mark(b[0], b[1], b[2], b[3], b[4], b[5], 1); for (const p of LOC.panels) p.ax === 'x' ? this.mark(p.a0, .3, p.f - .12, p.a1, 2, p.f + .12, 1) : this.mark(p.f - .12, .3, p.a0, p.f + .12, 2, p.a1, 1); }
+  constructor() { this.s = .5; this.x0 = -1180; this.z0 = -440; this.w = 2530; this.h = 2140; this.g = new Uint8Array(this.w * this.h); for (const b of LOC.boxes) this.mark(b[0], b[1], b[2], b[3], b[4], b[5], 1); for (const p of LOC.panels) p.ax === 'x' ? this.mark(p.a0, .3, p.f - .12, p.a1, 2, p.f + .12, 1) : this.mark(p.f - .12, .3, p.a0, p.f + .12, 2, p.a1, 1); }
   mark(x0, y0, z0, x1, y1, z1, val) { if (y1 < .45 || y0 > 1.35) return; const r = .27; for (let i = Math.max(0, Math.ceil((x0 - r - this.x0) / this.s)); i <= Math.min(this.w - 1, Math.floor((x1 + r - this.x0) / this.s)); i++) for (let j = Math.max(0, Math.ceil((z0 - r - this.z0) / this.s)); j <= Math.min(this.h - 1, Math.floor((z1 + r - this.z0) / this.s)); j++) this.g[j * this.w + i] = Math.max(0, this.g[j * this.w + i] + (val ? 1 : -1)); }
   cell(x, z) { return [Math.round((x - this.x0) / this.s), Math.round((z - this.z0) / this.s)]; }
   free(i, j) { return i >= 0 && j >= 0 && i < this.w && j < this.h && !this.g[j * this.w + i]; }
