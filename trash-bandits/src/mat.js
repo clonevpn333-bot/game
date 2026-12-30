@@ -157,6 +157,14 @@ export function hook(m, extra) {
         #if defined(USE_ENVMAP)
         if(uRk>.5&&gR>.01&&wn.y>.93&&vW.y<.5){ vec4 q=uRm*vec4(vW,1.); vec2 u=q.xy/q.w+gN*.018*(1.4-gR); if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ float bl=(.0015+.010*roughnessFactor); vec3 rf=texture2D(uRf,u).rgb*.4+(texture2D(uRf,u+vec2(bl,bl*.6)).rgb+texture2D(uRf,u+vec2(-bl,bl*.6)).rgb+texture2D(uRf,u+vec2(0.,-bl*1.6)).rgb)*.2; radiance=mix(radiance,min(rf,vec3(8.))*1.25,gR); } }
         #endif
+        #if defined(USE_ENVMAP) && !defined(TB_GLASS) && !defined(TB_SKIN)
+        /* car paint: metal flake underneath, a hard clear lacquer on top */
+        if(metalnessFactor>.36&&metalnessFactor<.5&&roughnessFactor<.34&&vM.x<.5){ vec3 vn=normalize(vNormal)*faceDirection; float nv=max(0.,dot(vn,geometryViewDir)); float F=.045+.955*pow(1.-nv,5.); reflectedLight.indirectSpecular+=getIBLRadiance(geometryViewDir,vn,.03)*F*mix(vec3(1.),amb,.75);
+          #if NUM_DIR_LIGHTS > 0
+          vec3 hv=normalize(directionalLights[0].direction+geometryViewDir); reflectedLight.directSpecular+=directionalLights[0].color*pow(max(0.,dot(vn,hv)),900.)*F*22.*smoothstep(.75,1.,min(amb.x/max(gAO,.01),1.));
+          #endif
+        }
+        #endif
         #if NUM_DIR_LIGHTS > 0
         { float id=vM.x; float thin=(id>25.5&&id<26.5)?.95:(id>16.5&&id<17.5)||id>31.5?1.25:(id>12.5&&id<13.5)?.75:(id>10.&&id<10.5)?.8:(id>23.5&&id<24.5)?.10:0.; if(thin>0.){ vec3 Ld=directionalLights[0].direction; float bk=pow(max(0.,dot(geometryViewDir,-normalize(Ld+normal*.35))),2.5)+.22*max(0.,-dot(normal,Ld)+.35); float o=smoothstep(.75,1.,min(amb.x/max(gAO,.01),1.)); reflectedLight.directDiffuse+=directionalLights[0].color*material.diffuseColor*(id>16.5?vec3(1.1,1.05,.55):vec3(1.25,.62,.36))*bk*thin*.42*o; }
           #ifdef TB_SKIN
