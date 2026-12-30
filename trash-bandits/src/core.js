@@ -23,4 +23,6 @@ export function basisQ(dir, pole, out = new Q4()) {
   _x.normalize(); _z.crossVectors(_x, _y); _m.makeBasis(_x, _y, _z); return out.setFromRotationMatrix(_m);
 }
 /* game-wide bag. everything that has to find everything else hangs here */
-export const G = { players: [], items: [], npcs: [], panes: [], props: [], zones: [], uses: [], t: 0, dt: 0, paused: false, cfg: {} };
+export const G = { players: [], items: [], npcs: [], panes: [], props: [], zones: [], uses: [], t: 0, dt: 0, paused: false, cfg: {}, deco: [] };
+/* small things left lying about that a friend's computer has to be told about */
+G.addDeco = (k, a, m) => { if (G.deco.length > 80) G.deco = G.deco.filter(d => d.m.parent); G.deco.push({ k, a, m }); };

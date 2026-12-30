@@ -6,7 +6,7 @@ const PAD = { jump: 0, crouch: 1, use: 2, reload: 3, prev: 4, next: 5, aim: 6, f
 export const NAMES = [...Object.keys(KBM)];
 const keys = new Set(), hit = new Set(); let mdx = 0, mdy = 0, wheel = 0; export const mouse = { locked: false };
 export function initInput(el) {
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (['Tab', 'Space', 'Backspace', 'Slash', 'Quote', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!e.repeat) { keys.add(e.code); hit.add(e.code); } });
+  addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; if (['Tab', 'Space', 'Backspace', 'Slash', 'Quote', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (!e.repeat) { keys.add(e.code); hit.add(e.code); } });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
   addEventListener('mousedown', e => { if (!mouse.locked) return; keys.add('Mouse' + e.button); hit.add('Mouse' + e.button); }); addEventListener('mouseup', e => keys.delete('Mouse' + e.button));
   addEventListener('mousemove', e => { if (mouse.locked) { mdx += clamp(e.movementX, -250, 250); mdy += clamp(e.movementY, -250, 250); } });
@@ -45,5 +45,5 @@ export class Device {
     return { use: 'E', drop: 'Q', fire: 'Click', aim: 'Right click', jump: 'Space', crouch: 'C', reload: 'R', bomb: 'G', holster: 'H', sheet: 'M', wheel: 'Tab', mask: 'T' }[n] || n;
   }
 }
-export const endInput = () => hit.clear();
+export const endInput = () => hit.clear(), anyInput = () => hit.size > 0 || Math.abs(mdx) + Math.abs(mdy) > 8;
 export const anyKey = c => hit.has(c);
