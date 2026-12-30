@@ -1,0 +1,85 @@
+# Who everybody is, for the camera. Skins, hair and clothes are CC0 MakeHuman assets; nobody here is a real person.
+import random,zlib
+C={}
+def who(id,sex,age,skin,hair,hairc,wear,eye='brown',**k):
+    r=random.Random(zlib.crc32(id.encode()));t={}
+    def one(*o,lo=.35,hi=1.):
+        t[r.choice(o)]=r.uniform(lo,hi)
+    # nobody is symmetrical, and these people less than most
+    one('head/head-oval','head/head-rectangular','head/head-triangular','head/head-invertedtriangular','head/head-diamond','head/head-square');one('nose/nose-hump-incr','nose/nose-curve-convex','nose/nose-greek-incr','nose/nose-curve-concave')
+    one('nose/nose-scale-horiz-incr','nose/nose-scale-vert-incr','nose/nose-point-down','nose/nose-volume-incr');one('mouth/mouth-scale-horiz-incr','mouth/mouth-scale-horiz-decr','mouth/mouth-lowerlip-volume-incr','mouth/mouth-upperlip-volume-decr','mouth/mouth-angles-down')
+    one('cheek/*-cheek-bones-incr','cheek/*-cheek-volume-decr','cheek/*-cheek-volume-incr','cheek/*-cheek-inner-decr');one('chin/chin-prominent-incr','chin/chin-width-incr','chin/chin-height-incr','chin/chin-width-decr','chin/chin-prominent-decr')
+    for g,n in(('eye',8),('jaw',3),('nose',4),('brown',2),('mouth',2)):t[f'asym/asym-{g}-{r.randint(1,n)}-{r.choice("lr")}']=r.uniform(.3,.8)
+    one('eyes/*-eye-eyefold-down','eyes/*-eye-bag-incr','eyes/*-eye-corner2-down','eyes/*-eye-corner1-up');one('ears/*-ear-scale-incr','ears/*-ear-wing-incr','ears/*-ear-rot-forward',lo=.2,hi=.7)
+    if sex<.5:
+        for n in('head/head-square','head/head-rectangular','chin/chin-width-incr','chin/chin-prominent-incr','chin/chin-height-incr','nose/nose-volume-incr','nose/nose-scale-horiz-incr'):
+            if n in t:t[n]*=.25
+        t['chin/chin-width-decr']=.45;t['eyes/*-eye-scale-incr']=.45;t['neck/neck-scale-horiz-decr']=.4
+    t.update(k.pop('t',{}));e=r.uniform(1.06,1.26);ro=lambda a:r.uniform(-a,a)
+    cut=dict(eL=dict(s=e*r.uniform(.95,1.1),o=(.02+ro(.03),ro(.045)),r=ro(.07)),eR=dict(s=e*r.uniform(.95,1.1),o=(-.02+ro(.03),ro(.045)),r=ro(.07)))
+    if r.random()<.65:cut['m']=dict(s=(r.uniform(.9,1.2),r.uniform(.95,1.12)),o=(ro(.05),r.uniform(0,.06)),r=ro(.05))
+    if r.random()<.4:cut['n']=dict(s=(r.uniform(.95,1.15),r.uniform(1.,1.18)),o=(ro(.03),.02))
+    if r.random()<.18:cut['eL']['from']='eR';cut['eL']['flip']=1
+    cut.update(k.pop('cut',{}))
+    d=dict(id=id,sex=sex,age=age,skin=skin,hair=hair,hairc=hairc,wear=wear,eye=eye,brow='eyebrow%03d'%r.choice([1,2,4,6,8,9,10,11,12]),wt=.5,mus=.5,h=.5,t=t,cut=cut,red=r.uniform(.2,.7),tired=r.uniform(.3,.6),tooth=r.choice(['d8c8a0','cdb98c','c8b890','d6cdb4','bfa878']),blotch=1.2);d.update(k);C[id]=d
+af={'african':1.};asi={'asian':1.};mix=lambda a,b:{a:.5,b:.5}
+FEC='female_elegantsuit01';SW='toigo_fisherman_sweater';WP='toigo_wool_pants';CP='cortu_cargo_pants';ROBE='donitz_monk_robe';KIM='mindfront_kimono';JK='male_casualsuit05';SH1='male_casualsuit01';SH3='male_casualsuit03';TEE='male_casualsuit06';WORK='male_worksuit01';POLO='namuhekam_male_polo_shirt';FTEE='toigo_basic_tucked_t-shirt'
+who('tomas',1,.72,'middleage_caucasian_male','short04','2a2420',[('male_elegantsuit01','26364a',.1),('shoes03',)],'green',stub=.8,hat=[('jujube_newsboy_cap','1d2a3a')],mix=dict(e='onlytheghosts_old_eurasian_male'),px=dict(lean=.10))
+who('wren',0,.97,'old_caucasian_female','toigo_curled_under_bob','a8a49c',[('toigo_shift_dress','3a2a30'),(SW,'5a2f33'),('toigo_flats','2a2220')],'lightblue',wt=.3,pose='chin',hat=['spamrakuen_sagerfrogs_glasses_04'],px=dict(lean=.12))
+who('dennis',1,.66,'jartur69_middleage_slavic_male_with_genitals_and_beard','short01','4a3524',[('toigo_male_suit_3','8a8460'),('shoes01',)],'brownlight',wt=.35,mix=dict(e='middleage_asian_male'))
+who('june',0,.46,'spreadcore_alana_caucasian_female_with_genitals_skin','long01','b89a68',[('wdg_mycenaean_tunic','c9c2ae'),('toigo_ballet_flats','6a2a30')],'blue',wt=.35,pose='hug',cut=dict(eL=dict(s=1.36,o=(.04,.02)),eR=dict(s=1.33,o=(-.04,.0))))
+who('ansel',1,.8,'old_caucasian_male','short04','4c4a48',[(ROBE,'1a1a1e')],'grey',wt=.3,h=.7,pose='clasp',t={'head/head-scale-vert-incr':.6})
+who('mirek',1,.62,'young_caucasian_male2','short04','2a1d16',[(WORK,'a8a8a0'),('shoes02',)],'brown',wt=.95,mus=.8,h=.6,stub=.9,dirt=.2,mix=dict(m='middleage_caucasian_male'),t={'neck/neck-double-incr':.8})
+who('ada',0,.53,'young_african_female','afro01','1c1512',[(FTEE,'8fa8a4'),(WP,'6f8c90'),('shoes05',)],'brown',race=af,wt=.55,pose='clasp',mix=dict(m='middleage_african_female'),t={'head/head-oval':1.,'chin/chin-height-decr':.5})
+who('cole',1,.58,'toigo_light_skin_male_bronze','short02','3a2a1c',[(JK,'4d5138'),('shoes02',)],'bluegreen',mus=.8,stub=1.,dirt=.35,hat=[('jujube_newsboy_cap','2f3326')],pose='pockets')
+who('pauline',0,.62,'onlytheghosts_middle_aged_eurasian_female','rehmanpolanski_hair_bun_brown','2b1512',[('toigo_female_suit','5b5a3c'),('toigo_flats','3b2a1e')],'green',wt=.4,hat=['spamrakuen_tbm_glasses_frames_01'],pose='hold',t={'mouth/mouth-scale-horiz-incr':.9})
+who('otis',1,.98,'old_african_male','short03' if 0 else 'afro01','8c877a',[(SH1,'6a5a48'),(SW,'6a4a2a'),('shoes01',)],'brown',race=af,wt=.6,beard=dict(n=8000,len=.2,c='9a958a'),px=dict(lean=.22))
+who('vera',0,.8,'middleage_caucasian_female','toigo_curled_under_bob','b9b4ac',[(FEC,'5a6470'),(JK,'c2c4b8'),('toigo_flats','2a2a2a')],'deepblue',wt=.35,pose='pockets',t={'mouth/mouth-scale-horiz-incr':.8})
+who('eli',1,.46,'young_caucasian_male','culturalibre_hair_02','1c1712',[(JK,'3d4c4a'),('shoes06',)],'green',wt=.2,mus=.3,h=.4,pose='hug',dirt=.3,oil=1.6,t={'eyes/*-eye-scale-incr':.6})
+who('greta',0,.85,'onlytheghosts_old_eurasian_female','ponytail01','8a7a68',[(WORK,'5a6a80'),('shoes02',)],'brownlight',wt=.65,hat=[('aethelraed_unraed_cloche_hat','7a7450')],dirt=.35)
+who('marlow',1,.6,'mindfront_aksel_skin','short04','100c0a',[('toigo_male_suit_tie_and_jacket','7a3a22'),('shoes01',)],'green',beard=dict(n=2600,len=.10,chin=0,side=0,c='15100c'),t={'mouth/mouth-scale-horiz-incr':1.1,'chin/chin-width-incr':1.},rest={'mouth-corner-puller':.35},pose='hold')
+who('hannah',0,.58,'young_caucasian_female2','long01','3b2417',[('toigo_shift_dress','4a5a4c'),(SW,'7a5a48'),('toigo_flats','2a2622')],'brownlight',wt=.35,pose='hold',tired=.85,red=1.,rest={'eyebrows-*-inner-up':.7})
+who('leon',1,.55,'cutoff3d_indian_female_enhanced','short01','1c120a',[(JK,'a8702a'),('shoes01',)],'brown',race=mix('caucasian','asian'),wt=.35,stub=1.,hat=['frankyaye_glasses_library_male'],pose='pockets',rest={'eyebrows-*-inner-up':.5})
+who('ruth',0,.5,'flower-angel_red_head_skin','toigo_blunt_bob','4e1a12',[(FEC,'2a2a2a'),(KIM,'6a6f3a'),('toigo_flats','2a2a2a')],'bluegreen',t={'eyes/*-eye-scale-incr':.7})
+who('boris',1,.62,'toigo_light_skin_male_ginger','short02','6a4a24',[(SH3,'b0a890'),('shoes01',)],'blue',wt=1.,mus=.3,pose='hold',t={'neck/neck-double-incr':1.,'cheek/*-cheek-volume-incr':1.,'head/head-round':.8})
+who('felix',1,.6,'young_caucasian_male2','culturalibre_hair_05','4a3620',[('toigo_male_suit_3','5b4a3a'),('shoes01',)],'grey',stub=.6,pose='pockets',mix=dict(e='middleage_caucasian_male',m='young_asian_male'),oil=1.4)
+who('ida',0,1.,'onlytheghosts_old_eurasian_female','rehmanpolanski_hair_bun_brown','c6c2ba',[('toigo_shift_dress','4a3a44'),(SW,'8a6a7a'),('toigo_flats','3a3030')],'ice',wt=.2,h=.3,pose='clasp',px=dict(lean=.24),rest={'eyebrows-*-inner-up':.8})
+who('bruno',1,.58,'middleage_caucasian_male','short04','15100d',[(TEE,'6a6a68'),('shoes06',)],'brown',mus=1.,wt=.65,h=.8,stub=.8,pose='behind',t={'nose/nose-scale-horiz-incr':1.,'nose/nose-compression-compress':.9,'nose/nose-hump-incr':.8,'neck/neck-scale-horiz-incr':1.})
+who('silas',1,.82,'jartur69_old_slavic_male_with_genitals_and_beard','long01','9a8a5a',[(ROBE,'a89d78')],'green',wt=.25,beard=dict(n=13000,len=.75,c='a08f60'),dirt=.3)
+who('nora',0,.56,'onlytheghosts_young_eurasian_female','toigo_inverted_bob','14100f',[(JK,'3a4a3a'),('shoes03',)],'brown',pose='hug',mix=dict(e='middleage_asian_female'),rest={'eyebrows-*-down':.5})
+who('viktor',1,.88,'old_caucasian_male','short03' if 0 else 'short04','7a7a76',[('toigo_male_double-breasted_suit','4a3a3f'),('shoes03',)],'brownlight',wt=.6,hat=['frankyaye_glasses_library_male'],beard=dict(n=4200,len=.26,chin=0,side=0,c='7a7872'),pose='hold',t={'nose/nose-scale-vert-incr':1.})
+who('lena',0,.48,'skalldyrssuppe_creamy_female','cortu_shaggy_green_hair','2a2420',[('toigo_halter_dress_midi','24465a')],'ice',mus=.8,oil=2.4,h=.7,hcut=.3,cut=dict(eL=dict(s=1.4,o=(.05,0)),eR=dict(s=1.4,o=(-.05,.02))),pup=.35)
+who('gus',1,.86,'jartur69_old_slavic_male_with_genitals_and_beard','short02','5a554c',[(JK,'3f3a30'),('shoes02',)],'brownlight',wt=.6,hat=[('jujube_newsboy_cap','3a3a34')],beard=dict(n=9000,len=.24,c='6a645a'),dirt=.6,px=dict(lean=.1))
+who('mavis',0,.76,'toigo_light_skin_with_makeup','cortu_strawberry_cloud_hair','b0561c',[('toigo_camisole_dress_with_full_skirt','a8386a'),('toigo_ballet_flats','3a2a4a')],'green',wt=.9,pose='clasp',mix=dict(e='toigo_light_skin_female_with_violet_makeup',n='old_caucasian_female'),t={'mouth/mouth-scale-horiz-incr':1.},rest={'mouth-corner-puller':.4,'eyebrows-*-up':.6})
+who('theo',1,.45,'toigo_light_skin_male_freckles','short02','6a4a28',[(SH1,'a8a898'),('elvs_crude_t-shirt_male','6a7a4a'),('shoes01',)],'green',wt=.25,mus=.2,h=.4,hat=['spamrakuen_tbm_glasses_frames_01'],pose='hold',t={'ears/*-ear-wing-incr':1.})
+who('olga',0,.82,'old_caucasian_female','ponytail01','8a7a5a',[('toigo_shift_dress','8aa0b0'),(SW,'c8ccc8'),('toigo_flats','5a4a3a')],'blue',wt=1.,mus=.7,hat=[('aethelraed_unraed_cloche_hat','b0b8c0')],pose='clasp',t={'cheek/*-cheek-volume-incr':.9})
+who('hank',1,.72,'middleage_caucasian_male','short02','3a2a1a',[(SH3,'7a2a22'),('shoes02',)],'bluegreen',wt=.9,stub=1.,hat=[('jujube_newsboy_cap','7a2a20')],beard=dict(n=4600,len=.27,chin=0,side=0,c='3a2a1a'),pose='pockets',tone='c08a68')
+who('petra',0,.52,'darthfurby_caucasian_female','culturalibre_hair_01','1c1410',[(ROBE,'cfcab8')],'grey',wt=.15,pose='clasp',dirt=.4,tired=.8,rest={'eyebrows-*-inner-up':.6})
+who('samuel',1,.93,'mindfront_skin_male_african_middleage','short04','8a8680',[('male_elegantsuit01','4a4a50'),('shoes03',)],'ice',race=af,wt=.4,hat=[('toigo_round_glasses_leopard','101012')],beard=dict(n=6000,len=.10,c='a09c94'),pose='clasp')
+who('rita',0,.62,'saltycowdawg_genuine_caucasian_female_with_genitals','elvs_reverse_french_braid_bun','7a3a1a',[('wdg_mycenaean_tunic','c07a70'),('shoes05',)],'brownlight',wt=.65,pose='hold',mix=dict(e='toigo_light_skin_female_bronze_with_makeup'))
+who('jasper',1,.57,'toigo_light_skin_male_with_eyeliner','short04','0c0a0c',[('toigo_suit_with_dinner_jacket','3a2450'),('shoes03',)],'deepblue',wt=.2,h=.7,beard=dict(n=2200,len=.16,chin=.0,side=0,c='0c0a0c'),pose='behind',t={'chin/chin-prominent-incr':1.,'chin/chin-height-incr':.8},rest={'eyebrows-*-extern-up':.9})
+who('edith',0,.85,'middleage_caucasian_female','rehmanpolanski_hair_bun_brown','6a6460',[(FEC,'5a6458'),('toigo_flats','2a2a26')],'grey',wt=.1,hat=['kwnet_at_optical_glasses'],pose='chin',mix=dict(m='old_asian_female'))
+who('karl',1,.66,'toigo_light_skin_male_bronze','short04','2a201a',[(JK,'8a6a22'),('shoes02',)],'grey',mus=.9,wt=.6,h=.7,stub=1.,beard=dict(n=5200,len=.22,chin=0,side=.0,c='2a201a'),dirt=.7,tone='a87860')
+who('mina',0,.6,'young_asian_female','culturalibre_hair_01','241a2a',[(KIM,'8f8aa0')],'brown',race=asi,wt=.1,pose='hug',tired=1.,red=1.,rest={'eyebrows-*-inner-up':.8})
+who('roland',1,.8,'old_caucasian_male','short02','b0aca4',[('toigo_male_suit_3','3a4660'),('shoes03',)],'blue',wt=.9,pose='hold',tone='d89a80',t={'neck/neck-double-incr':1.})
+who('tilda',0,.68,'onlytheghosts_middle_aged_eurasian_female','toigo_blunt_bob_with_bangs','a08050',[('toigo_female_double-breasted_suit','7a4a3a'),('toigo_ballet_flats','3a3434')],'lightblue',wt=.35,pose='hold',rest={'eyebrows-*-inner-up':.9})
+who('axel',1,.58,'ken1138_caucasian_male_tattooed_skin','short04','3a2a20',[(WORK,'b8561c'),('shoes06',)],'bluegreen',mus=.75,stub=.9,pose='behind')
+who('bea',0,.86,'old_asian_female','toigo_curled_under_bob','9a948c',[(FEC,'4a4a54'),(SW,'7a8a6a'),('toigo_flats','3a3028')],'brown',race=asi,wt=.5,pose='hug')
+who('walt',1,.8,'onlytheghosts_old_eurasian_male','short01','7a7268',[(SH1,'3a4a6a'),('shoes03',)],'blue',wt=.55,hat=[('fedora01','3a4a6a')],beard=dict(n=4200,len=.2,chin=0,side=0,c='8a8278'))
+who('clara',0,.5,'toigo_light_skin_female_ginger','culturalibre_hair_01','2a1812',[(ROBE,'1c1c22')],'brown',wt=.2,pose='clasp',rest={'eyebrows-*-inner-up':.4},mix=dict(e='young_asian_female'))
+who('igor',1,.7,'jartur69_middleage_slavic_male_with_genitals_and_beard','short01','4a3a2a',[(WORK,'3a4a5e'),('shoes02',)],'brownlight',wt=.85,stub=1.,dirt=.6,pose='pockets',t={'nose/nose-volume-incr':1.})
+who('sonia',0,.57,'toigo_light_skin_female_bronze_with_makeup','cortu_strawberry_cloud_hair','c8a050',[('toigo_halter_dress_with_fluted_skirt','5a1f2a'),(JK,'2a1a1e')],'bluegreen',wt=.4,pose='clasp',rest={'mouth-corner-puller':.35,'eyebrows-*-up':.6})
+who('percy',1,.82,'old_caucasian_male','short04','1a1a1c',[('male_elegantsuit01','202228'),('shoes03',)],'grey',wt=.05,h=.95,tone='b9a894',pose='clasp',t={'head/head-scale-vert-incr':1.,'cheek/*-cheek-volume-decr':1.},px=dict(lean=.06))
+who('dot',0,1.,'old_caucasian_female','elvs_reverse_french_braid_bun','d8d4cc',[('toigo_shift_dress','2f2f44'),(JK,'4a4a6a'),('toigo_flats','2a2a30')],'lightblue',wt=.5,h=.05,pose='clasp',px=dict(lean=.32),rest={'mouth-corner-puller':.3})
+who('jonas',1,.54,'young_asian_male','short02','2a2018',[(SH1,'6a6a5a'),('shoes01',)],'brown',race=asi,wt=.35,pose='mouth',rest={'eyebrows-*-inner-up':.9,'eye-*-opened-up':.5})
+who('renata',0,.58,'callharvey3d_midtoned_female','toigo_blunt_bob','120e10',[('toigo_female_suit_2','5a5a66'),('toigo_flats','2a2a2a')],'brown',wt=.4,pose='behind',mix=dict(e='cutoff3d_indian_female_enhanced'))
+who('hugo',1,.74,'jartur69_middleage_slavic_male_with_genitals_and_beard','short02','6a5236',[(JK,'5a4a2a'),('shoes02',)],'green',mus=.8,wt=.75,h=.7,hat=[('jujube_newsboy_cap','7a3a1c')],beard=dict(n=11000,len=.38,c='6a4a2c'),dirt=.4)
+# the ones who aren't guests
+who('landlord',1,.78,'toigo_light_skin_male_with_goth_makeup','short04','070709',[('toigo_male_suit_tie_and_jacket','16161a'),('shoes03',)],'ice',wt=0,mus=.2,h=1.,tone='cfc8b8',pose='long',pup=-.9,t={'head/head-scale-vert-incr':1.3,'mouth/mouth-scale-horiz-incr':1.4,'cheek/*-cheek-volume-decr':1.2,'cheek/*-cheek-bones-incr':1.,'armslegs/*-hand-fingers-length-incr':1.6},rest={'mouth-corner-puller':.55},cut=dict(eL=dict(s=1.35,o=(.06,.0)),eR=dict(s=1.35,o=(-.06,.0)),m=dict(s=(1.35,1.05),o=(0,.04))),teeth='teeth_shape03',tooth='e4dcc0')
+who('soldier',1,.55,'young_caucasian_male','short04','1a1a1a',[(JK,'4a5040'),('shoes02',)],'brown',mus=.8,hat=[('culturalibre_motorcycle_helmet','4a5040')],pose='hold')
+who('harrow',1,.7,'onlytheghosts_old_eurasian_male','short02','3a2c20',[(SH1,'9a9484'),('shoes01',)],'grey',wt=.0,stub=1.,dirt=.6,tired=1.1,pose='clasp',beard=dict(n=6000,len=.2,c='3a2c20'))
+who('mrsharrow',0,.68,'onlytheghosts_middle_aged_eurasian_female','long01','5a5048',[('toigo_shift_dress','6a5a6a'),(SW,'5a4a5a')],'green',wt=.0,dirt=.6,tired=1.1,pose='hug')
+who('p1',1,.54,'young_caucasian_male2','culturalibre_hair_02','2a1c12',[(SH3,'33343a'),(SW,'274a6a'),('shoes06',)],'bluegreen',stub=.4)
+who('p2',0,.52,'callharvey3d_midtoned_female','ponytail01','1a1210',[('female_casualsuit01','5a5a60'),(SW,'8a6a2a'),('shoes05',)],'brown')
+who('p3',1,.54,'young_african_male','short01','0d0a09',[(SH3,'2c2c30'),(SW,'6a2a28'),('shoes06',)],'brown',race=af)
+who('p4',0,.52,'young_asian_female','toigo_blunt_bob_with_bangs','27303a',[('female_casualsuit01','3a3a44'),(SW,'3f6a4a'),('shoes05',)],'brown',race=asi,hat=['spamrakuen_tbm_glasses_frames_01'])
