@@ -153,15 +153,15 @@ export function hook(m, extra) {
     f = f.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*(vM.w+pA*1.6);');
     f = f.replace('#include <lights_fragment_end>', `
       vec3 wn=normalize(vWN); vec3 bnc; float ins; vec3 amb=roomAmb(vW,wn,bnc,ins); irradiance=mix(irradiance,vec3(dot(irradiance,vec3(.3,.6,.1)))*mix(vec3(.99,1.,1.02),vec3(1.05,1.,.93),ins),max(.62,ins*.85));
-      { float up=wn.y*.5+.5; amb*=gAO; irradiance*=amb; radiance*=mix(vec3(1.),amb,.75); radiance=mix(radiance,vec3(dot(radiance,vec3(.3,.6,.1))),mix(.55,.30,ins));
+      { float up=wn.y*.5+.5; amb*=gAO; irradiance*=amb; radiance=min(radiance,vec3(mix(30.,.9,ins)))*mix(vec3(1.),amb,.75); radiance=mix(radiance,vec3(dot(radiance,vec3(.3,.6,.1))),mix(.55,.30,ins));
         #if defined(USE_ENVMAP)
         if(uRk>.5&&gR>.01&&wn.y>.93&&vW.y<.5){ vec4 q=uRm*vec4(vW,1.); vec2 u=q.xy/q.w+gN*.018*(1.4-gR); if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ float bl=(.0015+.010*roughnessFactor); vec3 rf=texture2D(uRf,u).rgb*.4+(texture2D(uRf,u+vec2(bl,bl*.6)).rgb+texture2D(uRf,u+vec2(-bl,bl*.6)).rgb+texture2D(uRf,u+vec2(0.,-bl*1.6)).rgb)*.2; radiance=mix(radiance,min(rf,vec3(8.))*1.25,gR); } }
         #endif
         #if defined(USE_ENVMAP) && !defined(TB_GLASS) && !defined(TB_SKIN)
         /* car paint: metal flake underneath, a hard clear lacquer on top */
-        if(metalnessFactor>.36&&metalnessFactor<.5&&roughnessFactor<.34&&vM.x<.5){ vec3 vn=normalize(vNormal)*faceDirection; float nv=max(0.,dot(vn,geometryViewDir)); float F=.045+.955*pow(1.-nv,5.); reflectedLight.indirectSpecular+=getIBLRadiance(geometryViewDir,vn,.03)*F*mix(vec3(1.),amb,.75);
+        if(metalnessFactor>.36&&metalnessFactor<.5&&roughnessFactor<.34&&vM.x<.5){ vec3 vn=normalize(vNormal)*faceDirection; float nv=clamp(dot(vn,geometryViewDir),0.,1.); float F=.045+.955*pow(1.-nv,5.); reflectedLight.indirectSpecular+=getIBLRadiance(geometryViewDir,vn,.03)*F*mix(vec3(1.),amb,.75);
           #if NUM_DIR_LIGHTS > 0
-          vec3 hv=normalize(directionalLights[0].direction+geometryViewDir); reflectedLight.directSpecular+=directionalLights[0].color*pow(max(0.,dot(vn,hv)),900.)*F*22.*smoothstep(.75,1.,min(amb.x/max(gAO,.01),1.));
+          vec3 hv=normalize(directionalLights[0].direction+geometryViewDir); reflectedLight.directSpecular+=directionalLights[0].color*pow(clamp(dot(vn,hv),0.,1.),900.)*F*22.*smoothstep(.75,1.,min(amb.x/max(gAO,.01),1.));
           #endif
         }
         #endif
@@ -181,7 +181,7 @@ export function hook(m, extra) {
         #endif
       }
       #include <lights_fragment_end>`);
-    f = f.replace('#include <tonemapping_fragment>', `{ float fd=length(vW-cameraPosition); float fg=1.-exp(-fd*uFogD*.34-max(0.,fd-220.)*uFogD*.42); gl_FragColor.rgb=mix(gl_FragColor.rgb,uFogC,fg*.92); }\n#include <tonemapping_fragment>`);
+    f = f.replace('#include <tonemapping_fragment>', `{ float fd=length(vW-cameraPosition); float fg=1.-exp(-fd*uFogD*.34-max(0.,fd-220.)*uFogD*.42); { vec3 q=gl_FragColor.rgb; if(!(q.r>=0.&&q.g>=0.&&q.b>=0.&&q.r+q.g+q.b<3e4)) gl_FragColor.rgb=diffuseColor.rgb*.1; } gl_FragColor.rgb=mix(gl_FragColor.rgb,uFogC,fg*.92); }\n#include <tonemapping_fragment>`);
     sh.fragmentShader = f; if (extra) extra(sh); m.userData.sh = sh;
   };
   m.customProgramCacheKey = () => 'tb' + (extra ? extra.name : '') + (m.defines?.TB_GLASS ? 'g' : '') + (m.defines?.TB_SKIN ? 's' : '');
