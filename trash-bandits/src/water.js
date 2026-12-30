@@ -1,8 +1,8 @@
-import { G, v3, rr } from './core.js'; import { LOC } from './city.js'; import { puffs, chips } from './fx.js'; import { sfx } from './audio.js';
+import { G, v3, rr } from './core.js'; import { LOC } from './city.js'; import { puffs, chips } from './fx.js'; import { sfx } from './audio.js'; import { H, SEA } from './terrain.js';
 /* where it is wet, how high the surface is and how far down the bottom. The lake and the pools are cut into the park; the sea starts at the quay wall and at the end of the beach. */
 const S = Math.sin, C = Math.cos;
 export function wet(x, z) {
-  if (z > 377.5 && x < 60 && x > -470) return { y: -3.2, floor: .1 - (z - 377.5) * .30 }; if (x > 81.2 || z > 380) return { y: -3.2, floor: -9 };
+  if (x > 81.2) return { y: SEA, floor: -9 }; if (z > 330 && !(x > -90 && z < 377.5)) { const h = H(x, z); if (h < SEA) return { y: SEA, floor: h }; }
   for (const w of LOC.water || []) { const dx = x - w.x, dz = z - w.z; if (w.rx) { if (Math.abs(dx) > w.rx * 1.2 || Math.abs(dz) > w.rz * 1.2) continue; const a = Math.atan2(dz / w.rz, dx / w.rx), k = 1 + w.wob * (S(a * 3 + w.x) * .5 + S(a * 5 + w.z) * .3), r = Math.hypot(dx / w.rx, dz / w.rz) / k; if (r < 1) return { y: w.y, floor: w.y - .05 - 3 * (1 - r * r) }; } else if (Math.abs(dx) < w.w && Math.abs(dz) < w.d) return { y: w.y, floor: w.y - 1.7 }; } return null; }
 export function splash(p, k = 1, y = p.y) { const q = v3(p.x, y + .05, p.z); chips(q, Math.round(14 * k), ['#e6f6f8', '#bfe4ea', '#8fd0dc'], { sp: 2.6 + k, sz: .05, flat: .4, g: 9, T: .9 }); for (let i = 0; i < 4 * k; i++) puffs(v3(p.x + rr(-.5, .5) * k, y + .06, p.z + rr(-.5, .5) * k), 1, '#d6ecef', { sz: .16 }); sfx('splash', q, Math.min(1.4, k)); }
 export function initWater() { const N = G.nav; for (const w of LOC.water || []) { const X = w.rx || w.w, Z = w.rz || w.d; for (let x = w.x - X * 1.2; x < w.x + X * 1.2; x += N.s) for (let z = w.z - Z * 1.2; z < w.z + Z * 1.2; z += N.s) if (wet(x, z)) { const [i, j] = N.cell(x, z); if (i >= 0 && j >= 0) N.g[j * N.w + i] = 1; } } }
