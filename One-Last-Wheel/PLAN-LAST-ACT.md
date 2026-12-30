@@ -24,3 +24,7 @@ The diner is the yardstick: big, hard parkour, about half an hour. Everything af
 - The whole wheel comes home. Lots of babies, a feast, everybody happy.
 - He has been getting weaker since the bad cheese. Later: half the wheel left, little flowers beside it.
 - Fix: gear carrying the ROLLY sign, plank and crumbs that move by themselves, artefacts round the cheese.
+
+## Status
+All five parts are built and shipped: the girl, the long factory and the hunt, the mom scene, the long way home, and the ending (`src/feast.js`).
+Next: play notes, the sound redo list, keepsakes for car/pier/diner, licences list.
