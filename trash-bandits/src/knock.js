@@ -1,0 +1,6 @@
+const HX = -480, HZ = -440, HW = 150, HH = 230;
+/* what the front does to a building: it leans away, folds and burns. Goes into every painted surface, and into its shadow */
+export const BL_V = `uniform vec4 uBl; uniform float uBt; uniform sampler2D uBh; float bh1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } float bvn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(bh1(i),bh1(i+vec2(1,0)),f.x),mix(bh1(i+vec2(0,1)),bh1(i+vec2(1,1)),f.x),f.y); }
+vec4 knock(vec3 w){ if(uBl.w<.5)return vec4(w,0.); vec2 dv=w.xz-uBl.xz; float d=length(dv),ta=uBt-d/105.; if(ta<=0.)return vec4(w,0.); vec2 u=dv/max(d,.1); float g=texture2D(uBh,(w.xz-vec2(${HX}.,${HZ}.))/vec2(${HW * 4}.,${HH * 4}.)).r,h=w.y-g-.30; float n=bvn(w.xz/26.+7.),n2=bvn(w.xz/7.+w.y*.31); float s=1.-smoothstep(60.,290.,d); float b=smoothstep(0.,.5,ta); float bu=b*clamp(s*1.35+(n-.5)*.5,0.,1.); if(h<=0.)return vec4(w,bu);
+ float mx=(1.05+.35*n2)*smoothstep(.20,.62,s+(n-.5)*.62); float th=min(mx,ta*ta*(.16+.34*n+.55*s*s)*(9./(5.+sqrt(h)))); th*=.55+.45*smoothstep(0.,14.,h); float cr=min(1.,ta*.8)*mx/1.5; w.xz+=u*h*sin(th)+vec2(n2-.5,bvn(w.zx/7.+w.y*.27)-.5)*cr*min(h*.6,5.); w.y=g+.30+h*cos(th)*(1.-.35*cr*n2)+cr*(n2*3.4+bvn(w.xz*.55)*1.6); return vec4(w,bu); }
+`;

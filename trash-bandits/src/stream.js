@@ -12,8 +12,8 @@ export class Town {
   drop(s) { s.g = this.kill(s.g); s.d = this.kill(s.d); s.st = 0; if (s.far) s.far.visible = true; }
   /* P: where the cameras are */
   step(P, force) {
-    if (!force && (this.t = (this.t + 1) % 12)) return; const R = G.cfg.low ? 58 : 92, D = (r, p) => Math.hypot(Math.max(r[0] - p.x, 0, p.x - r[2]), Math.max(r[1] - p.z, 0, p.z - r[3])); let near = null, nd = 1e9;
-    for (const s of this.S) { let d = 1e9; for (const p of P) d = Math.min(d, D(s.r, p)); s.dist = d; if (s.st === 2 && d > R + 45) this.drop(s); else if (s.st === 0 && d < R && d < nd) { nd = d; near = s; } if (s.d) s.d.visible = d < (G.cfg.low ? 26 : 48); }
+    if (!force && (this.t = (this.t + 1) % (this.film ? 3 : 12))) return; if (this.film) P = [...this.film, ...P]; const R = this.film ? (G.cfg.low ? 40 : 75) : G.cfg.low ? 58 : 92, D = (r, p) => Math.hypot(Math.max(r[0] - p.x, 0, p.x - r[2]), Math.max(r[1] - p.z, 0, p.z - r[3])); let near = null, nd = 1e9;
+    for (const s of this.S) { let d = 1e9; for (const p of P) d = Math.min(d, D(s.r, p)); s.dist = d; s.k = this.film ? D(s.r, this.film[0]) : d; if (s.st === 2 && d > R + 45) this.drop(s); else if (s.st === 0 && d < R && s.k < nd) { nd = s.k; near = s; } if (s.d) s.d.visible = this.film ? !G.cfg.low && s.k < 150 : d < (G.cfg.low ? 26 : 48); }
     if (near && this.busy < 2) { near.st = 1; this.ask(near.i, 0); } else if (this.q.length && this.busy < 2) this.ask(...this.q.shift());
     const cd = Math.min(...P.map(p => D([-90, -58, 81, 58], p))); for (let i = 0; i < LOC.chunks.length; i++) { const m = LOC.chunks[i], b = this.box[i]; let d = 1e9; for (const p of P) d = Math.min(d, D([b.min.x, b.min.z, b.max.x, b.max.z], p)); m.visible = m.userData.small ? d < (G.cfg.low ? 24 : 40) : cd < 110; } this.coreFar.visible = cd >= 110;
   }
