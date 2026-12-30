@@ -12,7 +12,7 @@ export const RIDES = {
   yoyo: { r: .50, w: .25, acc: 17, max: 10.4, brake: 18, turn: [3.8, 2.3], grip: 8.5, sway: [6.4, .54], tilt: .66, bite: 1.05, jump: [5.8, 9.7], wind: .62, hop: 9.05, coast: 1.1, bounce: 0, snd: 'cap', skid: 34, back: 9, tippy: .7, string: 19 },
   donut: { r: .92, w: .42, acc: 11, max: 10.4, brake: 15, turn: [3.4, 2.1], grip: 9, sway: [5.6, .58], tilt: .60, bite: 1.30, jump: [6.4, 10.6], wind: .85, lift: .33, hop: 9.07, coast: 1.8, bounce: .18, soft: 1, snd: 'donut', skid: 27, back: 5.5, tippy: .2 },
   // a whole wheel of it. Slow to get going, very hard to stop, and it jumps like something much bigger than he is
-  cheese: { r: 1.95, w: .93, acc: 12, max: 15.5, brake: 16, turn: [3.3, 1.9], grip: 9.5, sway: [5.0, .62], tilt: .58, bite: 1.4, jump: [7.4, 13.2], wind: .80, lift: .42, hop: 11, coast: .7, bounce: .16, soft: 1, snd: 'donut', skid: 30, back: 5, tippy: .1 },
+  cheese: { r: 1.95, w: .93, acc: 12, max: 15.5, brake: 19, turn: [5.0, 3.0], grip: 17, sway: [8.4, .66], tilt: .66, bite: 2.7, jump: [7.4, 13.2], wind: .80, lift: .42, hop: 11, coast: .7, bounce: .16, soft: 1, snd: 'donut', skid: 30, back: 5, tippy: .1 },
 };
 // A tumble, in seconds: the edge catches, he goes over, he sits there seeing stars, he hops back on
 export const TRIP = { fly: .10, sit: .56, up: 1.36, hop: 2.02, end: 2.32 };
