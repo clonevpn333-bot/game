@@ -76,7 +76,7 @@ void paint(inout vec3 c,inout float ro,inout float me,inout float al){
   else if(id<2.5) { pbr(c,ro,p/2.6,2.,1.,1.,.6); { vec4 g=texture(tB,vec3(p/5.7+.31,19.)); c*=mix(vec3(1.),g.rgb*g.rgb*4.,.55); } gR=uWet*.5; ro=mix(ro,ro*.4,uWet); c*=mix(1.,.68,uWet); }
   else if(id<3.5){ // road
     vec2 w=vW.xz; float a=smoothstep(.46,.51,fbm(w*.16)),b=smoothstep(.55,.57,fbm(w*.45+40.)); pbr(c,ro,w/3.,3.,1.,.9,.5); c*=mix(.90,1.08,a); c*=1.-.09*b;
-    float pt=mix(.70,.585,uWet); float pf=fbm(w*.21+vec2(3.,8.)); float pud=smoothstep(pt,pt+.02,pf); c*=1.-.30*smoothstep(pt-.05,pt,pf)*(1.-pud); gR=max(pud,uWet*.45); ro=mix(ro,ro*.6,uWet); ro=mix(ro,.04,pud); c=mix(c,c*.42,pud); gN*=1.-pud*.97; c*=mix(1.,.6,uWet*.7); }
+    float pt=mix(.70,.585,uWet); float pf=fbm(w*.21+vec2(3.,8.)); float pud=smoothstep(pt,pt+.009,pf); c*=1.-.30*smoothstep(pt-.05,pt,pf)*(1.-pud); gR=max(pud,uWet*.45); ro=mix(ro,ro*.6,uWet); ro=mix(ro,.04,pud); c=mix(c,c*.42,pud); gN*=1.-pud*.97; c*=mix(1.,.6,uWet*.7); }
   else if(id<4.5){ pbr(c,ro,p/1.6,4.,1.,.9,.8); c*=.92+.14*h1(seed*7.+floor(p.y/.9)); }
   else if(id<5.5){ // checker
     vec2 b=p/.46; float ck=mod(floor(b.x)+floor(b.y),2.); c=mix(c,c*vec3(.50,.42,.56),ck); ro=.42; pbr(c,ro,p/.92,13.,1.,.8,.9); c*=.95+.09*h2(floor(b)); gR=.75; ro*=.62; }
@@ -148,8 +148,8 @@ export function hook(m, extra) {
       { vec3 e0=dFdx(-vViewPosition),e1=dFdy(-vViewPosition); vec2 u0=dFdx(vF.xy),u1=dFdy(vF.xy); vec3 r1=cross(e1,normal),r2=cross(normal,e0); vec3 T=r1*u0.x+r2*u1.x,B=r1*u0.y+r2*u1.y; float dt=max(dot(T,T),dot(B,B)); if(dt>1e-20&&uPbr>0.){ float k=inversesqrt(dt); vec2 g=gN*uPbr; normal=normalize(normal+(T*k*g.x+B*k*g.y)*faceDirection); } }`);
     f = f.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*(vM.w+pA*1.6);');
     f = f.replace('#include <lights_fragment_end>', `
-      vec3 wn=normalize(vWN); vec3 bnc; float ins; vec3 amb=roomAmb(vW,wn,bnc,ins); irradiance=mix(irradiance,vec3(dot(irradiance,vec3(.3,.6,.1)))*vec3(1.05,1.,.93),ins*.85);
-      { float up=wn.y*.5+.5; amb*=gAO; irradiance*=amb; radiance*=mix(vec3(1.),amb,.75);
+      vec3 wn=normalize(vWN); vec3 bnc; float ins; vec3 amb=roomAmb(vW,wn,bnc,ins); irradiance=mix(irradiance,vec3(dot(irradiance,vec3(.3,.6,.1)))*mix(vec3(.99,1.,1.02),vec3(1.05,1.,.93),ins),max(.62,ins*.85));
+      { float up=wn.y*.5+.5; amb*=gAO; irradiance*=amb; radiance*=mix(vec3(1.),amb,.75); radiance=mix(radiance,vec3(dot(radiance,vec3(.3,.6,.1))),mix(.55,.30,ins));
         #if defined(USE_ENVMAP)
         if(uRk>.5&&gR>.01&&wn.y>.93&&vW.y<.5){ vec4 q=uRm*vec4(vW,1.); vec2 u=q.xy/q.w+gN*.018*(1.4-gR); if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){ float bl=(.0015+.010*roughnessFactor); vec3 rf=texture2D(uRf,u).rgb*.4+(texture2D(uRf,u+vec2(bl,bl*.6)).rgb+texture2D(uRf,u+vec2(-bl,bl*.6)).rgb+texture2D(uRf,u+vec2(0.,-bl*1.6)).rgb)*.2; radiance=mix(radiance,min(rf,vec3(8.))*1.25,gR); } }
         #endif
