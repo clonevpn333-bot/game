@@ -9,9 +9,10 @@ export function home() {
   // at home: a stub of candle, and one crack in the roof that has always let something in
   L.more = ['bark', 'card', 'wax', 'flat', 'crumb'];
   // and under the hall, whatever comes off all those small lights
+  L.lights.push({ kind: 'spot', p: [-22.4, 13.6, 208.6], d: V.norm([-8.2, -2.6, 7.4]), c: [1, .74, .46], i: 130, r: 24, a: .62, shaft: 0, blow: 1 });
   L.lights.push({ kind: 'point', p: [-20.6, 3.1, 19.6], c: [1, .62, .32], i: 15, r: 10, nest: 1, pri: 20 }, { kind: 'spot', p: [12, 21, 138], d: [0, -1, .02], c: [.12, .80, .74], i: 300, r: 44, a: 1.0 });
   const mv = (pose, len, w, sd) => L.movers.push({ st: {}, surf: 'wood', make: g => planks(g, len, w, xf(0, 0, -len / 2, 0), 2, sd), col: [{ box: [w / 2, .15, len / 2], at: [0, -.14, -len / 2] }], pose });
-  L.clear = p => p[0] < -6.5 && p[0] > -13.5 && p[2] > 60 && p[2] < 73; L.props = L.props.filter(q => !(DYN[q.kind] && L.clear([q.x, q.y, q.z]) || q.x > -14 && q.x < -6 && q.z > 8 && q.z < 60 || q.x > 7 && q.x < 13 && q.z > 78 && q.z < 93 && /^(can|brick|bottle)$/.test(q.kind))); // the last: a whole wheel does not fit between them and the wall
+  for (const q of L.props) if (q.kind === 'outlet' && Math.abs(q.z - 216.5) < .1 && q.x < -30) q.s = .02; /* the big one is in its place now */ L.clear = p => p[0] < -6.5 && p[0] > -13.5 && p[2] > 60 && p[2] < 73; L.props = L.props.filter(q => !(DYN[q.kind] && L.clear([q.x, q.y, q.z]) || q.x > -14 && q.x < -6 && q.z > 8 && q.z < 60 || q.x > 7 && q.x < 13 && q.z > 78 && q.z < 93 && /^(can|brick|bottle)$/.test(q.kind))); // the last: a whole wheel does not fit between them and the wall
   // one board stands on its end in a crack at the edge of the long gap, waiting for somebody to want it
   L.board = { a: 1.42, v: 0, go: 0 }; const X = a => ({ x: Math.sin(a / 2), y: 0, z: 0, w: Math.cos(a / 2) }); mv((t, st, dt) => { const b = L.board; if (b.go && dt) { b.v += -(1.2 + 9 * Math.cos(b.a)) * dt; b.a += b.v * dt; if (b.a < .0) { b.hit = Math.max(b.hit || 0, -b.v); b.a = 0; b.v *= -.22; if (Math.abs(b.v) < .3) b.v = 0; } } return { p: [BOARD[0], BOARD[1] + .12, BOARD[2]], q: X(b.a) }; }, 7.4, 3.2, 3);
   mv(() => ({ p: [-9.6, .10, 48.6], q: X(0) }), 6.0, 3.0, 8);
