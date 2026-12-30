@@ -46,7 +46,7 @@ export const FRAGB = HD + cut + /* glsl */`
 #endif
   vec3 f0 = mix(vec3(.04), base, me), dif = base*(1.-me), d = vD; float da = min(1., length(d)), gd = 1.+1.7*dot(G, d), oc = 1.; vec3 l = d/max(da, 1e-3), E = vE*clamp((1.+1.7*dot(N, d))/max(gd, .25), .12, 2.4);
 #ifndef FAR
-  { vec3 q = vW-uOcc[2].xyz; if (dot(q, q) < 7.) oc = occl(vW, G, d+vec3(0., .4, 0.)); }
+  { vec3 q = vW-uOcc[2].xyz; if (dot(q, q) < 7.) oc = occl(vW, G, d+vec3(0., .4, 0.)); else oc = occB(vW, G); }
 #endif
   float so = clamp(pow(nv+ao, exp2(-16.*ro-1.))-1.+ao, 0., 1.); vec3 col = dif*E*ao*oc, R = reflect(-V, N); if (dot(R, G) < 0.) R = normalize(R-G*dot(R, G)*1.02); vec3 rad = vE*(.55+.75*max(-.5, dot(R, d)));
 #ifndef FAR
