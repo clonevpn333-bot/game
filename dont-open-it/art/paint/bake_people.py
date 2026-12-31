@@ -35,6 +35,7 @@ def reach(s,m): # how far down the hair goes, so the frame holds all of it
     for a in(0,1.5708,3.1416):fresh(s);s.view(hc,12.,260,260,yaw=a);s.paint();ys=np.where((s.hm[...,3]>.3).any(1))[0];lo=min(lo,(130-ys.max())/260*12 if len(ys) else 0)
     fresh(s);return max(5.9,-lo*2+.25)
 def person(who):
+    if who in('pale','palew'):import pale as PL;PL.export(O,(who,));return who,0,0 # he's a painting of his own
     t=time.time();D=f'{O}/{who}'
     try:
         os.makedirs(D,exist_ok=True);s,m=info(who);star=who=='super';HS=5.9 if star else reach(s,m);ANG=A16 if star else [0,45,315] if who in DOOR else A8;hc=m['hc'];bc=(0,m['by'],0);J=dict(cut=round(m['cut'],3),hc=[round(v,3) for v in hc],by=round(m['by'],3),span=round(m['span'],3),scale=round(m['scale'],4),hs=round(HS,3),poses={},eye={},mou={});asp=.6837
