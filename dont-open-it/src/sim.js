@@ -11,7 +11,7 @@ export function route(a,b){const near=p=>{let k=null,d=1e9;for(const n in NODES)
  if(roomOf(a)==roomOf(b)&&roomOf(a)>=0)return[b];return[...o,b]}
 export class Sim{
  constructor(seed,out,opt={}){this.r=seed>>>0||1;this.out=out||(()=>{});this.fast=opt.fast||1;this.dirty=true;this.timers=[];this.now=0;
-  const ids=this.shuf([...IDS]);const sg=this.shuf(Object.keys(T.SIGNS));const active=sg.slice(0,5);if(!active.some(k=>k!='sleep'&&k!='breath'&&k!='bag'))active[0]='teeth';
+  const ids=this.shuf(IDS.filter(i=>!opt.ids||opt.ids.includes(i)));const sg=this.shuf(Object.keys(T.SIGNS));const active=sg.slice(0,5);if(!active.some(k=>k!='sleep'&&k!='breath'&&k!='bag'))active[0]='teeth';
   this.sec={ids,active,rumour:sg[5],phrase:T.PHRASES[this.ri(T.PHRASES.length)],turned:[],used:[],shotHuman:0,evs:[],dawn:[]};
   this.S={night:1,phase:'night',power:true,food:7,med:1,ammo:3,batt:6,known:[],notes:[],guests:{},door:{front:null,back:null},conv:{},players:{},face:0,yard:0,ring:0,tv:1,gun:null,temp:ROOMT,over:null,doorOpen:{front:0,back:0,inner:0},bodies:[]};
   this.note('It was dark, and the light was on, and somebody knocked.');this.planNight();}
@@ -82,6 +82,7 @@ export class Sim{
   case'child':if(!S.door.back){S.door.back={kind:'child',id:'child',since:this.now,asked:[],l:this.ri(3)};this.sec.back={kind:'child'};this.knock('back','child')}break;
   case'innerk':this.fx('inner');S.innerk=1;break;
   case'tvself':{const p=this.pick(this.alive());if(p){S.tvline=this.pick(T.TVSELF).replaceAll('{p}',p.name);this.fx('tv',{line:S.tvline})}break}
+  case'bed0':if(g=want('bed'))place(g,'bed',POI.bedFoot);break;
   case'whisper':this.whisper();break;
   case'all':{const c=this.inside().filter(g=>!g.path.length);if(c.length>=3)c.forEach((g,i)=>{place(g,'all',[5.25+(i%3)*.45,UP,6.7-Math.floor(i/3)*.55],'back')});break}
   }this.touch()}

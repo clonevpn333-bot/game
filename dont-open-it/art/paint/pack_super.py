@@ -26,5 +26,5 @@ if __name__=='__main__':
         for f in sorted(glob.glob(f'{I}/head_{a}_*.png')):
             e=f.split('_')[-1][:-4]
             if e=='n':continue
-            r=RE if e in('blink1','blink2','gl','gr','gd') else RM;o={'45':-60,'315':60}.get(a,0);r=(r[0]+o,r[1],r[2]+o,r[3]);x=rd(f'head_{a}_{e}')[r[1]:r[3],r[0]:r[2],:];wr(cv2.resize(x,None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA),f'super_{a}_{e}')
+            r=RE if e in('blink1','blink2','gl','gr','gd') else RM;o={'45':-60,'315':60,'22':-32,'337':32}.get(a,0);r=(r[0]+o,r[1],r[2]+o,r[3]);x=rd(f'head_{a}_{e}')[r[1]:r[3],r[0]:r[2],:];wr(cv2.resize(x,None,fx=.75,fy=.75,interpolation=cv2.INTER_AREA),f'super_{a}_{e}')
     print(sum(os.path.getsize(x) for x in glob.glob(O+'/super_*'))/1e6,'MB')

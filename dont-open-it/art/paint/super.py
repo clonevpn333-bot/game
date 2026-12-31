@@ -8,9 +8,10 @@ KNIT=[(0,'120b10'),(.25,'24121a'),(.45,'3d1d25'),(.68,'5c2d33'),(.9,'774545'),(1
 SHIRT=[(0,'1d1a1c'),(.2,'3f3a38'),(.42,'6f6a58'),(.65,'a39a7c'),(.88,'c9bf9d'),(1.05,'dfd8ba')]
 TROU=[(0,'0f0f12'),(.2,'201f22'),(.45,'39372f'),(.7,'59533f'),(.95,'7d7358'),(1.1,'958a6b')]
 SHOE=[(0,'0c090a'),(.35,'20161a'),(.65,'3d2a28'),(.9,'7a5f50'),(1.1,'b9a58a')]
-def _sit(P,turn,arm,all_): # sunk in the couch, knees apart, hands left where they fell
+def _prim(P,turn,arm,all_):_sit(P,turn,arm,all_,-.03)
+def _sit(P,turn,arm,all_,kn=None): # sunk in the couch, knees apart, hands left where they fell
     all_(rot((1,0,0),-.30),P.at('root'))
-    for sd,sg in(('L',1),('R',-1)):turn('upperleg01.'+sd,(1,0,0),-1.18);turn('upperleg01.'+sd,(0,1,0),sg*(.16 if sg>0 else .24));turn('lowerleg01.'+sd,(1,0,0),1.42 if sg>0 else 1.30);turn('foot.'+sd,(1,0,0),.02)
+    for sd,sg in(('L',1),('R',-1)):turn('upperleg01.'+sd,(1,0,0),-1.18);turn('upperleg01.'+sd,(0,1,0),sg*(kn if kn is not None else .16 if sg>0 else .24));turn('lowerleg01.'+sd,(1,0,0),1.42 if sg>0 else 1.30);turn('foot.'+sd,(1,0,0),.02)
     turn('spine03',(1,0,0),.30);turn('spine01',(1,0,0),.22);k=P.at('lowerleg01.L');arm('L',k+[.35,1.05,-.35],(.9,.1,-.5),.3);k=P.at('lowerleg01.R');arm('R',k+[-.25,.98,.35],(.9,.1,-.5),.2)
 def _lean(P,turn,arm,all_): # one long arm up along the top of the cabinet
     f=P.at('foot.L');all_(rot((0,0,1),.13),np.array([0,f[1],0]));turn('spine03',(0,0,1),-.10);turn('upperleg01.L',(0,0,1),-.20);turn('foot.L',(0,0,1),.08);turn('upperleg01.R',(0,0,1),-.10);a=P.at('upperarm01.R');arm('R',a+[-2.7,3.55,.45],(.5,1.,-.3),0);turn('wrist.R',(0,0,1),.9);a=P.at('upperarm01.L');arm('L',a+[.95,-6.4,.7])
@@ -28,12 +29,21 @@ def _walk(l,r,sw,tw): # he walks like someone who was told about it
         all_(rot((1,0,0),.07),P.at('root'));_legs(P,turn,.07,l,r);turn('spine03',(0,1,0),tw)
         for sd,sg in(('L',1),('R',-1)):arm(sd,P.at('upperarm01.'+sd)+[sg*.75,-6.4,.5+sg*sw],(.6,0,-1.))
     return f
-POSES=dict(sit=_sit,lean=_lean,up1=_up(.42,-1.42,.04,.22,1),up2=_up(.72,-.95,.30,.18,1),up3=_up(.36,-.42,.20,.10,0),
+POSES=dict(sit=_sit,sitp=_prim,lean=_lean,up1=_up(.42,-1.42,.04,.22,1),up2=_up(.72,-.95,.30,.18,1),up3=_up(.36,-.42,.20,.10,0),
  wa=_walk((-.46,-.36,-.22),(.30,.62,.42),-1.5,.10),wb=_walk((-.04,.03,0),(-.22,.62,.40),-.2,0),wc=_walk((.30,.58,.40),(-.40,-.32,-.18),1.3,-.10),wd=_walk((-.12,.36,.22),(-.02,.05,0),.2,0))
 class Super:
+    PAL={1:SKIN,3:KNIT,9:KNIT,4:SHIRT,5:TROU,6:SHOE};X=dict(cardi=1,collar=1);who='super'
+    def tn(s,h):c=hx(h);return c*np.array(s.X['dark']) if s.X.get('dark') and c.mean()>66 else c
+    def canon(s):
+        f=os.environ['WORK']+'/canon.npz'
+        if not os.path.exists(f):
+            S=Sitter(SUPER);S.mesh();J=S.JW;e=(J['eye.L____head']+J['eye.R____head'])/2;m=S.maps((e[0],e[1]-.45,0),4.6,1150,1150);np.savez(f+str(os.getpid())+'.npz',rest=m['rest'],id=m['id']);os.replace(f+str(os.getpid())+'.npz',f)
+        q=np.load(f);return dict(rest=q['rest'],id=q['id'])
     def __init__(s,ex={},gaze=(0,0),pose={},k=SUPER):
-        s.S=Sitter(k);s.ex=ex;s.S.mesh();J=s.S.JW;s.e0=(J['eye.L____head']+J['eye.R____head'])/2;s.CAN=s.S.maps((s.e0[0],s.e0[1]-.45,0),4.6,1150,1150)
-        s.S.mesh(ex,{},gaze);s.collar();J=s.S.JW;s.st=[o[0] for o in s.S.out]
+        s.S=Sitter(k);s.ex=ex;s.CAN=s.canon()
+        s.S.mesh(ex,{},gaze)
+        if s.X.get('collar'):s.collar()
+        J=s.S.JW;s.st=[o[0] for o in s.S.out]
         if pose:s.S.repose(POSES[pose])
         J=s.S.JW;s.e=(J['eye.L____head']+J['eye.R____head'])/2
     def collar(s):
@@ -47,11 +57,16 @@ class Super:
                 if abs(a[j]-np.pi/2)<.055+.05*i:continue
                 q=i*n+j;F+=[(q,q+1,q+n),(q+1,q+n+1,q+n)]
         F=np.array(F);U=np.zeros_like(V);U[:,0]=np.tile(a,7);U[:,1]=np.repeat(np.linspace(0,1,7),n);s.S.out.append((V,F,U,4))
+    def T2(s,c):return c
+    def iT(s,x,y):return x,y
     # canonical drawing coordinates -> this view
     def view(s,cen,span,w,h,yaw=0,pitch=0,key=(-.45,.62,.70)):
         M=s.M=s.S.maps(cen,span,w,h,yaw,pitch,key);s.w,s.h=w,h;s.u=M['k']/250.;s.mend(M)
         # 1.0 = the size it was drawn at
-        q=M['id']==1;ys,xs=np.where(q);st=max(1,int(len(ys)/250000));s.py,s.px=ys[::st],xs[::st];s.kd=cKDTree(M['rest'][s.py,s.px]);ys,xs=np.where(M['id']==3);s.ty,s.tx=ys[::3],xs[::3];s.kt=cKDTree(M['rest'][s.ty,s.tx]) if len(s.ty) else None;s.opening(M);return M
+        q=M['id']==1;ys,xs=np.where(q);st=max(1,int(len(ys)/250000));s.py,s.px=ys[::st],xs[::st];
+        if not len(s.py):s.py=s.px=np.zeros(1,int);s.kd=cKDTree(np.full((1,3),99.)) # no face from here
+        else:s.kd=cKDTree(M['rest'][s.py,s.px])
+        ys,xs=np.where(M['id']==3);s.ty,s.tx=ys[::3],xs[::3];s.kt=cKDTree(M['rest'][s.ty,s.tx]) if len(s.ty) else None;s.opening(M);return M
     def mend(s,M): # little gaps in the sketch get filled from whatever is beside them
         n,lb,st,_=cv2.connectedComponentsWithStats((~M['ok']).astype('u1'),connectivity=4);k=[i for i in range(1,n) if st[i,4]<6000*s.u**2 and st[i,0]>0 and st[i,1]>0]
         if k:
@@ -60,11 +75,12 @@ class Super:
             for q in('z','n','rest','pos','id','lit','ao'):M[q][m]=M[q][ix[0][m],ix[1][m]]
             M['ok'][m]=1
     def on(s,p,i,n=30,back=False): # a line drawn on the clothes, in plain x,y from the front (or the back)
-        c=spline(p,n)[:,:2]
+        c=s.T2(spline(p,n)[:,:2])
         if not hasattr(s,'g3'):s.g3={}
+        if not any(o[3]==i for o in s.S.out):return []
         if (i,back) not in s.g3:
             q_=[j for j,o in enumerate(s.S.out) if o[3]==i][0];V=s.st[q_];F=s.S.out[q_][1];s.S.now=getattr(s.S,'now',{});N=vnorm(V,F);k=np.where((N[:,2]<-.1) if back else (N[:,2]>.1))[0];s.g3[i,back]=(s.S.out[q_][0][k],cKDTree(V[k,:2]))
-        V,t=s.g3[i,back];d,j=t.query(c,3);w=1/(d+.03);w/=w.sum(1,keepdims=True);z=(V[j]*w[...,None]).sum(1);z=cv2.GaussianBlur(z.astype('f4'),(1,0),1,sigmaY=2);z=z if len(s.S.__dict__.get('stand',[])) else np.column_stack([c,z[:,2]]);q=s.S.pt(z);X=np.clip(q[:,0],0,s.w-1).astype(int);Y=np.clip(q[:,1],0,s.h-1).astype(int);ok=(q[:,2]>s.M['z'][Y,X]-.22)&np.isin(s.M['id'][Y,X],[i]);o=[];a=None
+        V,t=s.g3[i,back];d,j=t.query(c,3);far=d[:,0]>.30;w=1/(d+.03);w/=w.sum(1,keepdims=True);z=(V[j]*w[...,None]).sum(1);z=cv2.GaussianBlur(z.astype('f4'),(1,0),1,sigmaY=2);z=z if len(s.S.__dict__.get('stand',[])) else np.column_stack([c,z[:,2]]);q=s.S.pt(z);X=np.clip(q[:,0],0,s.w-1).astype(int);Y=np.clip(q[:,1],0,s.h-1).astype(int);ok=(q[:,2]>s.M['z'][Y,X]-.22)&np.isin(s.M['id'][Y,X],[i])&~far;o=[];a=None
         for k in range(len(ok)+1):
             g=k<len(ok) and ok[k]
             if g and a is None:a=k
@@ -88,7 +104,7 @@ class Super:
         G=.30*grin if grin else .0;up=(.74 if grin else .30)*H;env=np.sin(np.pi*np.clip(t*.96+.02,0,1))**.45;gum=top+G*H*env;edge=np.minimum(top+(G*H+up*(1-G))*env,bot-1.5*u)
         def poly(a,b,i,j):return np.concatenate([np.column_stack([np.arange(i,j)+x0,a[i:j]]),np.column_stack([np.arange(i,j)+x0,b[i:j]])[::-1]])
         if grin:ink.fill(poly(top,gum+3*u,0,len(t)));ink.on(img,'743D43',.8*u,.95)
-        w=np.array([.55,.8,.95,1.0,1.25,1.35,1.2,.95,1.0,.8,.6])*(1+r.randn(11)*.10);c=np.concatenate([[0],np.cumsum(w)]);c=(c/c[-1]*(len(t)-1)).astype(int);cols=['8f7f52','a8986a','b9aa7b','C9BC8D','cbbf94','bfae7c','c9bb88','ab9a66','b3a474','8d7c50','77683f']
+        w=np.ones(11) if s.X.get('teeth') else np.array([.55,.8,.95,1.0,1.25,1.35,1.2,.95,1.0,.8,.6])*(1+r.randn(11)*(.02 if s.X.get('teeth') else .10));c=np.concatenate([[0],np.cumsum(w)]);c=(c/c[-1]*(len(t)-1)).astype(int);cols=s.X.get('teeth') or ['8f7f52','a8986a','b9aa7b','C9BC8D','cbbf94','bfae7c','c9bb88','ab9a66','b3a474','8d7c50','77683f']
         lo_row=.20*H if not grin else 0
         for i in range(11):
             a,b=c[i],c[i+1]
@@ -147,8 +163,9 @@ class Super:
         if face:
             for x,y,r,q,a in((470,472,.21,.13,-.24),(678,486,.21,.13,-.26),(468,520,.17,.07,-.12),(680,536,.17,.07,-.12),(566,800,.24,.05,-.10),(540,654,.05,.05,-.34),(598,652,.05,.05,-.34),(568,600,.07,.09,.16),(400,600,.16,.12,.07),(560,742,.16,.10,.08),(560,896,.18,.06,.09),(520,200,.35,.22,.06)):L+=Z(x,y,r,q)*a
         seed=7;ns=noise(h,w,34*u+3,seed)*.10+noise(h,w,9*u+2,seed+1)*.06;Lp=L+ns*(I1);k=7.;q=np.floor(Lp*k)+sm(Lp*k-np.floor(Lp*k),.38,.62);Lq=np.where(I1,.80*q/k+.20*L,L);he=sm(Lp,.475,.445)*I1;Lq=Lq-he*.13;hb=sm(Lp,.27,.25)*I1;Lq=Lq-hb*.07;Lq=np.where(I1,(Lq-.5)*1.16+.49,Lq)
-        T=ramp(Lq,SKIN)
-        def tint(m,c,a):m=np.clip(m*a+noise(h,w,26*u+3,int(a*977)+3)*.35*(m>.08),0,.92)[...,None];l=(T@np.array([.3,.59,.11],'f4'))[...,None];cc=hx(c);cc=cc*(l/ (cc@[.3,.59,.11]))**.85;T[:]=T*(1-m)+cc*m
+        T=ramp(Lq,s.PAL[1])
+        def tint(m,c,a):
+            a*=s.X.get('tint',{}).get(c,1);m=np.clip(m*a+noise(h,w,26*u+3,int(a*977)+3)*.35*(m>.08),0,.92)[...,None];l=(T@np.array([.3,.59,.11],'f4'))[...,None];cc=hx(c);cc=cc*(l/ (cc@[.3,.59,.11]))**.85;T[:]=T*(1-m)+cc*m
         if face:
             for x,y,rx,ry,a in((428,596,.20,.15,.85),(716,600,.20,.15,.80),(570,596,.12,.12,.72),(566,866,.14,.05,.4),(300,480,.12,.3,.7),(850,480,.12,.3,.7),(500,250,.12,.1,.25),(640,216,.09,.09,.3)):tint(Z(x,y,rx,ry),'B76F62',a)
             for x,y,rx,ry,a in((470,478,.22,.15,.72),(680,492,.22,.15,.75),(560,470,.09,.14,.3)):tint(Z(x,y,rx,ry),'5f4a5e',a)
@@ -166,18 +183,21 @@ class Super:
         M=s.M;m=M['id']==2;uv=M['rest'];
         if not m.any():return
         r=np.minimum(np.hypot(uv[...,0]-.704,uv[...,1]-(1-.298)),np.hypot(uv[...,0]-.290,uv[...,1]-(1-.710)))/.115;top=cv2.GaussianBlur((~m).astype('f4'),(0,0),7*s.u);dy=np.clip(top*1.15,0,1);n=noise(s.h,s.w,5*s.u+2,5)
-        c=hx('BDB6A0')*(1-.62*dy[...,None]);c+=((hx('9a5a50')-c)*(np.clip((r-1.3)/2.2+n*.5,0,.55))[...,None])
-        ir=hx('6f7458')*(.85+n[...,None]*.9);ir=ir*np.where((r>.70),.38,1)[...,None]*(1-.45*dy[...,None]);ir=np.where((r<.36)[...,None],hx('141013'),ir);c=np.where((r<.94)[...,None],ir,c);T[m]=c[m];s.ir=(r<.94)&m
+        c=hx(s.X.get('white','BDB6A0'))*(1-.62*dy[...,None]);c+=((hx('9a5a50')-c)*(np.clip((r-1.3)/2.2+n*.5,0,.55))[...,None])
+        ir=hx(s.X.get('iris','6f7458'))*(.85+n[...,None]*.9);ir=ir*np.where((r>.70),.38,1)[...,None]*(1-.45*dy[...,None]);ir=np.where((r<s.X.get('pupil',.36))[...,None],hx('141013'),ir);c=np.where((r<.94)[...,None],ir,c);T[m]=c[m];s.ir=(r<.94)&m
     VB=2.75
     def vee(s,y):v=np.clip((y-s.VB)/(6.7-s.VB),0,1);return .02+.80*v**.85*(y>s.VB)
+    def region(s,i,x,y,r):pass
+    def stain(s,T,i,x,y,L):pass
     def garments(s,T):
         M=s.M;h,w,u=s.h,s.w,s.u;n=M['n'];L=.17+.80*np.clip(n@M['key'],0,1)*(.15+.85*cv2.GaussianBlur(M['lit'].astype('f4'),(0,0),5*max(u,.5)))-M['ao']*.24;r=M['rest'];i=M['id'];fold=noise(h,w,90*u+4,31)*.10+noise(h,w,22*u+3,32)*.07;L=L+fold
-        x=r[...,0];y=r[...,1];fr=(i==3)&(r[...,2]>.25)&(n[...,2]*0+1>0)&(np.abs(x)<1.5);jx=noise(h,w,30*u+3,77)*.03;op=s.vee(y);s.sh=fr&(np.abs(x-.02)+jx<op)&(y>s.VB);band=fr&~s.sh&(np.abs(x-.02)+jx<op+.23)
-        i=i.copy();i[s.sh]=4;i[band]=9;s.i=i;k=6.;L=L+s.folds();he=sm(L,.42,.36);L=L-he*.09;q=np.floor(L*k)+sm(L*k-np.floor(L*k),.3,.7);Lq=.6*q/k+.4*L
-        for a,pal in((3,KNIT),(9,KNIT),(4,SHIRT),(5,TROU),(6,SHOE)):
+        x=r[...,0];y=r[...,1];x,y=s.iT(x,y);fr=(i==3)&(r[...,2]>.25)&(n[...,2]*0+1>0)&(np.abs(x)<1.5);jx=noise(h,w,30*u+3,77)*.03;op=s.vee(y);ca=bool(s.X.get('cardi'));s.sh=ca&fr&(np.abs(x-.02)+jx<op)&(y>s.VB);band=ca&fr&~s.sh&(np.abs(x-.02)+jx<op+.23)
+        i=i.copy();i[s.sh]=4;i[band]=9;s.region(i,x,y,r);s.i=i;k=6.;L=L+s.folds();he=sm(L,.42,.36);L=L-he*.09;q=np.floor(L*k)+sm(L*k-np.floor(L*k),.3,.7);Lq=.6*q/k+.4*L
+        for a,pal in s.PAL.items():
+            if a==1:continue
             m=i==a
             if m.any():T[m]=ramp(Lq,pal)[m]
-        cold=np.clip(-(n@np.array([-.8,.1,.3])),0,1)**1.8*(i>2);T+=(hx('4f6f6a')-T)*(cold*.45)[...,None];rib=(i==9)*np.sin(r[...,1]*46)*.10+(i==3)*(np.sin(x*40+np.sin(y*9)*.3)*.05+((y<1.0)|((np.abs(x)>1.5)&(y<-1.7)))*np.sign(np.sin(x*52))*.10);T*=(1+rib)[...,None];s.GL=L
+        cold=np.clip(-(n@np.array([-.8,.1,.3])),0,1)**1.8*(i>2);T+=(hx('4f6f6a')-T)*(cold*.45)[...,None];rib=ca*(i==9)*np.sin(y*46)*.10+bool(s.X.get('knit',ca))*(i==3)*(np.sin(x*40+np.sin(y*9)*.3)*.05+((y<1.0)|((np.abs(x)>1.5)&(y<-1.7)))*np.sign(np.sin(x*52))*.10);T*=(1+rib)[...,None];s.stain(T,i,x,y,L);s.GL=L
     def hair(s,img,comb=True):
         S=s.S;b=BASE[:13380];sc=np.where((b[:,1]>6.95)&(b[:,2]<1.35)&~((np.abs(b[:,0])>.80)&(b[:,1]<7.5)&(b[:,2]>-.1)&(b[:,2]<.6)))[0];kd=cKDTree(b[sc]);N=vnorm(S.V,BODYF);r=np.random.RandomState(11);z=s.M['z'];c0=np.array([0,7.45,.25])
         def surf(dirs,off):
@@ -211,42 +231,44 @@ class Super:
         M,u=s.M,s.u;ink=Ink(s.h,s.w,3);w=lambda x:x*u
         for p,wd,a,pr in s.CREASE: # light catches the edge of each fold, then the fold itself
             for q in s.put(p):ink.line(q+np.array([2.2,1.2])*u*wd*.36,w(wd*.8),a*.55,pr)
-        ink.on(img,'e3cba2',1.6*u+.2,.55)
+        ink.on(img,s.tn('e3cba2'),1.6*u+.2,.55)
         for p,wd,a,pr in s.CREASE:
             for q in s.put(p):ink.line(q-np.array([1.5,0])*u*wd*.3,w(wd*2.2),a*.6,pr)
-        ink.on(img,'5d4245',1.5*u+.2,.8)
+        ink.on(img,s.tn('5d4245'),1.5*u+.2,.8)
         for p,wd,a,pr in s.CREASE:
             for q in s.put(p):ink.line(q,w(wd*.40),a,pr,4,.75)
-        ink.on(img,'2a1d22',.35*u,.9);s.scratch(img,ink)
+        ink.on(img,s.tn('2a1d22'),.35*u,.9);s.scratch(img,ink)
         # nose
         for p in([(530,612),(520,632),(528,652),(542,646)],[(610,610),(622,630),(616,650),(600,646)]):
             for q in s.put(p):ink.line(q,w(5),.95,'belly',2,.3)
         for p in([(532,643),(541,636),(551,646),(549,658),(539,660)],[(606,641),(596,635),(587,647),(589,658),(599,660)]):
             for q in s.put(p+p[:1],30):ink.fill(q)
-        ink.on(img,'1b1216',.9*u)
+        ink.on(img,s.tn('1b1216'),.9*u)
         for q in s.put([(548,672),(566,682),(588,672)]):ink.line(q,w(4),.8)
-        ink.on(img,'3a262a',.8*u)
+        ink.on(img,s.tn('3a262a'),.8*u)
         s.mouth(img,ink);s.keep=img.copy();s.teeth(img,ink);s.lids(img,ink)
         for p in([(646,786),(658,776),(662,760)],[(656,800),(668,792)],[(478,800),(470,792)]):
             for q in s.put(p,14):ink.line(q,w(4),.75,'in',2,.4)
-        ink.on(img,'3a2529',.6*u)
-        # brows: sparse, and going off in different directions
-        r=np.random.RandomState(4)
-        for a,b,c,n in(((398,428),(440,404),(530,424),60),((606,436),(664,418),(746,446),60)):
-            C=spline([a,b,c],n)
-            for j in range(n):
-                x,y=C[j]+r.randn(2)*[2,5];an=(-.9 if x<566 else -2.2)+r.randn()*.42;l=r.uniform(12,30)
-                for q in s.put([(x,y),(x+np.cos(an)*l*.6,y+np.sin(an)*l*.5),(x+np.cos(an)*l*1.0,y+np.sin(an)*l*.6)],8,.06):ink.line(q,w(r.uniform(1.4,3)),.9,'in')
-            ink.on(img,'2b2220' if a[0]<500 else '332824',.3)
+        ink.on(img,s.tn('3a2529'),.6*u)
+        if 'brow' in s.X:s.brows(img,ink)
+        else:
+          # brows: sparse, and going off in different directions
+          r=np.random.RandomState(4)
+          for a,b,c,n in(((398,428),(440,404),(530,424),60),((606,436),(664,418),(746,446),60)):
+              C=spline([a,b,c],n)
+              for j in range(n):
+                  x,y=C[j]+r.randn(2)*[2,5];an=(-.9 if x<566 else -2.2)+r.randn()*.42;l=r.uniform(12,30)
+                  for q in s.put([(x,y),(x+np.cos(an)*l*.6,y+np.sin(an)*l*.5),(x+np.cos(an)*l*1.0,y+np.sin(an)*l*.6)],8,.06):ink.line(q,w(r.uniform(1.4,3)),.9,'in')
+              ink.on(img,s.tn('2b2220') if a[0]<500 else '332824',.3)
         # stubble he missed, moles, veins, blotches
-        reg=[]
-        for j in range(1500):
+        reg=[];r=np.random.RandomState(5) if 'brow' in s.X else r
+        for j in range(s.X.get('stub',1500)+1):
             x,y=r.uniform(380,760),r.uniform(690,940);k=np.exp(-((x-560)/170)**2-((y-850)/90)**2);
             if r.rand()<k and not(770<y<856 and 490<x<632):reg.append((x,y))
-        R=s.rest(np.array(reg));d,i=s.kd.query(R)
+        reg=reg or [(560,850)];R=s.rest(np.array(reg));d,i=s.kd.query(R)
         for q,o in zip(i[d<.04],r.rand((d<.04).sum())):x,y=s.px[q],s.py[q];ink.line(np.array([[x,y],[x+(o*3-1.5)*u,y+(1.5+2*o)*u]]),max(1,w(1.2)),.35+.4*o,'flat')
-        ink.on(img,'3f3a38',.4,.8)
-        for x,y,z,c in((506,206,5,'5a4038'),(652,236,7,'6b4a3c'),(612,170,4,'5a4038'),(438,640,5,'3c2828'),(706,676,3.4,'4b3230'),(470,250,3,'6b4a3c'),(690,300,4,'6b4a3c'),(400,300,5,'6b4a3c')):
+        ink.on(img,s.tn('3f3a38'),.4,.8)
+        for x,y,z,c in s.X.get('moles') or ((506,206,5,'5a4038'),(652,236,7,'6b4a3c'),(612,170,4,'5a4038'),(438,640,5,'3c2828'),(706,676,3.4,'4b3230'),(470,250,3,'6b4a3c'),(690,300,4,'6b4a3c'),(400,300,5,'6b4a3c')):
             for q in s.put([(x-1,y),(x,y),(x+1,y)],6):cv2.ellipse(ink.m,(int(q[0][0]),int(q[0][1])),(max(1,int(z*u)),max(1,int(z*.8*u))),20,0,360,200,-1,cv2.LINE_AA)
             ink.on(img,c,1.0*u,.8)
         for x,y in((418,590),(446,612),(700,596),(730,616),(560,586),(580,604)):
@@ -254,12 +276,12 @@ class Super:
                 a=r.uniform(0,6.28);p=[(x+r.randn()*12,y+r.randn()*9)]
                 for k in range(4):a+=r.randn()*.8;p.append((p[-1][0]+np.cos(a)*7,p[-1][1]+np.sin(a)*5))
                 for q in s.put(p,14):ink.line(q,max(1,w(1.3)),.7,'in')
-        ink.on(img,'8f3f40',.5,.6)
+        ink.on(img,s.tn('8f3f40'),.5,.6)
     def scratch(s,img,ink): # the small marks: the needle, not the brush
         u=s.u;r=np.random.RandomState(17)
         def near(p,sp,n,col,l,wd,al,off=0): # families of short lines running alongside a drawn one
             C=spline(p,60)
-            for j in range(n):
+            for j in range(int(n*s.X.get('scr',1))):
                 i=r.randint(2,50);e=min(59,i+r.randint(6,20));o=r.randn(2)*sp;g=C[i:e]+o+np.array([off,0])
                 if len(g)>3:
                     for q in s.put(g[::max(1,len(g)//5)],14):ink.line(q,max(1,wd*u*r.uniform(.5,1.2)),al*r.uniform(.4,1),['belly','in','out'][r.randint(3)])
@@ -272,7 +294,7 @@ class Super:
         near([(500,700),(502,760),(500,800)],(8,16),14,'6d5a4b',0,1.8,.6);near([(618,700),(620,760),(618,800)],(8,16),14,'4a3a3c',0,1.8,.6);near([(560,690),(560,740),(560,790)],(26,12),22,'7d6a52',0,1.6,.5)
         for p,wd in(([(296,424),(290,470),(296,540),(310,606)],5),([(318,440),(308,480),(312,530),(326,560)],5),([(330,500),(322,520),(332,536)],6),([(858,430),(862,480),(852,550),(838,606)],5),([(838,450),(842,490),(834,540)],5)):
             for q in s.put(p,30,.08):ink.line(q,wd*u,.85,'belly',2,.4)
-        ink.on(img,'4a2528',.7*u,.85)
+        ink.on(img,s.tn('4a2528'),.7*u,.85)
     MOUTH=dict(rest=dict(line=[(482,806),(500,818),(520,822),(546,817),(562,822),(586,818),(612,823),(632,812),(646,794)],up=[(490,812),(526,803),(552,800),(562,805),(574,800),(604,806),(634,818)],lo=[(500,828),(536,846),(570,850),(604,844),(626,830)]))
     def mouth(s,img,ink,k='rest'):
         m=s.MOUTH[k];u=s.u;r=np.random.RandomState(9)
@@ -284,14 +306,14 @@ class Super:
         for j in range(15): # dry vertical splits
             x=r.uniform(504,622)
             for q in s.put([(x,826+r.rand()*3),(x+r.randn()*3,830+r.rand()*5),(x+r.randn()*5,832+r.rand()*12)],8):ink.line(q,max(1,1.4*u),r.uniform(.2,.7),'in')
-        ink.on(img,'5b3236',.5,.7)
+        ink.on(img,s.tn('5b3236'),.5,.7)
         for q in s.put([(520,836),(560,840),(590,837)],20):ink.line(q,3.2*u,.7)
-        ink.on(img,'d8b094',1.*u,.6)
+        ink.on(img,s.tn('d8b094'),1.*u,.6)
         if getattr(s,'gap',0)<900:
             for q in s.put(m['line'],60):ink.line(q,7*u,1,'belly',2,.2)
         for x,y,z in((482,806,3.6),(647,793,4)):
             for q in s.put([(x-2,y-2),(x,y),(x+2,y+3)],6):cv2.ellipse(ink.m,(int(q[0][0]),int(q[0][1])),(max(1,int(z*u)),max(1,int(z*.7*u))),30,0,360,235,-1,cv2.LINE_AA)
-        ink.on(img,'1c1115',.7*u)
+        ink.on(img,s.tn('1c1115'),.7*u)
     LID=[([(424,462),(442,450),(470,446),(496,454),(516,474)],[(426,464),(446,479),(474,483),(500,479),(516,474)]),([(632,482),(652,470),(680,467),(706,474),(724,490)],[(632,482),(652,495),(684,500),(708,497),(724,490)])]
     def lids(s,img,ink):
         u=s.u;c=np.clip(s.ex.get('eye-*-closure',0),0,1)
@@ -299,13 +321,13 @@ class Super:
             A=s.put(a,40);B=s.put(b,40)
             if not A or not B:continue
             A=A[0];B=B[0];x=np.linspace(0,1,40);f=lambda p:np.column_stack([np.interp(x,np.linspace(0,1,len(p)),p[:,i]) for i in(0,1)]).astype('f4');A,B=f(A),f(B);E=A*(1-c)+B*c
-            ink.line(B+np.array([0,3.5*u]),5*u,.8);ink.on(img,'c98f7c',1.*u,.8*(1-c*.6));ink.line(B,2.6*u,.9);ink.on(img,'4a2b2e',.5*u)
-            if c>.1:ink.fill(np.concatenate([A,E[::-1]]));ink.on(img,'8a675c',2*u,.38*c);ink.line(A,3*u,.8);ink.on(img,'3a262b',.7*u,.8)
-            ink.line(E+np.array([0,2*u]),(9-3*c)*u,1,'flat',2,.15);ink.on(img,'1a1217',.7*u)
-            ink.line(A*(1-c*.5)+B*c*.5-np.array([0,7*u]),4*u,.6);ink.on(img,'b98f7a',1.4*u,.6)
+            ink.line(B+np.array([0,3.5*u]),5*u,.8);ink.on(img,s.tn('c98f7c'),1.*u,.8*(1-c*.6));ink.line(B,2.6*u,.9);ink.on(img,s.tn('4a2b2e'),.5*u)
+            if c>.1:ink.fill(np.concatenate([A,E[::-1]]));ink.on(img,s.tn('76564f'),3.2*u,.66*c);G=A*.45+E*.55;ink.line(G,7*u,.8);ink.on(img,s.tn('a88470'),3.4*u,.45*c);ink.line(A,2.4*u,.8);ink.on(img,s.tn('4a343a'),1.2*u,.5*(1-c*.4))
+            ink.line(E+np.array([0,2*u]),(9-3*c)*u,1,'flat',2,.15);ink.on(img,s.tn('1a1217'),.7*u)
+            ink.line(A*(1-c*.5)+B*c*.5-np.array([0,7*u]),4*u,.6*(1-c));ink.on(img,s.tn('b98f7a'),1.4*u,.6)
             if c>.6:
                 for j in range(4,38,3):ink.line(np.stack([E[j],E[j]+np.array([(j-20)*.18,6.5])*u]),1.8*u,.8,'in')
-                ink.on(img,'1a1217',.4)
+                ink.on(img,s.tn('1a1217'),.4)
     def glint(s,img):
         m=s.M['id']==2
         if s.ex.get('eye-*-closure',0)>.55:return
@@ -398,7 +420,7 @@ class Super:
             strokes(img,T,F,reg,max(1.6,z*u),int(c*A),seed*31+int(z),p,jit=j,wild=.10 if z>10 else .2,over=.2 if z>20 else 0)
         # photograph left showing through the paint: pores and film grain, only on the lit skin
         po=noise(h,w,max(1.6,2.6*u),90)+noise(h,w,max(1.3,1.6*u),91);img*=(1+po*.16*((i==1)&(Lm>.45)))[...,None]
-        hi=np.clip((L-.86)*3.5,0,1)*(i==1)*(noise(h,w,12*u+2,44)>-.12);img+=(hx('f3e6c4')-img)*(cv2.GaussianBlur(hi.astype('f4'),(0,0),1.2*u+.3)*.62)[...,None]
+        hi=np.clip((L-.86)*3.5,0,1)*(i==1)*(noise(h,w,12*u+2,44)>-.12);img+=(s.tn('f3e6c4')-img)*(cv2.GaussianBlur(hi.astype('f4'),(0,0),1.2*u+.3)*.62)[...,None]
         s.dress(img);s.hands(img)
         if face:s.features(img);s.glint(img)
         s.outline(img);s.hair(img)

@@ -1,5 +1,6 @@
 # The brush: bristles, loaded with slightly mixed paint, dragged along the form until they run dry.
-import numpy as np,cv2
+import numpy as np,cv2,ctypes,os
+LIB=ctypes.CDLL(os.environ.get('BRISTLE',os.path.dirname(os.environ['TRACE'])+'/bristle.so')) # gcc -O3 -march=native -ffast-math -shared -fPIC -o bristle.so bristle.c -lm
 def hx(h):return np.array([int(h[i:i+2],16) for i in(0,2,4)],'f4')
 def noise(h,w,c,seed):r=np.random.RandomState(seed);return cv2.resize(r.rand(max(3,int(h/c)+2),max(3,int(w/c)+2)).astype('f4'),(w,h),interpolation=cv2.INTER_CUBIC)-.5
 def ramp(L,stops):
@@ -21,14 +22,8 @@ def strokes(img,T,F,reg,size,n,seed,prob=None,length=(4,9),jit=9,dry=.35,tol=60,
         X=np.clip(x,0,W-1).astype(int);Y=np.clip(y,0,H-1).astype(int);a=F[Y,X]+bend*k;ex,ey=np.cos(a),np.sin(a);s=np.where(ex*dx+ey*dy<0,-1,1);dx=.6*dx+.4*ex*s;dy=.6*dy+.4*ey*s;q=np.hypot(dx,dy);dx/=q;dy/=q;nx=x+dx*st;ny=y+dy*st
         X=np.clip(nx,0,W-1).astype(int);Y=np.clip(ny,0,H-1).astype(int);ok=live&(reg[Y,X]==rg)&(np.abs(T[Y,X]-col).sum(-1)<tol*(1+over*3));x=np.where(ok,nx,x);y=np.where(ok,ny,y);live=ok;cnt+=ok;P[:,k]=np.stack([x,y],1)
     u=np.ascontiguousarray(np.clip(img,0,255).astype('u1'));nb=max(3,int(size/1.7));sh=4;lit=r.randn(n)*jit;tint=r.randn(n,3)*jit*.55
-    for j in r.permutation(n):
-        c=cnt[j]
-        if c<3:
-            if size>5:continue
-            c=2
-        q=P[j,:c];d=np.gradient(q,axis=0) if c>2 else np.repeat(q[1:]-q[:1],2,0);m=np.maximum(np.hypot(d[:,0],d[:,1]),1e-3);nn=np.stack([-d[:,1],d[:,0]],1)/m[:,None];t=np.linspace(0,1,c);wd=size*.5*np.minimum(1,.45+t*4)*(1-.35*t**3);base=col[j]+lit[j]+tint[j];o=np.linspace(-1,1,nb)+r.randn(nb)*.12;bl=r.randn(nb)*jit*.7;bl+=o*lit[j]*.5
-        for b in range(nb):
-            e=c if r.rand()>dry else max(2,int(c*r.uniform(.45,1)));z=q[:e]+nn[:e]*(wd[:e]*o[b])[:,None];cc=base+bl[b];cv2.polylines(u,[np.round(z*(1<<sh)).astype(np.int32)],False,(float(cc[0]),float(cc[1]),float(cc[2])),2 if size>9 else 1,cv2.LINE_AA,sh)
+    f=lambda x:np.ascontiguousarray(x,'f4');p_=lambda x:x.ctypes.data_as(ctypes.c_void_p);A=[f(P),np.ascontiguousarray(cnt,'i4'),f(col),f(lit),f(tint),np.ascontiguousarray(r.permutation(n),'i4')]
+    LIB.bristles(p_(u),W,H,*[p_(x) for x in A],n,K,nb,ctypes.c_float(size),ctypes.c_float(jit),ctypes.c_float(dry),int(seed))
     img[:]=u
 def spline(p,n=40):
     p=np.array(p,'f4')

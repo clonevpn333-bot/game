@@ -10,7 +10,8 @@ B='eye-*-closure'
 EX={'n':REST,'blink1':{**REST,B:.55},'blink2':{**REST,B:1.},'ah':{**REST,'mouth-open':.85},'oo':{**REST,'mouth-open':.62,'mouth-pursing':.8},'ee':{**REST,'mouth-parling':.7,'mouth-retraction':.6,'mouth-open':.42},
  'smile1':{**REST,'mouth-corner-puller':.85},'smile2':{**REST,'mouth-corner-puller':1.3,'mouth-parling':1.1,'mouth-upward-retraction':.6,'mouth-open':.16}}
 GZ={'gl':(-.42,0),'gr':(.42,0),'gd':(0,-.22)}
-YAW={'0':0,'45':-.785,'90':-1.571,'135':-2.356,'180':3.1416,'225':2.356,'270':1.571,'315':.785} # degrees he's turned, seen from where you stand
+ANG=[0,45,90,135,180,225,270,315,22,67,112,157,202,247,292,337]
+YAW={str(a):-np.deg2rad(a+(.5 if a%45 else 0)) for a in ANG} # degrees he's turned, seen from where you stand
 HCEN=(.05,8.36,1.5) # a turned head sticks out in front of the neck, so the frame sits on the face
 BODY=((0,1.8,0),18.9,1100,2048)
 CUT=6.86 # above this the head has its own pictures
@@ -23,9 +24,9 @@ def one(j):
         c=HCEN;s.view(c,5.3,1200,1200,yaw=y);im=s.paint();f=f'head_{a}_{e}'
     cv2.imwrite(f'{O}/{f}.png',im[...,[2,1,0,3]]);return f,round(time.time()-t)
 if __name__=='__main__':
-    os.makedirs(O,exist_ok=True);J=[('head','0',e) for e in list(EX)+list(GZ)]+[('body',a,e) for e in('sit','lean') for a in('0','45','315','90','270')]+[('body',a,'n') for a in YAW]+[('head',a,e) for a in('45','315') for e in('n','blink1','blink2','ah','oo','smile2')]+[('head',a,'n') for a in('90','270','135','225','180')]
-    J+=[('body',a,e) for e in('up1','up2','up3') for a in('0','45','315','90','270')]+[('body',a,e) for e in('wa','wb','wc','wd') for a in YAW]
+    os.makedirs(O,exist_ok=True);J=[('head','0',e) for e in list(EX)+list(GZ)]+[('body',a,e) for e in('sit','lean') for a in('0','45','315','90','270')]+[('body',a,'n') for a in YAW]+[('body',a,e) for e in('sit','lean') for a in('22','67','292','337')]+[('head',a,e) for a in('22','337','45','315') for e in('n','blink1','blink2','ah','oo','smile2')]+[('head',a,'n') for a in YAW]
+    J+=[('body',a,e) for e in('up1','up2','up3') for a in('0','45','315','90','270')]+[('body',a,e) for e in('wa','wb','wc','wd') for a in list(YAW)[:8]]
     if len(sys.argv)>2:J=[j for j in J if any(n in f'{j[0]}_{j[1]}_{j[2]}' for n in sys.argv[2:])]
-    J=[j for j in J if not os.path.exists(f"{O}/{j[0]}_{j[2]+'_'+j[1] if j[0]=='body' else j[1]+'_'+j[2]}.png")]
+    J=list(dict.fromkeys(J));J=[j for j in J if not os.path.exists(f"{O}/{j[0]}_{j[2]+'_'+j[1] if j[0]=='body' else j[1]+'_'+j[2]}.png")]
     with Pool(4) as p:
         for r in p.imap_unordered(one,J,1):print(*r,flush=True)

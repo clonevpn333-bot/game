@@ -19,7 +19,7 @@ def drape(q,F,n): # cloth hangs across hollows instead of sinking into them
     for i in range(n):p=p+.5*(D@A@p-p);p=p-(.44 if i%2 else .52)*(D@A@p-p)
     return p[inv]
 def inside(): # which bits of the body are the inside of the mouth: anything hidden behind the closed lips
-    b=BASE;box=(np.abs(b[:,0])<.62)&(b[:,1]>6.3)&(b[:,1]<7.05)&(b[:,2]>-.2);box[13380:]=0;F=BODYF[(BODYF<13380).all(1)];n=np.cross(b[F[:,1]]-b[F[:,0]],b[F[:,2]]-b[F[:,0]]);k=160.;H=np.full((200,260),-9.)
+    b=BASE;box=(np.abs(b[:,0])<.62)&(b[:,1]>6.3)&(b[:,1]<7.05)&(b[:,2]>-.2);box[13380:]=0;box&=~((np.abs(b[:,0])>.34)&(b[:,2]<1.05));F=BODYF[(BODYF<13380).all(1)];n=np.cross(b[F[:,1]]-b[F[:,0]],b[F[:,2]]-b[F[:,0]]);k=160.;H=np.full((200,260),-9.)
     c=b[F];q=(np.abs(c[:,:,0])<.8).all(1)&(c[:,:,1]>6.2).all(1)&(c[:,:,1]<7.3).all(1)
     for t in c[q]:
         for w in np.random.RandomState(1).dirichlet([1,1,1],60):p=w@t;x,y=int((p[0]+.8)*k),int((p[1]-6.15)*k);H[y,x]=max(H[y,x],p[2]) if 0<=y<200 and 0<=x<260 else 0
@@ -44,8 +44,11 @@ class Sitter:
     def mesh(s,ex={},pose={},gaze=(0,0)):
         P=s.P;k=s.k;v=P.expr(ex);P.pose(v,{**k.get('pz',{}),**pose});V=P.lbs(v,WT);out=[];dele=np.zeros(len(BASE),bool);W=[]
         for n,i,g in k['wear']:C=clo(n);dele[C['dele']]=1;W.append((C,i,g))
-        hw=WT[:,under('neck01')].sum(1);ha=WT[:,under('lowerarm02.L')].sum(1)+WT[:,under('lowerarm02.R')].sum(1);dele|=(hw<.12)&(ha<.5)
-        f=~dele[BODYF].any(1);im=INSIDE[BODYF].all(1);out.append((V,BODYF[f&~im],BASE,1));out.append((V,BODYF[f&im],BASE,7));s.V=V;s.v=v;s.ow=[WT,WT];s.JW={n:V[i].mean(0) for n,i in BM['joints'].items()}
+        hw=WT[:,under('neck01')].sum(1);ha=WT[:,under('lowerarm02.L')].sum(1)+WT[:,under('lowerarm02.R')].sum(1);ar=sum(WT[:,under('upperarm01.'+z)].sum(1) for z in'LR');dele|=(hw<.12)&(ha<.5)&~((ar>.3)&bool(k.get('bare')))&~(BASE[:,1]>k.get('chest',99))
+        lg=np.zeros(len(BODYF),bool)
+        if k.get('legs'):lw=sum(WT[:,under('upperleg01.'+z)].sum(1) for z in'LR')>.5;lg=lw[BODYF].all(1)&(BODYF<13380).all(1);s.lg=lg
+        f=~dele[BODYF].any(1)&~lg;im=INSIDE[BODYF].all(1);out.append((V,BODYF[f&~im],BASE,1));out.append((V,BODYF[f&im],BASE,7));s.V=V;s.v=v;s.ow=[WT,WT];s.JW={n:V[i].mean(0) for n,i in BM['joints'].items()}
+        if lg.any():out.append((V,BODYF[lg],BASE,14));s.ow.append(WT)
         C=clo('high-poly');p,w=fit(C,v);L=p[:,0]>0
         for q in(L,~L):c=(p[q].min(0)+p[q].max(0))/2;R=rot((0,1,0),gaze[0])@rot((1,0,0),-gaze[1]);p[q]=(p[q]-c)@R.T+c
         ou=C['uv'][C['G']].mean(1);ok=~((ou[:,0]>.86)&(ou[:,1]<.14));uvv=np.zeros((len(p),3));uvv[C['F'].ravel(),:2]=C['uv'][C['G'].ravel()];p=P.lbs(p,w);out.append((p,C['F'][ok],uvv,2));s.ow.append(w)
@@ -57,12 +60,18 @@ class Sitter:
             if i==3 and k.get('hem'):
                 y0,dy=k['hem'];ax=np.abs(q[:,0]);am=sum(w[:,under('upperarm01.'+z)].sum(1) for z in'LR');to=(ax<2.6)&(am<.5);lo=q[to,1].min();hw_=sm(q[:,1],lo+2.6,lo)*to;q[:,1]-=hw_*dy;q[:,[0,2]]*=1+(hw_*y0)[:,None]
             Fc=C['F']
-            if i==3:tr=sum(w[:,under('upperarm01.'+z)].sum(1) for z in'LR')<.5;at_=np.arctan2(q[:,0],q[:,2]+.35);B_=np.linspace(-np.pi,np.pi,25);s.hb=np.array([q[tr&(np.abs((at_-b_+np.pi)%(2*np.pi)-np.pi)<.2),1].min() for b_ in B_]);s.hB=B_;s.hemy=q[(np.abs(q[:,0])<1.75)&(sum(w[:,under('upperarm01.'+z)].sum(1) for z in'LR')<.5),1].min()
-            if i==5:lh=np.interp(np.arctan2(q[:,0],q[:,2]+.35),s.hB,s.hb);hi=q[:,1]>lh+.45;Fc=Fc[~hi[Fc].any(1)];q[:,[0,2]]=(q[:,[0,2]]-[0,-.35])*(1-.13*sm(q[:,1],lh-.05,lh+.2))[:,None]+[0,-.35]
+            if i==3 and k.get('hem'):tr=sum(w[:,under('upperarm01.'+z)].sum(1) for z in'LR')<.5;at_=np.arctan2(q[:,0],q[:,2]+.35);B_=np.linspace(-np.pi,np.pi,25);s.hb=np.array([q[tr&(np.abs((at_-b_+np.pi)%(2*np.pi)-np.pi)<.2),1].min() for b_ in B_]);s.hB=B_;s.hemy=q[(np.abs(q[:,0])<1.75)&(sum(w[:,under('upperarm01.'+z)].sum(1) for z in'LR')<.5),1].min()
+            if i==5 and k.get('hem'):lh=np.interp(np.arctan2(q[:,0],q[:,2]+.35),s.hB,s.hb);hi=q[:,1]>lh+.45;Fc=Fc[~hi[Fc].any(1)];q[:,[0,2]]=(q[:,[0,2]]-[0,-.35])*(1-.20*sm(q[:,1],lh-.05,lh+.2))[:,None]+[0,-.35]
             out.append((q,Fc,q.copy() if i in(3,5,6) else p,i));s.ow.append(w)
-        V=[o for o in out if o[3]==3][0][0];c=V[(np.abs(V[:,0])<.35)&(np.abs(V[:,1]-5.3)<.5)&(V[:,2]>.2)]
-        if len(c): # the jumper it was drawn from has a hole at the chest. he'd have had it mended
-            a=np.linspace(0,2*np.pi,24,endpoint=False);A=np.column_stack([c[:,0],c[:,1],np.ones(len(c))]);k_=np.linalg.lstsq(A,c[:,2],rcond=None)[0];P_=np.column_stack([.26*np.cos(a),5.3+.42*np.sin(a)]);P_=np.vstack([[0,5.3],P_]);z=P_@k_[:2]+k_[2]-.035;Q=np.column_stack([P_,z]);g_=[(o,w_) for o,w_ in zip(out,s.ow) if o[3]==3][0];s.ow.append(g_[1][[np.argmin(((g_[0][0]-x)**2).sum(1)) for x in Q]]);out.append((Q,np.array([(0,i+1,(i+1)%24+1) for i in range(24)]),Q.copy(),3))
+        if k.get('extra'):k['extra'](s,out)
+        if k.get('mended'): # the jumper it was drawn from has a hole at the chest. they'd have had it mended
+            j=[n for n,o in enumerate(out) if o[3]==3][0];V,F,U,_=out[j];w,inv=np.unique(np.round(V,3),axis=0,return_inverse=True);inv=inv.ravel();G=inv[F];e=np.concatenate([G[:,[0,1]],G[:,[1,2]],G[:,[2,0]]]);se=np.sort(e,1);q,ct=np.unique(se,axis=0,return_counts=True);bd=q[ct==1]
+            from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
+            n,l=cc(coo_matrix((np.ones(len(bd)),(bd[:,0],bd[:,1])),shape=(len(w),)*2));first={g:i for i,g in reversed(list(enumerate(inv)))}
+            for g in np.unique(l[bd[:,0]]):
+                r=np.where(l==g)[0];P=w[r];c=P.mean(0)
+                if len(r)<4 or np.ptp(P[:,0])>1.6 or abs(c[0])>.4 or c[2]<.2:continue
+                r=r[np.argsort(np.arctan2(P[:,1]-c[1],P[:,0]-c[0]))];ix=[first[x] for x in r];m=len(ix);Q=np.vstack([c,V[ix]]);out.append((Q,np.array([(0,i+1,(i+1)%m+1) for i in range(m)]),Q.copy(),3));s.ow.append(s.ow[j][[ix[0]]+ix])
         s.out=out;return out
     # sit him down, lean him on something. the head stays dead level whatever the rest of him does
     def repose(s,f):
@@ -79,7 +88,7 @@ class Sitter:
         for i in under('neck01'):M[i]=T@M1[i]
         s.shift=d;inv=np.linalg.inv;o2=[];nk=np.zeros(len(M));nk[BI['neck01']]=1
         for k,(V,F,U,i) in enumerate(s.out):
-            w=s.ow[k] if k<len(s.ow) else np.tile(nk,(len(V),1));w=w/np.maximum(w.sum(1,keepdims=True),1e-6);A=np.tensordot(w,M1,1);B=np.tensordot(w,M,1);X=B@inv(A);q=(X[:,:3,:3]@V[:,:,None])[:,:,0]+X[:,:3,3]
+            w=s.ow[k] if k<len(s.ow) and s.ow[k] is not None else np.tile(nk,(len(V),1));w=w/np.maximum(w.sum(1,keepdims=True),1e-6);A=np.tensordot(w,M1,1);B=np.tensordot(w,M,1);X=B@inv(A);q=(X[:,:3,:3]@V[:,:,None])[:,:,0]+X[:,:3,3]
             if i in(3,5) and len(V)>100:
                 q=drape(q,F,10)
             o2.append((q,F,U,i))
@@ -111,7 +120,7 @@ SUPER=dict(sex=1.,age=.80,mus=.30,wt=.58,h=.5,longlip=.27,
  push=[((.36,7.40,1.2),(.26,.22,.7),(0,-.055,0)),((0,8.35,.2),(.8,.55,1.2),(0,.10,0)),((.62,6.55,.7),(.25,.3,.5),(.05,-.05,.03)),((-.62,6.5,.7),(.25,.3,.5),(-.07,-.09,.05))],
  bones=[('breast.*',.75),('spine02',1.10),('spine03',1.12),('neck01',1.5),('neck02',1.5),('neck03',1.35),('upperarm01.*',1.42),('upperarm02.*',1.42),('lowerarm01.*',1.55),('lowerarm02.*',1.55),('clavicle.*',.55),('shoulder01.*',.62),('upperleg01.*',.86),('upperleg02.*',.86),('lowerleg01.*',.80),('lowerleg02.*',.80),('finger2-1.*',1.2),('finger3-1.*',1.25),('finger4-1.*',1.2)],
  girth=[('upperarm01.*',.80),('upperarm02.*',.74),('lowerarm01.*',.76),('lowerarm02.*',.82),('spine01',.92),('spine02',1.04),('spine03',1.14),('spine04',1.20),('spine05',1.06),('upperleg01.*',.92),('neck01',.80),('neck02',.80),('neck03',.88)],
- teeth=1,wear=[('toigo_fisherman_sweater',3,.14),('toigo_wool_pants',5,.16),('shoes03',6,0)],drape={3:40,5:16},hem=(.10,1.05),pz=dict(headscale=1.36,curl=.42,legs=.075,lean=.16,shrug=-.24,wrL=(.12,-.98,.16),wrR=(.10,-.99,.10),head=[((1,0,0),.02),((0,0,1),-.04)]))
+ teeth=1,wear=[('toigo_fisherman_sweater',3,.14),('toigo_wool_pants',5,.16),('shoes03',6,0)],drape={3:40,5:16},mended=1,hem=(.10,1.05),pz=dict(headscale=1.36,curl=.42,legs=.075,lean=.16,shrug=-.24,wrL=(.12,-.98,.16),wrR=(.10,-.99,.10),head=[((1,0,0),.02),((0,0,1),-.04)]))
 if __name__=='__main__':
     s=Sitter(SUPER);s.mesh();J=s.JW
     ys=np.concatenate([o[0][:,1] for o in s.out if o[3]!=1]+[s.V[:13380,1]]);lo=min(o[0][:,1].min() for o in s.out if o[3]!=1);print(lo,ys.max(),J['eye.L____head'],J['eye.R____head'])
