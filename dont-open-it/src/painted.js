@@ -14,14 +14,14 @@ export class Painted{
  has(n){return!!this.v.ART[this.id+'_'+n]}
  ok(p){this.pre(p);return this.tex(p).ready&&this.tex(p+'_z').ready}
  gone(){this.scene.remove(this.g);for(const q of[this.B,this.OB,this.H,this.sh]){q.geometry.dispose();q.material.dispose()}}
- sheet(w,h,cy,nx,ny,head){const c=this.M.cut,F=x=>x.toFixed(3);const geo=new THREE.PlaneGeometry(w*U,h*U,nx,ny);const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{map:{value:null},zt:{value:null},eT:{value:null},mT:{value:null},eR:{value:new THREE.Vector4},mR:{value:new THREE.Vector4},eA:{value:0},mA:{value:0},te:{value:0},pu:{value:0},eL:{value:.2},env:{value:new V3(1,1,1)},relief:{value:.34},turn:{value:new V3},br:{value:0},fade:{value:1},cy:{value:cy*U},cx:{value:0},...{fP:this.v.u.fP,fD:this.v.u.fD,fI:this.v.u.fI}},
-  vertexShader:`uniform sampler2D zt;uniform float relief,br,cy,cx;uniform vec3 turn;varying vec2 vU;varying vec3 vP;varying float vY;varying vec3 vN;
+ sheet(w,h,cy,nx,ny,head){const c=this.M.cut,F=x=>x.toFixed(3);const geo=new THREE.PlaneGeometry(w*U,h*U,nx,ny);const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{map:{value:null},zt:{value:null},eT:{value:null},mT:{value:null},eR:{value:new THREE.Vector4},mR:{value:new THREE.Vector4},eA:{value:0},mA:{value:0},te:{value:0},pu:{value:0},eL:{value:.2},lf:{value:0},env:{value:new V3(1,1,1)},relief:{value:.34},turn:{value:new V3},br:{value:0},fade:{value:1},cy:{value:cy*U},cx:{value:0},...{fP:this.v.u.fP,fD:this.v.u.fD,fI:this.v.u.fI}},
+  vertexShader:`uniform sampler2D zt;uniform float relief,br,cy,cx,lf;uniform vec3 turn;varying vec2 vU;varying vec3 vP;varying float vY;varying vec3 vN;
   void main(){vU=uv;vec3 p=position;p.y+=cy;p.x+=cx;float z=(texture2D(zt,uv).r*12.8-6.4)*${U};p.z=z*relief;float y=p.y/${U};
    // breathing lifts the chest and the shoulders, and nothing else
    float c=smoothstep(${F(c-6.3)},${F(c-3.2)},y)*(1.-smoothstep(${F(c-.4)},${F(c+.5)},y));p.y+=c*br*.010;p.z+=c*br*.014;p.y+=smoothstep(${F(c-.6)},${F(c+.6)},y)*br*.007;
    // the head turns on the neck
    float k=smoothstep(${F(c-.02)},${F(c+.84)},y);vec3 o=vec3(0.,${F(c+.14)}*${U},${F(this.M.hc[2]*.4)}*${U}*relief);vec3 q=p-o;float a=turn.x*k,b=turn.y*k,d=turn.z*k;q=vec3(cos(a)*q.x+sin(a)*q.z,q.y,-sin(a)*q.x+cos(a)*q.z);q=vec3(q.x,cos(b)*q.y-sin(b)*q.z,sin(b)*q.y+cos(b)*q.z);q=vec3(cos(d)*q.x-sin(d)*q.y,sin(d)*q.x+cos(d)*q.y,q.z);p=o+q;vY=y;
-   ${head?'p.z+=.012;':''}vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*vec3(0.,0.,1.));gl_Position=projectionMatrix*viewMatrix*w;}`,
+   ${head?`p.z+=.012+lf*(1.-smoothstep(${F(c-.1)},${F(c+.5)},y));`:''}vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*vec3(0.,0.,1.));gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`precision highp float;uniform sampler2D map,eT,mT;uniform vec4 eR,mR;uniform float eA,mA,fade,te,pu,eL;uniform vec3 env;uniform vec3 fP[4];uniform vec3 fD[4];uniform float fI[4];varying vec2 vU;varying vec3 vP,vN;varying float vY;
   float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}
   void main(){vec4 t=texture2D(map,vU);if(t.a<.5||h(floor(gl_FragCoord.xy))>fade)discard;vec3 c=t.rgb;
@@ -46,7 +46,7 @@ export class Painted{
   {const[x,y,z]=Q.head,a=Q.fx||0,b=Q.foot||0;this.sh.rotation.z=this.face;this.sh.position.x=(a*co+b*si)*U;this.sh.position.z=(-a*si+b*co)*U;this.H.position.set((x*co+z*si)*U,(Q.lift+y)*U,(-x*si+z*co)*U)}
   this.B.rotation.y=this.face+S.side*D2;this.H.rotation.y=this.face+hy+S.hs*D2;
   if(this.lie){this.g.rotation.set(-1.5708,0,this.lieRot||0);this.B.rotation.y=this.H.rotation.y=0;this.H.position.set(Q.head[0]*U,(Q.lift+Q.head[1])*U,Q.head[2]*U)}else this.g.rotation.set(0,0,0);
-  this.g.scale.setScalar(this.s);const u=this.H.material.uniforms,y=-S.hs*D2;u.cx.value=(M.hc[0]*Math.cos(y)+M.hc[2]*Math.sin(y))*U;const R=(q,r)=>q.set(r[0],1-r[3],r[2]-r[0],r[3]-r[1]);
+  this.g.scale.setScalar(this.s);const u=this.H.material.uniforms,y=-S.hs*D2;u.lf.value=this.lie?.03:ARC(S.hs,S.side)>20?.12:.02;u.cx.value=(M.hc[0]*Math.cos(y)+M.hc[2]*Math.sin(y))*U;const R=(q,r)=>q.set(r[0],1-r[3],r[2]-r[0],r[3]-r[1]);
   const E=M.eye[S.hs],X=M.mou[S.hs];const e=E&&this.eye&&this.has(S.hs+'_'+this.eye)&&this.tex(S.hs+'_'+this.eye).ready?this.eye:'';u.eA.value=e?1:0;if(e){u.eT.value=this.tex(S.hs+'_'+e);R(u.eR.value,E)}const o=X&&this.mouth&&this.has(S.hs+'_'+this.mouth)&&this.tex(S.hs+'_'+this.mouth).ready?this.mouth:'';u.mA.value=o?1:0;if(o){u.mT.value=this.tex(S.hs+'_'+o);R(u.mR.value,X)}u.te.value=this.teeth??1;u.pu.value=S.hs==0&&E?(this.pupil||0):0;if(E){R(u.eR.value,E);u.eL.value=.69/((E[2]-E[0])*M.hs)}
   for(const q of[this.B,this.H,this.OB]){const w=q.material.uniforms;if(q==this.H)w.turn.value.set(this.turn,this.nod,this.tilt);w.br.value=this.br;w.env.value.copy(this.env);w.relief.value=this.lie?.62:.34;if(q!=this.OB)w.fade.value=this.fade}
   return rel}
