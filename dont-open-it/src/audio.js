@@ -27,6 +27,8 @@ export class Audio{
  power(on){if(!this.on)return;const w=this.at([6.5,1.45,3.2],2,.6),t=this.c.currentTime;this.thud(w,t,1.4,on?1.2:.6);if(!on)this.tone(this.dry(.22),t,1.8,100,.5,{to:28,type:'sawtooth'});else this.tone(this.dry(.10),t,.7,100,.4,{type:'sawtooth'})}
  ring(pos){if(!this.on)return;const w=this.at(pos,1.15,.45),t=this.c.currentTime;for(const o of[0,.42])for(let i=0;i<11;i++)for(const f of[1190,1510,2380])this.tone(w,t+o+i*.032,.09,f,.13)}
  skitter(pos){if(!this.on)return;const w=this.at(pos,1.6,.3);let t=this.c.currentTime;for(let i=0;i<9;i++){this.noise(w,t,.03,1500+Math.random()*900,2,.6);this.tone(w,t,.05,130,.5,{to:70});t+=.045+Math.random()*.02}}
+ gulp(){const w=this.dry(.5);let t=this.c.currentTime;this.noise(w,t,.12,3600,2,.5);t+=.35;for(let i=0;i<3;i++){this.tone(w,t,.10,190,.5,{to:95});this.noise(w,t,.07,520,2,.3);t+=.34}}
+ cat(pos,purr){const w=pos?this.at(pos,1.2):this.dry(.4);let t=this.c.currentTime;if(purr){for(let i=0;i<56;i++)this.noise(w,t+i*.042,.03,i%28<14?190:240,1.6,.5);return}this.syl(w,t,.62,620,[950,2100,3300],.35,.09);this.syl(w,t+.95,.4,560,[900,1900,3300],.25,.06)}
  giggle(pos){if(!this.on)return;const w=this.at(pos,.7,.8);let t=this.c.currentTime;for(let i=0;i<5;i++){this.syl(w,t,.10,430-i*22,[820,1900,2900],.35);t+=.15}}
  photo(){if(!this.on)return;const w=this.dry(.5),t=this.c.currentTime;this.noise(w,t,.05,3400,2,1);this.noise(w,t+.1,.9,900,3,.25,{a:.1});this.tone(w,t+.02,1.1,3600,.04,{to:7200,a:.1})}
  breath(pos,g=.5,slow=1){if(!this.on)return;const w=pos?this.at(pos,g):this.dry(g),t=this.c.currentTime;this.noise(w,t,1.1*slow,700,.8,.16,{a:.5*slow,to:1100});this.noise(w,t+1.4*slow,1.3*slow,900,.8,.20,{a:.35*slow,to:420})}
