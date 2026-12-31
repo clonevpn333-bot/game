@@ -1,6 +1,7 @@
 // The house's memory: every rule of the game, run on the host only. No drawing in here, so it can be tested without a browser.
 import P,{IDS} from './people.js';
 import * as T from './script.js';
+import * as W from './world.js';
 import {SPOTS,POI,ROOMS,UP} from './house.js';
 export const ROOMT=17.5;
 const NODES={h0:[5.7,0,7.1],h1:[5.7,0,4.6],h2:[5.5,0,.9],s0:[4.5,0,6.0],s1:[4.5,UP,1.0],l0:[5.7,UP,1.1],l1:[5.7,UP,6.7],v0:[3.6,0,6.7],v1:[2.3,0,6.5],v2:[2.3,0,4.2],k0:[6.8,0,4.5],k1:[7.6,0,4.7],k2:[7.6,0,6.3],k3:[10.0,0,6.4],k4:[8.0,0,3.8],k5:[9.9,0,3.6],a0:[3.6,UP,6.7],a1:[2.2,UP,5.9],b0:[6.8,UP,6.7],b1:[8.1,UP,6.2],o0:[6.8,UP,1.1],o1:[8.1,UP,2.0],t0:[3.6,UP,.75],t1:[2.5,UP,1.1],p0:[5.6,0,9.4]};
@@ -12,7 +13,7 @@ export function route(a,b){const near=p=>{let k=null,d=1e9;for(const n in NODES)
 const S_n=s=>s.S.night;
 export class Sim{
  constructor(seed,out,opt={}){this.r=seed>>>0||1;this.out=out||(()=>{});this.fast=opt.fast||1;this.dirty=true;this.timers=[];this.now=0;
-  const ids=this.shuf(IDS.filter(i=>!opt.ids||opt.ids.includes(i)));const sg=this.shuf(Object.keys(T.SIGNS));const active=sg.slice(0,5);if(!active.some(k=>k!='sleep'&&k!='breath'&&k!='bag'))active[0]='teeth';
+  const ids=this.shuf(IDS.filter(i=>!opt.ids||opt.ids.includes(i)));{const near=14;for(const[a,b]of this.shuf(W.PAIRS.slice()).slice(0,5))for(const w of[a,b]){const i=ids.indexOf(w);if(i<0)continue;ids.splice(i,1);ids.splice(Math.max(0,ids.length-this.ri(near)),0,w)}}const sg=this.shuf(Object.keys(T.SIGNS));const active=sg.slice(0,5);if(!active.some(k=>k!='sleep'&&k!='breath'&&k!='bag'))active[0]='teeth';
   this.sec={ids,active,rumour:sg[5],phrase:T.PHRASES[this.ri(T.PHRASES.length)],turned:[],used:[],shotHuman:0,evs:[],dawn:[]};
   this.S={night:1,phase:'night',power:true,food:7,med:1,ammo:3,batt:6,known:[],notes:[],guests:{},door:{front:null,back:null},conv:{},players:{},face:0,yard:0,ring:0,tv:1,gun:null,temp:ROOMT,over:null,doorOpen:{front:0,back:0,inner:0},bodies:[]};
   this.note('It was dark, and the light was on, and somebody knocked.');this.planNight();}
@@ -36,7 +37,7 @@ export class Sim{
   const A=this.sec.active;if(lod){if(!A.some(k=>sg[k]>1))sg[this.pick(A)]=2+this.ri(2)}else{const bad=Object.keys(sg).filter(k=>sg[k]>1);for(const k of bad.slice(2))sg[k]=1}
   const sv={};for(const k in sg)sv[k]=this.ri(2);sv.odd=this.ri(T.ODD.length);
   if(lod)for(const k of this.shuf([...A]).slice(0,3))sg[k]=Math.max(sg[k],1);
-  return{k:opt.k||id,id,trust:{timid:55,hostile:35,eager:70,calm:60}[p.t]+this.ri(12),nights:0,pose:'stand',pos:[...POI.porch],path:[],in:false,asked:[],res:{},ev:null,gift:true,spot:-1,face:'n',asks:0,days:[],said:{},op:null,known:0,_k:this.pick(id=='olga'?['door','flat']:['door','door','neck','flat','you']),_o:lod&&this.rnd()<.36,_l:lod,_s:sg,_v:sv}}
+  return{k:opt.k||id,id,trust:{timid:55,hostile:35,eager:70,calm:60}[p.t]+this.ri(12),nights:0,pose:'stand',pos:[...POI.porch],path:[],in:false,asked:[],res:{},ev:null,gift:true,spot:-1,face:'n',asks:0,days:[],said:{},op:null,known:0,_k:T.KIND[id]||'gut',_o:lod&&this.rnd()<.36,_l:lod,_s:sg,_v:sv}}
  // what a check shows. It never says what it means.
  read(g,e){const v=g._s[e],p=P[g.id];if(e=='bag')return v==0?p.bag[0]:v==1?p.bag[0]+' '+T.ODD[g._v.odd]:v==2?p.bag[1]:p.bag[1]+' You close it again. It takes two goes.';return T.READ[e][v][g._v[e]].replaceAll('{r}',ROOMT)}
  // ---- a night
@@ -51,7 +52,7 @@ export class Sim{
   this.nextKnock(n==1?14:22);
   // things that go wrong while you're busy at the door
   const all=['bath','facewall','teeth','eat','stairs','nosit','dontlook','phone','power','yard','child','innerk','tvself','whisper','whisper','bed0'];let pool=this.shuf(all.filter(e=>!(n<2&&['power','innerk','tvself','yard'].includes(e))));
-  if(n>=2)pool.splice(this.ri(3),0,'open');if(n>=3)pool.unshift('innerk');if(n==1)pool=['phone','bath',...pool.filter(e=>!['phone','bath'].includes(e))];this.evq=pool;this.later(n==1?75:38,()=>this.event());this.touch()}
+  if(n>=2)pool.splice(this.ri(3),0,'open');if(n>=3)pool.unshift('innerk');if(n==1)pool=['phone','bath',...pool.filter(e=>!['phone','bath'].includes(e))];pool=pool.filter(e=>e!='phone');pool.unshift('phone');pool.splice(3,0,'phone');pool.splice(2+this.ri(3),0,'pair');this.evq=pool;this.later(n==1?75:38,()=>this.event());this.touch()}
  nextKnock(s){this.later(s,()=>{const S=this.S;if(S.phase!='night'||S.over)return;if(S.door.front)return;const v=this.q.shift();if(!v){this.lateNight();return}
    if(v.kind=='double'){const c=this.pick(this.inside().filter(g=>!g.k.includes('#')));if(!c)return this.nextKnock(3);v.of=c.k;v.g=this.make(c.id,{k:c.id+'#',lodger:!c._l})}
    S.door.front={kind:v.kind,id:v.g?v.g.id:v.kind=='player'?v.pid:v.kind,since:this.now,asked:[]};this.sec.front=v;this.knock('front',v.kind)})}
@@ -62,15 +63,17 @@ export class Sim{
   if(v&&v.kind=='player')this.q.push(v);
   this.touch();if(d=='front')this.nextKnock(16+this.rnd()*12)}
  freeSpot(){const u=this.inside().map(g=>g.spot);const f=SPOTS.map((_,i)=>i).filter(i=>!u.includes(i));return f.length?f[0+this.ri(Math.min(3,f.length))]:-1}
- admit(g,d='front'){const s=this.freeSpot();g.spot=s;g.in=true;g.pos=d=='front'?[5.6,0,8.7]:[9.9,0,2.0];this.S.guests[g.k]=g;this.S.doorOpen[d]=1;this.fx('door',{d,open:1});this.later(3.2,()=>{this.S.doorOpen[d]=0;this.fx('door',{d,open:0});this.touch()});this.walk(g,SPOTS[s].p);if(d=='front')g.path.unshift([5.65,0,7.2]);this.touch()}
+ admit(g,d='front'){const s=this.freeSpot();g.spot=s;g.in=true;g.pos=d=='front'?[5.6,0,8.7]:[9.9,0,2.0];this.S.guests[g.k]=g;this.S.doorOpen[d]=1;this.fx('door',{d,open:1});this.later(3.2,()=>{this.S.doorOpen[d]=0;this.fx('door',{d,open:0});this.touch()});this.walk(g,SPOTS[s].p);if(d=='front')g.path.unshift([5.65,0,7.2]);if(this.S.phase=='night'||this.S.phase=='day')this.later(28,()=>{if(/night|day|late/.test(this.S.phase)&&this.rnd()<.8)this.pair()});this.touch()}
  walk(g,to,then){g.path=route(g.pos,to).map(p=>[...p]);g.pose='walk';g.then=then||null;this.touch()}
  home(g){g.ev=null;if(g.spot>=0)this.walk(g,SPOTS[g.spot].p)}
  // what they say. a person says the same thing twice. the others lie well, and get worse at it the more they're asked
  answer(g,q,a,door){const n=S_n(this);if(!g.days.includes(n))g.days.push(n);g.asks++;const was=g.said[q];if(!g._l){g.said[q]=1;return(was?this.pick(T.AGAIN):'')+a[1]}
   const slip=this.rnd()<(door?.28:Math.min(.85,.22+g.asks*.06+(g.days.length-1)*.2));const now=slip?2:1;g.said[q]=now;return(was==now&&!slip?this.pick(T.AGAIN):'')+a[now]+(was&&was!=now?T.CHANGED:'')}
  // it stops pretending
- openUp(g,k,pre){const S=this.S,O=T.OPEN[g._k];g.op=g._k;g.known=1;g.ev=null;g.path=[];if(g.pose!='stand')g.pose='stand';g.opt=this.now;this.note(P[g.id].n+" isn't a person. They showed you.");this.fx('open',{g:k=='front'?'front':g.k,kind:g._k,pos:k=='front'?[5.6,1.5,8.6]:g.pos});for(const o of this.inside())if(o!=g&&!o._l)o.trust-=6;const t=(pre?O.pre+'|':'')+(k=='front'&&O.d||O.t);this.touch();return t}
+ openUp(g,k,pre){const S=this.S,O=T.OPEN[g._k];g.op=g._k;g.known=1;g.ev=null;g.path=[];if(g.pose!='stand')g.pose='stand';g.opt=this.now;this.note(P[g.id].n+" isn't a person. They showed you.");this.fx('open',{g:k=='front'?'front':g.k,kind:g._k,pos:k=='front'?[5.6,1.5,8.6]:g.pos});for(const o of this.inside())if(o!=g&&!o._l)o.trust-=6;const t=(pre?O.pre+'|':'')+O.t.replaceAll('{n}',P[g.id].n.replace('Mrs. ','Mrs '));this.touch();return t}
  openOpts(g){const o=[];for(const k of['what','want','who'])if(!g.asked.includes('k_'+k))o.push(this.O('k_'+k,T.OPENQ[k][0]));o.push(this.O('evict2','(Open the front door. Make it leave.)'));if(!g.deal)o.push(this.O('k_stay',T.OPENQ.stay[0]));o.push(this.O('x','(Walk away.)'));return o}
+ // the same two people ring you all week
+ call(){const S=this.S,X=this.sec;if(!X.calls)X.calls=this.shuf(Object.keys(W.CALLS)).slice(0,2).map(k=>({k,n:1}));const c=X.calls.sort((a,b)=>a.n-b.n)[0],L=W.CALLS[c.k];if(c.n>=L.length||c.n>S.night)return null;return[L[0],c.n,L[c.n++]]}
  // ---- things that happen
  event(force){const S=this.S;if((S.phase!='night'&&S.phase!='late')||S.over)return;const e=force||this.evq.shift();if(!force)this.later(S.phase=='late'?30:34+this.rnd()*22,()=>this.event());if(!e)return;
   const free=this.inside().filter(g=>!g.ev&&!g.path.length&&!S.conv[g.k]&&!g.k.includes('#'));const want=k=>free.find(g=>P[g.id].ev==k)||(free.length?this.pick(free):null);
@@ -92,8 +95,15 @@ export class Sim{
   case'bed0':if(g=want('bed'))place(g,'bed',POI.bedFoot);break;
   case'open':{const c=free.filter(g=>g._l&&g._o&&!g.known&&g.pose!='lie');if(c.length){g=this.pick(c);g.show=1}break}
   case'whisper':this.whisper();break;
+  case'pair':if(!this.pair())this.whisper();break;
   case'all':{const c=this.inside().filter(g=>!g.path.length);if(c.length>=3)c.forEach((g,i)=>{place(g,'all',[5.25+(i%3)*.45,UP,6.7-Math.floor(i/3)*.55],'back')});break}
   }this.touch()}
+ // two people who go back a long way
+ pair(){const X=this.sec;X.pairs=X.pairs||[];if(this.now-(X.pt??-99)<40)return 0;const L=this.inside().filter(g=>!g.known&&!this.S.conv[g.k]&&!g.k.includes('#')),at=k=>L.find(g=>g.id==k),c=W.PAIRS.filter((p,i)=>!X.pairs.includes(i)&&at(p[0])&&at(p[1]));if(!c.length)return 0;const p=this.pick(c);X.pt=this.now;X.pairs.push(W.PAIRS.indexOf(p));const a=at(p[0]),b=at(p[1]);
+  const s=b.pos,d=[a.pos[0]-s[0],a.pos[2]-s[2]],n=Math.hypot(...d)||1;let t=0;const say=(g,l,w)=>{t+=w;this.later(t,()=>{if(g.in&&!this.S.over&&a.in&&b.in)this.say(g,l)})};p[2].forEach((l,i)=>say(i%2?b:a,l,i?1.8+p[2][i-1].length*.062:.5));
+  this.note('Overheard, '+this.name(a)+' and '+this.name(b)+': '+p[2].map(l=>'"'+l+'"').join(' '));
+  for(const[g,o]of[[a,b],[b,a]])if(!g._l&&this.rnd()<(o._l?.7:.12)){const q=this.pick(this.alive());if(q)this.later(t+7,()=>{if(g.in&&o.in&&!this.S.over)this.say(g,this.pick(W.PAIRW).replaceAll('{x}',this.name(o)),q.id)})}
+  return 1}
  whisper(){const ps=this.alive(),gs=this.inside().filter(g=>!g.path.length&&!g.ev);if(!ps.length||!gs.length)return;let best=null,bd=1e9;for(const g of gs)for(const p of ps){const d=dist(g.pos,p.pos);if(d<bd){bd=d;best=[g,p]}}const[g,p]=best;const others=this.inside().filter(o=>o!=g&&o.id!=g.id);
   if(ps.length>1&&this.rnd()<.45){const q=this.pick(ps.filter(o=>o!=p));this.say(g,this.pick(T.WHISP).replaceAll('{p}',q.name),p.id)}
   else if(others.length){const L=others.filter(o=>o._l),H=others.filter(o=>!o._l);let t;if(g._l)t=H.length?this.pick(H):this.pick(others);else t=L.length&&this.rnd()<.68?this.pick(L):this.pick(others);this.say(g,P[g.id].w.replaceAll('{x}',this.name(t)),p.id)}}
@@ -114,11 +124,11 @@ export class Sim{
   this.sec.dawn=log;this.fx('sleep',{log});
   if(!this.alive().length){this.later(4+log.length*3.2,()=>this.end('taken'));return}
   this.later(3+log.length*3.4,()=>this.day())}
- day(){const S=this.S;S.night++;S.phase='day';S.batt+=4;S.power=true;S.tv=0;S.yard=0;S.ring=0;S.door.back=null;S.innerk=0;S.bodies=S.bodies.filter(b=>b.k=='shoes'||b.n!==1).map(b=>({...b,n:1}));for(const p of Object.values(S.players))p.bed=false;
+ day(){const S=this.S;S.night++;S.phase='day';S.batt+=4;S.power=true;S.tv=0;S.yard=0;S.ring=0;S.door.back=null;S.innerk=0;S.bodies=S.bodies.filter(b=>b.k=='shoes'||b.n!==1).map(b=>({...b,n:1}));for(const p of Object.values(S.players))p.bed=false;this.later(14,()=>{if(S.phase=='day')this.pair()});
   for(const g of this.inside()){g.ev=null;g.pose='stand';g.path=[];g.pos=[...SPOTS[g.spot].p]}this.fx('day',{n:S.night});this.touch()}
  watch(){const S=this.S,i=S.night-1;if(S.tv)return;S.tv=1;const c=T.CAST[i];if(!c)return;const k=this.sec.active[i-1]&&this.sec.active[i];/* night 1 bulletin gives sign 0 */
   if(k&&!S.known.includes(k)){S.known.push(k);this.note(T.SIGNS[k].note)}if(i==2)this.note('Rumour: '+T.SIGNS[this.sec.rumour].note);if(i==3){this.note('Radio: they took back the thing about '+T.SIGNS[this.sec.rumour].t.toLowerCase()+'. Sort of.')}if(i==4)this.note("The soldiers' phrase: '"+this.sec.phrase[0]+"'")}
- castText(){const i=this.S.night-1,c=T.CAST[i];if(!c)return'(Snow.)';const k=this.sec.active[i];let s=c[0].replace('{phrase}',this.sec.phrase[0]);if(k)s+='|'+T.SIGNS[k].cast;if(i==2)s+='|'+T.RUMOUR.replace('{t}',T.SIGNS[this.sec.rumour].t);if(i==3)s+='|'+T.RETRACT.replace('{t}',T.SIGNS[this.sec.rumour].t);return s+'|'+c[1]}
+ castText(){const i=this.S.night-1,c=T.CAST[i];if(!c)return'(Snow.)';const k=this.sec.active[i];let s=c[0].replace('{phrase}',this.sec.phrase[0]);if(k)s+='|'+T.SIGNS[k].cast;s+='|'+W.WEATHER[i];if(i==2)s+='|'+T.RUMOUR.replace('{t}',T.SIGNS[this.sec.rumour].t);if(i==3)s+='|'+T.RETRACT.replace('{t}',T.SIGNS[this.sec.rumour].t);return s+'|'+c[1]}
  // ---- the last night
  finale(){const S=this.S;if(S.phase=='final')return;S.phase='final';this.fx('dawn');this.later(10,()=>{if(S.over)return;S.door.front={kind:'soldier',id:'soldier',since:this.now,asked:[]};this.sec.front={kind:'soldier',real:true};this.knock('front','soldier')});this.touch()}
  end(id){const S=this.S;if(S.over)return;const H=this.inside().filter(g=>!g._l);const E=T.END[id];const nm=i=>H[i%Math.max(1,H.length)]?this.name(H[i%H.length]):'someone';
@@ -136,8 +146,9 @@ export class Sim{
  open(pid,k){const S=this.S;
   if(k=='front'||k=='back')return this.doorConv(k,null,true);
   if(k=='tv'){if(S.tvline){const l=S.tvline;S.tvline=null;this.conv(k,l,[this.O('x','(Turn it off.)')],{who:'tv'});return 1}this.conv(k,this.castText(),[this.O('x','(Leave it on.)')],{who:'tv'});if(S.night==1&&!S.known.length){const s=this.sec.active[0];S.known.push(s);this.note(T.SIGNS[s].note)}S.tv=S.night==1?1:S.tv;this.watch();return 1}
-  if(k=='phone'){if(!S.ring){this.conv(k,'(No tone. If you listen for long enough, somebody else is listening too.)',[this.O('x','(Hang up.)')],{who:'phone'});return 1}S.ring=0;const L=this.inside().filter(g=>g._l);const x=L.length&&this.rnd()<.75?this.pick(L):this.inside().length?this.pick(this.inside()):null;let t=x&&S.night>1&&this.rnd()<.45?T.PHONE[1].replaceAll('{x}',this.name(x)):this.pick(T.PHONE.slice(2));this.note('The phone: '+t.replace(/\|/g,' '));this.conv(k,t,[this.O('x','(Hang up.)')],{who:'phone'});return 1}
+  if(k=='phone'){if(!S.ring){this.conv(k,'(No tone. If you listen for long enough, somebody else is listening too.)',[this.O('x','(Hang up.)')],{who:'phone'});return 1}S.ring=0;const L=this.inside().filter(g=>g._l);const x=L.length&&this.rnd()<.75?this.pick(L):this.inside().length?this.pick(this.inside()):null;let t=x&&S.night>1&&this.rnd()<.45?T.PHONE[1].replaceAll('{x}',this.name(x)):this.pick(T.PHONE.slice(2));const cl=this.call();if(cl){const[who,n,c]=cl;this.note('The phone. '+who+': '+c[0]);this.conv(k,c[0],[...c[1].map((t,i)=>this.O('call'+i,t)),this.O('x','(Hang up.)')],{who:'phone'});this.sec.onl=c;return 1}this.note('The phone: '+t.replace(/\|/g,' '));this.conv(k,t,[this.O('x','(Hang up.)')],{who:'phone'});return 1}
   if(k=='inner'){const n=Math.min(5,S.night);const o=[this.O('listen','(Put your ear to it.)')];if(n>=3)o.push(this.O('who','Who are you?'),this.O('pry','(Pull out the nails.)'));o.push(this.O('x','(Step away.)'));this.conv(k,(n==1?"(A door, nailed shut. Somebody's carved into it, deep, over and over: DON'T OPEN IT.)|(It's in the front wall of the house. There can't be a room behind it.)":T.INNER[n][0]),o,{who:'inner'});S.innerk=0;return 1}
+  if(k=='letter'){const t=W.PAPERS[Math.min(4,S.night-1)];if(S.night>1)this.note('On the hall table: '+t.split('|')[S.night==3?0:0]+' '+(t.split('|')[1]||''));this.conv(k,t,[this.O('x','(Put it back.)')],{who:'look'});return 1}
   if(k=='mirror'||T.LOOK[k]){const a=T.LOOK[k];const i=k=='mirror'?(S.night>=4?2:S.night>=2?1:0):k=='photo'?(S.night>=4?2:S.night>=2?1:0):k=='letter'?(S.night>=3?1:0):k=='wardrobe'?(S.night>=3?1:0):0;this.conv(k,a[Math.min(i,a.length-1)],[this.O('x','(Leave it.)')],{who:'look'});return 1}
   if(k=='bed'){if(S.phase!='late'){this.conv(k,S.phase=='day'?"It's daytime. You lie down for a moment, to see if you're tired. You aren't. You never are.":T.LOOK.bedlook[0],[this.O('x','(Get up.)')],{who:'look'});return 1}this.act(pid,'sleep');return 0}
   if(k=='switch'){if(S.phase!='day')return 0;this.conv(k,S.tv?"The porch light. If you turn it on, they'll come.":"The porch light. If you turn it on, they'll come.|(Nobody's watched the morning bulletin yet.)",[this.O('dusk','(Turn on the porch light. Begin the night.)'),this.O('x','(Not yet.)')],{who:'look'});return 1}
@@ -147,7 +158,7 @@ export class Sim{
   if(g.pose=='lie'){this.conv(k,text||'(Asleep. On their back, hands folded, like somebody told them that\'s how it\'s done.)',[...(g.res.sleep===undefined?[this.O('e_sleep','(Listen to them breathe.)')]:[]),this.O('bagq','(Look in their bag while they sleep.)'),this.O('wake','(Wake them.)'),this.O('x','(Let them sleep.)')],{who:g.id,face:'c'});return 1}
   if(g.ev&&T.EV[g.ev]){const e=T.EV[g.ev];const o=e.o.map((t,i)=>this.O('ev'+i,t)).filter(o=>o.k=='ev2'||!g.asked.includes(g.ev+o.k));if(!o.some(q=>q.k=='ev2'))o.push(this.O('x','(Step back.)'));this.conv(k,text||e.who,o,{who:g.id,face:face||(g.pose=='back'?'k':'n')});return 1}
   if(g.known){this.conv(k,text||(g.deal?'I said I\'d be good.':'You know what I am. What are you going to do about it?'),this.openOpts(g),{who:g.id,face:face||'n'});return 1}
-  const o=[];p.i.forEach((q,i)=>{if(!g.asked.includes('i'+i))o.push(this.O('i'+i,q[0]))});p.q.forEach((q,i)=>{if(!g.asked.includes('q'+i)&&o.length<3)o.push(this.O('q'+i,q[0]))});
+  const o=[];p.i.forEach((q,i)=>{if(!g.asked.includes('i'+i))o.push(this.O('i'+i,q[0]))});if(!g.asked.includes('m0'))o.push(this.O('m0',W.APRIL_Q));else if(!g.asked.includes('m1'))o.push(this.O('m1',W.DOWN_Q));p.q.forEach((q,i)=>{if(!g.asked.includes('q'+i)&&o.length<4)o.push(this.O('q'+i,q[0]))});
   T.PRESS.forEach((q,i)=>{if(!g.asked.includes('z'+i)&&o.length<3)o.push(this.O('z'+i,q[0]))});o.push(this.O('exam','Let me look at you.'));if(g.gift&&!g.asked.includes('gift')&&S.phase!='sleep')o.push(this.O('gift','Do you have anything that would help us?'));o.push(this.O('evict','You have to leave.'));o.push(this.O('x','(Walk away.)'));
   this.conv(k,text||this.greet(g),o,{who:g.id,face:face||'n'});return 1}
  greet(g){const t=g.trust;if(t<18)return this.pick(['(They look at the wall beside your head.)','What is it now?','(They\'ve moved their bag to the other side, away from you.)']);if(t<45)return this.pick(['Yes?','Have I done something?','Is it about last night?']);return this.pick(['Hello again.','You\'re up. Good. I don\'t like it when it\'s quiet.','Did you sleep? You look the same as you did yesterday. Exactly the same.','It\'s a nice house. Have you always lived here?','Everyone all right?'])}
@@ -160,7 +171,7 @@ export class Sim{
   if(w.g&&w.g.known){this.conv(d,text||'Well? Can I come in?',[this.O('turn','(Keep it shut.)'),this.O('in',this.freeSpot()<0?'(There\'s no room left.)':'(Let it in anyway.)')],{who:w.g.id,face:'n'});return 1}
   const g=w.g,p=P[g.id];const o=[];p.q.forEach((q,i)=>{if(!g.asked.includes('q'+i))o.push(this.O('q'+i,q[0]))});if(v.kind=='double'&&!g.asked.includes('dbl'))o.unshift(this.O('dbl',"You're already inside."));if(g.res.breath===undefined)o.push(this.O('e_breath','Come closer to the glass.'));o.push(this.O('in',this.freeSpot()<0?'(There\'s no room left.)':'(Let them in.)'),this.O('turn','Go away.'),this.O('x','(Step back from the door.)'));
   this.conv(d,text||(v.kind=='double'?'('+p.n+'. The same coat, the same face. The one you let in.)|Please. Whatever\'s in there with you, it isn\'t me.':p.knock),o,{who:g.id,face:first?'n':'t'});return 1}
- opt(pid,k,i,n){const S=this.S,c=S.conv[k];if(!c||!c.ps.includes(pid)||c.n!=n||S.over)return;const o=c.opts[i];if(!o)return;const q=o.k;if(q=='x'){this.bye(pid,k);return}const end=()=>{delete S.conv[k];this.touch()};
+ opt(pid,k,i,n){const S=this.S,c=S.conv[k];if(!c||!c.ps.includes(pid)||c.n!=n||S.over)return;const o=c.opts[i];if(!o)return;const q=o.k;if(q=='x'){this.bye(pid,k);return}if(k=='phone'&&/^call\d$/.test(q)){const l=this.sec.onl;if(!l){this.bye(pid,k);return}this.note('They said: '+l[2][+q[4]]);this.conv(k,l[2][+q[4]],[this.O('x','(They hang up.)')],{who:'phone'});return}const end=()=>{delete S.conv[k];this.touch()};
   const g=S.guests[k];const pl=S.players[pid];
   if(k=='switch'){end();if(q=='dusk'){this.fx('dusk',{n:S.night});this.planNight()}return}
   if(k=='inner'){if(q=='listen'){this.conv(k,this.pick(["(Breathing. More than one. One of them stops when you do.)","(Somebody on the other side has got their ear against it, too.)","(Five notes, hummed. The same five, falling.)"]),c.opts.filter(x=>x.k!='listen'));return}
@@ -170,7 +181,7 @@ export class Sim{
   if(k[0]=='@'){const t=S.players[k.slice(1)];const w=q.slice(2);if((w=='temp'||w=='photo')&&S.batt<=0){this.conv(k,'(The batteries are dead.)',[this.O('x','(Leave them be.)')]);return}if(w!='nails')S.batt--;const s=T.SELF[w].replaceAll('{p}',t.name).replaceAll('{r}',ROOMT);this.note(s);this.fx('exam',{ps:c.ps,e:w,v:1,a:t.av,self:1,x:s});this.conv(k,s,[this.O('x','(Say nothing about it.)')]);return}
   if(k=='front'||k=='back')return this.doorOpt(pid,k,q,c,end);
   if(!g)return end();const p=P[g.id];
-  if(/^[iqz]\d$/.test(q)){const z=T.PRESS[+q[1]],a=q[0]=='z'?[z[0],this.pick(z[1]),this.pick(z[2])]:(q[0]=='i'?p.i:p.q)[+q[1]];g.asked.push(q);const again=g.said[q];if(g._l&&!g.known&&g.asks>=5&&g.days.length>=2){g.asks++;return this.guestConv(g,this.openUp(g,k,1),'n')}
+  if(/^[iqzm]\d$/.test(q)){const z=T.PRESS[+q[1]],dn=k=>{const a=W.DOWN[k];return a[(g.id.charCodeAt(0)*7+g.id.charCodeAt(1)*3+g.id.length)%a.length]},a=q=='m0'?['',...(W.APRIL[g.id]||['No. Nobody.','I did.'])]:q=='m1'?['',dn(0),dn(1)]:q[0]=='z'?[z[0],this.pick(z[1]),this.pick(z[2])]:(q[0]=='i'?p.i:p.q)[+q[1]];g.asked.push(q);const again=g.said[q];if(g._l&&!g.known&&g.asks>=5&&g.days.length>=2){g.asks++;return this.guestConv(g,this.openUp(g,k,1),'n')}
    g.trust+=again?-3:2;const t=this.answer(g,q[0]=='z'?q+g.asks:q,a);if(g.asks==5&&g.days.length<2)this.note("You've asked "+p.n+" a lot of questions. Ask the same ones tomorrow. See if the answers change.");return this.guestConv(g,t,'t')}
   if(q.startsWith('k_')){const w=q.slice(2);if(w=='stay'){g.deal=this.rnd()<.5?'keeps':'lies';g.trust=99;for(const o of this.inside())if(o!=g&&!o._l)o.trust-=15;return this.guestConv(g,T.OPENQ.stay[1][0],'n')}g.asked.push(q);let t;if(w=='who'){const L=this.inside().filter(o=>o!=g&&o._l&&!o.known),H=this.inside().filter(o=>o!=g&&!o._l);const x=L.length&&this.rnd()<.8?this.pick(L):H.length&&this.rnd()<.4?this.pick(H):null;t=x?this.pick(T.OPENWHO).replaceAll('{x}',this.name(x)):T.OPENNONE;if(x)this.note(p.n+' said '+this.name(x)+' is one too. It might be lying.')}else t=this.pick(T.OPENQ[w][1]);return this.guestConv(g,t,'t')}
   if(q=='exam'){const os=Object.keys(T.ASK).filter(e=>g.res[e]===undefined).map(e=>this.O('e_'+e,T.ASK[e]));os.push(this.O('back','Never mind.'));this.conv(k,g.trust<12?p.no:this.pick(['...All right.','If you think it\'ll help.','Do I have to?','Everyone has to, is that it?']),g.trust<12&&S.gun!=pid?[this.O('back','Fine.')]:os,{who:g.id,face:'s'});return}
@@ -216,7 +227,7 @@ export class Sim{
  input(pid,d){const p=this.S.players[pid];if(!p)return;p.pos=d.p;p.yaw=d.y;p.pitch=d.t;p.light=d.l;p.aim=d.a||null;p.peep=d.e||null}
  // ---- time
  tick(dt){this.now+=dt;const S=this.S;for(let i=0;i<this.timers.length;i++){const t=this.timers[i];if(t.t<=this.now){this.timers.splice(i--,1);t.f()}}
-  for(const g of this.inside()){this.gaze(g,dt);if(g.show&&!g.known&&!S.conv[g.k]&&!g.path.length){const q=S.players[g.foc];if(q&&dist(q.pos,g.pos)<3.4&&roomOf(q.pos)==roomOf(g.pos)&&!Object.values(S.conv).some(c=>c.ps.includes(q.id))){g.show=0;const t=this.openUp(g,g.k,1);this.guestConv(g,t,'n');S.conv[g.k].ps.push(q.id)}}if(g.op&&!S.conv[g.k]&&this.now-g.opt>7){g.op=null;this.touch()}if(g.path.length&&!S.conv[g.k]){let step=dt*1.05*this.fast;while(step>0&&g.path.length){const t=g.path[0],d=Math.hypot(t[0]-g.pos[0],t[1]-g.pos[1],t[2]-g.pos[2]);if(d<=step){g.pos=[...t];g.path.shift();step-=d}else{const k=step/d;for(let i=0;i<3;i++)g.pos[i]+=(t[i]-g.pos[i])*k;step=0}}this.moved=true;if(!g.path.length){g.pose='stand';const f=g.then;g.then=null;if(f)f();this.touch()}}
+  for(const g of this.inside()){this.gaze(g,dt);if(g.show&&!g.known&&!S.conv[g.k]&&!g.path.length){const q=S.players[g.foc];if(q&&dist(q.pos,g.pos)<3.4&&roomOf(q.pos)==roomOf(g.pos)&&!Object.values(S.conv).some(c=>c.ps.includes(q.id))){g.show=0;const t=this.openUp(g,g.k,1);this.guestConv(g,t,'n');S.conv[g.k].ps.push(q.id)}}if(g.op&&!S.conv[g.k]&&this.now-g.opt>9){g.op=null;this.touch()}if(g.path.length&&!S.conv[g.k]){let step=dt*1.05*this.fast;while(step>0&&g.path.length){const t=g.path[0],d=Math.hypot(t[0]-g.pos[0],t[1]-g.pos[1],t[2]-g.pos[2]);if(d<=step){g.pos=[...t];g.path.shift();step-=d}else{const k=step/d;for(let i=0;i<3;i++)g.pos[i]+=(t[i]-g.pos[i])*k;step=0}}this.moved=true;if(!g.path.length){g.pose='stand';const f=g.then;g.then=null;if(f)f();this.touch()}}
    // held at gunpoint
    const h=S.players[S.gun];if(h&&h.aim==g.k&&dist(h.pos,g.pos)<7){g.held=(g.held||0)+dt;if(g.held>.8&&!g.pled){g.pled=true;g.trust-=25;g.face='f';this.say(g,P[g.id].plea);const o=this.alive().filter(q=>q!=h).sort((a,b)=>dist(a.pos,g.pos)-dist(b.pos,g.pos))[0];if(o)this.later(6,()=>{if(g.in)this.say(g,this.pick(T.BEG).replaceAll('{p}',o.name))});this.later(25,()=>{g.pled=false;g.face='n';this.touch()});this.touch()}}else g.held=0;
    // the one who moves when you look away

@@ -99,10 +99,10 @@ class Sitter:
         up=np.array([0,1,0.]);lx=np.cross(up,kd);lx/=np.linalg.norm(lx);ly=np.cross(kd,lx);SN=1400;LS=[];al=[]
         for V,F,U,i in s.out:
             N=vnorm(V,F);a=(V-cen)@R.T;n=N@R.T;scr=np.stack([w/2+a[:,0]*k,h/2-a[:,1]*k,a[:,2]],1)
-            at=np.concatenate([scr,n,U,a],1);t=at[F].astype('f4');T.append(np.concatenate([t,np.full((*t.shape[:2],1),i,'f4')],2).reshape(len(F),-1));al.append(a)
+            at=np.concatenate([scr,n,U,a],1);t=at[F].astype('f4');T.append(np.concatenate([t,np.full((*t.shape[:2],1),i,'f4')],2).reshape(len(F),3*(at.shape[1]+1)));al.append(a)
         T=np.concatenate(T);K=10;m=s.rast(T,w,h,K);z=m[...,0];ok=z>-1e8
         lo=np.concatenate(al);P2=np.stack([lo@lx,lo@ly],1);a0=P2.min(0);sc=(SN-4)/(P2.max(0)-a0).max();L=[]
-        for a,(V,F,U,i) in zip(al,s.out):q=np.stack([(a@lx-a0[0])*sc+2,(a@ly-a0[1])*sc+2,a@kd],1).astype('f4');L.append(q[F].reshape(len(F),-1))
+        for a,(V,F,U,i) in zip(al,s.out):q=np.stack([(a@lx-a0[0])*sc+2,(a@ly-a0[1])*sc+2,a@kd],1).astype('f4');L.append(q[F].reshape(len(F),9))
         sh=s.rast(np.concatenate(L),SN,SN,0)[...,0];p=m[...,7:10];u=((p@lx-a0[0])*sc+2).astype('f4');vv=((p@ly-a0[1])*sc+2).astype('f4');d=p@kd;lit=np.zeros((h,w),'f4')
         for jx,jy in[(0,0),(-2,1),(2,-1),(1,3),(-1,-3),(4,2),(-4,-2)]:
             q=cv2.remap(sh.astype('f4'),u+jx,vv+jy,cv2.INTER_NEAREST);lit+=(q<d+.13)
