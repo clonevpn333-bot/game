@@ -16,53 +16,70 @@ def finish(T,F,reg,seed,fine=None,n=(1500,5200,9000),sz=(13,7,3.4)):
     return img
 def end(img,seed,vig=1.):
     h,w=img.shape[:2];x,y=grid(h,w);r=np.hypot((x/w-.5)*1.7,(y/h-.5)*1.7);img=img*(1-.75*vig*S_(r,.45,1.25))[...,None];img=img+(noise(h,w,2.2,seed)*13)[...,None];return np.clip(img,0,255).astype('u1')
-def teeth(g):
-    w,h=1100,470;x,y=grid(h,w);r=np.random.RandomState(11+g);u=(x-550)/470;n1=noise(h,w,60,2);n2=noise(h,w,18,3);op=[0,.0,.10,.42][g]
-    yu=lambda u:100-30*np.cos(u*2.2)+62*np.abs(u)**2.6;yl=lambda u:352+30*op+24*np.cos(u*2.0)-96*np.abs(u)**2.6
-    top,bot=yu(u)+n2*5,yl(u)+n2*5;ap=np.clip(np.minimum(y-top,bot-y)/6,0,1)*(np.abs(u)<1.02)
-    # lips and the face round them, which you can hardly see
-    D=np.zeros((h,w),'f4');d1=(top-y)/62;d2=(y-bot)/78;D+=60*np.exp(-((d1-.45)/.42)**2)*(1-.6*np.abs(u)**2)+72*np.exp(-((d2-.48)/.44)**2)*(1-.6*np.abs(u)**2)+n1*24+n2*7;D-=40*np.exp(-((np.abs(u)-1.04)/.09)**2);cr=np.abs(np.sin(u*46+n1*5))**.5*4*((d1>0)&(d1<1)|(d2>0)&(d2<1.05));D+=cr
-    L,H=light(D,.9);T=ramp(np.clip(L*.66-.10+n2*.10,0,1),SK).astype('f4');lip=np.exp(-((d1-.4)/.5)**4)+np.exp(-((d2-.45)/.55)**4);put(T,lip*.38,'1f2024');T+=(H*lip*70)[...,None]*np.array([.8,1.,1.])
-    reg=np.ones((h,w),'i4');In=T.copy()*0+hx('0a0606');put(In,S_(-(np.hypot((x-550)/330,(y-(265+op*20))/60)),-1,-.2)*.35,'3a1518')
-    fine=np.zeros((h,w),'f4');mid=lambda u:(230 if g<3 else 188)+10*np.cos(u*2)-16*np.abs(u)**2
-    ZT=np.zeros((h,w),'f4');Cl=np.zeros((h,w,3),'f4');M=np.zeros((h,w),'f4');edge=np.zeros((h,w),'f4')
-    def row(ws,up,base,back=0,shade=1.):
-        nonlocal In
-        c=0;P=[]
-        for i,a in enumerate(ws):P.append((c+a/2,a));c+=a
+def teeth(g): # every tooth is its own shape: a flat pair in front, a smaller pair, two points, then the broad ones going back into the dark. 2: only front teeth, all the way round. 3: and another row behind
+    w,h=1100,470;x,y=grid(h,w);r=np.random.RandomState([11,23,31,47][g]);u=(x-550)/470;au=np.abs(u);n1=noise(h,w,60,2);n2=noise(h,w,18,3);n3=noise(h,w,7,5);op=[0,0,0,34][g]
+    yu=lambda u:88-26*np.cos(u*2.1)+74*np.abs(u)**2.5;yl=lambda u:366+op+22*np.cos(u*2.0)-120*np.abs(u)**2.5
+    top,bot=yu(u)+n2*6+n1*7,yl(u)+n2*6-n1*7;ap=np.clip(np.minimum(y-top,bot-y)/5,0,1)*(au<1.02)
+    D=np.zeros((h,w),'f4');d1=(top-y)/58;d2=(y-bot)/74;D+=64*np.exp(-((d1-.42)/.42)**2)*(1-.6*au**2)+80*np.exp(-((d2-.46)/.44)**2)*(1-.6*au**2)+n1*22+n2*9;D-=40*np.exp(-((au-1.04)/.09)**2);cr=np.abs(np.sin(u*58+n1*7+n2*3))**.6*6*((d1>0)&(d1<1)|(d2>0)&(d2<1.05));D-=cr
+    L,H=light(D,.9);lipm=np.exp(-((d1-.4)/.5)**4)+np.exp(-((d2-.45)/.55)**4);T=ramp(np.clip(L*.72-.10+n2*.12,0,1),SK).astype('f4');put(T,lipm*.55,'3a2226');T*=(1+.55*lipm*(L-.35))[...,None];T+=(H*lipm*95)[...,None]*np.array([.9,1.,1.])
+    # ---- the inside: how far forward everything is, and what colour it would be in daylight
+    Z=np.full((h,w),-60.,'f4');A=np.zeros((h,w,3),'f4')+hx('1a0a0b');wet=np.zeros((h,w),'f4');reg=np.ones((h,w),'i4');tm=np.zeros((h,w),'f4')
+    tg=np.exp(-(((x-550+n1*30)/250)**2+((y-(300+op))/62)**2)**2);Z=np.maximum(Z,-60+34*tg);put(A,tg*.8,'5a2628');wet+=tg*.4
+    CO=[('c9ac6c','8a6a34','b7ad92'),('ddd2b4','b9a478','b4bcb8'),('e9e6da','d2cbb8','c3cdcd'),('d9d4c0','a89c7c','aeb6b2')][g];mid=lambda u:(226 if g<3 else 208)-12*np.abs(u)**2
+    KU=[(100,'i'),(76,'l'),(84,'c'),(70,'p'),(66,'p'),(82,'m'),(70,'m')];KL=[(58,'j'),(62,'j'),(72,'c'),(68,'p'),(68,'p'),(84,'m'),(70,'m')]
+    if g==2:KU=[(66,'i')]*9;KL=[(56,'j')]*11
+    if g==3:KU=[(62,'i'),(60,'c'),(58,'i'),(58,'c'),(56,'i'),(56,'c'),(54,'i'),(50,'c'),(46,'i')];KL=[(50,'j'),(52,'c')]*5
+    def row(K,up,back=0):
+        nonlocal Z
+        P=[];c=(r.randn()*5 if g==0 else 0)
         for sd in(1,-1):
-            for i,(c,a) in enumerate(P):
-                jit=(0 if g in(2,3) else 1 if g==1 else 3.2);ty=r.randn()*3*jit;tw=r.randn()*.022*jit;wd=a*(1+r.randn()*.03*jit)
-                cx=550+sd*c;uu=(cx-550)/470
-                if abs(uu)>1.03:continue
-                X=x-cx+(y-mid(uu))*tw;hw=wd/2-.6
-                if up:gum=yu(uu)+[44,30,16,12][g]*(1-.5*abs(uu));tip=mid(uu)-2+ty-abs(uu)*8+(-7 if i==1 and g<2 else 0)
-                else:gum=yl(uu)-[42,30,14,10][g]*(1-.5*abs(uu));tip=mid(uu)+(6 if g<3 else 92)+ty
-                if back:gum,tip=(tip-26,tip+34-abs(uu)*10) if up else (tip+22,tip-26+abs(uu)*10)
-                if g==0 and up and i==1 and sd==1:tip-=15   # the chip
-                v=(y-gum)/(tip-gum);H_=hw*(.90+.10*S_(v,0,.5));q=np.abs(X/H_);vv=np.clip(v,0,1);arc=.13*q**2.4;m=S_(1.0-q**1.15,0,.045)*S_(v+.02-arc*1.4,0,.05)*S_(1.0-v-(.030 if g else .05)*q**5-(n2*.05 if g==0 else 0),0,.05)
-                z=(1-q**3.4*.85)*(.75+.25*np.sin(np.clip(vv,0,1)*np.pi));l=np.clip(.40+.52*z-.22*(X/H_)-.26*q**4,0,1)*(1-.42*np.abs(uu)**1.6)*shade
-                col=[[(0,'1a120a'),(.35,'5d4724'),(.62,'a88a50'),(.85,'d6c08a'),(1.,'f0e4c0')],[(0,'171614'),(.35,'5e5f58'),(.62,'b3b1a2'),(.85,'e4e0d0'),(1.,'fbf8ec')],[(0,'151817'),(.35,'66706e'),(.62,'bcc5c0'),(.85,'ecefe8'),(1.,'ffffff')],[(0,'151716'),(.35,'5f6864'),(.62,'aeb4aa'),(.85,'dedfd0'),(1.,'f4f3e6')]][g]
-                t=ramp(l+n2*(.10 if g==0 else .03),col).astype('f4')
-                if g==0:
-                    k=r.rand();put(t,S_(.36-v+n2*.35,0,.3)*.75,'6b4a1c');put(t,S_(np.abs(X/H_),.72,1.)*.5,'3a2a12')
-                    if (i,sd,up)==(2,-1,1):t=t*.45+np.array([40,46,48],'f4')*.6
-                    if (i,sd,up)==(3,1,0):put(t,np.exp(-(((X)/9)**2+((v-.55)*6)**2)),'16181a')
-                    if k<.4:put(t,np.exp(-(((X-hw*.3)/7)**2+((v-.2)*5)**2))*.8,'3b2410')
-                hl=np.exp(-(((X+hw*.34)/(hw*.20))**2+((v-.45)/.22)**2))*(.35 if g==0 else .8);t+=hl[...,None]*np.array([44,48,46],'f4')*shade
-                nonlocal_M=m[...,None];In=In*(1-nonlocal_M)+t*nonlocal_M;fine[:]=np.maximum(fine,m*.8);reg[m>.5]=2+(i*2+(sd>0))+(40 if up else 80)+back*200
-                gm=S_(1.3-q,0,.2)*S_(v+.62,0,.1)*S_(.10+arc*1.4-v,0,.06)*(1-back);t2=ramp(np.clip(.66-.30*q**2+n2*.3-.25*np.abs(uu)+.25*np.exp(-((v+.2)/.12)**2)*(q<.6),0,1),[(0,'120708'),(.4,'3d1a1d'),(.75,'7a3f42'),(1.,'b07a78')]);a=gm[...,None]*.95*(1-m[...,None]);In=In*(1-a)+t2*a
-    if g==3:row([44]*11,1,0,1,.42);row([42]*11,0,0,1,.36)
-    row({0:[92,74,82,66,60,50,42],1:[90,74,78,66,60,52,42],2:[56]*9,3:[46]*11}[g],1,0);row({0:[56,60,66,62,58,50,40],1:[56,60,66,62,58,50,40],2:[50]*10,3:[42]*12}[g],0,0)
-    sh=S_((y-top)/46,0,1)*S_((bot-y)/30,0,1)*(1-.55*np.abs(u)**3);In*=(.22+.78*sh)[...,None];a=ap[...,None];T=T*(1-a)+In*a
-    F=flow(G(D,3)/60,8,5);img=finish(T,F,reg,g*7+3,fine*ap)
+            q=c*sd
+            for i,(a,t) in enumerate(K):a*=1-.16*min(1,(q/470)**2)*1.;a*=1+r.randn()*[.05,.022,.004,.02][g];P.append((sd*(q+a/2),a,t,i,sd));q+=a*[.955,.945,.955,.94][g]
+        base=np.full(w,0.);X1=np.arange(w)
+        for cx,a,t,i,sd in sorted(P,key=lambda q:-abs(q[0])):
+            uu=cx/470
+            if abs(uu)>1.06:continue
+            k=[1.,.35,0,.3][g];tw=r.randn()*.05*k;ty=r.randn()*6*k;rot=r.randn()*.35*k;X=x-550-cx-(y-mid(uu))*tw*(1 if up else -1);hw=a/2
+            gum=((112 if up else 336+op) + (22 if up else -26)*abs(uu)**2+n2[:, int(np.clip(550+cx,0,w-1))].mean()*6+r.randn()*7*k)
+            tip=mid(uu)+((4 if t in'i' else -6 if t=='l' else 5 if t=='c' else -5) if up else (op*1.5+(8 if t=='j' else 3 if t=='c' else 12)))+ty
+            if g==2:tip=mid(uu)+(3 if up else 7);gum=(92 if up else 352)+(26 if up else -40)*abs(uu)**2
+            if back:gum,tip=(gum+24,tip+30) if up else (gum-24,tip-30)
+            if g==0 and up and t=='i' and sd==1:tip-=13
+            v=(y-gum)/(tip-gum);vv=np.clip(v,-.2,1.05);neck={'i':.80,'l':.76,'c':.80,'p':.78,'m':.86,'j':.70}[t];W=neck+(1-neck)*S_(vv,-.05,.62)
+            q=X/(hw*W);qa=np.abs(q);n_=n3*.05+n2*.03
+            end_={'i':.05*qa**4+.012*np.cos(q*9),'l':.10*qa**3,'c':.24*(np.sqrt(qa**2+.07)-.265),'p':.12*(np.sqrt(qa**2+.10)-.316),'m':.022*np.cos(q*7)+.07*qa**3,'j':.03*qa**5}[t]
+            m=S_(1-qa,0,.055)*S_(1-v-end_+n_*(.5 if g==0 else .15),0,.035)*S_(v+.10,0,.03)
+            z=(1-np.clip(qa,0,1)**2.7)**.62*hw*.62+7*np.exp(-((vv-.26)/.3)**2)-10*S_(vv,.72,1.05)+q*rot*hw*.45
+            if t in'ijl':z+=1.9*np.cos(q*np.pi*2.1)*S_(vv,.2,.8)*(1-qa**4)+.12*np.sin(vv*46+n2*5)*(1-qa**2)
+            if t in'cpm':z+=5*np.exp(-(q/.30)**2)*S_(vv,.1,.6)
+            if t=='m':z-=5*np.exp(-(q/.12)**2)*S_(vv,.45,.9)
+            zz=z-46*abs(uu)**1.7-(20 if back else 0)+(0 if up else -7);on=(m>.02)&(zz*m+(1-m)*-60>Z-2)
+            col=hx(CO[0])*np.ones((h,w,3),'f4');tn=r.randn()*.10*[1,.7,.15,.5][g];col*=1+tn;put(col,S_(.42-v+n2*.3,0,.4)*[.85,.6,.4,.6][g],CO[1]);put(col,S_(v,.70,1.)*[.35,.5,.6,.4][g]*(t in'ijl'),CO[2]);col*=(1+.07*noise(h,w,5,int(60+i+sd))[...,None]+.05*np.sin(q*21+n1*6)[...,None])
+            if g==0:
+                put(col,S_(.20-v+n2*.35+n3*.12,0,.18)*.8,'5b3a18');put(col,S_(qa,.66,1.)*.55,'4a3014');k=r.rand()
+                if (i,sd,up)==(1,-1,1):col=col*.45+np.array([52,54,52],'f4')*.55
+                if (i,sd,up)==(3,1,0) or (i,sd,up)==(5,-1,1):put(col,np.exp(-(((q+n3*.5)/.42)**2+((v-.80)/.20)**2)**2),'20262a')
+                if k<.35:put(col,np.exp(-(((q-.7+n3*.5)/.3)**2+((v-.55)/.16)**2))*.9,'2a180c')
+                if k>.62:cl=np.abs(q-.2*np.sin(v*7+i)-.1);put(col,np.exp(-(cl/.035)**2)*S_(v,.3,.5)*.5,'5a4326')
+            if g in(1,3):put(col,S_(qa,.78,1.)*.35,'7a6a48')
+            if back:col=col*.62
+            a_=(m*on)[...,None];A[:]=A*(1-a_)+col*a_;Z=np.where(on,np.maximum(Z,-60)*(1-m)+zz*m,Z);reg[(m>.5)&on]=2+(i*2+(sd>0))+(40 if up else 80)+back*200;tm[:]=np.maximum(tm*(1-m*on),m*on);wet[:]=wet*(1-m*on)+m*on
+            # the gum: comes down between the teeth in a point, thinner over the root
+            if not back:
+                qq=X/(hw*1.10);ed=[.02,.0,-.02,.03][g]+(.20 if g!=2 else .13)*np.abs(qq)**2.6+n2*.025-(.05*r.rand() if g==0 else 0);gm=S_(1-np.abs(qq),0,.10)*S_(ed-v,0,.035);over=gm>.02
+                gz=(5+9*np.exp(-((v-ed+.10)/.11)**2)+5*np.exp(-(qq/.5)**2)*S_(-v,0,.5)-4*np.abs(qq)**3)-46*abs(uu)**1.7-(0 if up else 7)+n3*2.2;gc=ramp(np.clip(.60+n2*.22+n1*.10-.16*np.exp(-((v-ed+.04)/.05)**2)*(2.2 if g==0 else .7),0,1),[(0,'3a1013'),(.35,'7a3236'),(.7,'a85a58'),(1.,'c98a80')]).astype('f4')
+                a_=gm[...,None];A[:]=A*(1-a_)+gc*a_;Z=np.where(over,Z*(1-gm)+gz*gm,Z);reg[gm>.5]=600+int(up);wet[:]=np.maximum(wet*(1-gm),gm*.75);tm[:]=tm*(1-gm)
+    if g==3:row([(50,'c'),(48,'i')]*5,1,1);row([(44,'c')]*11,0,1)
+    row(KL,0);row(KU,1)
+    L2,_=light(Z,1.05,(-.42,-.60,.68));l=np.array((-.30,-.52,.80));l/=np.linalg.norm(l);Zs=G(Z,2.0);gx=cv2.Sobel(Zs,5,1,0)/8*.8;gy=cv2.Sobel(Zs,5,0,1)/8*.8;nn=1/np.sqrt(1+gx*gx+gy*gy);sp=np.clip((-gx*l[0]-gy*l[1]+l[2])*nn,0,1)**46*S_(n3+.45,0,.35)
+    ao=np.clip((G(np.maximum(Z,-60),13)-Z)/26,0,1)*.55+np.clip((G(np.maximum(Z,-60),4)-Z)/12,0,1)*.45;sh=S_((y-top)/70,0,1)*S_((bot-y)/34,0,1)*(1-.80*S_(au,.30,1.0));dep=np.clip((Z+62)/46,0,1)
+    In=A*((.16+1.02*L2)*(1-.75*ao)*(.16+.84*sh)*(.10+.90*dep))[...,None]*np.array([.98,1.0,.98]);In+=(sp*wet*(.25+.75*sh)*(1-.6*au)*[120,165,205,170][g])[...,None]*np.array([.92,1.,1.])
+    a=ap[...,None];T=T*(1-a)+In*a;Fd=np.where(ap>.5,Z*.9,D);F=flow(G(Fd,3)/60,8,5);img=finish(T,F,reg,g*7+3,ap*.62,n=(1300,5200,12000),sz=(11,6,2.7))
     ink=Ink(h,w,5);X=np.linspace(-1.0,1.0,60)
-    for f,a in((yu,5),(yl,4)):ink.line(np.stack([550+X*470,f(X)],1).astype('f4'),a,.95,'belly')
-    ink.on(img,'020404',soft=1.2,mul=.95)
-    if g==0:
-        sp=Ink(h,w,8)
-        for _ in range(3):a=r.uniform(-.5,.5);sp.line(np.array([[550+a*470,mid(a)-14],[552+a*470,mid(a)+16]],'f4'),1.6,.5)
-        sp.on(img,'cfe0dc',soft=1,mul=.5)
+    for f,a in((yu,6),(yl,4)):ink.line(np.stack([550+X*470,f(X)],1).astype('f4'),a,.95,'belly')
+    ink.on(img,'020404',soft=1.6,mul=.95);q=Ink(h,w,8)
+    for _ in range([5,2,1,3][g]):a=r.uniform(-.5,.5);yy=mid(a);q.line(np.array([[550+a*470,yy-10],[551+a*470+r.randn()*3,yy+16+op]],'f4'),1.4,.5)
+    q.on(img,'cfe0dc',soft=1,mul=.4)
     return end(img,g+3)
 def eye(g):
     w,h=720,640;x,y=grid(h,w);r=np.random.RandomState(5+g);cx,cy=356,318;n1=noise(h,w,80,2);n2=noise(h,w,24,3);n3=noise(h,w,8,4);A=232;u=(x-cx)/A

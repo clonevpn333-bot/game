@@ -196,8 +196,8 @@ class Rev(One):
         q=(i==18)*np.clip(sm(n1+n2*.5,.02,.22),0,1)*.55;T[:]=T*(1-q[...,None])+hx('3a1216')*q[...,None]
 KIND={k:v for v,l in dict(
  break_='rita percy june dennis ada pauline eli vera marlow leon felix ida viktor mavis edith clara',
- gut='wren tomas hannah boris nora theo olga hank jasper roland axel bea walt dot renata samuel lena cole',
- peel='mirek ansel otis greta ruth bruno silas gus petra karl mina tilda igor sonia jonas hugo').items() for k in l.split()}
+ gut='wren tomas hannah boris nora theo olga hank jasper roland axel bea walt dot renata samuel lena cole fenn coat',
+ peel='mirek ansel otis greta ruth bruno silas gus petra karl mina tilda igor sonia jonas hugo ellis').items() for k in l.split()}
 def kind_of(w):return KIND[w].strip('_')
 def shot(who,kind,t,H=700,asp=.76,sd=None,wide=1.22):
     s=Rev(who,kind,t,sd or (abs(hash_(who))%50+1));m=meta(who)[1];W=int(round(H*asp));lo=min(o[0][:,1].min() for o in s.S.out if o[3] in((6,1) if kind=='break' else(6,)));sp=m['span']*wide;cy=lo+sp*(.5-.03)

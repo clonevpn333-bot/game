@@ -6,7 +6,7 @@ def ram(m,ks):c=hx(m);return[(x,f6(c*a+b)) for x,a,b in ks]
 skin=lambda m:[(0,'211b22'),(.14,f6(hx(m)*.22+[18,10,20])),(.32,f6(hx(m)*.50+[6,0,4])),(.52,f6(hx(m)*.78)),(.68,m),(.86,f6(hx(m)*1.15+8)),(1.05,f6(hx(m)*1.22+24))]
 cloth=lambda m:ram(m,[(0,.10,4),(.22,.28,4),(.45,.52,3),(.68,.84,0),(.9,1.12,4),(1.05,1.25,16)])
 strand=lambda m:ram(m,[(0,.10,4),(.2,.30,4),(.42,.58,2),(.64,.95,0),(.84,1.25,8),(1.05,1.6,30)])
-SK=dict(pale='cdb99c',pink='cf9c80',red='c4806a',olive='b09a68',sallow='c2ad78',grey='a9a596',tan='b78b60',brown='8f6243',dark='6a4430',deep='4d3228',green='a5ab80',blue='9aa7ab',ash='b8b0a4')
+SK=dict(pale='cdb99c',pink='cf9c80',red='c4806a',olive='b09a68',sallow='c2ad78',grey='a9a596',tan='b78b60',brown='8f6243',dark='6a4430',deep='4d3228',green='a5ab80',blue='9aa7ab',ash='b8b0a4',chalk='b9bcb6',ice='a3b0b8',pallid='b7a5ae',drown='7d8bae',burnt='c97a68',scorch='b4584a')
 CODE=dict(hv='head/head-scale-vert',hh='head/head-scale-horiz',sq='head/head-square',rd='head/head-round',ov='head/head-oval',dm='head/head-diamond',tr='head/head-triangular',iv='head/head-invertedtriangular',rc='head/head-rectangular',ft='head/head-fat',es='eyes/*-eye-scale',et='eyes/*-eye-trans',eb='eyes/*-eye-bag',ep='eyes/*-eye-push1',nw='nose/nose-scale-horiz',nv='nose/nose-scale-vert',no='nose/nose-volume',nh='nose/nose-hump',nu='nose/nose-base',nf='nose/nose-flaring',np='nose/nose-point',mw='mouth/mouth-scale-horiz',ul='mouth/mouth-upperlip-volume',ll='mouth/mouth-lowerlip-volume',cv='cheek/*-cheek-volume',cb='cheek/*-cheek-bones',ci='cheek/*-cheek-inner',ch='chin/chin-height',cw='chin/chin-width',cp='chin/chin-prominent',rs='ears/*-ear-scale',rw='ears/*-ear-wing',nd='neck/neck-double')
 def morph(s):
     t={}
@@ -27,7 +27,8 @@ def sew(*r):
         return 0
     return f
 PT=(-9,-6,0,2.2,5)
-WEAR=dict(jumper=([('toigo_fisherman_sweater',3,.12),('toigo_wool_pants',5,.10)],None,dict(mended=1,hem=(.06,.6),drape={3:34,5:12}),dict(knit=1)),
+WEAR=dict(bare=([('toigo_wool_pants',5,.10)],None,dict(bare=1,chest=-1.2,drape={5:12}),{}),
+ jumper=([('toigo_fisherman_sweater',3,.12),('toigo_wool_pants',5,.10)],None,dict(mended=1,hem=(.06,.6),drape={3:34,5:12}),dict(knit=1)),
  cardi=([('toigo_fisherman_sweater',3,.12),('toigo_wool_pants',5,.10)],None,dict(mended=1,hem=(.08,.9),drape={3:34,5:12}),dict(cardi=1,knit=1,collar=1)),
  suit=([('toigo_male_suit_3',3,.05)],('toigo_male_suit_3',sew((-1.5,0,5,7,3),PT,(2.8,3.2,6,7,4),(3.5,4,5.5,6.2,9))),dict(drape={3:3}),{}),
  dbl=([('toigo_male_double-breasted_suit',3,.05)],('toigo_male_double-breasted_suit',sew((-1.5,0,5,7,3),PT,(5,5.4,5.8,7,4),(4.3,4.9,5.4,5.8,9))),dict(drape={3:3}),{}),
@@ -45,7 +46,7 @@ WEAR=dict(jumper=([('toigo_fisherman_sweater',3,.12),('toigo_wool_pants',5,.10)]
  leggings=([('female_casualsuit01',3,.06)],('female_casualsuit01',sew(PT,(.3,1.2,5,7,3))),dict(bare=1,chest=4.9,drape={3:4}),{}))
 HAT=dict(beanie=('joepal_xmas_cap',.05,sew((6.7,7,8,9,12),(6.4,6.65,6.7,7,13))),cap=('toigo_maga_hat',.03,sew((7.35,7.46,8,9,12),(7.2,7.45,7.4,7.8,13))),news=('jujube_newsboy_cap',.04,None),fedora=('fedora01',.04,None),cloche=('aethelraed_unraed_cloche_hat',.05,sew((6.5,6.7,8,9,12),(7,7.3,8,8.5,13))),hood=('donitz_monk_robe_hood',.05,None))
 ARM=dict(down=((.12,-.98,.14),(.12,-.98,.12)),clasp=((.0,-.84,.22),(.0,-.87,.20)),prayer=((-.08,-.62,.30),(-.08,-.64,.28)),hug=((-.12,-.72,.26),(-.18,-.60,.25)),wide=((.30,-.93,.16),(.30,-.93,.14)),mouth=((.02,-.80,.36),(-.07,.20,.40)),back=((.10,-.86,-.36),(.10,-.86,-.36)),chest=((.10,-.98,.12),(-.24,-.34,.28)))
-def Q(X,S,comps,ball,id,sex,age,mus,wt,h,m,t,sk,wear,cols,hr=None,body={},cre=.8,arm='down',hat=None,beard=None,glass=None,wash=None,brow=('30241f',55,(9,20),(1.2,2.6),0,.6),iris='6f7458',lip=None,stub=0,pat=(),race=None,push=(),hs=1.25,lean=.12,shrug=-.08,head=(),curl=.4,shoes='shoes01',key=None,rest={},eyeup=0,cran=0,jaw=0,hollow=0,tint={},pupil=.36,white='BDB6A0',moles=((640,700,4,'5a4038'),(450,560,3,'6b4a3c')),teeth=None,scr=.8,extra=None,lines=(),apr=None):
+def Q(X,S,comps,ball,id,sex,age,mus,wt,h,m,t,sk,wear,cols,hr=None,body={},cre=.8,arm='down',hat=None,beard=None,glass=None,wash=None,brow=('30241f',55,(9,20),(1.2,2.6),0,.6),iris='6f7458',lip=None,stub=0,pat=(),race=None,push=(),hs=1.25,lean=.12,shrug=-.08,head=(),curl=.4,shoes='shoes01',key=None,rest={},eyeup=0,cran=0,jaw=0,hollow=0,tint={},pupil=.36,white='BDB6A0',moles=((640,700,4,'5a4038'),(450,560,3,'6b4a3c')),teeth=None,scr=.8,extra=None,bits=(),own={},lines=(),apr=None):
     W,cut,sk_,st=WEAR[wear];b=dict(neck=1.1,nkg=.9,au=1.1,al=1.25,ag=.85,lu=.92,ll=.9,lg=1.,cl=.8,tor=1.);b.update(body);P=list(push)
     if eyeup:P+=[((.40,7.3,1.1),(.32,.28,.7),(0,eyeup*.6,0)),((-.40,7.3,1.1),(.32,.28,.7),(0,-eyeup*.5,0))]
     if cran:P+=[((0,8.4,.1),(.9,.6,1.2),(0,cran,0))]
@@ -54,9 +55,15 @@ def Q(X,S,comps,ball,id,sex,age,mus,wt,h,m,t,sk,wear,cols,hr=None,body={},cre=.8
     wr=list(W)+[(shoes,6,0)];ex=[]
     if hat:n,g,rule=HAT[hat[0]];wr.append((n,12,g))
     if cut:ex.append(comps(cut[0],cut[1]))
+    if id=='robin': # pulled down, not stood up
+        def flat_(s,out):
+            for j,o in enumerate(out):
+                if o[3]==12:V=o[0];y0=np.percentile(V[:,1],45);V[:,1]=np.where(V[:,1]>y0,y0+.75*np.tanh((V[:,1]-y0)/.95),V[:,1])
+        ex.append(flat_)
     if hat and HAT[hat[0]][2]:ex.append(comps(HAT[hat[0]][0],HAT[hat[0]][2],12))
     if hr and hr[0]=='bun':ex.append(ball((0,8.45,-.55),np.array(hr[2] if len(hr)>2 else (.5,.45,.5))))
     if apr:ex.append(apron(*apr))
+    ex+=list(bits)
     AR=[(v[0],v[1],v[2]+(.12*max(0,wt-.4) if v[2]>.18 and arm!='mouth' else 0)) for v in ARM[arm]]
     S[id]=dict(sex=sex,age=age,mus=mus,wt=wt,h=h,t=morph(t),push=P,teeth=1,wear=wr,bones=[*neck(b['neck']),*arms(b['au'],b['al']),*legs(b['lu'],b['ll']),('clavicle.*',b['cl']),('shoulder01.*',b['cl']),*b.get('bones',[])],girth=[*neck(b['nkg']),*arms(b['ag'],b['ag']),*[(a,b['lg']) for a,_ in legs(1,1)],('spine02',b['tor']),('spine03',b['tor']),('spine04',b['tor'])],
       extra=many(*ex) if ex else None,pz=dict(headscale=hs,curl=curl,legs=.03,lean=lean,shrug=shrug,wrL=AR[0],wrR=AR[1],head=list(head)),**sk_)
@@ -71,8 +78,21 @@ def Q(X,S,comps,ball,id,sex,age,mus,wt,h,m,t,sk,wear,cols,hr=None,body={},cre=.8
     if hat:X[id]['fill']=.62 if id=='silas' else .47
     if W and WEAR[wear][2].get('legs') and wear!='gown':X[id]['prim']=1
     if lip:X[id]['lip']=lip
+    for k_,v_ in own.items():pal[k_]=v_ if isinstance(v_,list) else cloth(v_)
     if key:X[id]['key']=key
     if teeth:X[id]['teeth']=[teeth]*11
+def tin(c,r,l,d,i,bone='head',r2=None,o=0.): # a can, pointing somewhere: gas mask parts, a rifle barrel
+    def f(s,out):
+        n=26;D=np.array(d,float);D/=np.linalg.norm(D);A=np.cross(D,[0,1,.13]);A/=np.linalg.norm(A);B=np.cross(D,A);a=np.linspace(0,2*np.pi,n,endpoint=False);ring=lambda q,R:q*D+(np.cos(a)[:,None]*A+np.sin(a)[:,None]*B)*R
+        k=[(o,.001),(o,r),(o+l*.18,r*1.03),(o+l*.82,r2 or r),(o+l,(r2 or r)*.94),(o+l,.001)];v=np.concatenate([ring(q,R) for q,R in k]);hs=s.hsc if bone=='head' else 1.;V=v*hs+s.S0(np.array(c,float))-np.array([0,.30,-.35])*s.hsc;F=[]
+        for y in range(len(k)-1):
+            for x in range(n):q=y*n+x;w=y*n+(x+1)%n;F+=[(q,w,q+n),(w,w+n,q+n)]
+        W=np.zeros((len(V),len(BN)));W[:,BI[bone]]=1;out.append((V,np.array(F),v+np.array([0,40.,0]),i));s.ow.append(W)
+    return f
+def GAS():
+    o=[tin((0,6.42,1.3),.52,.95,(0,-.05,1),13,r2=.30,o=-.12),tin((0,6.42,1.3),.23,.10,(0,-.02,1),20,o=.82),tin((0,6.30,1.3),.22,.95,(-.10,-.62,.75),13,r2=.18),tin((.20,6.4,1.25),.19,.75,(.72,-.12,.65),13),tin((.28,6.4,1.25),.36,.52,(.80,-.14,.55),20,o=.66)]
+    for x in(-1,1):o+=[tin((x*.36,7.02,1.2),.37,.56,(x*.14,.02,1),13,r2=.34,o=.02),tin((x*.36,7.02,1.2),.285,.06,(x*.14,.02,1),19,o=.58)]
+    return o
 RT=(.45,.62,.70);LOW=(-.30,.15,.94);TOP=(-.12,.90,.42)
 def load(X,S,comps,ball):
     X['wren']['hair']=('bun','dcd5c0',8.02);X['lena']['hair']=('long','5b5142',8.05,2.0,.4)
@@ -127,6 +147,21 @@ def load(X,S,comps,ball):
     q('p3',1.,.45,.5,.55,.65,1.84,'sq.4 hv.3 no.3 mw.4 cw.4','dark','shirt',('4f7a4a','3b3a3e','d0c49a','4f7a4a','211a14'),('buzz','1a1410'),dict(neck=1.05,al=1.28,cl=.95),.55,arm='down',hat=('beanie','c08a30','8f6420'),pat=[(3,'plaid',1.,'e0d090',.5)],wash=('8a6a3a',.16),iris='3a2a1c',key=TOP)
     q('p4',0.,.5,.3,.45,.5,1.74,'ov.6 hv.2 es.3 nh.3 mw-.1','pale','cardi',('6f4f86','2f3440','d9cfb4','6f4f86','2c2430'),('mop','a8522a',7.9,.6),dict(neck=1.4,nkg=.72,al=1.3,cl=.7),.45,arm='down',glass=('2a1c18',0),wash=('b89aa8',.18),iris='6a8a7a',rest={'eyebrows-left-inner-up':.5,'eyebrows-right-inner-up':.5})
     q('soldier',1.,.55,.6,.45,.7,1.90,'hv.2 es-.2 cw.4','olive','parka',('4f5238','3c3f2c','5d5c40','60623f','14110d'),None,dict(neck=1.1,nkg=1.05,cl=1.05,ag=1.05,al=1.3,tor=1.08),.05,hat=('cap','4a4e34','80836a'),wash=('6f7a52',.24),glass=('0a0c0b',2),key=TOP,brow=('15140f',2,(2,3),(.5,1),0,1));X['soldier']['mask']=1
+    # the ones who have an appointment
+    q('pale',1.,.5,.72,.52,.95,2.36,'hv.45 hh-.1 iv.3 es-.35 et.3 ep-.4 eb.8 no-.2 nv.3 nw.1 mw1.5 ul-1. ll-.8 cv-.3 cb.8 ch.6 cw.5 rs.2','chalk','bare',('b9bcb6','17171b','b9bcb6','b9bcb6','0b0b0c'),('side','0d0c0e',8.0),dict(neck=1.25,nkg=1.25,au=1.3,al=1.7,ag=1.12,cl=1.38,tor=1.22,lu=1.0,ll=1.1,bones=[('finger2-1.*',1.6),('finger3-1.*',1.7),('finger4-1.*',1.6)]),.95,arm='clasp',wash=('7f96a0',.36),brow=('17151a',44,(10,20),(1.2,2.2),-6,.7),iris='0c0d0f',pupil=.8,white='b8b4a0',lip='6a4a48',rest={'mouth-corner-puller':1.75,'mouth-parling':1.1,'mouth-upward-retraction':.5,'mouth-open':.16,'eye-*-closure':.12,'eyebrows-left-up':.5,'eyebrows-right-up':.5},teeth='e4dfc8',hs=1.2,curl=.05,lean=.20,shrug=-.16,head=[((1,0,0),.10)],key=LOW,moles=(),tint={'B76F62':.3,'5f4a5e':2.4},hollow=.05)
+    q('palew',1.,.5,.72,.52,.95,2.36,'hv.45 hh-.1 iv.3 es-.35 et.3 ep-.4 eb.8 no-.2 nv.3 nw.1 mw1.5 ul-1. ll-.8 cv-.3 cb.8 ch.6 cw.5 rs.2','chalk','bare',('b9bcb6','17171b','b9bcb6','b9bcb6','0b0b0c'),('side','0d0c0e',8.0),dict(neck=1.25,nkg=1.25,au=1.3,al=1.7,ag=1.12,cl=1.38,tor=1.22,lu=1.0,ll=1.1,bones=[('finger2-1.*',1.6),('finger3-1.*',1.7),('finger4-1.*',1.6)]),.95,arm='clasp',wash=('7f96a0',.36),brow=('17151a',44,(10,20),(1.2,2.2),-6,.7),iris='0c0d0f',pupil=.8,white='b8b4a0',lip='6a4a48',rest={'mouth-corner-puller':1.75,'mouth-parling':1.1,'mouth-upward-retraction':.5,'mouth-open':.16,'eye-*-closure':.12,'eyebrows-left-up':.5,'eyebrows-right-up':.5},teeth='e4dfc8',hs=1.2,curl=.05,lean=.20,shrug=-.16,head=[((1,0,0),.10)],key=LOW,moles=(),hat=('news','333a48'),tint={'B76F62':.3,'5f4a5e':2.4},hollow=.05)
+    q('prophet',1.,.8,.15,.12,.8,1.9,'hv.8 hh.2 ov.6 es.2 eb.6 nh.6 nv.5 mw-.2 ul-.6 cv-.9 cb.9 ch.3 rs.6','ash','robe',('5f4c30','5f4c30','c9b98c','4a3820','3a2a1c'),('bald',),dict(neck=1.6,nkg=.66,al=1.5,ag=.62,cl=.66),1.,arm='prayer',wash=('b08a50',.24),brow=('b8ae98',10,(6,10),(.8,1.4),0,.4),iris='c9ccc4',pupil=.02,white='d2cfc0',cran=.45,rest={'eyebrows-left-up':1.1,'eyebrows-right-up':1.1,'mouth-open':.12},hollow=.07,pat=[(3,'grime',0,'2a1f14',.6)],key=TOP,curl=.12,head=[((1,0,0),-.10)])
+    q('nell',0.,.21,.3,.45,.5,1.24,'rd.5 es.1 et-.3 ep-.5 nu.3 nw.3 mw-.1 cv.2 eb.3','pallid','tee',('b9a05c','39465e','b9a05c','b9a05c','3a2a22'),('long','17131a',7.98,3.7,.4),dict(neck=1.15,nkg=.8,au=1.,al=1.12,cl=.72),.1,arm='down',wash=('8a7f9c',.30),iris='2c2a34',pupil=.5,rest={'mouth-depression':.6,'eyebrows-left-down':.9,'eyebrows-right-down':.9},brow=('1a1418',46,(8,15),(1.6,2.6),0,.9),hs=1.3,head=[((1,0,0),.16)])
+    q('robin',0.,.36,.2,.35,.5,1.62,'ov.4 es-.2 et-.2 nw-.2 mw.1 ll.3 ch-.2 cv-.2 np.2','sallow','jumper',('6e2a38','3a4560','6e2a38','6e2a38','2a1f1a'),('ring','a85426',3.9),dict(neck=1.25,nkg=.75,al=1.25,cl=.75),.25,arm='down',hat=('beanie','1f5560','2f6a72'),wash=('a07a50',.2),iris='4a5a4a',pupil=.5,rest={'eye-left-closure':.28,'eye-right-closure':.28},brow=('7a4426',46,(8,15),(1.4,2.4),0,.85),hs=1.12,pat=[(3,'strap',0,'2c4a78',1.)],moles=((610,600,2,'8a4a2a'),(488,604,2,'8a4a2a'),(640,612,2,'8a4a2a')))
+    q('fenn',0.,.9,.2,.4,.4,1.6,'ov.4 hv.3 es.3 eb.8 no.4 nh.4 mw.2 ul-.7 cv-.3 ch-.4 nd.4','sallow','cardi',('6a5a3e','3e3a34','b8a888','6a5a3e','2a2018'),('wild','a09a8c',8.3),dict(neck=1.1,nkg=.78,al=1.25,ag=.75,cl=.66,lu=.8,ll=.76),1.1,arm='hug',wash=('9a8a5a',.24),iris='8a9a4a',brow=('8f887a',44,(10,22),(1.2,2.4),-3,.4),pat=[(3,'grime',0,'2a2018',.45)],rest={'eyebrows-left-up':.6,'eye-*-opened-up':.4},lean=.3,key=RT)
+    q('coat',1.,.6,.4,1.,.7,2.06,'hv.4 hh.3 rc.4 es-.3 eb1. no.4 nw.3 mw.5 ul-.4 cv.3 ch.3','ice','parka',('23262b','1b1c20','4a4438','3a3c40','121110'),('side','1c1a1a',8.0),dict(neck=.7,nkg=1.2,au=1.1,al=1.3,ag=1.3,cl=1.25,tor=1.5,lu=.8,ll=.75),.75,arm='hug',hat=('hood','2b2e34'),wash=('6f8a9c',.34),lip='5a6a7a',iris='2a3a44',pupil=.6,rest={'mouth-corner-puller':.25,'eyebrows-left-inner-up':.7,'eyebrows-right-inner-up':.7},hs=1.05,key=LOW)
+    q('mush',1.,.76,.25,.3,.5,1.72,'ov.4 hh.2 es.3 et.3 no.8 nw.5 np-.3 mw.6 cv.3 ch-.3 rs.8','green','tunic',('5e5236','3f3a2a','8f8260','4a3f28','2a2018'),('wild','6a6048',8.0),dict(neck=1.2,nkg=.74,al=1.45,ag=.72,cl=.68,lu=.8,ll=.78),1.05,arm='clasp',hat=('cloche','7a2f22','c9b48a'),beard=('full','7a7052',1.3),wash=('7f8a4a',.28),iris='6a7a2a',pupil=.75,rest={'mouth-corner-puller':1.2,'eyebrows-left-up':.8,'eye-*-opened-up':.5},pat=[(3,'grime',0,'1f1a10',.7)],teeth='9a8a5a',lean=.3)
+    q('faith',0.,.5,.3,.35,.55,1.68,'ov.5 es.4 et.2 nu.2 mw.5 cv.2','burnt','robe',('d4cfbc','d4cfbc','c9a24a','c9c3ae','8a7a5a'),('long','c9a45a',8.05,2.4,.3),dict(neck=1.35,nkg=.72,al=1.3,cl=.74),.55,arm='prayer',wash=('d8a060',.2),iris='7f9ab0',pupil=.18,lip='8a3a30',rest={'mouth-corner-puller':1.2,'eyebrows-left-up':.8,'eyebrows-right-up':.8,'eye-*-opened-up':.5},teeth='e6dfc8',key=TOP)
+    q('joel',1.,.55,.45,.4,.65,1.84,'rc.4 hv.3 es.1 et.3 no.3 mw.6 cw.3 rs.4','burnt','robe',('cfc9b5','cfc9b5','c9a24a','c4bda6','8a7a5a'),('buzz','8a6a3a'),dict(neck=1.3,nkg=.85,al=1.35,cl=.85),.65,arm='prayer',wash=('d8a060',.2),iris='6a8a9a',pupil=.18,rest={'mouth-corner-puller':1.1,'eyebrows-left-up':.7,'eyebrows-right-up':.7},teeth='e6dfc8',key=TOP,head=[((0,0,1),.12)])
+    q('noon',1.,.74,.4,.35,.8,1.98,'hv.6 rc.5 es.1 et-.2 nh.6 nv.4 mw.8 ul-.6 cb.9 cv-.5 ch.5 cw.3','scorch','robe',('e4dcc4','e4dcc4','b8862a','b8862a','8a6a3a'),('long','e8e0cc',8.15,1.6,.3),dict(neck=1.4,nkg=.8,al=1.5,cl=.95),1.1,arm='wide',beard=('goatee','e8e0cc',1.1),wash=('e0a048',.26),iris='a8c0cc',pupil=.08,brow=('e8e0cc',40,(10,22),(1.2,2.4),0,.5),rest={'mouth-corner-puller':1.,'eyebrows-left-up':.9,'eyebrows-right-up':.9},teeth='efe8d2',key=TOP,curl=.1)
+    q('ministry',1.,.6,.4,.6,.7,1.9,'hv.2 cw.3','grey','coverall',('ab6230','ab6230','c07a42','7a3f1c','15140f'),None,dict(neck=.9,nkg=1.2,cl=1.1,ag=1.2,al=1.32,tor=1.16),.05,arm='clasp',hat=('hood','ab6230','23262a'),wash=('a06a40',.16),key=(-.42,.62,.66),brow=('15140f',2,(2,3),(.5,1),0,1),bits=[*GAS(),tin((-.95,4.2,-1.05),.10,3.6,(-.10,1,-.02),14,'spine01')],own={13:'33393d',19:'8fa0a2',20:'a9b0a8',14:'1c1e20'},pat=[(3,'belt',0,'2c332c',.95),(3,'strap',0,'59655f',.95)]);X['ministry']['rubber']=1
+    q('ellis',1.,.56,.3,.25,.5,1.78,'ov.4 hv.3 es.2 et.2 eb.9 no.2 nv.3 mw-.1 ul-.4 cb.5 cv-.3','drown','parka',('8a7a26','4a4a2a','8a7a26','7a6c22','2a2a1c'),('bun','15120f',(.30,.34,.30)),dict(neck=1.15,nkg=.82,al=1.35,cl=1.05,ag=1.05,tor=.96),.75,arm='down',wash=('6f8a4a',.22),iris='2a2420',pupil=.45,white='cfcfc6',lip='6a5a78',brow=('15120f',60,(8,16),(1.4,2.6),4,.9),rest={'eye-*-opened-up':.8,'eyebrows-left-inner-up':.4,'eyebrows-right-inner-up':.4},pat=[(3,'strap',0,'4a7030',1.)],own={13:'2f5a34'},key=TOP);X['ellis']['rubber']=1
+    for k_ in('nell','robin'):X[k_]['stub']=0;X[k_]['tint']={**X[k_].get('tint',{}),'777052':.12} # no beard on a child
 # ---- marks on the cloth
 def stain(s,T,i,x,y,L):
     h,w,u=s.h,s.w,s.u;r=s.M['rest'];n1=noise(h,w,70*u+4,17);j=noise(h,w,30*u+3,18)*.05;X_=r[...,0];Y=r[...,1]
@@ -145,6 +180,7 @@ def stain(s,T,i,x,y,L):
         elif kind=='grime':k=np.clip(sm(n1+.5*noise(h,w,20*u+3,19)-.04*Y,.05,.4),0,1)
         elif kind=='wet':q=np.clip(sm(n1+(4.8-y)*-.18+.1,0,.2),0,1)*m*am;T*=(1-q)[...,None];continue
         elif kind=='soot':k=np.clip(sm(noise(h,w,60*u+4,23)+.4*noise(h,w,14*u+2,24),.0,.35),0,1)
+        elif kind=='belt':k=np.maximum(np.abs(Y-1.15)<.24,(np.abs(X_)<.05)&(np.abs((Y%.9)-.45)<.07)&(Y>1.6))
         elif kind=='strap':k=(np.abs(X_*1.0+(Y-3.4)*.55)<.16)
         elif kind=='number':
             k=np.zeros((h,w))
@@ -210,6 +246,16 @@ def hair(s,img,tan,r):
     elif k0=='slick':
         n=4600;p,N,b=s.scalp(n,front=fr,side=7.5,back=6.7);d=np.concatenate([b[:,:1]*.4,np.where(b[:,1:2]>8.6,.0,-.3),np.full((n,1),-1.)],1)+np.where((b[:,2]<-.3)[:,None],np.array([0,-1.4,.5]),0)
         for k,(m,w,a) in enumerate(((1900,(8,13),(.95,1)),(n,(1.2,2.8),(.6,1)))):S_(img,G(p[:m],tan(N[:m],d[:m]+r.randn(m,3)*.03),r.uniform(.7,1.5,m),12,.03,.03+.02*k,.45,1.),N[:m],w,c,a,k+1,tol=tol)
+    elif k0=='ring': # corkscrews, out from under a hat and down past the shoulders. a lock is a rope of hairs all turning together
+        b=BASE[:13380];V=s.S.V[:13380];N=vnorm(s.S.V,BODYF)[:13380];an=np.abs(np.arctan2(b[:,0],b[:,2]-.1));ok=np.where((b[:,1]>7.30)&(b[:,1]<7.85)&(an>1.12)&(np.hypot(b[:,0],b[:,2])>.55))[0];L0=84;R0=ok[r.choice(len(ok),L0)];per=44;n=60;t=np.linspace(0,1,n)
+        cen=V.mean(0);RT_=V[R0];O=N[R0]*np.array([1,0,1]);O/=np.maximum(np.linalg.norm(O,axis=1,keepdims=True),1e-6);Ln=H[2]*r.uniform(.75,1.05,L0)
+        for k,(m,w,a) in enumerate(((per//2,(5,9),(.95,1)),(per,(1.3,2.8),(.7,1)))):
+            G_=[];NN=[]
+            for l in range(L0):
+                o=O[l];side=np.sign(o[0]) or 1;c0=RT_[l]+o*(.02+.34*np.clip(t*2.6,0,1)*(1-.45*t))[:,None]+np.array([0,-1,0])*(t*Ln[l])[:,None]+np.array([-side*.06,0,.75 if o[2]>-.35 else 0])*(np.clip(t*1.3,0,1)**1.2)[:,None]+np.array([side*.04,0,0])*np.sin(np.pi*np.clip(t*2.2,0,1))[:,None]-np.array([side*.62,0,0])*(np.clip(t*1.5-.45,0,1)*(l%3==0))[:,None];ph0=r.rand()*6.28;tr=Ln[l]*r.uniform(3.4,4.8);A=np.cross([0,1,0],o);rad=(.10+.09*np.sin(np.pi*np.clip(t*1.1,0,1)))*r.uniform(.8,1.25)
+                for q in range(m):
+                    ph=t*tr+ph0+(q/m)*1.5+r.randn()*.10;z=r.randn(3)*.022;G_.append(c0+z+(np.cos(ph)*rad)[:,None]*o+(np.sin(ph)*rad)[:,None]*A+np.array([0,1,0])*((q/m-.5)*.20));NN.append(o*np.cos(ph0+(q/m)*2.4)*.35+o*.5+np.array([0,.35,0])*(q/m)+r.randn(3)*.22)
+            g=np.array(G_,'f4');S_(img,g,np.array(NN),w,c,a,k+1,tol=.6)
     elif k0 in('long','curtain'):
         L=H[3];st=H[4] if len(H)>4 else .5;n=3200;p,N,b=s.scalp(n,front=fr,side=7.45,back=6.7);sg=np.where(b[:,0]>.05,1,-1)[:,None];d=np.concatenate([sg*(.9 if k0=='long' else .55),np.full((n,1),-.7),np.where(b[:,2:]>.2,-.2 if k0=='long' else .35,-.5)],1);cl=r.randint(0,170,n);ct=r.randn(170,3)*.22
         for k,(m,w,a) in enumerate(((1700,(9,15),(.95,1)),(n,(1.4,3.4),(.65,1)))):

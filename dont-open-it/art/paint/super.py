@@ -100,6 +100,8 @@ class Super:
         M['id'][np.isin(M['id'],(7,8))&~s.op]=1;M['id'][s.op]=7;s.gap=s.op.sum()/s.u**2
     def teeth(s,img,ink): # upper row, lower row, set by hand and none of them straight
         if s.gap<900:return
+        nc,lb,st,_=cv2.connectedComponentsWithStats(s.op.astype('u1'),connectivity=8)
+        if nc>2:s.op=lb==1+int(np.argmax(st[1:,4])) # one mouth. a small chin can look like another one
         xs=np.where(s.op.any(0))[0];x0,x1=xs.min(),xs.max();top=np.array([np.argmax(s.op[:,x]) for x in range(x0,x1+1)],'f4');bot=np.array([s.h-1-np.argmax(s.op[::-1,x]) for x in range(x0,x1+1)],'f4');H=(bot-top).max();r=np.random.RandomState(6);u=s.u;grin=s.ex.get('mouth-corner-puller',0);W_=x1-x0;t=np.linspace(0,1,x1-x0+1)
         G=.30*grin if grin else .0;up=(.74 if grin else .30)*H;env=np.sin(np.pi*np.clip(t*.96+.02,0,1))**.45;gum=top+G*H*env;edge=np.minimum(top+(G*H+up*(1-G))*env,bot-1.5*u)
         def poly(a,b,i,j):return np.concatenate([np.column_stack([np.arange(i,j)+x0,a[i:j]]),np.column_stack([np.arange(i,j)+x0,b[i:j]])[::-1]])

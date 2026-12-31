@@ -61,7 +61,7 @@ class One(Super):
         s.who=who;s.X=X[who];s.PAL=s.X['pal'];s.VB=2.75;s.key=s.X.get('key',(-.45,.62,.70));e=dict(s.X.get('rest',{}));e.update(ex or {});k=dict(CS.S[who]);Sitter.S0=lambda z,c:z.P.lbs(z.P.expr(e)[[np.argmin(((BASE[:13380]-c*[1,1,1])**2).sum(1))]],WT[[np.argmin(((BASE[:13380]-c)**2).sum(1))]])[0]+np.array([0,.30,-.35])*z.hsc;Sitter.hsc=k['pz']['headscale'];s.m0=marks();Super.__init__(s,e,gaze,pose,k);c=s.X['crease'];s.CREASE=[(p,w*(.8+.2*c['scale']),a*c['scale'],q) for i,(p,w,a,q) in enumerate(Super.CREASE) if i not in c['skip']]+c['own']
     def view(s,cen,span,w,h,yaw=0,pitch=0,key=None):
         M=Super.view(s,cen,span,w,h,yaw,pitch,key or s.key)
-        if s.X.get('fill'):q=(M['id']==1)|(M['id']==2);M['lit'][q]=np.maximum(M['lit'][q],s.X['fill']);M['ao'][q]*=.6
+        if s.X.get('fill'):q=(M['id']==1)|(M['id']==2)|(bool(s.X.get('rubber'))&np.isin(M['id'],(13,19,20)));M['lit'][q]=np.maximum(M['lit'][q],s.X['fill']);M['ao'][q]*=.6
         return M
     def land(s):
         if not hasattr(s,'_l'):
@@ -70,6 +70,8 @@ class One(Super):
     def T2(s,c):a,b=s.m0,s.land();y=c[:,1];kx=np.interp(y,[a[2,1],a[4,1]],[b[2,0]/a[2,0],b[4,0]/a[4,0]]);return np.column_stack([c[:,0]*kx,np.interp(y,a[:,1],b[:,1])+np.where(y<a[0,1],y-a[0,1],0)+np.where(y>a[5,1],y-a[5,1],0)])
     def iT(s,x,y):b,a=s.m0,s.land();kx=np.interp(y,[a[2,1],a[4,1]],[b[2,0]/a[2,0],b[4,0]/a[4,0]]);return x*kx,np.interp(y,a[:,1],b[:,1])+np.where(y<a[0,1],y-a[0,1],0)+np.where(y>a[5,1],y-a[5,1],0)
     def region(s,i,x,y,r):
+        if s.X.get('rubber'):i[(i==1)&(r[...,1]<5.)&(np.abs(r[...,0])>1.2)]=13 # gloves
+        if s.who=='ministry':i[(i==1)|(i==2)|(i==7)|(i==8)]=13
         if s.X.get('mask'):q=(i==1)&(np.abs(r[...,0])<1.5)&(r[...,1]>6.0);i[q|(i==2)|(i==7)|(i==8)]=13
         if s.who=='percy':i[(i==4)&(np.abs(r[...,0])<np.clip(.10+(6.3-y)*.05,.09,.22))&(r[...,2]>.6)]=9
     def stain(s,T,i,x,y,L):
@@ -78,6 +80,11 @@ class One(Super):
             m=i==10;n=noise(h,w,110*u+4,61)+.55*noise(h,w,34*u+3,62)+.3*noise(h,w,9*u+2,63)-.10*np.abs(y-1.2);
             for lo,c,a in((.10,'6b4a34',.45),(.22,'5a221d',.80),(.36,'3a1214',.75)):k=(sm(n,lo,lo+.07)*m*a)[...,None];T[:]=T*(1-k)+hx(c)*k
             hand=m&(np.abs(y-.2)<.5)&(np.abs(x-1.0)<.45);k=(hand*np.clip(np.sin(x*24)*1.3,0,1)*.55)[...,None];T[:]=T*(1-k)+hx('4a1716')*k
+        if s.who in('pale','palew'): # hollows. he's lit from underneath and there isn't much of him
+            r=s.M['rest'];X_=np.abs(r[...,0]);Y=5.1+(r[...,1]-5.78)/.66;m=(i==1)&(r[...,1]<6.35);g=lambda a,b,c,d:np.exp(-((X_-a)/c)**2-((Y-b)/d)**2);n=noise(h,w,40*u+3,71)*.16
+            arm=X_>1.62;f=.60+.42*g(.62,4.05,.42,.52)+.22*g(1.5,5.25,.5,.28)-.42*g(0,4.0,.12,1.3)-.45*g(.75,3.18,.6,.13)-.35*g(.7,4.86,.55,.10)-.40*g(1.45,3.6,.22,1.6)-.30*g(.0,1.6,.9,.6)+.24*g(.32,2.0,.26,.9)-.30*g(1.3,1.6,.28,1.5)+.10*g(.3,.75,.3,.4)
+            f=np.where(arm,.66+.10*np.sin(r[...,1]*2.1),f)+n;f=np.clip(f,.13,1.05);k=np.where(m,f,1.)[...,None];T[:]=T*k*np.where(m[...,None],np.array([.93,1.0,1.03]),1.)
+            q=((i==1)&(r[...,1]>=6.35)&(r[...,1]<6.75)&(r[...,2]<.7));T[q]*=.62
         if s.who=='lena':
             m=i==3;k=(sm(noise(h,w,80*u+4,12)+(5.4-y)*-.22+.1,.0,.16)*m*.42)[...,None];T[:]=T*(1-k)
         if s.who=='dennis':
@@ -102,6 +109,13 @@ class One(Super):
         def but(x,y,g,rad,c,rim):
             for q in s.on([(x-.02,y),(x,y),(x+.02,y)],g,7):
                 m=q[len(q)//2];cv2.circle(ink.m,(int(m[0]*8),int(m[1]*8)),int(rad*k*8*1.25),235,-1,cv2.LINE_AA,3);ink.on(img,'140c10',.004*k);cv2.circle(ink.m,(int((m[0]-.01*k)*8),int((m[1]-.012*k)*8)),int(rad*k*8),235,-1,cv2.LINE_AA,3);ink.on(img,c,.004*k);cv2.circle(ink.m,(int((m[0]-.3*rad*k)*8),int((m[1]-.35*rad*k)*8)),max(6,int(rad*k*2.4)),230,-1,cv2.LINE_AA,3);ink.on(img,rim,.002*k)
+        if s.who in('pale','palew'): # nothing on him to keep the bones in
+            W=lambda ps,w,a=.9,pr='belly':[L([(x,5.78+(y-5.1)*.66) for x,y in p],1,w,a,pr) for p in ps]
+            m=lambda p:[p,[(-x,y) for x,y in p]]
+            W(m([(.16,5.60),(.5,5.76),(.9,5.80),(1.24,5.92)]),.075)
+            W([[(0,4.86),(.02,4.2),(-.01,3.4)]],.05,.75);W(m([(.08,3.30),(.55,3.12),(1.05,3.22),(1.42,3.62)]),.08);W(m([(1.36,4.4),(1.44,3.9),(1.36,3.5)]),.06,.8)
+            W([[(0,2.7),(.01,1.7),(0,.9)]],.035,.55);W([[(-.07,.62),(0,.52),(.07,.62)]],.06);W(m([(.45,.18),(.75,.08),(1.0,.18)]),.03,.5);W(m([(.10,2.35),(.42,2.28)]),.03,.4);W(m([(.10,1.62),(.42,1.56)]),.03,.4)
+            ink.on(img,'2a3038',.010*k,.85)
         if s.who=='percy':
             for y in(3.55,2.55):but(.05,y,3,.085,'19171a','6d6963')
             L([(.05,4.2),(.05,2.2),(.10,1.0)],3,.03,.9,'flat');L([(-1.1,2.15),(-.5,2.1)],3,.02,.8);L([(.6,2.1),(1.15,2.15)],3,.02,.8);L([(.75,4.75),(1.1,4.8)],3,.02,.8);ink.on(img,'060507',.004*k)

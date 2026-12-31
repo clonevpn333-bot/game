@@ -6,6 +6,7 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt as EDT,binary_erosion
 import bake_super as BS
 cv2.setNumThreads(1);O=sys.argv[1] if len(sys.argv)>1 else 'art/painted/people'
+DOOR={'pale','palew','prophet','mush','noon','ministry'} # only ever seen from the front
 A8=[0,45,90,135,180,225,270,315];A16=sorted(BS.ANG);HS=5.9
 EX=dict(blink={'eye-*-closure':1.},ah={'mouth-open':.85},oo={'mouth-open':.62,'mouth-pursing':.8},ee={'mouth-parling':.7,'mouth-retraction':.6,'mouth-open':.42},grin={'mouth-corner-puller':1.3,'mouth-parling':1.1,'mouth-upward-retraction':.6,'mouth-open':.16})
 def fresh(q): # a new sheet of paper
@@ -24,7 +25,7 @@ def bleed(a):
     if not m.any():return a
     ix=EDT(1-m,return_distances=False,return_indices=True);a=a.copy();q=m==0;a[...,:3][q]=a[...,:3][ix[0][q],ix[1][q]];return a
 def split(s,im,cut,head):
-    M=s.M;cen,_,k,w,h=s.S.cam;y=cen[1]+(h/2-np.mgrid[0:h,0:w][0])/k;i=M['id'];rs=M['rest'];arm=(i==1)&((np.abs(rs[...,0])>1.6)|(rs[...,1]<5.0));own=np.isin(i,(3,4,5,6,9,10,14))|arm;im=im.copy();hr=s.hm[...,3]>.3 if hasattr(s,'who') else np.zeros((h,w),bool)
+    M=s.M;cen,_,k,w,h=s.S.cam;y=cen[1]+(h/2-np.mgrid[0:h,0:w][0])/k;i=M['id'];rs=M['rest'];arm=((i==1)|(i==13)&bool(getattr(s,'X',{}).get('rubber')))&((np.abs(rs[...,0])>1.6)|(rs[...,1]<5.0));own=np.isin(i,(3,4,5,6,9,10,14))|arm;im=im.copy();hr=s.hm[...,3]>.3 if hasattr(s,'who') else np.zeros((h,w),bool)
     if head:q=(own|(y<cut-.05))&~hr
     else:
         q=(y>cut+.06)&~own;hd=q&(i>0);q|=(cv2.dilate(hd.astype('u1'),np.ones((5,5)))>0)&(i==0)&(y>cut+.06)
@@ -36,7 +37,7 @@ def reach(s,m): # how far down the hair goes, so the frame holds all of it
 def person(who):
     t=time.time();D=f'{O}/{who}'
     try:
-        os.makedirs(D,exist_ok=True);s,m=info(who);star=who=='super';HS=5.9 if star else reach(s,m);ANG=A16 if star else A8;hc=m['hc'];bc=(0,m['by'],0);J=dict(cut=round(m['cut'],3),hc=[round(v,3) for v in hc],by=round(m['by'],3),span=round(m['span'],3),scale=round(m['scale'],4),hs=round(HS,3),poses={},eye={},mou={});asp=.6837
+        os.makedirs(D,exist_ok=True);s,m=info(who);star=who=='super';HS=5.9 if star else reach(s,m);ANG=A16 if star else [0,45,315] if who in DOOR else A8;hc=m['hc'];bc=(0,m['by'],0);J=dict(cut=round(m['cut'],3),hc=[round(v,3) for v in hc],by=round(m['by'],3),span=round(m['span'],3),scale=round(m['scale'],4),hs=round(HS,3),poses={},eye={},mou={});asp=.6837
         x=X.get(who,{});hr=x.get('hair') or ('',);bd=x.get('beard');J['long']=int(who=='jonas')
         def sv(a,n,q):Image.fromarray(a).save(f'{D}/{n}.webp',quality=q,method=6,alpha_quality=70,exact=True)
         def dep(z,al,o,n):
@@ -57,14 +58,16 @@ def person(who):
         for a in(0,45,315)+((22,337) if star else ()):J['eye'][a]=[round(v,4) for v in box(a,'e')];J['mou'][a]=[round(v,4) for v in box(a,'m')]
         for a in ANG:head(s,a);body(s,'n',a,1100 if star else 656 if a in(0,45,315) else 560,68,m['cut'])
         rest=dict(x.get('rest',{})) if not star else {}
+        kd={'nell':.42,'robin':.7}.get(who,1.) # children have got smaller mouths
         for e,k in EX.items():
+            if 'blink' not in e:k={a:b*kd for a,b in k.items()}
             q=make(who,{**rest,**k});bk='eye' if e=='blink' else 'mou'
             for a in(0,45,315)+((22,337) if star else ()):
                 if a and e not in('blink','ah') and not star:continue
                 head(q,a,e,J[bk][a])
         def pz(q,e):ft=[o[0] for o in q.S.out if o[3]==6][0];J['poses'][e]=dict(lift=round(float(-ft[:,1].min()),3),foot=round(float(ft[:,2].mean()),3),fx=round(float(ft[:,0].mean()),3),head=[round(float(v),3) for v in getattr(q.S,'shift',np.zeros(3))])
         pz(s,'n')
-        for e,an,hh in(('sit',(0,45,315,90,270),560),('wa',A8,416),('wc',A8,416))+((('lean',(0,45,315,90,270),900),('wb',A8,600),('wd',A8,600)) if star else ()):
+        for e,an,hh in () if who in DOOR else (('sit',(0,45,315,90,270),560),('wa',A8,416),('wc',A8,416))+((('lean',(0,45,315,90,270),900),('wb',A8,600),('wd',A8,600)) if star else ()):
             q=make(who,rest,e);pz(q,e);c=m['cut']+getattr(q.S,'shift',np.zeros(3))[1]
             for a in an:body(q,e,a,int(hh*(1.4 if star and hh<600 else 1)),62,c)
         json.dump(J,open(D+'/meta.json','w'));return who,round(time.time()-t),round(sum(os.path.getsize(D+'/'+f) for f in os.listdir(D))/1e3)
