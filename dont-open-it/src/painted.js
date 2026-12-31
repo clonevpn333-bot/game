@@ -13,7 +13,7 @@ export class Painted{
   (o.scene||view.scene).add(this.g);this.scene=o.scene||view.scene;for(const k of[0,45,315,90,270])this.pre('n'+k),this.pre('h'+k);for(const e of['blink','ah','oo','ee','grin'])this.tex('0_'+e)}
  pre(p){if(this.has(p)){this.tex(p);this.tex(p+'_z')}}
  tex(n){const t=this.v.load(this.id+'_'+n);t.used=this.v.clock||0;return t}
- has(n){return!!this.v.ART[this.id+'_'+n]}
+ has(n){return this.id+'_'+n in this.v.ART}
  ok(p){this.pre(p);return this.tex(p).ready&&this.tex(p+'_z').ready}
  gone(){this.shut();this.scene.remove(this.g);for(const q of[this.B,this.OB,this.H,this.sh,...this.F,...this.K,...(this.T?[this.T]:[]),...(this.TH?[this.TH]:[])]){q.geometry.dispose();q.material.dispose()}}
  sheet(w,h,cy,nx,ny,head){const c=this.M.cut,F=x=>x.toFixed(3);const geo=new THREE.PlaneGeometry(w*U,h*U,nx,ny);const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{map:{value:null},zt:{value:null},eT:{value:null},mT:{value:null},eR:{value:new THREE.Vector4},mR:{value:new THREE.Vector4},tb:{value:new THREE.Vector4},eA:{value:0},mA:{value:0},te:{value:0},pu:{value:0},eL:{value:.2},lf:{value:0},env:{value:new V3(1,1,1)},relief:{value:1},cl:{value:0},bk:{value:0},dk:{value:1},turn:{value:new V3},br:{value:0},fade:{value:1},cy:{value:cy*U},cx:{value:0},...{fP:this.v.u.fP,fD:this.v.u.fD,fI:this.v.u.fI}},

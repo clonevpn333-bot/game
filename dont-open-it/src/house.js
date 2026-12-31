@@ -32,6 +32,11 @@ export const SPOTS=[
  {r:4,p:[2.2,UP,4.4],bag:[3.4,UP,3.6],lie:[.0,UP+.56,4.25,1.57]},{r:4,p:[1.7,UP,6.9],bag:[2.6,UP,7.5],lie:[.0,UP+.56,6.9,1.57]},
  {r:5,p:[8.2,UP,5.3],bag:[7.0,UP,4.6],lie:[10.1,UP+.56,4.8,1.57]},{r:5,p:[8.0,UP,7.2],bag:[7.0,UP,7.6],lie:[9.0,UP+.06,6.9,1.57]},
 ];
+// what they sit on. p: them, sitting. f: which way. at: where they stand before they sit down and after they get up. via: the way round the furniture. bed: they sleep on it, too
+export const SEAT={
+ 0:{p:[-.18,0,4.42],f:Math.PI/2,at:[.36,0,4.42],via:[[2.1,0,6.3],[.34,0,6.0]],bed:1},1:{p:[3.12,0,5.65],f:-Math.PI/2,h:.05,at:[2.6,0,5.65],via:[]},
+  4:{p:[.30,UP,4.52],f:0,h:.09,at:[.30,UP,5.12],via:[],bed:1},5:{p:[.30,UP,6.62],f:Math.PI,h:.09,at:[.30,UP,6.08],via:[],bed:1},6:{p:[9.9,UP,5.08],f:0,h:.09,at:[9.9,UP,5.68],via:[],bed:1},
+};
 export const POI={
  front:[5.6,0,8],back:[9.9,0,2.5],inner:[5.7,UP,8],tv:[3.62,.95,4.4],radio:[10.55,1.12,3.3],phone:[6.25,.95,6.6],gun:[6.3,1.45,2.3],mirror:[6.3,1.5,1.0],
  photo:[4.08,1.55,7.62],fuse:[6.5,1.45,3.2],bed:[9.7,UP+.5,1.6],tub:[1.75,UP+.4,1.95],sink:[3.3,UP+1.0,2.7],stove:[7.9,.95,2.85],porch:[5.6,0,9.0],yard:[8.4,0,13],faceA:[3.2,UP+1.55,3.24],fridge:[7.0,.9,2.9],

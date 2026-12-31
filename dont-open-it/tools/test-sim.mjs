@@ -1,10 +1,15 @@
 // Plays whole games without a screen, with careful, careless and random players. node tools/test-sim.mjs [games] [offset]
-import {Sim} from '../src/sim.js';
+import {Sim} from '../src/sim.js';import {pack} from '../src/house.js';
+// nobody jumps, nobody vanishes, nobody walks through the furniture
+const SOL=pack().solids,cont={},say=(k,w)=>{const c=cont[k]=cont[k]||{n:0,w:{}};c.n++;c.w[w]=(c.w[w]||0)+1};
+const watch=(s,was)=>{const S=s.S,G=s.S.guests,now={ph:S.phase,g:{}};for(const k in G){const g=G[k];if(!g.in&&!g.out)continue;now.g[k]={p:[...g.pos],pose:g.pose,g};const b=was&&was.g[k];if(b&&was.ph==S.phase){const d=Math.hypot(g.pos[0]-b.p[0],g.pos[1]-b.p[1],g.pos[2]-b.p[2]);if(d>.8&&g.pose!='lie'&&b.pose!='lie')say('jump',b.pose+'>'+g.pose+' '+g.spot+' '+b.p.map(v=>v.toFixed(1))+' > '+g.pos.map(v=>v.toFixed(1)))}
+  if(g.pose=='walk'&&g.pos[1]<.01||g.pose=='walk'&&g.pos[1]>2.89){const y=g.pos[1];for(const o of SOL)if(o.y0<y+1&&o.y1>y+.3&&g.pos[0]>o.x0+.02&&g.pos[0]<o.x1-.02&&g.pos[2]>o.z0+.02&&g.pos[2]<o.z1-.02&&Math.abs(g.pos[2]-8)>.3&&Math.abs(g.pos[2]-2.5)>.3)say('through',g.spot+' '+g.pos.map(v=>v.toFixed(1))+' in '+[o.x0,o.x1,o.z0,o.z1].map(v=>v.toFixed(1)))}}
+ if(was&&was.ph==S.phase)for(const k in was.g)if(!now.g[k]){const b=was.g[k];if(b.g.fate!='shot'&&b.p[2]<8.6)say('gone',b.g.fate+' '+b.p.map(v=>v.toFixed(1)))}return now};
 const N=+process.argv[2]||300,OFF=+process.argv[3]||0,ends={},err=[],seen={};let stuck=0,good=0,wrong=0,died=0,opts=0,on=0,big=0,saved=0,calls=0;
 const bad=/undefined|NaN|\{[a-zA-Z]\}|\[object/;
-for(let i=0;i<N;i++){const style=['careful','open','random','shut'][i%4],np=1+(i%3==0?1:0);let keep=null;let s=new Sim((i+OFF)*7919+3,()=>{},{keep:d=>{keep=d;saved++}});for(let p=0;p<np;p++)s.join('p'+p,'P'+p,'p'+(p+1));let r=i+1;const R=n=>{r=(r*1103515245+12345)&0x7fffffff;return(r>>>12)%n};let t=0,todo=[],day=0,re=0;
- try{while(!s.S.over&&t<24000){s.tick(.5);t++;const S=s.S;if(t%25==0)JSON.stringify(s.view());
-  if(keep&&!re&&style=='open'&&S.night>8){re=1;const d=keep;s=new Sim(1,()=>{},{load:d});for(let p=0;p<np;p++)s.join('p'+p,'P'+p,'p'+(p+1));continue}
+for(let i=0;i<N;i++){const style=['careful','open','random','shut'][i%4],np=1+(i%3==0?1:0);let keep=null;let s=new Sim((i+OFF)*7919+3,()=>{},{keep:d=>{keep=d;saved++}});for(let p=0;p<np;p++)s.join('p'+p,'P'+p,'p'+(p+1));let r=i+1;const R=n=>{r=(r*1103515245+12345)&0x7fffffff;return(r>>>12)%n};let W_=null,t=0,todo=[],day=0,re=0;
+ try{while(!s.S.over&&t<24000){s.tick(.5);t++;const S=s.S;W_=watch(s,W_);if(t%25==0)JSON.stringify(s.view());
+  if(keep&&!re&&style=='open'&&S.night>8){re=1;const d=keep;W_=null;s=new Sim(1,()=>{},{load:d});for(let p=0;p<np;p++)s.join('p'+p,'P'+p,'p'+(p+1));continue}
   if(S.phase=='day'&&day!=S.night){day=S.night;todo=['radio','tv','fridge','phone','fridge',...Object.keys(S.guests).filter(k=>S.guests[k].in),'window','letter','inner','cat','front','photo'];}
   for(let p=0;p<np;p++){const id='p'+p;if(!S.players[id]||S.players[id].hp<=0)continue;const ks=Object.keys(S.conv).filter(k=>S.conv[k].ps.includes(id));
    if(ks.length){const k=ks[0],c=S.conv[k];if(bad.test(c.text)||c.opts.some(o=>bad.test(o.t)))throw Error('text '+k+': '+c.text+JSON.stringify(c.opts));opts+=c.opts.length;on++;big=Math.max(big,c.opts.length);if(!c.opts.length)continue;const f=q=>c.opts.findIndex(o=>o.k.startsWith(q));let j=R(c.opts.length);for(const o of c.opts)seen[o.k.split(':')[0].replace(/^(co_f|el_f)..+/,'$1')]=1;
@@ -22,4 +27,4 @@ for(let i=0;i<N;i++){const style=['careful','open','random','shut'][i%4],np=1+(i
  }for(const x of s.S.notes)if(bad.test(x))throw Error('note '+x)}catch(e){err.push(style+' '+i+' '+e.stack.split('\n').slice(0,4).join(' '))}
  if(!s.S.over){stuck++;if(stuck<4)console.log('stuck',i,style,s.S.night,s.S.phase,JSON.stringify(s.S.door),JSON.stringify(s.S.conv).slice(0,300),s.q?.length)}
  if(style=='careful')for(const g of Object.values(s.S.guests)){if(g.fate=='shot')g._l?good++:wrong++;if(g.fate=='taken')died++}const e=style+':'+(s.S.over?.id||'-')+(s.S.over&&/alone|taken|hunted/.test(s.S.over.id)?s.S.night:'');ends[e]=(ends[e]||0)+1;}
-console.log('careful: right to throw out',good,'wrong',wrong,'killed',died,'| options shown, average',(opts/on).toFixed(1),'most',big,'| saves',saved,'| day calls',calls);console.log(ends,'stuck',stuck,'errors',err.length,err.slice(0,4));console.log(Object.keys(seen).join(' '));process.exit(err.length||stuck?1:0);
+console.log('careful: right to throw out',good,'wrong',wrong,'killed',died,'| options shown, average',(opts/on).toFixed(1),'most',big,'| saves',saved,'| day calls',calls);console.log(ends,'stuck',stuck,'errors',err.length,err.slice(0,4));for(const k in cont)console.log(k,cont[k].n,Object.entries(cont[k].w).sort((a,b)=>b[1]-a[1]).slice(0,8));console.log(Object.keys(seen).join(' '));process.exit(err.length||stuck?1:0);
