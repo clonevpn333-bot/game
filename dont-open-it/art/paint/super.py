@@ -79,7 +79,9 @@ class Super:
         if not hasattr(s,'g3'):s.g3={}
         if not any(o[3]==i for o in s.S.out):return []
         if (i,back) not in s.g3:
-            q_=[j for j,o in enumerate(s.S.out) if o[3]==i][0];V=s.st[q_];F=s.S.out[q_][1];s.S.now=getattr(s.S,'now',{});N=vnorm(V,F);k=np.where((N[:,2]<-.1) if back else (N[:,2]>.1))[0];s.g3[i,back]=(s.S.out[q_][0][k],cKDTree(V[k,:2]))
+            q_=[j for j,o in enumerate(s.S.out) if o[3]==i][0];V=s.st[q_];F=s.S.out[q_][1];s.S.now=getattr(s.S,'now',{});N=vnorm(V,F);k=np.where((N[:,2]<-.1) if back else (N[:,2]>.1))[0]
+            if not len(k):return []
+            s.g3[i,back]=(s.S.out[q_][0][k],cKDTree(V[k,:2]))
         V,t=s.g3[i,back];d,j=t.query(c,3);far=d[:,0]>.30;w=1/(d+.03);w/=w.sum(1,keepdims=True);z=(V[j]*w[...,None]).sum(1);z=cv2.GaussianBlur(z.astype('f4'),(1,0),1,sigmaY=2);z=z if len(s.S.__dict__.get('stand',[])) else np.column_stack([c,z[:,2]]);q=s.S.pt(z);X=np.clip(q[:,0],0,s.w-1).astype(int);Y=np.clip(q[:,1],0,s.h-1).astype(int);ok=(q[:,2]>s.M['z'][Y,X]-.22)&np.isin(s.M['id'][Y,X],[i])&~far;o=[];a=None
         for k in range(len(ok)+1):
             g=k<len(ok) and ok[k]
