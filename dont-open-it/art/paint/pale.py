@@ -146,6 +146,15 @@ def dep(z,a,o):
     ix=EDT(a<128,return_distances=False,return_indices=True);z=cv2.GaussianBlur(z[ix[0],ix[1]],(0,0),1.1);return Image.fromarray((np.clip((z+6.4)/12.8,0,1)*255).astype('u1'))
 def job(a):
     who,m,e=a;return a,pale(m,e,who=='palew',m=='rest' and e=='open')
+def stepping(im,sd): # one knee comes up and that foot leaves the ground; the hips tip the other way. sd: which leg
+    h,w=im.shape[:2];yy,xx=np.mgrid[0:h,0:w].astype('f4');x,y=xx/Z,yy/Z;c=np.clip((sd*(x-450)+7)/14,0,1);t=np.clip((y-1290)/850,0,1);up=95*c
+    Y=np.where(y>1290,1290+(y-1290)*850/(850-up),y);X=x+(x-(450+sd*92))*-.13*c*np.sin(np.pi*np.clip(t*1.1,0,1))+sd*c*14*t # it comes at you, so it's wider and crosses in
+    a=sd*.016;dx,dy=X-450,Y-1200;k=np.clip((1500-Y)/300,0,1);X=X+k*(-dy*a)-sd*5;Y=Y+k*(dx*a)
+    o=cv2.remap(im,(X*Z).astype('f4'),(Y*Z).astype('f4'),cv2.INTER_LINEAR,borderValue=0);sh=(1-.45*c*np.clip((y-1700)/300,0,1))[...,None];o[...,:3]*=sh;return o
+def walk(D,b):
+    import shutil
+    for n,sd in(('wa',1),('wc',-1)):
+        Image.fromarray(bleed(card(stepping(b,sd),0,4.008,27.042*.6837,27.042,656,960))).save(f'{D}/{n}0.webp',quality=76,method=6);shutil.copy(D+'/n0_z.webp',f'{D}/{n}0_z.webp')
 def export(o,only=('pale','palew')):
     import multiprocessing;from multiprocessing import Pool
     J=[(w,m,e) for w in only for m,e in(('rest','open'),('ah','open'),('ee','open'),('oo','open'),('grin','open'),('rest','shut'))]
@@ -159,11 +168,11 @@ def export(o,only=('pale','palew')):
         for f in os.listdir(D):os.remove(f'{D}/{f}')
         im,dd=R[(w,'rest','open')];yy=np.mgrid[0:im.shape[0],0:im.shape[1]][0]/Z;b=im.copy();b[...,3]*=np.clip((yy-482)/6,0,1);h=im.copy();h[...,3]*=np.clip((512-yy)/6,0,1)
         Image.fromarray(bleed(card(b,0,BY,SP*.6837,SP,656,960))).save(D+'/n0.webp',quality=80,method=6);Image.fromarray(bleed(card(h,0,HC[1],HS,HS,900,900))).save(D+'/h0.webp',quality=82,method=6)
-        z=(1.0+dd*U0*1.1);dep(card(np.dstack([z]),0,BY,SP*.6837,SP,57,83),card(b,0,BY,SP*.6837,SP,57,83)[...,3],0).save(D+'/n0_z.webp',lossless=True)
+        z=(1.0+dd*U0*1.1);dep(card(np.dstack([z]),0,BY,SP*.6837,SP,57,83),card(b,0,BY,SP*.6837,SP,57,83)[...,3],0).save(D+'/n0_z.webp',lossless=True);walk(D,b)
         yy2,xx2=np.mgrid[0:im.shape[0],0:im.shape[1]]/Z;z=1.35+dd*U0*1.15+.35*np.exp(-((xx2-450)/14)**2-((yy2-340)/26)**2);dep(card(np.dstack([z.astype('f4')]),0,HC[1],HS,HS,47,47),card(h,0,HC[1],HS,HS,47,47)[...,3],0).save(D+'/h0_z.webp',lossless=True)
         for m,e,n,bx in(('ah','open','ah',mb),('ee','open','ee',mb),('oo','open','oo',mb),('grin','open','grin',mb),('rest','shut','blink',eb)):
             q=R[(w,m,e)][0];full=np.zeros((H*Z,W*Z,4),'f4');full[:q.shape[0]]=q;c=bleed(card(full,0,HC[1],HS,HS,900,900));x0,y0,x1,y1=[int(round(v*900)) for v in bx];Image.fromarray(c[y0:y1,x0:x1,:3]).save(f'{D}/0_{n}.webp',quality=82,method=6)
-        json.dump(dict(cut=CUT,hc=list(HC),by=BY,span=SP,scale=.0929,hs=HS,poses=dict(n=dict(lift=8.869,foot=.808,fx=0.,head=[0.,0.,0.])),eye={'0':[round(v,4) for v in eb]},mou={'0':[round(v,4) for v in mb]},long=0,own=1),open(D+'/meta.json','w'))
+        json.dump(dict(cut=CUT,hc=list(HC),by=BY,span=SP,scale=.0929,hs=HS,poses={p:dict(lift=8.869,foot=.808,fx=0.,head=[0.,0.,0.]) for p in('n','wa','wc')},eye={'0':[round(v,4) for v in eb]},mou={'0':[round(v,4) for v in mb]},long=0,own=1),open(D+'/meta.json','w'))
 if __name__=='__main__':
     if len(sys.argv)>2:
         im,_=pale(*(sys.argv[2:4]));o=cv2.resize(im,(W,im.shape[0]//Z),interpolation=cv2.INTER_AREA);Image.fromarray(o.clip(0,255).astype('u1'),'RGBA').save(sys.argv[1])
