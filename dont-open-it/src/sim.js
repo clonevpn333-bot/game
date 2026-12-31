@@ -125,7 +125,7 @@ export class Sim{
   if(this.sec.turned.length&&this.rnd()<.8){const t=this.sec.turned.shift();log.push('There\'s a coat on the garden wall. '+t+'\'s. It\'s been buttoned up around nothing.')}
   if(!log.length)log.push(this.pick(['Nothing happened. You lie there and go over it, looking for the thing that happened.','It was a quiet night. In the morning all the doors in the house are open exactly the same amount.','You slept. You must have. You closed your eyes, and it was light.']));
   for(const g of this.inside()){g.nights++;g.asked=g.asked.filter(a=>/^(k_|ev|[a-z]+ev)/.test(a));}
-  this.sec.dawn=log;this.fx('sleep',{log});
+  if(Object.values(S.players).some(p=>p.name=='You'))log.forEach((l,i)=>log[i]=l.replace(/\bYou has\b/g,'You have').replace(/\bYou isn't\b/g,"You aren't").replace(/([a-z,] )You's\b/g,'$1your').replace(/\bYou's\b/g,'Your').replace(/([a-z,] )You\b/g,'$1you'));this.sec.dawn=log;this.fx('sleep',{log});
   if(!this.alive().length){this.later(4+log.length*3.2,()=>this.end('taken'));return}
   this.later(3+log.length*3.4,()=>this.day())}
  day(){const S=this.S;S.night++;S.phase='day';S.batt+=4;S.power=true;S.tv=0;S.yard=0;S.ring=0;S.door.back=null;S.innerk=0;S.bodies=S.bodies.filter(b=>b.k=='shoes'||b.n!==1).map(b=>({...b,n:1}));for(const p of Object.values(S.players))p.bed=false;this.later(14,()=>{if(S.phase=='day')this.pair()});
