@@ -166,7 +166,9 @@ class One(Super):
     def scalp_(s,n,front=8.05,side=7.55,back=6.75,seed=3,tmp=.78): # places hair grows from, on the resting head
         r=np.random.RandomState(seed);b=BASE[:13380];x,y,z=b.T;fr=front-.55*np.clip(np.abs(x)/tmp-.55,0,1)*0;ok=(y>6.3)&np.where(z>.55,y>front-np.clip((np.abs(x)-.38)*.9,0,.3),np.where(z>-.15,y>side,y>back))&(z<1.45);F=BODYF[(BODYF<13380).all(1)];F=F[ok[F].all(1)];V=s.S.V;A=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1);A/=A.sum();i=r.choice(len(F),n,p=A);w=r.dirichlet([1,1,1],n);N=vnorm(V,BODYF);return (V[F[i]]*w[...,None]).sum(1),(N[F[i]]*w[...,None]).sum(1),(b[F[i]]*w[...,None]).sum(1)
     def hair(s,img):
-        s.hm=np.zeros((s.h,s.w,4),'f4');s.ha=np.zeros((s.h,s.w),'f4');W=s.who;r=np.random.RandomState(9)
+        s.hm=np.zeros((s.h,s.w,4),'f4');s.ha=np.zeros((s.h,s.w),'f4');W=s.who
+        if getattr(s,'nohair',0):return
+        r=np.random.RandomState(9)
         def tan(N,d):t=d-(d*N).sum(1,keepdims=True)*N;return t/np.maximum(np.linalg.norm(t,axis=1,keepdims=True),1e-6)
         if 'hair' in s.X:EV.hair(s,img,tan,r)
         elif W=='wren': # everything pulled up and back into a knot, so tight that it helps with the face
@@ -200,7 +202,7 @@ class One(Super):
 import everyone as EV
 EV.load(X,CS.S,comps,ball)
 def meta(who): # where the frame goes for this body
-    s=One(who);J=s.S.JW;e=s.e;V=s.S.V[:13380];lo=min(o[0][:,1].min() for o in s.S.out if o[3]==6);hi=V[:,1].max()+.35;cut=J['neck01____head'][1]+.06
+    s=One(who);J=s.S.JW;e=s.e;V=s.S.V[:13380];lo=min(o[0][:,1].min() for o in s.S.out if o[3]==6);hi=V[:,1].max()+.35;cut=min(J['neck01____head'][1]+.06,J['jaw____tail'][1]-.45)
     return s,dict(cut=float(cut),nz=float(J['neck02____head'][2]),hc=[float(e[0]),float(e[1]-.40),float(e[2]-.94)],by=float((lo+hi)/2),span=float((hi-lo)*1.05),scale=float(X[who]['m']/(V[:,1].max()-lo)) if 'm' in X[who] else X[who]['scale'],lo=float(lo))
 if __name__=='__main__':
     import time;t=time.time();o,who=sys.argv[1:3];yaw=float(sys.argv[3]) if len(sys.argv)>3 else 0;k=sys.argv[4] if len(sys.argv)>4 else 'face';s,m=meta(who)

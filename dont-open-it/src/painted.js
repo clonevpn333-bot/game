@@ -14,7 +14,7 @@ export class Painted{
  has(n){return!!this.v.ART[this.id+'_'+n]}
  ok(p){this.pre(p);return this.tex(p).ready&&this.tex(p+'_z').ready}
  gone(){this.scene.remove(this.g);for(const q of[this.B,this.OB,this.H,this.sh]){q.geometry.dispose();q.material.dispose()}}
- sheet(w,h,cy,nx,ny,head){const c=this.M.cut,F=x=>x.toFixed(3);const geo=new THREE.PlaneGeometry(w*U,h*U,nx,ny);const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{map:{value:null},zt:{value:null},eT:{value:null},mT:{value:null},eR:{value:new THREE.Vector4},mR:{value:new THREE.Vector4},eA:{value:0},mA:{value:0},env:{value:new V3(1,1,1)},relief:{value:.34},turn:{value:new V3},br:{value:0},fade:{value:1},cy:{value:cy*U},cx:{value:0},...{fP:this.v.u.fP,fD:this.v.u.fD,fI:this.v.u.fI}},
+ sheet(w,h,cy,nx,ny,head){const c=this.M.cut,F=x=>x.toFixed(3);const geo=new THREE.PlaneGeometry(w*U,h*U,nx,ny);const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{map:{value:null},zt:{value:null},eT:{value:null},mT:{value:null},eR:{value:new THREE.Vector4},mR:{value:new THREE.Vector4},eA:{value:0},mA:{value:0},te:{value:0},pu:{value:0},eL:{value:.2},env:{value:new V3(1,1,1)},relief:{value:.34},turn:{value:new V3},br:{value:0},fade:{value:1},cy:{value:cy*U},cx:{value:0},...{fP:this.v.u.fP,fD:this.v.u.fD,fI:this.v.u.fI}},
   vertexShader:`uniform sampler2D zt;uniform float relief,br,cy,cx;uniform vec3 turn;varying vec2 vU;varying vec3 vP;varying float vY;varying vec3 vN;
   void main(){vU=uv;vec3 p=position;p.y+=cy;p.x+=cx;float z=(texture2D(zt,uv).r*12.8-6.4)*${U};p.z=z*relief;float y=p.y/${U};
    // breathing lifts the chest and the shoulders, and nothing else
@@ -22,11 +22,15 @@ export class Painted{
    // the head turns on the neck
    float k=smoothstep(${F(c-.02)},${F(c+.84)},y);vec3 o=vec3(0.,${F(c+.14)}*${U},${F(this.M.hc[2]*.4)}*${U}*relief);vec3 q=p-o;float a=turn.x*k,b=turn.y*k,d=turn.z*k;q=vec3(cos(a)*q.x+sin(a)*q.z,q.y,-sin(a)*q.x+cos(a)*q.z);q=vec3(q.x,cos(b)*q.y-sin(b)*q.z,sin(b)*q.y+cos(b)*q.z);q=vec3(cos(d)*q.x-sin(d)*q.y,sin(d)*q.x+cos(d)*q.y,q.z);p=o+q;vY=y;
    ${head?'p.z+=.012;':''}vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*vec3(0.,0.,1.));gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`precision highp float;uniform sampler2D map,eT,mT;uniform vec4 eR,mR;uniform float eA,mA,fade;uniform vec3 env;uniform vec3 fP[4];uniform vec3 fD[4];uniform float fI[4];varying vec2 vU;varying vec3 vP,vN;varying float vY;
+  fragmentShader:`precision highp float;uniform sampler2D map,eT,mT;uniform vec4 eR,mR;uniform float eA,mA,fade,te,pu,eL;uniform vec3 env;uniform vec3 fP[4];uniform vec3 fD[4];uniform float fI[4];varying vec2 vU;varying vec3 vP,vN;varying float vY;
   float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}
   void main(){vec4 t=texture2D(map,vU);if(t.a<.5||h(floor(gl_FragCoord.xy))>fade)discard;vec3 c=t.rgb;
-   ${head?`if(vY<${F(c)})discard;
-   vec2 e=(vU-eR.xy)/eR.zw,m=(vU-mR.xy)/mR.zw;if(eA>.0){vec2 q=min(e,1.-e);float a=smoothstep(.0,.10,min(q.x,q.y))*eA;if(a>0.)c=mix(c,texture2D(eT,e).rgb,a);}if(mA>.0){vec2 q=min(m,1.-m);float a=smoothstep(.0,.10,min(q.x,q.y))*mA;if(a>0.)c=mix(c,texture2D(mT,m).rgb,a);}`:``}
+   ${head?`
+   vec2 e=(vU-eR.xy)/eR.zw,m=(vU-mR.xy)/mR.zw;if(eA>.0){vec2 q=min(e,1.-e);float a=smoothstep(.0,.10,min(q.x,q.y))*eA;if(a>0.)c=mix(c,texture2D(eT,e).rgb,a);}if(mA>.0){vec2 q=min(m,1.-m);float a=smoothstep(.0,.10,min(q.x,q.y))*mA;if(a>0.)c=mix(c,texture2D(mT,m).rgb,a);
+    // what's in the mouth: 0 stained, 1 good, 2 all the same, 3 too many
+    vec2 g=(m-vec2(.5,.70))/vec2(.31,.20);float lu=dot(c,vec3(.33)),sa=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));float w=smoothstep(1.,.8,length(g))*smoothstep(.34,.50,lu)*smoothstep(.30,.17,sa)*step(.0,te);vec3 tc=te<.5?c*vec3(.86,.74,.48):te<1.5?mix(c,vec3(.95,.94,.90)*(lu*.6+.45),.55):vec3(.97,.98,.95)*(lu*.35+.68);if(te>1.5)tc*=1.-.42*smoothstep(.80,.97,abs(sin(m.x*(te>2.5?88.:46.))));c=mix(c,tc,w);}
+   // pupils that don't answer
+   if(pu>.0&&eL>.0){vec2 z=vec2(min(abs(e.x-eL),abs(e.x-(1.-eL)))*eR.z,(e.y-.535)*eR.w)*${F(this.M.hs)};float k=smoothstep(.035+.062*pu,.018+.05*pu,length(z));c=mix(c,vec3(.015,.012,.02),k*.96*(1.-eA));}`:``}
    c*=c;float l=dot(c,vec3(.3,.59,.11));vec3 L=env;for(int i=0;i<4;i++){if(fI[i]<=0.)continue;vec3 d=vP-fP[i];float r=length(d);d/=r;float k=dot(d,fD[i]);k=smoothstep(.86,.955,k)*.8+smoothstep(.955,.985,k)*.9+smoothstep(.62,.95,k)*.10;L+=vec3(1.,.90,.70)*k*fI[i]*6./(1.+r*r*.42)*mix(.35,1.,abs(dot(d,vN)));}
    gl_FragColor=vec4(c*L,.25);}`});const q=new THREE.Mesh(geo,m);q.frustumCulled=false;q.visible=false;this.g.add(q);return q}
  be(p){if(p==this.pose)return;this.pose=p;this.poseN=(this.poseN||0)+1}
@@ -43,14 +47,14 @@ export class Painted{
   this.B.rotation.y=this.face+S.side*D2;this.H.rotation.y=this.face+hy+S.hs*D2;
   if(this.lie){this.g.rotation.set(-1.5708,0,this.lieRot||0);this.B.rotation.y=this.H.rotation.y=0;this.H.position.set(Q.head[0]*U,(Q.lift+Q.head[1])*U,Q.head[2]*U)}else this.g.rotation.set(0,0,0);
   this.g.scale.setScalar(this.s);const u=this.H.material.uniforms,y=-S.hs*D2;u.cx.value=(M.hc[0]*Math.cos(y)+M.hc[2]*Math.sin(y))*U;const R=(q,r)=>q.set(r[0],1-r[3],r[2]-r[0],r[3]-r[1]);
-  const E=M.eye[S.hs],X=M.mou[S.hs];const e=E&&this.eye&&this.has(S.hs+'_'+this.eye)&&this.tex(S.hs+'_'+this.eye).ready?this.eye:'';u.eA.value=e?1:0;if(e){u.eT.value=this.tex(S.hs+'_'+e);R(u.eR.value,E)}const o=X&&this.mouth&&this.has(S.hs+'_'+this.mouth)&&this.tex(S.hs+'_'+this.mouth).ready?this.mouth:'';u.mA.value=o?1:0;if(o){u.mT.value=this.tex(S.hs+'_'+o);R(u.mR.value,X)}
+  const E=M.eye[S.hs],X=M.mou[S.hs];const e=E&&this.eye&&this.has(S.hs+'_'+this.eye)&&this.tex(S.hs+'_'+this.eye).ready?this.eye:'';u.eA.value=e?1:0;if(e){u.eT.value=this.tex(S.hs+'_'+e);R(u.eR.value,E)}const o=X&&this.mouth&&this.has(S.hs+'_'+this.mouth)&&this.tex(S.hs+'_'+this.mouth).ready?this.mouth:'';u.mA.value=o?1:0;if(o){u.mT.value=this.tex(S.hs+'_'+o);R(u.mR.value,X)}u.te.value=this.teeth??1;u.pu.value=S.hs==0&&E?(this.pupil||0):0;if(E){R(u.eR.value,E);u.eL.value=.69/((E[2]-E[0])*M.hs)}
   for(const q of[this.B,this.H,this.OB]){const w=q.material.uniforms;if(q==this.H)w.turn.value.set(this.turn,this.nod,this.tilt);w.br.value=this.br;w.env.value.copy(this.env);w.relief.value=this.lie?.62:.34;if(q!=this.OB)w.fade.value=this.fade}
   return rel}
 }
 // How a man like this holds himself. Mostly he doesn't move. That's the point.
 export class Manner{
  constructor(p){this.p=p;this.t=0;this.bl=2;this.b=0;this.gz='';this.gt=4;this.say=null;this.aim=0;this.hang=0;this.still=0;this.breath=0;this.smile=0;this.held=0;this.log=[]}
- speak(text,done){this.say={x:text.replace(/\([^)]*\)/g,'').toLowerCase(),i:0,t:0,done}}
+ speak(text,done){if(!/[a-z]/i.test(text.replace(/\([^)]*\)/g,''))){done&&done();return}this.say={x:text.replace(/\([^)]*\)/g,'').toLowerCase(),i:0,t:0,done}}
  step(dt,o){const p=this.p;this.t+=dt;
   // breath: slow in, held, out. now and then it simply stops for a while
   if(this.still>0)this.still-=dt;else{this.breath+=dt*.23;if(o.uneasy&&Math.random()<dt*.5){this.still=4.5}}const f=this.breath%1;p.br=f<.38?Math.sin(f/.38*1.5708):f<.48?1:Math.cos((f-.48)/.52*1.5708);

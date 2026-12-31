@@ -24,25 +24,29 @@ def bleed(a):
     if not m.any():return a
     ix=EDT(1-m,return_distances=False,return_indices=True);a=a.copy();q=m==0;a[...,:3][q]=a[...,:3][ix[0][q],ix[1][q]];return a
 def split(s,im,cut,head):
-    M=s.M;cen,_,k,w,h=s.S.cam;y=cen[1]+(h/2-np.mgrid[0:h,0:w][0])/k;i=M['id'];rs=M['rest'];arm=(i==1)&((np.abs(rs[...,0])>1.6)|(rs[...,1]<5.0));own=np.isin(i,(3,4,5,6,9,10,14))|arm;im=im.copy()
-    if head:q=own|(y<cut-.05)
+    M=s.M;cen,_,k,w,h=s.S.cam;y=cen[1]+(h/2-np.mgrid[0:h,0:w][0])/k;i=M['id'];rs=M['rest'];arm=(i==1)&((np.abs(rs[...,0])>1.6)|(rs[...,1]<5.0));own=np.isin(i,(3,4,5,6,9,10,14))|arm;im=im.copy();hr=s.hm[...,3]>.3 if hasattr(s,'who') else np.zeros((h,w),bool)
+    if head:q=(own|(y<cut-.05))&~hr
     else:
         q=(y>cut+.06)&~own;hd=q&(i>0);q|=(cv2.dilate(hd.astype('u1'),np.ones((5,5)))>0)&(i==0)&(y>cut+.06)
     im[...,3][q]=0;return im
+def reach(s,m): # how far down the hair goes, so the frame holds all of it
+    hc=m['hc'];lo=9.
+    for a in(0,1.5708,3.1416):fresh(s);s.view(hc,12.,260,260,yaw=a);s.paint();ys=np.where((s.hm[...,3]>.3).any(1))[0];lo=min(lo,(130-ys.max())/260*12 if len(ys) else 0)
+    fresh(s);return max(5.9,-lo*2+.25)
 def person(who):
     t=time.time();D=f'{O}/{who}'
     try:
-        os.makedirs(D,exist_ok=True);s,m=info(who);star=who=='super';ANG=A16 if star else A8;hc=m['hc'];bc=(0,m['by'],0);J=dict(cut=round(m['cut'],3),hc=[round(v,3) for v in hc],by=round(m['by'],3),span=round(m['span'],3),scale=round(m['scale'],4),hs=HS,poses={},eye={},mou={});asp=.6837
-        x=X.get(who,{});hr=x.get('hair') or ('',);bd=x.get('beard');J['long']=int(who in('lena',) or hr[0] in('long','curtain') or (bd and bd[0]=='full' and bd[2]>1) or 0)
+        os.makedirs(D,exist_ok=True);s,m=info(who);star=who=='super';HS=5.9 if star else reach(s,m);ANG=A16 if star else A8;hc=m['hc'];bc=(0,m['by'],0);J=dict(cut=round(m['cut'],3),hc=[round(v,3) for v in hc],by=round(m['by'],3),span=round(m['span'],3),scale=round(m['scale'],4),hs=round(HS,3),poses={},eye={},mou={});asp=.6837
+        x=X.get(who,{});hr=x.get('hair') or ('',);bd=x.get('beard');J['long']=int(who=='jonas')
         def sv(a,n,q):Image.fromarray(a).save(f'{D}/{n}.webp',quality=q,method=6,alpha_quality=70,exact=True)
         def dep(z,al,o,n):
             ok=binary_erosion(z['ok'])&(cv2.resize(al,z['z'].shape[::-1],interpolation=cv2.INTER_AREA)>110);d=np.where(z['ok'],z['z']+o,0.)
             if not ok.any():ok=z['ok']
             ix=EDT(~ok,return_distances=False,return_indices=True);d=cv2.GaussianBlur(d[ix[0],ix[1]].astype('f4'),(0,0),.8);Image.fromarray((np.clip((d+6.4)/12.8,0,1)*255).astype('u1')).save(f'{D}/{n}_z.webp',lossless=True,quality=100,method=6)
         def body(q,e,a,hh,q_,cut):
-            H=int(hh*1.25);W=int(round(H*asp));w_=int(round(hh*asp));fresh(q);q.view(bc,m['span'],W,H,yaw=BS.YAW[str(a)]);im=split(q,q.paint(),cut,0);sv(cv2.resize(bleed(im),(w_,hh),interpolation=cv2.INTER_AREA),f'{e}{a}',q_);dep(q.S.maps(bc,m['span'],57,83,yaw=BS.YAW[str(a)]),im[...,3],0,f'{e}{a}')
+            H=int(hh*1.25);W=int(round(H*asp));w_=int(round(hh*asp));fresh(q);q.nohair=1;q.view(bc,m['span'],W,H,yaw=BS.YAW[str(a)]);im=split(q,q.paint(),cut,0);q.nohair=0;sv(cv2.resize(bleed(im),(w_,hh),interpolation=cv2.INTER_AREA),f'{e}{a}',q_);dep(q.S.maps(bc,m['span'],57,83,yaw=BS.YAW[str(a)]),im[...,3],0,f'{e}{a}')
         def head(q,a,e=None,box=None):
-            R=(1000 if a in(0,45,315,22,337) else 800) if star else 780 if a in(0,45,315) else 560;G=int(R*(.8 if a in(0,) else .72 if a in(45,315,22,337) else .62));y=BS.YAW[str(a)];fresh(q);q.view(hc,HS,R,R,yaw=y);im=split(q,q.paint(),m['cut'],1);b=bleed(im);f=G/R
+            R=(1000 if a in(0,45,315,22,337) else 800) if star else 780 if a in(0,45,315) else 560;R=int(R*HS/5.9);G=int(R*(.8 if a in(0,) else .72 if a in(45,315,22,337) else .62));y=BS.YAW[str(a)];fresh(q);q.view(hc,HS,R,R,yaw=y);im=split(q,q.paint(),m['cut'],1);b=bleed(im);f=G/R
             if e is None:sv(cv2.resize(b,(G,G),interpolation=cv2.INTER_AREA),f'h{a}',72);dep(q.S.maps(hc,HS,47,47,yaw=y),im[...,3],hc[2]*np.cos(y)-hc[0]*np.sin(y)*0,f'h{a}')
             else:
                 x0,y0,x1,y1=[int(round(v*G)) for v in box];c=cv2.resize(b,(G,G),interpolation=cv2.INTER_AREA)[y0:y1,x0:x1];c[...,3]=255;Image.fromarray(c[...,:3]).save(f'{D}/{a}_{e}.webp',quality=72,method=6)
