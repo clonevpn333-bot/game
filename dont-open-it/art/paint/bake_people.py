@@ -50,10 +50,10 @@ def person(who):
             if not ok.any():ok=z['ok']
             ix=EDT(~ok,return_distances=False,return_indices=True);d=cv2.GaussianBlur(d[ix[0],ix[1]].astype('f4'),(0,0),.8);Image.fromarray((np.clip((d+6.4)/12.8,0,1)*255).astype('u1')).save(f'{D}/{n}_z.webp',lossless=True,quality=100,method=6)
         def body(q,e,a,hh,q_,cut):
-            H=int(hh*1.25);W=int(round(H*asp));w_=int(round(hh*asp));fresh(q);q.nohair=1;q.view(bc,m['span'],W,H,yaw=BS.YAW[str(a)]);im=split(q,q.paint(),cut,0);q.nohair=0;sv(cv2.resize(bleed(im),(w_,hh),interpolation=cv2.INTER_AREA),f'{e}{a}',q_);dep(q.S.maps(bc,m['span'],57,83,yaw=BS.YAW[str(a)]),im[...,3],0,f'{e}{a}')
+            H=int(hh*1.25);W=int(round(H*asp));w_=int(round(hh*asp));fresh(q);q.nohair=1;q.view(bc,m['span'],W,H,yaw=BS.YAW[str(a)]);im=split(q,q.paint(),cut,0);q.nohair=0;sv(cv2.resize(bleed(im),(w_,hh),interpolation=cv2.INTER_AREA),f'{e}{a}',q_);dep(q.S.maps(bc,m['span'],114,166,yaw=BS.YAW[str(a)]),im[...,3],0,f'{e}{a}')
         def head(q,a,e=None,box=None):
             R=(1000 if a in(0,45,315,22,337) else 800) if star else 780 if a in(0,45,315) else 560;R=int(R*HS/5.9);G=int(R*(.8 if a in(0,) else .72 if a in(45,315,22,337) else .62));y=BS.YAW[str(a)];fresh(q);q.view(hc,HS,R,R,yaw=y);im=split(q,q.paint(),m['cut'],1);b=bleed(im);f=G/R
-            if e is None:sv(cv2.resize(b,(G,G),interpolation=cv2.INTER_AREA),f'h{a}',72);dep(q.S.maps(hc,HS,47,47,yaw=y),im[...,3],hc[2]*np.cos(y)-hc[0]*np.sin(y)*0,f'h{a}')
+            if e is None:sv(cv2.resize(b,(G,G),interpolation=cv2.INTER_AREA),f'h{a}',72);dep(q.S.maps(hc,HS,94,94,yaw=y),im[...,3],hc[2]*np.cos(y)-hc[0]*np.sin(y)*0,f'h{a}')
             else:
                 o=opening(q,box) if e!='blink' else None
                 if o:J.setdefault('tb',{})[f'{a}_{e}']=o
