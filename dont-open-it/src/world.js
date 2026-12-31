@@ -86,6 +86,11 @@ hole:["A man about a hole",
  ["Hello, council? It's had next door. I never liked them, but still. And my wife's left me. She says it isn't because of the hole.",["You should leave too.","I'm sorry about your wife."],["And go where? I've got eleven years left on the mortgage.","Twenty-six years, we were married. She took the good kettle."]],
  ["My wife's back. She came up the path this morning in the coat she got married in. She says she's sorry about the kettle. She's never said sorry in her life.",["That isn't her.","Are you going to let her in?"],["I know it isn't. I'm not stupid. ...She laughed at my joke, though.","I've got her on the step. We're talking through the letterbox. It's the best chat we've had in years."]],
  ["The real one's rung me! She's at her sister's. She's fine. She wants to know if I've eaten. So now I've got one on the step and one on the other line, and they're both crying.",["Go to her sister's.","Don't open the door."],["Yes. Right. Out the back. ...I'll tell the one on the step I'm sorry. It'd be rude not to.","No. No, I won't. You can cancel the thing about the hole. I don't think anybody's coming."]]]};
+// it stands outside at night and counts. it never counts you. (nobody ever asks why)
+export const COUNT=["Something stood in the garden last night, counting under its breath. It got to {n}.","A finger on the window, tapping, once for each of you. {N}. Then it stopped.","You heard it through the wall, going from bed to bed. It was counting. {N}, it said."];
+export const COUNT0=["Something stood in the garden last night, trying to count. It didn't get as far as one.","It went round every window in the house last night, looking for somebody. It didn't seem to see anyone."];
+export const SHORT=["There weren't enough people in the house. The back door was open when it got light, and there was mud on every stair.","There weren't enough people in the house. It came in, and it took its time."];
+export const NUM=['nobody','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 // what's on the hall table, each day
 export const PAPERS=[
  "A letter on the hall table, no stamp. 'To the new people.' Inside, one line: 'Do you remember arriving?'|You try. You remember the hall. You remember the light being on. You don't remember anything before that.",
