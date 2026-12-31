@@ -116,10 +116,10 @@ export function build(){
   for(const q of[-1,1]){const o=q*.015;if(ax=='x')box(m,at+o,y+h,c,.03,.09,w+.0,{b:.008});else box(m,c,y+h,at+o,w,.09,.03,{b:.008});}}
  for(const d of DOORS)lining(d.a,d.at,d.c,d.w,2.08,d.f,d.r[0],.02);
  // open door leaves, folded back against the walls inside the rooms
- function leaf(x,z,f,along,room,hinge,mat='walnut'){RM=room;const y=fy(f);const w=.9;const W=along=='x'?[w,.04]:[.04,w];box(mat,x,y+.01,z,W[0],2.03,W[1],{b:.006});
+ function leaf(x,z,f,along,room,hinge,mat='walnut'){RM=20;/* hung again every frame, see View.doors */const y=fy(f);const w=.9;const W=along=='x'?[w,.04]:[.04,w];box(mat,x,y+.01,z,W[0],2.03,W[1],{b:.006});
   for(const[py,ph]of[[.2,.7],[1.05,.8]])for(const s of[-1,1])for(const k of[-1,1]){const ox=along=='x'?k*.21:s*.022,oz=along=='x'?s*.022:k*.21;box(mat,x+ox,y+py,z+oz,along=='x'?.3:.012,ph,along=='x'?.012:.3,{b:.005});}
   for(const s of[-1,1])lathe('brass',x+(along=='x'?hinge*.37:s*.06),y+1.0,z+(along=='x'?s*.06:hinge*.37),[[0,-.03],[.026,-.02],[.03,0],[.026,.02],[0,.03]],10);}
- leaf(3.52,7.24,0,'x',1,-1);leaf(6.88,5.13,0,'x',2,1);leaf(3.52,6.17+0,1,'x',4,-1);leaf(6.88,7.24,1,'x',5,1);leaf(6.88,.58,1,'x',6,1);leaf(3.52,1.28,1,'x',7,-1);
+ leaf(3.52,7.24,0,'x',1,-1);leaf(6.88,5.13,0,'x',2,1);leaf(3.52,6.17+0,1,'x',4,-1);leaf(6.88,7.24,1,'x',5,1);leaf(6.88,.58,1,'x',6,1);leaf(3.52,1.28,1,'x',7,-1);RM=7;
  /* front, back and inner doors (closed) */
  function shut(cx,z,f,room,s,o={}){RM=room;const y=fy(f),m=o.m||'paint';lining('z',z,cx,.95,2.08,f,room,.1);const zz=z+s*-.02;RM=o.inner?12:room==0?10:11;box(m,cx,y,zz,.88,2.04,.05,{b:.006,step:.2});
   if(!o.inner){for(const k of[-1,1])for(const[py,ph]of[[.18,.62],[1.0,.9]]){box(m,cx+k*.205,y+py,zz+s*.03,.31,ph,.018,{b:.008});box(m,cx+k*.205,y+py+.05,zz+s*.042,.21,ph-.1,.014,{b:.01});}
